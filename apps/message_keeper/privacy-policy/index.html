@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="appmanager-app-id" content="message_keeper">
+<meta name="appmanager-app-root" content="v2:01a28c98fccd4672322835bc232e1092,81e2ffe5dbf1806454ebab7c254fa9e2">
+<link rel="canonical" href="https://rexyrex.github.io/apps/message_keeper/privacy-policy/">
+<link rel="stylesheet" href="/css/index.css">
+<title>Privacy Policy — message_keeper</title>
+</head>
+<body>
+<div id="nav-placeholder"></div>
+<main class="privacy-article">
+<h1>Privacy Policy for Kept</h1>
+<p><strong>Effective date:</strong> 30 November 2026</p>
+<p>Kept (“the app”, package <code>com.rexyrex.message_keeper</code>) is an Android app made by Rexyrex (“we”, “us”). Kept keeps a copy of the messages you receive in the messaging apps you choose, from their notifications, so you still have a message after the sender deletes it.</p>
+<p>This policy explains what Kept reads, what it stores, where it stores it, what the advertising, analytics and crash-reporting services in the app collect, and how you can stop Kept and delete what it saved.</p>
+<h2>The short version</h2>
+<ul>
+<li><p><strong>Kept reads notifications</strong> from the messaging apps you select (WhatsApp, WhatsApp Business, Instagram, Telegram and Messenger), and only after you agree to the in-app explanation and switch on notification access.</p>
+</li>
+<li><p><strong>Your messages stay on your phone.</strong> The message text, sender names, chat names and pictures Kept saves are stored only on your device. They are never uploaded, never sent to us and never shared with anyone. There is no Kept account and no Kept server for your messages.</p>
+</li>
+<li><p><strong>Android backup is switched off for Kept’s archive</strong>, so your saved messages do not go to cloud backups or to a new phone.</p>
+</li>
+<li><p><strong>Kept shows ads</strong> (Google AdMob) and uses <strong>Firebase Analytics</strong> and <strong>Firebase Crashlytics</strong>. These Google services collect device identifiers, usage data and crash data as described in section 5. They never receive your messages, the names of the people you talk to, or your chat names.</p>
+</li>
+<li><p><strong>You can stop at any time</strong> by switching off notification access, and <strong>delete everything</strong> in Settings → Clear everything, or by uninstalling Kept.</p>
+</li>
+</ul>
+<h2>1. What Kept reads, and why</h2>
+<p>Kept uses Android’s <strong>notification access</strong> (a notification listener). Android asks you to grant it in system settings; Kept explains what it does and asks for your agreement first (setup step 2, and again any time in Settings → Privacy → What Kept stores).</p>
+<p>With that access, Kept looks at notifications posted by the messaging apps you have switched on in Kept. It uses them to save a copy of each incoming message. It ignores notifications from every other app, and it does not store them.</p>
+<p>Kept does not read the messaging apps’ own data, your contacts, your SMS, your files or anything else on your phone. It only sees what a messaging app puts in its notification. That is why Kept cannot keep messages that never produced a notification (for example messages from before you installed Kept, from muted chats, or from a chat you had open on screen), and never keeps the messages you send.</p>
+<p>Deletion detection works only for WhatsApp and WhatsApp Business, which update their notification when a sender deletes a message. Kept then marks the saved copy as deleted.</p>
+<h2>2. What Kept stores, and where</h2>
+<p>When a supported notification arrives, Kept saves on your device:</p>
+<ul>
+<li><p>the message text, and the type of message (for example photo, voice message or sticker);</p>
+</li>
+<li><p>the sender’s name, the chat’s name, and whether it is a group chat;</p>
+</li>
+<li><p>the time the message arrived;</p>
+</li>
+<li><p>pictures included in the notification (for example a photo preview) and the chat’s picture;</p>
+</li>
+<li><p>for WhatsApp and WhatsApp Business, whether and when the sender deleted the message.</p>
+</li>
+</ul>
+<p>Kept also stores your settings on the device: which apps to keep messages from, deletion alerts on or off, how long to keep messages, theme, recent searches, whether you finished setup, and counters that limit how often ads appear.</p>
+<p><strong>All of this stays in Kept’s private storage on your phone.</strong> Kept never transmits it to us or to any third party, and we have no way to see it. Kept’s archive is excluded from Android backup and device-to-device transfer (<code>allowBackup</code> is off and every data domain is excluded), so it is not copied to your Google account or to a new phone. If you lose or reset your phone, the saved messages are gone.</p>
+<p><strong>Deletion alerts.</strong> If you leave deletion alerts on, Kept posts a notification on your phone when a sender deletes a message (“Kept a deleted message”). The alert never contains the message text, and on a locked screen it does not show the sender’s name either.</p>
+<p><strong>Messages from other people.</strong> The messages Kept saves were written by other people. Please respect their privacy, and the laws where you live, when you read, copy or share them.</p>
+<h2>3. How to stop Kept and delete your data</h2>
+<p><strong>To stop saving messages:</strong></p>
+<ul>
+<li><p>in Kept: Settings → Privacy → <strong>Stop saving messages</strong> (Kept stops saving new messages and keeps what it has), or switch off individual apps in Settings;</p>
+</li>
+<li><p>in Android: switch off <strong>notification access</strong> for Kept in your phone’s settings (the screen is usually under Settings → Apps → Special app access → Notification access, or Settings → Notifications).</p>
+</li>
+</ul>
+<p><strong>To delete what Kept saved:</strong></p>
+<ul>
+<li><p>remove a single message (long-press it → Remove from Kept) or a whole chat;</p>
+</li>
+<li><p>choose how long Kept keeps messages (Settings → Storage → Keep messages: forever, 90, 30 or 7 days); messages that their sender deleted are kept until you remove them;</p>
+</li>
+<li><p><strong>Settings → Storage → Clear everything</strong> deletes every saved message and picture (you confirm by typing a word);</p>
+</li>
+<li><p><strong>uninstall Kept</strong>, which deletes all of its data from your phone.</p>
+</li>
+</ul>
+<p>Because your messages never leave your phone, we cannot access, export, restore or delete them for you.</p>
+<h2>4. Permissions Kept uses</h2>
+<ul>
+<li><p><strong>Notification access</strong>: to read notifications from the messaging apps you select (section 1).</p>
+</li>
+<li><p><strong>Post notifications</strong>: to show the optional deletion alerts.</p>
+</li>
+<li><p><strong>Run at startup</strong> (<code>RECEIVE_BOOT_COMPLETED</code>): to reconnect notification access after your phone restarts.</p>
+</li>
+<li><p><strong>Ignore battery optimisations</strong> (<code>REQUEST_IGNORE_BATTERY_OPTIMIZATIONS</code>): only if you tap the button that asks for it, so your phone does not stop Kept in the background and miss messages.</p>
+</li>
+<li><p><strong>Internet and advertising ID</strong> (<code>INTERNET</code>, <code>AD_ID</code>): used only by the advertising, analytics and crash-reporting services in section 5. Kept itself sends nothing over the internet.</p>
+</li>
+</ul>
+<h2>5. Advertising, analytics and crash reports</h2>
+<p>Kept uses three Google services. They run inside the app and send data to Google over encrypted connections (HTTPS/TLS). None of them receives your messages, sender names or chat names.</p>
+<h3>Google AdMob (ads)</h3>
+<p>Kept shows a banner at the bottom of the Chats and Deleted screens and, occasionally, a full-screen ad before a conversation opens. Ads start only after you finish setup.</p>
+<p>The Google Mobile Ads SDK collects: your device’s <strong>advertising ID</strong>, your <strong>IP address</strong> (from which an <strong>approximate location</strong> is derived), device and app information (for example device model, operating system version, language and app version), and <strong>ad interactions</strong> (ads shown and tapped). Google uses this to show and measure ads, limit how often you see them, prevent fraud and, where you allow it, personalise ads.</p>
+<p><strong>Consent.</strong> Kept uses Google’s User Messaging Platform. Where the law requires consent (for example in the European Economic Area and the United Kingdom), Kept shows Google’s consent form before any ad is requested, and you can change your choice later in Settings → Privacy → <strong>Ad privacy choices</strong>. You can reset or delete your advertising ID in your phone’s settings (Settings → Privacy → Ads, or Settings → Google → Ads).</p>
+<p>More: <a href="https://policies.google.com/technologies/partner-sites" rel="noopener nofollow">How Google uses information from apps that use its services</a> · <a href="https://policies.google.com/privacy" rel="noopener nofollow">Google Privacy Policy</a></p>
+<h3>Firebase Analytics (usage statistics)</h3>
+<p>Firebase Analytics collects: an <strong>app instance ID</strong> and Firebase installation ID, the <strong>advertising ID</strong> where available, device model, operating system version, language, <strong>country or region derived from your IP address</strong>, app version, sessions and their length, Firebase’s automatic events (for example first open and app updates), and <strong>screen views</strong>. Kept names each screen view by its type only (for example <code>/conversation/:id</code>), never by a chat name, a sender or anything you read. We use these statistics, in aggregate, to understand how the app is used and to improve it.</p>
+<h3>Firebase Crashlytics (crash reports)</h3>
+<p>When Kept crashes or hits an unexpected error, Crashlytics sends a report with the <strong>type of error, where in the code it happened (the stack trace)</strong>, device model, operating system version, app version, a Crashlytics installation ID and the time. Kept removes error messages from these reports before they are sent, so a report carries the error’s type and location only, never message text, names or other content.</p>
+<p>More: <a href="https://firebase.google.com/support/privacy" rel="noopener nofollow">Firebase privacy and security</a></p>
+<h3>What we receive</h3>
+<p>We see aggregated reports from AdMob and Firebase (for example the number of active users, ad earnings and crash reports). We do not sell personal information, and we do not combine these reports with anything else about you.</p>
+<h3>Retention</h3>
+<p>Google keeps this data according to its own retention rules: Crashlytics keeps crash reports for 90 days, Firebase Analytics keeps user-level data for the retention period set for the app (at most 14 months), and AdMob follows Google’s advertising retention policies.</p>
+<h2>6. Legal bases (EEA and UK users)</h2>
+<ul>
+<li><p>Saving messages on your device happens at your request and with your agreement in the app; you can withdraw it at any time as described in section 3.</p>
+</li>
+<li><p>Personalised ads rely on your consent, collected through Google’s consent form where required.</p>
+</li>
+<li><p>Usage statistics and crash reports rely on our legitimate interest in keeping the app working and improving it. You can stop them by uninstalling the app.</p>
+</li>
+</ul>
+<p>You may have the right to access, correct, delete or restrict the personal data held about you, to object to processing, and to complain to your data protection authority. As your messages are only on your phone, you control them directly. For data held by Google, see the links above, or contact us.</p>
+<h2>7. Children</h2>
+<p>Kept is meant for adults (18 and over) and is not directed to children. We do not knowingly collect personal information from children. If you believe a child is using Kept, contact us.</p>
+<h2>8. Security</h2>
+<p>Kept’s saved messages sit in its private app storage, which Android’s app sandbox protects from other apps. Data sent by the Google services in section 5 travels over encrypted connections. No system is perfectly secure; keep a screen lock on your phone to protect what Kept saves.</p>
+<h2>9. Not affiliated</h2>
+<p>Kept is not affiliated with, endorsed by or sponsored by WhatsApp, Instagram, Messenger, Meta or Telegram. All trademarks belong to their owners.</p>
+<h2>10. Changes to this policy</h2>
+<p>If this policy changes, we will update the effective date above and publish the new version at this address. Significant changes will also be mentioned in the app’s release notes.</p>
+<h2>11. Contact</h2>
+<p>Rexyrex
+Email: <a href="mailto:rexyrex.dev@gmail.com" rel="noopener nofollow">rexyrex.dev@gmail.com</a></p>
+
+</main>
+<div class="privacy-meta">Generated by appmanager — message_keeper</div>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="/js/common.js"></script>
+</body>
+</html>
