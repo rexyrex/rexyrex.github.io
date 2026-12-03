@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "version": "0.9.5",
-  "publishedAt": "2026-12-03T07:07:13Z",
+  "version": "0.9.6",
+  "publishedAt": "2026-12-03T14:32:56Z",
   "minimumOS": "14.0",
   "page": "../../apps/rexdesk/",
-  "notes": "- **A host that restarts is back sooner.** When RexDesk Host quits (an update, a restart, a log-out), it now waits until the viewer has been told before it goes. The viewer then reconnects at once; before, it often heard nothing and waited through ten seconds of silence first.\n- **Sound follows the output.** Plug in headphones or switch speakers on the Mac you view from, and the remote Mac's sound goes on there. Before, it stayed off until Play Sound was switched off and on again.\n- **Turning \"Match the viewer's screen\" off works at once**, also for the session that is running. Before, the display made for the viewer came back a second later.\n- **Strangers cost the host less.** A connection that has not signed in may only send small messages and has three minutes to sign in. Before, each one could have the host set aside 16 MB and stay for as long as it liked.\n- A session window that closes lets go of its video decoder for certain, and a Mac with no sound output at all no longer risks a crash when sound starts.\n\nThe first, third and fourth are in RexDesk Host: it needs 0.9.5 on the Mac you connect to as well.",
+  "notes": "- **Typing and clicks no longer stop for good after a bad moment on the network.** When packets came in out of order and one of them was lost, the part of a session that carries keys, clicks and the clipboard could stall until you reconnected, while the picture and the pointer went on as if nothing had happened.\n- **The picture comes back sooner after the Wi-Fi drops out.** The viewer now gives up everything lost in a stall at once and shows the repair as soon as it is whole, instead of letting go of the lost frames one at a time; a repair that is itself lost is sent again at once instead of a second later.\n- **Option-drag, Shift-drag and slow scrolls behave as they do at the Mac.** Drags carry the modifier keys you hold, so Option-drag copies and Shift-drag constrains, and a slow trackpad scroll goes as far as your fingers moved (in some apps it went up to twice as far). The host is told again which keys are held when a session window comes back to the front, so it never keeps a key you let go of elsewhere.\n- **A host keeps its identity.** If RexDesk Host cannot read its key, it says so and quits, instead of quietly becoming a different Mac that your saved connections and its Host ID no longer reach. A viewer whose key file is damaged sets it aside and makes one new key, instead of a new one at every launch.\n- **Allowing a device takes a click.** In \"Allow … to control this Mac?\", Return now answers Deny, and Allow cannot be clicked in the prompt's first second, so a key pressed at the wrong moment cannot let anyone in.\n- **In a session on the Mac**, the display stays awake while you use it (until two quiet minutes pass, so a Mac left alone still locks), sound stops while the window is hidden, an ended session stays ended, and \"to screen\" in the connection info counts to when the display showed the frame (it reads about 7 ms lower).\n- **Strangers cost less and break nothing.** Two crafted packets can no longer crash the host before sign-in, a connection turned away at sign-in is let go after a second, and pieces held out of order are capped.\n\nAll but the session items on the Mac are in RexDesk Host, or in it as well as the viewer: it needs 0.9.6 on the Mac you connect to too.",
   "apps": {
     "com.rexyrex.RexDesk": {
-      "file": "RexDesk-0.9.5.zip",
-      "size": 2821744,
-      "sha256": "ec6b8c3ece2958db9c384b8e8518aac05c57db2d7e1645745d78760bb621a45f"
+      "file": "RexDesk-0.9.6.zip",
+      "size": 2881209,
+      "sha256": "ac06319c854b43e4ad415adc2d23a7d02d390bf15e2406d1226406cab746c57d"
     }
   }
 }
