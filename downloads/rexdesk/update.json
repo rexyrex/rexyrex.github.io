@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "version": "0.9.4",
-  "publishedAt": "2026-12-03T06:47:22Z",
+  "version": "0.9.5",
+  "publishedAt": "2026-12-03T07:07:13Z",
   "minimumOS": "14.0",
   "page": "../../apps/rexdesk/",
-  "notes": "- **A paused session no longer takes the host down.** RexDesk Host could crash a few minutes after a session's window had been hidden (on 3 December it did, four minutes after a pause, and stayed down). The video encoder of the paused stream was shut down in a way that could hang for minutes and then crash the app. It now ends at once.\n- **The host comes back by itself.** If RexDesk Host does crash, it opens again within a second or two and a connected viewer reconnects by itself. Before, it stayed closed until someone at the Mac opened it.\n- **The picture comes back after a long drop-out.** After a few seconds with no network at all (5 seconds at 120 frames a second), the picture could stay frozen for the rest of the session while sound, keys and the pointer went on.\n- **A stream without a picture mends itself.** The host starts the stream again when its video encoder stops working, and tries screen capture again when it does not start. A window resized just as its session starts no longer leaves the session without a picture. The viewer makes a new decoder after a frame that would not decode.\n- **Bad network traffic cannot crash the host or the viewer.** Several kinds of packets and messages that no real viewer or host sends ended the app. The host's port is open to the network, so it mattered most there.\n- **Nothing is left behind over time.** A viewer left open let a little memory go every 30 seconds, each session over the internet left a socket and a thread open, and reconnect attempts that were given up could stay connected to the host.\n- The question \"Allow … to control this Mac?\" no longer holds the host up while it waits for an answer, and the host's listener starts again if it fails.\n\nMost of this is in RexDesk Host: it needs 0.9.4 on the Mac you connect to as well.",
+  "notes": "- **A host that restarts is back sooner.** When RexDesk Host quits (an update, a restart, a log-out), it now waits until the viewer has been told before it goes. The viewer then reconnects at once; before, it often heard nothing and waited through ten seconds of silence first.\n- **Sound follows the output.** Plug in headphones or switch speakers on the Mac you view from, and the remote Mac's sound goes on there. Before, it stayed off until Play Sound was switched off and on again.\n- **Turning \"Match the viewer's screen\" off works at once**, also for the session that is running. Before, the display made for the viewer came back a second later.\n- **Strangers cost the host less.** A connection that has not signed in may only send small messages and has three minutes to sign in. Before, each one could have the host set aside 16 MB and stay for as long as it liked.\n- A session window that closes lets go of its video decoder for certain, and a Mac with no sound output at all no longer risks a crash when sound starts.\n\nThe first, third and fourth are in RexDesk Host: it needs 0.9.5 on the Mac you connect to as well.",
   "apps": {
     "com.rexyrex.RexDesk": {
-      "file": "RexDesk-0.9.4.zip",
-      "size": 2812371,
-      "sha256": "15d62277e9ff258f302f3213abf5175af50bb7e2dda0ba5a02011437eb8066d3"
+      "file": "RexDesk-0.9.5.zip",
+      "size": 2821744,
+      "sha256": "ec6b8c3ece2958db9c384b8e8518aac05c57db2d7e1645745d78760bb621a45f"
     }
   }
 }
