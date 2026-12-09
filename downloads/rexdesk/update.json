@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "version": "0.9.7",
-  "publishedAt": "2026-12-09T04:30:45Z",
+  "version": "0.9.8",
+  "publishedAt": "2026-12-09T22:23:52Z",
   "minimumOS": "14.0",
   "page": "../../apps/rexdesk/",
-  "notes": "Connect to a paired Mac before anyone signs in. Open the saved Mac in RexDesk and enter your Mac account name and password. After sign-in, RexDesk reconnects to the desktop automatically.\n\nThe remote Mac needs RexDesk Host 0.9.7 with the before-login service installed and Screen Sharing enabled for your account.",
+  "notes": "- **The picture gets its quality back on a slow connection.** At 120 frames a second a stream that had dropped to its lowest rate could never climb again, and at every rate a little of each step up was lost. The rate now grows as it was meant to, about 8 % a second when nothing holds it back.\n- **A few lost packets no longer look like a slow network.** A frame the viewer had to ask for again was read as proof of a slow path, and two of them within two seconds cut the rate to a fraction of what the connection carries. Frames lost whole in a dropout were counted as delivered. Both are now counted as what they are.\n- **The repair after a loss is no bigger than it needs to be.** A keyframe or repair frame asked for while a still picture was being sharpened went out at that sharpening's finest quality, many times its budget, into a path that had just lost packets. It now goes out at its budget and the picture is sharpened after it. A repair frame also no longer makes the frames after it coarser.\n- **The stream follows a display that changes.** Switching the Mac's display between scaled sizes with the same layout, or between 60 and 120 Hz, now changes the stream's picture size and frame rate too.\n- **Sound after a packet arrives late** no longer plays a piece out of place with a second gap behind it.\n- **System shortcuts stay out of the way.** With \"send system shortcuts\" on, RexDesk watched every key press on the Mac from launch, session or not. It now does so only while a session is open, and a menu you open in RexDesk keeps its own keys (arrows, Return, Escape) instead of sending them to the other Mac.\n- **After a wrong password** you can still choose to ask someone at the Mac, when that Mac offers it.\n- **In the web viewer**, a mouse wheel that scrolls a line at a time scrolls at all, an emoji changed on the on-screen keyboard arrives whole, Caps Lock held down turns over once, a new session no longer opens at the last one's zoom, and sound that runs dry plays what it has left on time.\n\nThe first four are in RexDesk Host: it needs 0.9.8 on the Mac you connect to.",
   "apps": {
     "com.rexyrex.RexDesk": {
-      "file": "RexDesk-0.9.7.zip",
-      "size": 3007054,
-      "sha256": "8b0fd3edebedca9c56021e77c7f067cea65be151ebc86fee3847b9246d996d75"
+      "file": "RexDesk-0.9.8.zip",
+      "size": 3013151,
+      "sha256": "bd14b412901aab4c8a6634381ded3235681985bbcf5c3c784c30255fa16508dc"
     }
   }
 }
