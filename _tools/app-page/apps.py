@@ -108,6 +108,7 @@ TESTING = [
     ('redline_garage', 'Redline Garage: Engine Sounds'),
     ('rex_remote', 'Rex Remote: Server Monitor'),
     ('second_thought', 'Second Thought: Pause Apps'),
+    ('voice_warp', 'Voice Warp: Voice Changer'),
 ]
 
 e = html.escape

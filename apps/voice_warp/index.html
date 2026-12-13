@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Voice Warp: Voice Changer — Rexyrex</title>
+    <meta name="description" content="Talk live and hear yourself as a squirrel, a giant or a robot, or record a take and replay it in 67 voices. Free for Android, iPhone and iPad.">
+    <meta name="color-scheme" content="dark light">
+    <link rel="icon" type="image/png" sizes="64x64" href="/apps/voice_warp/img/icon-64.png">
+    <link rel="canonical" href="https://rexyrex.github.io/apps/voice_warp/">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="apple-touch-icon" href="/apps/voice_warp/img/icon-180.png">
+    <meta name="theme-color" content="#121113" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#fbf3f7" media="(prefers-color-scheme: light)">
+    <meta name="apple-itunes-app" content="app-id=6846730952">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="rexyrex.github.io">
+    <meta property="og:url" content="https://rexyrex.github.io/apps/voice_warp/">
+    <meta property="og:title" content="Voice Warp: Voice Changer">
+    <meta property="og:description" content="One take. A cast of characters. Talk live or record a take, then hear it in 67 voices, all processed on your phone.">
+    <meta property="og:image" content="https://rexyrex.github.io/assets/og/apps/voice_warp.jpg">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="500">
+    <meta property="og:image:alt" content="Voice Warp: One take. A cast of characters.">
+    <meta property="og:locale" content="en_US">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Voice Warp: Voice Changer">
+    <meta name="twitter:description" content="One take. A cast of characters. Talk live or record a take, then hear it in 67 voices, all processed on your phone.">
+    <meta name="twitter:image" content="https://rexyrex.github.io/assets/og/apps/voice_warp.jpg">
+    <script>(function(){var d=document.documentElement;d.classList.add('vw-js');try{var t=localStorage.getItem('rex-theme');if(t==='light'||t==='dark')d.setAttribute('data-theme',t);}catch(e){}})();</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- IBM Plex stays: the site chrome (top bar, status bar) is set in it. Bricolage Grotesque + Figtree are the app's own pair. -->
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400..700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/index.css">
+    <link rel="stylesheet" href="/css/navbar.css">
+    <link rel="stylesheet" href="/css/motion.css">
+    <link rel="stylesheet" href="/css/app-page.css">
+    <link rel="stylesheet" href="/apps/voice_warp/page.css">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Voice Warp: Voice Changer",
+        "operatingSystem": "Android, iOS",
+        "applicationCategory": "MultimediaApplication",
+        "description": "Talk live or record a take, then hear it as 67 characters, creatures and more. Voice processing runs on your device.",
+        "inLanguage": "en",
+        "url": "https://rexyrex.github.io/apps/voice_warp/",
+        "image": "https://rexyrex.github.io/apps/voice_warp/img/icon.webp",
+        "author": { "@type": "Person", "name": "Rexyrex", "url": "https://rexyrex.github.io/" },
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "sameAs": ["https://play.google.com/store/apps/details?id=com.rexyrex.voice_warp", "https://apps.apple.com/app/id6846730952"]
+    }
+    </script>
+</head>
+
+<body class="app-page app-voice_warp">
+    <div id="nav-placeholder"></div>
+
+    <main id="main">
+
+        <!-- ============ Hero ============ -->
+        <section class="vw-hero" aria-labelledby="vw-title">
+            <div class="vw-wrap vw-hero-grid">
+                <div class="vw-hero-copy">
+                    <nav class="vw-crumb" aria-label="Breadcrumb"><a href="/apps/">/apps/</a><span aria-current="page">voice_warp/</span></nav>
+
+                    <h1 class="vw-name" id="vw-title">
+                        <img src="/apps/voice_warp/img/icon.webp" width="256" height="256" alt="">
+                        <span>Voice Warp<small>Voice Changer</small></span>
+                    </h1>
+                    <p class="vw-claim">One take. <em>A cast of characters.</em></p>
+                    <p class="vw-lede">Talk live and hear yourself as a squirrel, a giant or a robot. Or record a line once and play it back in any of 67 voices, from Movie Trailer to Cave Troll. It all runs on your phone.</p>
+
+                    <div class="store-badges">
+                        <a class="store-badge" href="https://play.google.com/store/apps/details?id=com.rexyrex.voice_warp" target="_blank" rel="noopener noreferrer">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></svg>
+                            <span><small>GET IT ON</small><b>Google Play</b></span>
+                        </a>
+                        <a class="store-badge" href="https://apps.apple.com/app/id6846730952" target="_blank" rel="noopener noreferrer">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
+                            <span><small>Download on the</small><b>App Store</b></span>
+                        </a>
+                    </div>
+                    <p class="vw-fine">Free with ads, for Android, iPhone and iPad. No account, and your voice stays on your device. <a href="#try">Try it in your browser</a></p>
+                </div>
+
+                <div class="vw-stage">
+                    <img class="vw-stage-wave" src="/apps/voice_warp/img/wave.webp" width="900" height="600" alt="" decoding="async">
+                    <figure class="app-device vw-device vw-hero-device">
+                        <span class="app-device-screen"><img src="/apps/voice_warp/img/voices.webp" width="660" height="1434" fetchpriority="high" alt="A take called Squirrel audition playing as Squirrel: a pink waveform at 0:02 of 0:05, the You and Voice lanes reading 180 Hz and 303 Hz, a Share this voice button, and the Characters voices below with Squirrel picked."></span>
+                    </figure>
+                    <ul class="vw-stage-chips" aria-hidden="true">
+                        <li style="--i:0"><i>🎬</i>Movie Trailer</li>
+                        <li style="--i:1"><i>🗿</i>Gentle Giant</li>
+                        <li style="--i:2"><i>🤖</i>Robot</li>
+                        <li style="--i:3"><i>👻</i>Ghost</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Signature demo: one take, nine voices ============ -->
+        <section class="vw-sec vw-try" id="try" aria-labelledby="try-title">
+            <div class="vw-wrap">
+                <header class="vw-head" data-reveal>
+                    <p class="vw-kicker">The Record tab, in your browser</p>
+                    <h2 id="try-title">One take, nine voices</h2>
+                    <p>Play the sample take, then tap through the voices and hear the same words in each, the way the app does it. Or record up to five seconds of your own voice: it is processed right here and never leaves this tab.</p>
+                </header>
+
+                <div class="vw-rig" data-state="idle">
+                    <div class="vw-take">
+                        <div class="vw-take-top">
+                            <span class="vw-take-emoji" aria-hidden="true">🐿️</span>
+                            <div class="vw-take-text">
+                                <p class="vw-vname">Squirrel</p>
+                                <p class="vw-vdesc">Speedy, squeaky, nutty.</p>
+                            </div>
+                            <button type="button" class="vw-play" aria-label="Play the take as Squirrel" disabled>
+                                <svg class="vw-i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+                                <svg class="vw-i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="3.8" height="13" rx="1.2"/><rect x="13.7" y="5.5" width="3.8" height="13" rx="1.2"/></svg>
+                            </button>
+                        </div>
+
+                        <div class="vw-scrub">
+                            <svg class="vw-static" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M1.0 19h8.1v3h-8.1zM12.1 19h8.1v3h-8.1zM23.2 19h8.1v3h-8.1zM34.3 19h8.1v3h-8.1zM45.4 17h8.1v7h-8.1zM56.6 15h8.1v10h-8.1zM67.7 8h8.1v24h-8.1zM78.8 7h8.1v26h-8.1zM89.9 8h8.1v25h-8.1zM101.0 8h8.1v24h-8.1zM112.1 9h8.1v22h-8.1zM123.2 5h8.1v31h-8.1zM134.3 4h8.1v31h-8.1zM145.4 6h8.1v28h-8.1zM156.6 8h8.1v24h-8.1zM167.7 8h8.1v23h-8.1zM178.8 9h8.1v21h-8.1zM189.9 16h8.1v8h-8.1zM201.0 19h8.1v3h-8.1zM212.1 19h8.1v3h-8.1zM223.2 15h8.1v11h-8.1zM234.3 13h8.1v14h-8.1zM245.4 6h8.1v28h-8.1zM256.6 5h8.1v30h-8.1zM267.7 4h8.1v32h-8.1zM278.8 4h8.1v32h-8.1zM289.9 7h8.1v26h-8.1zM301.0 6h8.1v28h-8.1zM312.1 4h8.1v32h-8.1zM323.2 5h8.1v31h-8.1zM334.3 6h8.1v28h-8.1zM345.4 10h8.1v21h-8.1zM356.6 11h8.1v18h-8.1zM367.7 10h8.1v20h-8.1zM378.8 9h8.1v22h-8.1zM389.9 8h8.1v24h-8.1zM401.0 6h8.1v28h-8.1zM412.1 5h8.1v30h-8.1zM423.2 5h8.1v31h-8.1zM434.3 5h8.1v30h-8.1zM445.4 5h8.1v29h-8.1zM456.6 15h8.1v9h-8.1zM467.7 19h8.1v3h-8.1zM478.8 19h8.1v3h-8.1zM489.9 19h8.1v3h-8.1zM501.0 19h8.1v3h-8.1zM512.1 19h8.1v3h-8.1zM523.2 19h8.1v3h-8.1zM534.3 19h8.1v3h-8.1zM545.4 19h8.1v3h-8.1zM556.6 3h8.1v34h-8.1zM567.7 2h8.1v36h-8.1zM578.8 3h8.1v35h-8.1zM589.9 3h8.1v34h-8.1zM601.0 7h8.1v26h-8.1zM612.1 8h8.1v24h-8.1zM623.2 11h8.1v18h-8.1zM634.3 15h8.1v11h-8.1zM645.4 16h8.1v9h-8.1zM656.6 8h8.1v25h-8.1zM667.7 4h8.1v32h-8.1zM678.8 5h8.1v30h-8.1zM689.9 5h8.1v29h-8.1zM701.0 9h8.1v22h-8.1zM712.1 9h8.1v21h-8.1zM723.2 12h8.1v16h-8.1zM734.3 13h8.1v13h-8.1zM745.4 12h8.1v16h-8.1zM756.6 9h8.1v23h-8.1zM767.7 5h8.1v31h-8.1zM778.8 6h8.1v27h-8.1zM789.9 7h8.1v27h-8.1zM801.0 7h8.1v25h-8.1zM812.1 9h8.1v22h-8.1zM823.2 13h8.1v13h-8.1zM834.3 14h8.1v12h-8.1zM845.4 10h8.1v20h-8.1zM856.6 9h8.1v21h-8.1zM867.7 10h8.1v20h-8.1zM878.8 11h8.1v19h-8.1zM889.9 16h8.1v9h-8.1zM901.0 15h8.1v9h-8.1zM912.1 15h8.1v9h-8.1zM923.2 15h8.1v10h-8.1zM934.3 18h8.1v4h-8.1zM945.4 19h8.1v3h-8.1zM956.6 19h8.1v3h-8.1zM967.7 19h8.1v3h-8.1zM978.8 19h8.1v3h-8.1zM989.9 19h8.1v3h-8.1z"/></svg>
+                            <canvas aria-hidden="true"></canvas>
+                            <label class="app-visually-hidden" for="vw-pos">Position in the take</label>
+                            <input type="range" id="vw-pos" min="0" max="1000" step="1" value="0" disabled>
+                        </div>
+                        <p class="vw-times" aria-hidden="true"><span class="vw-time-now">0:00</span><span class="vw-time-end">0:04</span></p>
+
+                        <div class="vw-scope">
+                            <svg class="vw-static" viewBox="0 0 1000 132" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                                <path class="vw-st-mid" d="M0 34H1000M0 98H1000"/>
+                                <path class="vw-st-you" d="M0 34L9 34L17 34L26 34L34 34L43 34L51 30L60 26L68 25L77 13L85 14L94 15L103 16L111 18L120 15L128 10L137 13L145 12L154 15L162 15L171 16L179 17L188 27L197 32L205 33L214 34L222 34L231 25L239 23L248 15L256 13L265 13L274 9L282 11L291 13L299 13L308 15L316 12L325 13L333 14L342 19L350 18L359 21L368 21L376 17L385 15L393 14L402 13L410 10L419 9L427 10L436 10L444 11L453 23L462 31L470 33L479 34L487 34L496 34L504 34L513 34L521 34L530 34L538 34L547 34L556 26L564 10L573 12L581 10L590 8L598 16L607 13L615 15L624 21L632 27L641 26L650 26L658 26L667 15L675 9L684 13L692 13L701 15L709 15L718 21L726 21L735 24L744 29L752 22L761 21L769 15L778 14L786 13L795 14L803 17L812 15L821 20L829 30L838 28L846 24L855 19L863 18L872 19L880 19L889 26L897 26L906 26L915 27L923 27L932 29L940 32L949 34L957 34L966 34L974 34L983 34L991 34L1000 34L1000 34L991 34L983 34L974 34L966 34L957 34L949 34L940 36L932 39L923 41L915 41L906 42L897 42L889 42L880 49L872 49L863 50L855 49L846 44L838 40L829 38L821 48L812 53L803 51L795 54L786 55L778 54L769 53L761 47L752 46L744 39L735 44L726 47L718 47L709 53L701 53L692 55L684 55L675 59L667 53L658 42L650 42L641 42L632 41L624 47L615 53L607 55L598 52L590 60L581 58L573 56L564 58L556 42L547 34L538 34L530 34L521 34L513 34L504 34L496 34L487 34L479 34L470 35L462 37L453 45L444 57L436 58L427 58L419 59L410 58L402 55L393 54L385 53L376 51L368 47L359 47L350 50L342 49L333 54L325 55L316 56L308 53L299 55L291 55L282 57L274 59L265 55L256 55L248 53L239 45L231 43L222 34L214 34L205 35L197 36L188 41L179 51L171 52L162 53L154 53L145 56L137 55L128 58L120 53L111 50L103 52L94 53L85 54L77 55L68 43L60 42L51 38L43 34L34 34L26 34L17 34L9 34L0 34Z"/>
+                                <path class="vw-st-you-line" d="M74 43L80 43L85 43L91 42L97 42L103 42L108 42L114 42L120 42L125 42L131 43L137 43L142 44L148 44L154 45L160 45L165 45L171 46L177 46L182 47M251 45L256 45L262 44L268 44L274 44L279 44L285 44L291 44L296 44L302 44L308 44L313 45L319 45L325 46L330 46L336 46L342 47L348 47L353 47L359 47L365 47L370 46L376 46L382 46L387 45L393 45L399 44L405 43L410 43L416 42L422 42L427 41L433 41L439 40L444 40L450 39M564 41L570 42L575 42L581 43L587 43L593 44L598 44L604 44L610 44L615 44L621 44L627 44M661 44L667 44L672 44L678 44L684 45L689 45L695 45L701 45L707 45L712 46L718 46L724 46L729 46L735 46M746 46L752 46L758 46L764 45L769 45L775 45L781 45L786 45L792 46L798 46L803 46L809 46L815 46L821 46M843 47L849 47L855 48L860 48L866 48L872 49L877 49L883 49"/>
+                                <path class="vw-st-voice" d="M0 98L9 98L17 98L26 98L34 98L43 98L51 94L60 90L68 89L77 78L85 78L94 78L103 79L111 82L120 80L128 74L137 75L145 77L154 78L162 78L171 79L179 80L188 91L197 96L205 97L214 98L222 98L231 89L239 88L248 81L256 76L265 75L274 75L282 75L291 77L299 77L308 78L316 75L325 76L333 77L342 82L350 82L359 85L368 85L376 82L385 80L393 78L402 76L410 74L419 73L427 73L436 74L444 75L453 88L462 95L470 97L479 98L487 98L496 98L504 98L513 98L521 98L530 98L538 98L547 98L556 90L564 74L573 75L581 73L590 73L598 79L607 78L615 80L624 85L632 92L641 91L650 91L658 91L667 80L675 74L684 76L692 77L701 80L709 79L718 85L726 85L735 88L744 93L752 85L761 84L769 78L778 77L786 78L795 79L803 81L812 80L821 85L829 94L838 92L846 88L855 83L863 82L872 82L880 84L889 91L897 91L906 92L915 92L923 92L932 93L940 97L949 98L957 98L966 98L974 98L983 98L991 98L1000 98L1000 98L991 98L983 98L974 98L966 98L957 98L949 98L940 99L932 103L923 104L915 104L906 104L897 105L889 105L880 112L872 114L863 114L855 113L846 108L838 104L829 102L821 111L812 116L803 115L795 117L786 118L778 119L769 118L761 112L752 111L744 103L735 108L726 111L718 111L709 117L701 116L692 119L684 120L675 122L667 116L658 105L650 105L641 105L632 104L624 111L615 116L607 118L598 117L590 123L581 123L573 121L564 122L556 106L547 98L538 98L530 98L521 98L513 98L504 98L496 98L487 98L479 98L470 99L462 101L453 108L444 121L436 122L427 123L419 123L410 122L402 120L393 118L385 116L376 114L368 111L359 111L350 114L342 114L333 119L325 120L316 121L308 118L299 119L291 119L282 121L274 121L265 121L256 120L248 115L239 108L231 107L222 98L214 98L205 99L197 100L188 105L179 116L171 117L162 118L154 118L145 119L137 121L128 122L120 116L111 114L103 117L94 118L85 118L77 118L68 107L60 106L51 102L43 98L34 98L26 98L17 98L9 98L0 98Z"/>
+                                <path class="vw-st-voice-line" d="M74 96L80 96L85 95L91 95L97 95L103 95L108 95L114 95L120 95L125 95L131 95L137 96L142 96L148 97L154 97L160 98L165 98L171 99L177 99L182 100M251 98L256 97L262 97L268 97L274 97L279 97L285 97L291 97L296 97L302 97L308 97L313 98L319 98L325 99L330 99L336 99L342 100L348 100L353 100L359 100L365 100L370 99L376 99L382 98L387 98L393 97L399 97L405 96L410 96L416 95L422 95L427 94L433 94L439 93L444 93L450 92M564 94L570 95L575 95L581 96L587 96L593 97L598 97L604 97L610 97L615 97L621 97L627 97M661 97L667 97L672 97L678 97L684 97L689 98L695 98L701 98L707 98L712 99L718 99L724 99L729 99L735 99M746 99L752 99L758 99L764 98L769 98L775 98L781 98L786 98L792 99L798 99L803 99L809 99L815 99L821 99M843 100L849 100L855 101L860 101L866 101L872 102L877 102L883 102"/>
+                            </svg>
+                            <canvas aria-hidden="true"></canvas>
+                            <p class="vw-lane vw-lane-you"><b>You</b><span class="vw-hz-you">141 Hz</span></p>
+                            <p class="vw-lane vw-lane-voice"><b>Voice</b><span class="vw-hz-voice">238 Hz</span></p>
+                        </div>
+
+                        <div class="vw-source">
+                            <button type="button" class="vw-rec" aria-label="Record your voice, up to five seconds" disabled>
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><rect class="vw-i-mic" x="9" y="3.5" width="6" height="11" rx="3"/><path class="vw-i-mic" d="M6 11.5a6 6 0 0 0 12 0M12 17.5v3"/><rect class="vw-i-stop" x="7" y="7" width="10" height="10" rx="2"/></svg>
+                                <span class="vw-rec-label">Record</span>
+                            </button>
+                            <p class="vw-src"><span class="vw-src-text">Sample take: a synthetic voice made by this page.</span> <button type="button" class="vw-use-sample" hidden>Back to the sample</button></p>
+                        </div>
+                        <noscript><p class="vw-nojs">The demo needs JavaScript. The picture above is the sample take as Squirrel.</p></noscript>
+                    </div>
+
+                    <fieldset class="vw-voices">
+                        <legend>Voice</legend>
+                        <div class="vw-tiles">
+                            <label class="vw-tile"><input type="radio" name="vw-voice" value="normal" data-name="Normal" data-emoji="🎙️" data-desc="Your own voice, untouched." disabled><span class="vw-tile-box" aria-hidden="true">🎙️</span><span class="vw-tile-name">Normal</span></label>
+                            <label class="vw-tile"><input type="radio" name="vw-voice" value="squirrel" data-name="Squirrel" data-emoji="🐿️" data-desc="Speedy, squeaky, nutty." checked disabled><span class="vw-tile-box" aria-hidden="true">🐿️</span><span class="vw-tile-name">Squirrel</span></label>
+                            <label class="vw-tile"><input type="radio" name="vw-voice" value="giant" data-name="Gentle Giant" data-emoji="🗿" data-desc="Huge, slow and booming." disabled><span class="vw-tile-box" aria-hidden="true">🗿</span><span class="vw-tile-name">Gentle Giant</span></label>
+                            <label class="vw-tile"><input type="radio" name="vw-voice" value="trailer" data-name="Movie Trailer" data-emoji="🎬" data-desc="In a world... where your voice is epic." disabled><span class="vw-tile-box" aria-hidden="true">🎬</span><span class="vw-tile-name">Movie Trailer</span></label>
+                            <label class="vw-tile"><input type="radio" name="vw-voice" value="robot" data-name="Robot" data-emoji="🤖" data-desc="Classic metallic monotone robot." disabled><span class="vw-tile-box" aria-hidden="true">🤖</span><span class="vw-tile-name">Robot</span></label>
+                            <label class="vw-tile"><input type="radio" name="vw-voice" value="alien" data-name="Alien" data-emoji="👽" data-desc="Greetings, earthling. Warbly and otherworldly." disabled><span class="vw-tile-box" aria-hidden="true">👽</span><span class="vw-tile-name">Alien</span></label>
+                            <label class="vw-tile"><input type="radio" name="vw-voice" value="monster" data-name="Monster" data-emoji="👹" data-desc="A growling beast under the bed." disabled><span class="vw-tile-box" aria-hidden="true">👹</span><span class="vw-tile-name">Monster</span></label>
+                            <label class="vw-tile"><input type="radio" name="vw-voice" value="phone" data-name="Phone Call" data-emoji="☎️" data-desc="Thin and narrow, straight down the line." disabled><span class="vw-tile-box" aria-hidden="true">☎️</span><span class="vw-tile-name">Phone Call</span></label>
+                            <label class="vw-tile"><input type="radio" name="vw-voice" value="canyon" data-name="Canyon Echo" data-emoji="🏜️" data-desc="Hello... hello... hello..." disabled><span class="vw-tile-box" aria-hidden="true">🏜️</span><span class="vw-tile-name">Canyon Echo</span></label>
+                        </div>
+                    </fieldset>
+                </div>
+                <p class="vw-try-note" data-reveal>Nine of the app’s 67 voices, rebuilt for the browser from their settings in the app. On your phone, Voice Warp runs its own audio engine and changes your voice live as you talk. The microphone is only asked for when you press Record.</p>
+                <p class="app-visually-hidden" aria-live="polite" id="vw-live"></p>
+            </div>
+        </section>
+
+        <!-- ============ Live ============ -->
+        <section class="vw-sec vw-feature" id="live" aria-labelledby="live-title">
+            <div class="vw-wrap vw-feature-grid">
+                <div class="vw-feature-copy" data-reveal>
+                    <p class="vw-tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>Live</p>
+                    <h2 id="live-title">Talk, and hear someone else</h2>
+                    <p>Press Go Live and Voice Warp changes your voice while you speak. The You and Voice lanes trace your pitch and the new one as it happens, and the delay is right there on screen: 130&nbsp;ms in this capture.</p>
+                    <ul class="vw-points">
+                        <li>Headphones sound best. On the speaker, Voice Warp cancels the echo so your new voice doesn’t feed back into the microphone; Bluetooth adds a little delay.</li>
+                        <li>Switch voices while you’re on air: the grid sits right under the stage.</li>
+                        <li>Press Rec while you’re live to keep what you said. It lands in the Library as a take.</li>
+                    </ul>
+                    <div class="vw-path" aria-label="In the capture: your voice at 220 hertz goes in, Squirrel comes out at 370 hertz, 130 milliseconds later" role="img">
+                        <span class="vw-path-node"><i aria-hidden="true">🎙️</i><b>You</b><small>220 Hz</small></span>
+                        <span class="vw-path-wire" aria-hidden="true"><em>130 ms</em></span>
+                        <span class="vw-path-node is-voice"><i aria-hidden="true">🐿️</i><b>Squirrel</b><small>370 Hz</small></span>
+                    </div>
+                </div>
+                <figure class="app-device is-android vw-device vw-feature-device" data-reveal>
+                    <span class="app-device-screen"><img src="/apps/voice_warp/img/live.webp" width="600" height="1334" loading="lazy" decoding="async" alt="Live mode on air as Squirrel: a pink On air badge, a note that it is on the speaker and headphones sound better, 130 ms delay, the You lane at 220 Hz and the Voice lane at 370 Hz, Stop and Rec buttons, and the Characters voices below."></span>
+                </figure>
+            </div>
+        </section>
+
+        <!-- ============ Record ============ -->
+        <section class="vw-sec vw-feature is-flip" id="record" aria-labelledby="record-title">
+            <div class="vw-wrap vw-feature-grid">
+                <div class="vw-feature-copy" data-reveal>
+                    <p class="vw-tab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/></svg>Record</p>
+                    <h2 id="record-title">Record once, try every voice</h2>
+                    <p>Pick a voice, press the big pink button and say something silly. A take runs up to three minutes, and you watch your voice change while you talk.</p>
+                    <p>Then the fun part: tap through the voices and the same take plays back in each one. No second take, no waiting for an upload.</p>
+                    <ul class="vw-points">
+                        <li>Slow-Mo, Fast-Forward and Backwards change time itself, so they work on recordings only.</li>
+                        <li>Everything you record is kept in the app’s own storage on your device.</li>
+                    </ul>
+                </div>
+                <figure class="app-device vw-device vw-feature-device" data-reveal>
+                    <span class="app-device-screen"><img src="/apps/voice_warp/img/record.webp" width="660" height="1434" loading="lazy" decoding="async" alt="The Record tab: Say something silly, pick a voice below, then press record. Old Wizard is the chosen voice, the empty You and Voice display waits above a big pink microphone button marked Up to 3 minutes, and the Characters voices fill the grid."></span>
+                </figure>
+            </div>
+        </section>
+
+        <!-- ============ You vs Voice ============ -->
+        <section class="vw-sec vw-feature" id="waves" aria-labelledby="waves-title">
+            <div class="vw-wrap vw-feature-grid">
+                <div class="vw-feature-copy" data-reveal>
+                    <p class="vw-tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c2-3 4-3 6 0s4 3 6 0 4-3 6 0M3 17c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/></svg>You vs Voice</p>
+                    <h2 id="waves-title">See exactly what changed</h2>
+                    <p>Every take shows You above Voice: your level with your pitch line traced over it, then the new voice in pink, each with its pitch in hertz. Movie Trailer takes a 175&nbsp;Hz voice down to 139; Squirrel lifts 180&nbsp;Hz to 303.</p>
+                    <p>The 17 Gender &amp; Age voices are drawn as cartoon figures, and they tune themselves to you. Go live and talk for a few seconds: Voice Warp learns where your voice sits, and Average Woman or Big Guy lands in the right range whatever your own voice is.</p>
+                </div>
+                <figure class="app-device vw-device vw-feature-device" data-reveal>
+                    <span class="app-device-screen"><img src="/apps/voice_warp/img/waves.webp" width="660" height="1434" loading="lazy" decoding="async" alt="A take called Trailer opening playing as Movie Trailer, In a world... where your voice is epic. The You lane reads 175 Hz and the Voice lane 139 Hz. Below, the All tab starts with Normal and the Gender &amp; Age voices, drawn as cartoon women: Skinny Girl, Average Woman, Curvy Woman and Plus-Size Woman."></span>
+                </figure>
+            </div>
+        </section>
+
+        <!-- ============ The cast ============ -->
+        <section class="vw-sec vw-cast" id="voices" aria-labelledby="voices-title">
+            <div class="vw-wrap">
+                <header class="vw-head" data-reveal>
+                    <p class="vw-kicker">The cast</p>
+                    <h2 id="voices-title">67 voices in seven groups</h2>
+                    <p>Plus Normal, your own voice untouched. Fourteen voices carry a lock: watch one short video and that voice is yours for 24 hours, live and on recordings.</p>
+                </header>
+                <div class="vw-groups" data-reveal-group>
+                    <article class="vw-group is-wide">
+                        <h3><i aria-hidden="true">🧑</i>Gender &amp; Age <small>17</small></h3>
+                        <p class="vw-group-note">Drawn as cartoon figures, tuned to your own pitch.</p>
+                        <p class="vw-sub">Women</p>
+                        <ul class="vw-chips"><li>Skinny Girl</li><li>Average Woman</li><li>Curvy Woman</li><li>Plus-Size Woman</li></ul>
+                        <p class="vw-sub">Men</p>
+                        <ul class="vw-chips"><li>Skinny Guy</li><li>Average Guy</li><li>Chubby Guy</li><li>Big Guy</li><li>Deep Voice</li></ul>
+                        <p class="vw-sub">Kids &amp; Teens</p>
+                        <ul class="vw-chips"><li>Little Girl</li><li>Little Boy</li><li>Chubby Kid</li><li>Baby Talk</li><li>Teen Girl</li><li>Teen Boy</li></ul>
+                        <p class="vw-sub">Seniors</p>
+                        <ul class="vw-chips"><li>Grandma</li><li>Grandpa</li></ul>
+                    </article>
+                    <article class="vw-group">
+                        <h3><i aria-hidden="true">🎭</i>Characters <small>9</small></h3>
+                        <ul class="vw-chips"><li><i aria-hidden="true">🎬</i>Movie Trailer</li><li><i aria-hidden="true">🗿</i>Gentle Giant</li><li><i aria-hidden="true">🐿️</i>Squirrel</li><li><i aria-hidden="true">🧚</i>Pixie</li><li><i aria-hidden="true">👺</i>Goblin</li><li><i aria-hidden="true">🧙</i>Old Wizard</li><li><i aria-hidden="true">🦸</i>Superhero</li><li><i aria-hidden="true">🦹</i>Supervillain</li><li><i aria-hidden="true">🎤</i>Game Show Host</li></ul>
+                    </article>
+                    <article class="vw-group">
+                        <h3><i aria-hidden="true">👹</i>Creatures <small>9</small></h3>
+                        <ul class="vw-chips"><li><i aria-hidden="true">🧌</i>Cave Troll</li><li><i aria-hidden="true">👹</i>Monster</li><li><i aria-hidden="true">😈</i>Demon</li><li><i aria-hidden="true">👻</i>Ghost</li><li><i aria-hidden="true">🐉</i>Dragon</li><li><i aria-hidden="true">🧟</i>Zombie</li><li><i aria-hidden="true">👽</i>Alien</li><li><i aria-hidden="true">🧛</i>Vampire</li><li class="is-locked"><i aria-hidden="true">🕯️</i>Evil Choir<span class="vw-lock" aria-hidden="true"></span><span class="app-visually-hidden"> (unlocks with a short video)</span></li></ul>
+                    </article>
+                    <article class="vw-group">
+                        <h3><i aria-hidden="true">🤖</i>Robots &amp; Sci-Fi <small>6</small></h3>
+                        <ul class="vw-chips"><li><i aria-hidden="true">🤖</i>Robot</li><li><i aria-hidden="true">🦾</i>Android</li><li><i aria-hidden="true">⚙️</i>Mecha Titan</li><li><i aria-hidden="true">🧑‍🚀</i>Space Helmet</li><li><i aria-hidden="true">🦿</i>Cyborg</li><li><i aria-hidden="true">🌐</i>Hologram</li></ul>
+                    </article>
+                    <article class="vw-group is-wide">
+                        <h3><i aria-hidden="true">📻</i>Places &amp; Gadgets <small>12</small></h3>
+                        <ul class="vw-chips"><li><i aria-hidden="true">☎️</i>Phone Call</li><li><i aria-hidden="true">📟</i>Walkie-Talkie</li><li><i aria-hidden="true">📢</i>Megaphone</li><li><i aria-hidden="true">📻</i>1930s Radio</li><li><i aria-hidden="true">🫧</i>Underwater</li><li><i aria-hidden="true">🕳️</i>Echo Cave</li><li><i aria-hidden="true">⛪</i>Cathedral</li><li><i aria-hidden="true">🏟️</i>Stadium</li><li><i aria-hidden="true">🏜️</i>Canyon Echo</li><li><i aria-hidden="true">🚪</i>Next Door</li><li><i aria-hidden="true">🥫</i>Tin Can</li><li class="is-locked"><i aria-hidden="true">🍔</i>Drive-Thru<span class="vw-lock" aria-hidden="true"></span><span class="app-visually-hidden"> (unlocks with a short video)</span></li></ul>
+                    </article>
+                    <article class="vw-group">
+                        <h3><i aria-hidden="true">🎵</i>Music <small>5</small></h3>
+                        <ul class="vw-chips"><li class="is-locked"><i aria-hidden="true">🌟</i>Pop Star<span class="vw-lock" aria-hidden="true"></span><span class="app-visually-hidden"> (unlocks with a short video)</span></li><li class="is-locked"><i aria-hidden="true">💈</i>Barbershop Quartet<span class="vw-lock" aria-hidden="true"></span><span class="app-visually-hidden"> (unlocks with a short video)</span></li><li class="is-locked"><i aria-hidden="true">🎭</i>Opera Diva<span class="vw-lock" aria-hidden="true"></span><span class="app-visually-hidden"> (unlocks with a short video)</span></li><li><i aria-hidden="true">🎹</i>Synth Choir</li><li><i aria-hidden="true">👾</i>8-Bit Hero</li></ul>
+                    </article>
+                    <article class="vw-group">
+                        <h3><i aria-hidden="true">🤪</i>Funny <small>9</small></h3>
+                        <ul class="vw-chips"><li class="is-locked"><i aria-hidden="true">🎈</i>Helium Balloon<span class="vw-lock" aria-hidden="true"></span><span class="app-visually-hidden"> (unlocks with a short video)</span></li><li class="is-locked"><i aria-hidden="true">🐐</i>Goat Mode<span class="vw-lock" aria-hidden="true"></span><span class="app-visually-hidden"> (unlocks with a short video)</span></li><li class="is-locked"><i aria-hidden="true">🦆</i>Quacky Duck<span class="vw-lock" aria-hidden="true"></span><span class="app-visually-hidden"> (unlocks with a short video)</span></li><li class="is-locked"><i aria-hidden="true">🦟</i>Mosquito<span class="vw-lock" aria-hidden="true"></span><span class="app-visually-hidden"> (unlocks with a short video)</span></li><li class="is-locked"><i aria-hidden="true">🍮</i>Jelly Wobble<span class="vw-lock" aria-hidden="true"></span><span class="app-visually-hidden"> (unlocks with a short video)</span></li><li class="is-locked"><i aria-hidden="true">💾</i>Glitch Bot<span class="vw-lock" aria-hidden="true"></span><span class="app-visually-hidden"> (unlocks with a short video)</span></li><li class="is-locked"><i aria-hidden="true">🐢</i>Slow-Mo<span class="vw-lock" aria-hidden="true"></span><span class="app-visually-hidden"> (unlocks with a short video)</span><span class="vw-rec-only" aria-hidden="true">rec</span><span class="app-visually-hidden"> (recordings only)</span></li><li class="is-locked"><i aria-hidden="true">⏩</i>Fast-Forward<span class="vw-lock" aria-hidden="true"></span><span class="app-visually-hidden"> (unlocks with a short video)</span><span class="vw-rec-only" aria-hidden="true">rec</span><span class="app-visually-hidden"> (recordings only)</span></li><li class="is-locked"><i aria-hidden="true">🔄</i>Backwards<span class="vw-lock" aria-hidden="true"></span><span class="app-visually-hidden"> (unlocks with a short video)</span><span class="vw-rec-only" aria-hidden="true">rec</span><span class="app-visually-hidden"> (recordings only)</span></li></ul>
+                    </article>
+                </div>
+                <p class="vw-cast-key" data-reveal><span><span class="vw-lock" aria-hidden="true"></span> unlocks with a short video for 24 hours</span><span><span class="vw-rec-only" aria-hidden="true">rec</span> recordings only</span></p>
+            </div>
+        </section>
+
+        <!-- ============ Manual mix ============ -->
+        <section class="vw-sec vw-feature is-flip" id="mix" aria-labelledby="mix-title">
+            <div class="vw-wrap vw-feature-grid">
+                <div class="vw-feature-copy" data-reveal>
+                    <p class="vw-tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Manual</p>
+                    <h2 id="mix-title">Mix your own</h2>
+                    <p>The Manual tab has ten sliders. Pitch and Timbre move separately, so you can sound higher without sounding smaller: lower timbre is bigger, higher is smaller. The rest add character.</p>
+                    <ul class="vw-sliders" aria-label="The sliders">
+                        <li><i aria-hidden="true">🎚️</i>Pitch</li>
+                        <li><i aria-hidden="true">🗣️</i>Timbre</li>
+                        <li><i aria-hidden="true">🤖</i>Robot</li>
+                        <li><i aria-hidden="true">〰️</i>Wobble</li>
+                        <li><i aria-hidden="true">👽</i>Alien</li>
+                        <li><i aria-hidden="true">🔥</i>Grit</li>
+                        <li><i aria-hidden="true">📻</i>Radio</li>
+                        <li><i aria-hidden="true">🏔️</i>Echo</li>
+                        <li><i aria-hidden="true">⛪</i>Reverb</li>
+                        <li><i aria-hidden="true">⏩</i>Speed <small>recordings only</small></li>
+                    </ul>
+                    <p>Like what you hear? Save voice, give it a name and a picture, and it waits under Saved, ready for live mode or any take.</p>
+                </div>
+                <figure class="app-device vw-device vw-feature-device" data-reveal>
+                    <span class="app-device-screen"><img src="/apps/voice_warp/img/mix.webp" width="660" height="1434" loading="lazy" decoding="async" alt="A take playing with a Manual mix, your own slider mix: Pitch at +5.6 st, Timbre at +2.7 st, Robot at 17 %, Wobble at 30 %, and Alien, Grit, Radio and Echo at 0 %. The You lane reads 152 Hz and the Voice lane 211 Hz."></span>
+                </figure>
+            </div>
+        </section>
+
+        <!-- ============ Library and sharing ============ -->
+        <section class="vw-sec vw-feature vw-library" id="library" aria-labelledby="library-title">
+            <div class="vw-wrap vw-feature-grid">
+                <div class="vw-feature-copy" data-reveal>
+                    <p class="vw-tab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M10 15.5V8.5l6-1.5v7M10 15.5a2 2 0 1 1-2-2 2 2 0 0 1 2 2zM16 14a2 2 0 1 1-2-2 2 2 0 0 1 2 2z"/></svg>Library</p>
+                    <h2 id="library-title">Keep the good ones, share the best</h2>
+                    <p>Takes land in the Library with the voice you picked. Open one to rename it or switch its voice whenever you like, and swipe a take away to delete it, in every voice.</p>
+                    <p><b>Share this voice</b> turns the take, in the voice you chose, into an audio file (WAV) and hands it to your phone’s share sheet: a message, a mail, your files. That’s the only way a recording leaves your device.</p>
+                </div>
+                <div class="vw-pair" data-reveal>
+                    <figure class="app-device vw-device vw-pair-back">
+                        <span class="app-device-screen"><img src="/apps/voice_warp/img/library.webp" width="660" height="1434" loading="lazy" decoding="async" alt="The Library with three takes: Trailer opening as Movie Trailer, 0:06, 23 min ago; Squirrel audition as Squirrel, 0:05, 2 h ago; Moonwalk rehearsal as Robot, 0:05, yesterday."></span>
+                    </figure>
+                    <figure class="app-device vw-device vw-pair-front">
+                        <span class="app-device-screen"><img src="/apps/voice_warp/img/replay.webp" width="660" height="1434" loading="lazy" decoding="async" alt="The take Moonwalk rehearsal playing as Robot, Classic metallic monotone robot: the You lane at 113 Hz, the Voice lane flattened to 105 Hz, and a pink Share this voice button."></span>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ How it works / needs / doesn't do ============ -->
+        <section class="vw-sec vw-start" id="start" aria-labelledby="start-title">
+            <div class="vw-wrap">
+                <header class="vw-head" data-reveal>
+                    <p class="vw-kicker">Before you start</p>
+                    <h2 id="start-title">What it takes, and what it doesn’t</h2>
+                </header>
+                <div class="vw-cols" data-reveal-group>
+                    <article class="vw-col">
+                        <h3>How it works</h3>
+                        <ol class="vw-steps">
+                            <li>Allow the microphone, the one permission Voice Warp asks for.</li>
+                            <li>Go live, or record a take of up to three minutes.</li>
+                            <li>Tap through the voices, mix your own, and share the one you like.</li>
+                        </ol>
+                    </article>
+                    <article class="vw-col">
+                        <h3>What it needs</h3>
+                        <ul class="vw-list">
+                            <li>Android 9 or later, or an iPhone or iPad with iOS 15 or later.</li>
+                            <li>Your microphone. Headphones for live mode are best, not required.</li>
+                            <li>On iPhone and iPad, an answer to the tracking prompt for ads. Either answer leaves every voice working.</li>
+                        </ul>
+                    </article>
+                    <article class="vw-col">
+                        <h3>What it doesn’t do</h3>
+                        <ul class="vw-list is-no">
+                            <li>No account and no sign-in.</li>
+                            <li>No uploads: your voice is processed on the device, and a recording leaves it only when you share one.</li>
+                            <li>No ads while you talk live, record or play a take.</li>
+                            <li>No questions about your location, contacts or photos.</li>
+                        </ul>
+                    </article>
+                </div>
+                <div class="vw-ads" data-reveal>
+                    <h3>Free, with ads</h3>
+                    <p>Voice Warp shows Google AdMob ads: a banner at the bottom of the Library, now and then a full-screen ad when you close a take (at most every few minutes), and the optional short video that unlocks a voice. Firebase Analytics and Crashlytics report anonymous usage and crashes; they never get your voice or your recordings. In the EEA, the UK and Switzerland you are asked before personalized ads are shown, and Privacy options in the app’s settings changes your choice later. <a href="/apps/voice_warp/privacy-policy/">Read the privacy policy</a></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ FAQ ============ -->
+        <section class="vw-sec vw-faq" id="faq" aria-labelledby="faq-title">
+            <div class="vw-wrap vw-faq-grid">
+                <header class="vw-head" data-reveal>
+                    <p class="vw-kicker">Questions</p>
+                    <h2 id="faq-title">Asked and answered</h2>
+                </header>
+                <div class="vw-faq-list" data-reveal>
+                    <details name="vw-faq" open>
+                        <summary>Is Voice Warp free?</summary>
+                        <p>Yes. It is free with ads and has no purchases. Fourteen of the 67 voices are locked; watching one short video unlocks a voice for 24 hours.</p>
+                    </details>
+                    <details name="vw-faq">
+                        <summary>Does my voice get uploaded anywhere?</summary>
+                        <p>No. All voice processing runs on your phone or tablet, and your takes stay in the app’s storage until you delete them or uninstall the app. A take leaves the device only when you share it, and then only with the app or person you pick. Analytics and crash reports never include your voice.</p>
+                    </details>
+                    <details name="vw-faq">
+                        <summary>Why are headphones better for live mode?</summary>
+                        <p>On the speaker, your new voice comes out right next to the microphone. Voice Warp cancels that echo, but wired headphones sound best and can’t feed back at all. Bluetooth headphones work too, with a little extra delay.</p>
+                    </details>
+                    <details name="vw-faq">
+                        <summary>How long can a recording be?</summary>
+                        <p>Up to three minutes per take, and you can keep as many takes in the Library as you like.</p>
+                    </details>
+                    <details name="vw-faq">
+                        <summary>Can I use it in calls, games or other apps?</summary>
+                        <p>Not directly. Voice Warp changes your voice inside the app: live through your headphones or speaker, and in takes. To use a voice elsewhere, share the take as an audio file.</p>
+                    </details>
+                    <details name="vw-faq">
+                        <summary>The gender and age voices don’t sound right. Why?</summary>
+                        <p>They aim for a pitch relative to your own voice, which Voice Warp learns in live mode. Go live and talk for a few seconds; the app’s settings then show where your voice sits, in hertz, and those voices tune to it.</p>
+                    </details>
+                    <details name="vw-faq">
+                        <summary>Which phones and tablets does it run on?</summary>
+                        <p>Android 9 or later, and iPhone or iPad with iOS 15 or later. The app is in English; the voices work on whatever language you speak.</p>
+                    </details>
+                    <details name="vw-faq">
+                        <summary>Does the demo on this page record me?</summary>
+                        <p>Only if you press Record, and only for up to five seconds. The recording is processed in your browser tab, is never uploaded, and is gone when you leave the page.</p>
+                    </details>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Closing call to action ============ -->
+        <section class="vw-sec vw-cta" aria-labelledby="cta-title">
+            <div class="vw-wrap vw-cta-inner" data-reveal>
+                <img class="vw-cta-icon" src="/apps/voice_warp/img/icon.webp" width="256" height="256" alt="" loading="lazy" decoding="async">
+                <h2 id="cta-title">Say something silly.</h2>
+                <p>Voice Warp is free on Android, iPhone and iPad.</p>
+                <div class="store-badges">
+                    <a class="store-badge" href="https://play.google.com/store/apps/details?id=com.rexyrex.voice_warp" target="_blank" rel="noopener noreferrer">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></svg>
+                        <span><small>GET IT ON</small><b>Google Play</b></span>
+                    </a>
+                    <a class="store-badge" href="https://apps.apple.com/app/id6846730952" target="_blank" rel="noopener noreferrer">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
+                        <span><small>Download on the</small><b>App Store</b></span>
+                    </a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-foot">
+        <nav aria-label="About this app">
+            <a href="/apps/voice_warp/privacy-policy/">Privacy policy</a>
+            <a href="/support/">Support</a>
+            <a href="/apps/">More apps by Rexyrex</a>
+        </nav>
+        <p>Made by <a href="/">Rexyrex</a> · <code>/apps/voice_warp/</code></p>
+    </footer>
+
+    <script src="/js/common.js"></script>
+    <script src="/js/motion.js"></script>
+    <script src="/apps/voice_warp/page.js" defer></script>
+</body>
+</html>
