@@ -92,6 +92,11 @@ APPS = [
          keys='backtalk reverse voice game backwards talking party pass and play record mimic tongue twister friends',
          tint=('#ffa15c', '#a84d17'),
          shots=[('score.webp', 660, 1434)], policy='/apps/backtalk/privacy-policy/'),
+    dict(id='topple_town', name='Topple Town', lang='en', stores=[P, A], game=True,
+         line='Stick charges on toy-block buildings, set the fuses, hit Detonate, and score what comes down.',
+         keys='topple town demolition physics puzzle game toy blocks building tower collapse detonate charges fuse sandbox diorama',
+         tint=('#ec8a75', '#a9452f'),
+         shots=[('action7.webp', 660, 1434)], policy='/apps/topple_town/privacy-policy/'),
 ]
 
 # Policies on this site for apps that aren't on the stores yet.

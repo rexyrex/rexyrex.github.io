@@ -51,7 +51,8 @@
             { title: '사주 분석기', path: '/apps/saju/', hint: 'Google Play', keys: 'saju 사주 분석기 운세 궁합 대운 타로 fortune' },
             { title: '알바수첩', path: '/apps/alba_pay/', hint: 'Google Play · App Store', keys: 'alba pay 알바수첩 알바 급여 계산기 주휴수당 시급 월급 실수령액 최저시급 3.3% 4대보험 payroll' },
             { title: 'TalkScope - Chat Analyzer', path: '/apps/line_chat_analyzer/', hint: 'Google Play', keys: 'talkscope line chat analyzer トークスコープ トーク分析 대화 분석 reply speed habit words chemistry quiz recap' },
-            { title: 'SFX Forge: Sound Effect Maker', path: '/apps/sfx_forge/', hint: 'Google Play · App Store', keys: 'sfx forge sound effect maker generator designer game audio retro 8-bit sfxr laser explosion coin wav mp3 flac' }
+            { title: 'SFX Forge: Sound Effect Maker', path: '/apps/sfx_forge/', hint: 'Google Play · App Store', keys: 'sfx forge sound effect maker generator designer game audio retro 8-bit sfxr laser explosion coin wav mp3 flac' },
+            { title: 'Topple Town', path: '/apps/topple_town/', hint: 'Google Play · App Store', keys: 'topple town demolition physics puzzle game toy blocks building tower collapse detonate charges fuse sandbox' }
         ],
         mac: [
             { title: 'Rex Boing', path: 'https://github.com/rexyrex/Rex-Boing', hint: 'menu bar telemetry · open source', keys: 'rex boing macos mac menu bar system monitor cpu gpu memory thermals telemetry dinosaur swift' },
