@@ -1,0 +1,1708 @@
+/* ============================================================
+   SFX Forge — /apps/sfx_forge/
+   The app's own look (lib/src/ui/theme.dart): a hardware sound panel,
+   light aluminium with one dark screen, where colour only ever says
+   which layer something belongs to. Greys do the work; blue, magenta
+   and ochre mark layers A, B and C; green means "playing". The dark
+   theme is the same panel anodised dark, and the screen stays the
+   darkest, only lit thing on it.
+   Type: Barlow for names and copy, Barlow Semi Condensed in tracked
+   caps for labels and nothing else, IBM Plex Mono for every value.
+   ============================================================ */
+
+/* ---------- Tokens --------------------------------------------- */
+
+:root {
+  color-scheme: dark;
+
+  --sf-chassis: #1f201e;
+  --sf-band: #232422;
+  --sf-raised: #282926;
+  --sf-key: #2d2e2b;
+  --sf-key-hover: #353632;
+  --sf-key-edge: #444540;
+  --sf-well: #34352f;
+  --sf-line: #3a3b37;
+  --sf-line-strong: #52534d;
+  --sf-ink: #e8e9e1;
+  --sf-ink2: #abaca3;
+  --sf-ink3: #797a72;
+  --sf-on-ink: #1c1c1a;
+  --sf-screen: #151614;
+  --sf-screen-edge: #050605;
+  --sf-phosphor: #e8e9e1;
+  --sf-screen-dim: #8d8e86;
+  --sf-a: #6d9bff;
+  --sf-b: #f070c8;
+  --sf-c: #f2b23c;
+  --sf-a-fill: #2d64d8;
+  --sf-b-fill: #c4319a;
+  --sf-c-fill: #b67700;
+  --sf-c-on: #1c1c1a;
+  --sf-live: #4bdb8a;
+  --sf-link: #8fb3ff;
+  --sf-drop: rgba(0, 0, 0, 0.55);
+  --sf-key-shade: rgba(0, 0, 0, 0.45);
+  --sf-glint: rgba(255, 255, 255, 0.05);
+  --sf-brush-o: 0.16;
+  --sf-screw: #3b3c37;
+  --sf-screw-slot: #1a1b19;
+
+  /* site chrome (top bar + status bar) */
+  --bg: #1f201e;
+  --bg-raised: #282926;
+  --bg-inset: #171816;
+  --bg-hover: #2d2e2b;
+  --line: #333430;
+  --line-strong: #4a4b45;
+  --fg: #e8e9e1;
+  --fg-muted: #abaca3;
+  --fg-faint: #797a72;
+  --accent: #8fb3ff;
+  --accent-strong: #b3cbff;
+  --accent-ink: #10182b;
+  --accent-soft: rgba(143, 179, 255, 0.12);
+
+  --sf-sans: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sf-narrow: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif;
+  --sf-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --sf-measure: 1180px;
+  --sf-gutter: clamp(16px, 4vw, 40px);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --sf-chassis: #e6e5e1;
+    --sf-band: #e0dfda;
+    --sf-raised: #f5f4f1;
+    --sf-key: #f5f4f1;
+    --sf-key-hover: #fbfaf8;
+    --sf-key-edge: #b9b7b1;
+    --sf-well: #d5d3ce;
+    --sf-line: #c9c7c1;
+    --sf-line-strong: #b9b7b1;
+    --sf-ink: #1c1c1a;
+    --sf-ink2: #595853;
+    --sf-ink3: #8b8a84;
+    --sf-on-ink: #f5f4f1;
+    --sf-screen-edge: #8f8d87;
+    --sf-a: #2152b8;
+    --sf-b: #a8247f;
+    --sf-c: #8c5a00;
+    --sf-live: #1b9450;
+    --sf-link: #2152b8;
+    --sf-drop: rgba(60, 58, 50, 0.28);
+    --sf-key-shade: rgba(60, 58, 50, 0.18);
+    --sf-glint: rgba(255, 255, 255, 0.6);
+    --sf-brush-o: 1;
+    --sf-screw: #cfcdc7;
+    --sf-screw-slot: #8f8d87;
+    --bg: #e6e5e1;
+    --bg-raised: #f5f4f1;
+    --bg-inset: #d5d3ce;
+    --bg-hover: #dcdbd6;
+    --line: #cfcdc7;
+    --line-strong: #b9b7b1;
+    --fg: #1c1c1a;
+    --fg-muted: #595853;
+    --fg-faint: #8b8a84;
+    --accent: #2152b8;
+    --accent-strong: #1a4291;
+    --accent-ink: #ffffff;
+    --accent-soft: rgba(33, 82, 184, 0.1);
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --sf-chassis: #e6e5e1;
+  --sf-band: #e0dfda;
+  --sf-raised: #f5f4f1;
+  --sf-key: #f5f4f1;
+  --sf-key-hover: #fbfaf8;
+  --sf-key-edge: #b9b7b1;
+  --sf-well: #d5d3ce;
+  --sf-line: #c9c7c1;
+  --sf-line-strong: #b9b7b1;
+  --sf-ink: #1c1c1a;
+  --sf-ink2: #595853;
+  --sf-ink3: #8b8a84;
+  --sf-on-ink: #f5f4f1;
+  --sf-screen-edge: #8f8d87;
+  --sf-a: #2152b8;
+  --sf-b: #a8247f;
+  --sf-c: #8c5a00;
+  --sf-live: #1b9450;
+  --sf-link: #2152b8;
+  --sf-drop: rgba(60, 58, 50, 0.28);
+  --sf-key-shade: rgba(60, 58, 50, 0.18);
+  --sf-glint: rgba(255, 255, 255, 0.6);
+  --sf-brush-o: 1;
+  --sf-screw: #cfcdc7;
+  --sf-screw-slot: #8f8d87;
+  --bg: #e6e5e1;
+  --bg-raised: #f5f4f1;
+  --bg-inset: #d5d3ce;
+  --bg-hover: #dcdbd6;
+  --line: #cfcdc7;
+  --line-strong: #b9b7b1;
+  --fg: #1c1c1a;
+  --fg-muted: #595853;
+  --fg-faint: #8b8a84;
+  --accent: #2152b8;
+  --accent-strong: #1a4291;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(33, 82, 184, 0.1);
+}
+
+/* ---------- Base ----------------------------------------------- */
+
+body.app-sfx_forge {
+  background: var(--sf-chassis);
+  color: var(--sf-ink);
+  font-family: var(--sf-sans);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  overflow-x: clip;
+}
+
+.app-sfx_forge main {
+  display: block;
+}
+
+.app-sfx_forge h1,
+.app-sfx_forge h2,
+.app-sfx_forge h3 {
+  font-family: var(--sf-sans);
+  color: var(--sf-ink);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.app-sfx_forge h2 {
+  font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.08;
+  margin: 0 0 0.6em;
+}
+
+.app-sfx_forge h3 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin: 0 0 0.5em;
+}
+
+.app-sfx_forge p {
+  margin: 0 0 1em;
+}
+
+.app-sfx_forge main a:not(.store-badge) {
+  color: var(--sf-link);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 0.2em;
+}
+
+.app-sfx_forge main a:not(.store-badge):hover {
+  text-decoration-color: currentColor;
+}
+
+.app-sfx_forge main :focus-visible,
+.app-sfx_forge .app-foot :focus-visible {
+  outline: 2px solid var(--sf-link);
+  outline-offset: 3px;
+}
+
+.app-sfx_forge code,
+.app-sfx_forge kbd {
+  font-family: var(--sf-mono);
+  font-size: 0.86em;
+  background: var(--sf-well);
+  border: 1px solid var(--sf-line);
+  color: var(--sf-ink);
+}
+
+.sf-wrap {
+  max-width: var(--sf-measure);
+  margin: 0 auto;
+  padding-left: var(--sf-gutter);
+  padding-right: var(--sf-gutter);
+}
+
+/* A parameter's name on the panel: small, tracked capitals. */
+.sf-label {
+  font-family: var(--sf-narrow);
+  font-weight: 600;
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sf-ink2);
+  line-height: 1.2;
+  margin: 0 0 0.7rem;
+}
+
+.sf-small {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--sf-ink2);
+}
+
+.sf-head {
+  max-width: 44rem;
+  margin-bottom: clamp(1.75rem, 4vw, 2.75rem);
+}
+
+.sf-head > p:not(.sf-label) {
+  color: var(--sf-ink2);
+  font-size: 1.125rem;
+}
+
+/* Brushed aluminium: streaks along the panel, very faint. */
+.sf-hero,
+.sf-unit,
+.sf-cta {
+  position: relative;
+  isolation: isolate;
+}
+
+.sf-hero::before,
+.sf-unit::before,
+.sf-cta::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: var(--sf-brush-o);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='300'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0015 0.75' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0.7 0 0 0 -0.32'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
+  background-size: 1200px 300px;
+}
+
+/* ---------- Hero ----------------------------------------------- */
+
+.sf-hero {
+  padding: clamp(2rem, 5vw, 4rem) 0 clamp(3rem, 6vw, 5rem);
+  border-bottom: 1px solid var(--sf-line);
+  background: linear-gradient(180deg, var(--sf-band), var(--sf-chassis) 70%);
+}
+
+.sf-hero-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: clamp(2rem, 6vw, 5rem);
+  align-items: center;
+}
+
+.sf-crumb {
+  font-family: var(--sf-mono);
+  font-size: 0.85rem;
+  color: var(--sf-ink2);
+  margin-bottom: 1.6rem;
+}
+
+.app-sfx_forge .sf-crumb a {
+  color: var(--sf-ink2);
+  text-decoration: none;
+}
+
+.app-sfx_forge .sf-crumb a:hover {
+  color: var(--sf-ink);
+  text-decoration: underline;
+}
+
+.sf-crumb span {
+  color: var(--sf-ink);
+}
+
+.sf-id {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  margin-bottom: 1.4rem;
+}
+
+.sf-icon {
+  width: 76px;
+  height: 76px;
+  border-radius: 18px;
+  flex: none;
+  box-shadow: 0 0 0 1px var(--sf-line), 0 10px 24px -10px var(--sf-drop);
+}
+
+.sf-id h1 {
+  font-size: clamp(2.6rem, 1.6rem + 3.6vw, 4.25rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+  margin: 0 0 0.35rem;
+}
+
+.sf-id .sf-label {
+  margin: 0;
+}
+
+.sf-claim {
+  font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.2rem);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  margin: 0 0 1rem;
+  max-width: 30rem;
+  text-wrap: balance;
+}
+
+.sf-lede {
+  font-size: 1.125rem;
+  color: var(--sf-ink2);
+  max-width: 36rem;
+  margin-bottom: 1.75rem;
+}
+
+.sf-hero .store-badges {
+  margin-bottom: 1.4rem;
+}
+
+.sf-fine {
+  list-style: none;
+  margin: 0 0 1.2rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  font-family: var(--sf-narrow);
+  font-weight: 600;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sf-ink2);
+}
+
+.sf-fine li {
+  display: inline-flex;
+  align-items: center;
+}
+
+.sf-fine li::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--sf-ink3);
+  margin-right: 0.5rem;
+}
+
+.sf-jump {
+  margin: 0;
+  font-weight: 500;
+}
+
+.sf-hero-stage {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.app-sfx_forge .app-device {
+  --device-frame: #121311;
+  --device-edge: rgba(255, 255, 255, 0.14);
+  --device-shadow: 0 40px 70px -34px var(--sf-drop), 0 16px 30px -18px var(--sf-drop);
+}
+
+.sf-hero-device {
+  --device-w: 300px;
+}
+
+/* A label plate riveted under the phone. */
+.sf-plate {
+  font-family: var(--sf-sans);
+  font-size: 0.9rem;
+  color: var(--sf-ink2);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--sf-line);
+  border-radius: 4px;
+  background: var(--sf-raised);
+  box-shadow: inset 0 1px 0 var(--sf-glint);
+}
+
+.sf-plate .sf-label {
+  margin: 0;
+  font-size: 0.72rem;
+}
+
+/* ---------- Try it: the bench unit ----------------------------- */
+
+.sf-try {
+  padding: clamp(3.5rem, 8vw, 6rem) 0;
+  scroll-margin-top: calc(var(--nav-h, 56px) + 8px);
+}
+
+.sf-unit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 1.5rem clamp(1.5rem, 3vw, 2.5rem);
+  padding: clamp(1.1rem, 2.6vw, 2rem);
+  border-radius: 20px;
+  background: var(--sf-raised);
+  border: 1px solid var(--sf-line);
+  box-shadow: inset 0 1px 0 var(--sf-glint), 0 30px 60px -36px var(--sf-drop), 0 12px 24px -16px var(--sf-drop);
+}
+
+/* screws in the four corners */
+.sf-unit::after {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  pointer-events: none;
+  background:
+    linear-gradient(45deg, transparent 42%, var(--sf-screw-slot) 42% 58%, transparent 58%) 2px 2px / 6px 6px no-repeat,
+    linear-gradient(45deg, transparent 42%, var(--sf-screw-slot) 42% 58%, transparent 58%) calc(100% - 2px) 2px / 6px 6px no-repeat,
+    linear-gradient(45deg, transparent 42%, var(--sf-screw-slot) 42% 58%, transparent 58%) 2px calc(100% - 2px) / 6px 6px no-repeat,
+    linear-gradient(45deg, transparent 42%, var(--sf-screw-slot) 42% 58%, transparent 58%) calc(100% - 2px) calc(100% - 2px) / 6px 6px no-repeat,
+    radial-gradient(circle, var(--sf-screw) 0 3.8px, var(--sf-line-strong) 4px 4.6px, transparent 5px) 0 0 / 10px 10px no-repeat,
+    radial-gradient(circle, var(--sf-screw) 0 3.8px, var(--sf-line-strong) 4px 4.6px, transparent 5px) 100% 0 / 10px 10px no-repeat,
+    radial-gradient(circle, var(--sf-screw) 0 3.8px, var(--sf-line-strong) 4px 4.6px, transparent 5px) 0 100% / 10px 10px no-repeat,
+    radial-gradient(circle, var(--sf-screw) 0 3.8px, var(--sf-line-strong) 4px 4.6px, transparent 5px) 100% 100% / 10px 10px no-repeat;
+}
+
+.sf-unit-main,
+.sf-unit-side {
+  min-width: 0;
+}
+
+/* The screen takes whatever height the side column leaves it. */
+.sf-unit-main {
+  display: flex;
+  flex-direction: column;
+}
+
+.sf-unit-main .sf-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.sf-unit-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+  padding: 0 0.25rem;
+}
+
+.sf-sound {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sf-sound-name {
+  font-size: clamp(1.4rem, 1.1rem + 1vw, 1.85rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sf-sound-sub {
+  color: var(--sf-ink2);
+  font-size: 0.95rem;
+}
+
+.sf-status {
+  margin: 0.35rem 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--sf-narrow);
+  font-weight: 600;
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sf-ink2);
+  text-align: right;
+}
+
+.sf-led {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--sf-ink3);
+}
+
+.sf-unit[data-state="playing"] .sf-led {
+  background: var(--sf-live);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sf-live) 25%, transparent);
+}
+
+/* The screen: the one dark, lit thing on the panel. */
+.sf-screen {
+  margin: 0;
+  border-radius: 12px;
+  background: var(--sf-screen);
+  box-shadow: 0 0 0 1px var(--sf-screen-edge), inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 0 var(--sf-glint);
+  overflow: hidden;
+  color: var(--sf-phosphor);
+}
+
+.sf-screen-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 1rem 0.2rem;
+}
+
+.sf-screen-tab {
+  font-weight: 500;
+  font-size: 0.95rem;
+  padding-bottom: 0.15rem;
+  border-bottom: 2px solid var(--sf-phosphor);
+}
+
+.sf-screen-read {
+  font-family: var(--sf-mono);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.8rem;
+  white-space: nowrap;
+}
+
+.sf-dur {
+  font-weight: 500;
+  font-size: 1.05rem;
+}
+
+.sf-db {
+  color: var(--sf-screen-dim);
+  font-size: 0.85rem;
+}
+
+.sf-scope {
+  position: relative;
+  flex: 1;
+  min-height: clamp(180px, 22vw, 236px);
+  max-height: 420px;
+}
+
+.sf-scope > svg,
+.sf-scope > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.sf-canvas {
+  visibility: hidden;
+}
+
+.sf-unit.is-live .sf-canvas {
+  visibility: visible;
+}
+
+.sf-unit.is-live .sf-fallback {
+  display: none;
+}
+
+/* Transport keys, round like the app's. */
+.sf-transport {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: clamp(0.6rem, 3vw, 1.6rem);
+  margin-top: 1.3rem;
+}
+
+.sf-tkey {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--sf-ink);
+  cursor: pointer;
+  font-family: var(--sf-sans);
+  border-radius: 12px;
+  min-width: 64px;
+}
+
+.sf-tkey-cap {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--sf-key);
+  border: 1px solid var(--sf-key-edge);
+  box-shadow: inset 0 1px 0 var(--sf-glint), 0 2px 0 var(--sf-key-shade);
+  transition: transform 0.16s var(--ease, ease), background-color 0.12s, box-shadow 0.16s;
+}
+
+.sf-tkey svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sf-tkey .sf-pip {
+  fill: currentColor;
+  stroke: none;
+}
+
+.sf-tkey-label {
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--sf-ink2);
+}
+
+.sf-tkey:hover:not(:disabled) .sf-tkey-cap {
+  background: var(--sf-key-hover);
+}
+
+.sf-tkey:active:not(:disabled) .sf-tkey-cap {
+  transform: scale(0.97);
+  box-shadow: inset 0 1px 0 var(--sf-glint), 0 0 0 var(--sf-key-shade);
+  transition-duration: 0.09s;
+}
+
+.sf-tkey:disabled {
+  cursor: default;
+}
+
+.sf-tkey:disabled .sf-tkey-cap,
+.sf-tkey:disabled .sf-tkey-label {
+  opacity: 0.45;
+}
+
+.sf-play .sf-tkey-cap {
+  width: 74px;
+  height: 74px;
+  margin-top: -9px;
+  background: var(--sf-ink);
+  color: var(--sf-on-ink);
+  border-color: var(--sf-ink);
+}
+
+.sf-play:hover:not(:disabled) .sf-tkey-cap {
+  background: color-mix(in srgb, var(--sf-ink) 88%, var(--sf-chassis));
+}
+
+.sf-play svg {
+  width: 30px;
+  height: 30px;
+  fill: currentColor;
+  stroke: none;
+}
+
+.sf-play .sf-tkey-label {
+  color: var(--sf-ink);
+  font-weight: 600;
+}
+
+.sf-i-stop,
+.sf-unit[data-state="playing"] .sf-i-play {
+  display: none;
+}
+
+.sf-unit[data-state="playing"] .sf-i-stop {
+  display: block;
+}
+
+/* Kinds: a 3-column grid of keys, as on the Create tab. */
+.sf-kinds {
+  margin-bottom: 1.5rem;
+}
+
+.sf-kind-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin-bottom: 0.6rem;
+}
+
+.sf-kind {
+  appearance: none;
+  min-height: 48px;
+  padding: 0.4rem 0.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--sf-key-edge);
+  background: var(--sf-key);
+  color: var(--sf-ink);
+  font-family: var(--sf-sans);
+  font-size: 1.02rem;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 var(--sf-glint), 0 1px 0 var(--sf-key-shade);
+  transition: transform 0.16s var(--ease, ease), background-color 0.12s;
+}
+
+.sf-kind:hover:not(:disabled) {
+  background: var(--sf-key-hover);
+}
+
+.sf-kind:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 0.09s;
+}
+
+.sf-kind.is-current {
+  border: 2px solid var(--sf-ink);
+  padding: calc(0.4rem - 1px) calc(0.5rem - 1px);
+}
+
+.sf-kind:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.sf-kinds .sf-small {
+  margin: 0;
+}
+
+/* Readouts: per layer, in mono like the panel's values. */
+.sf-readout {
+  border-top: 1px solid var(--sf-line);
+  padding-top: 1rem;
+  margin-bottom: 1.2rem;
+}
+
+.app-sfx_forge .sf-layers {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
+}
+
+.app-sfx_forge .sf-layers th,
+.app-sfx_forge .sf-layers td {
+  border: 0;
+  background: none;
+  padding: 0.3rem 0.4rem 0.3rem 0;
+  vertical-align: middle;
+}
+
+.app-sfx_forge .sf-layers thead th {
+  font-family: var(--sf-narrow);
+  font-weight: 600;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sf-ink2);
+  padding-bottom: 0.4rem;
+}
+
+.app-sfx_forge .sf-layers tbody th {
+  width: 2.2rem;
+}
+
+.app-sfx_forge .sf-layers td {
+  font-family: var(--sf-mono);
+  font-size: 0.86rem;
+  white-space: nowrap;
+}
+
+.app-sfx_forge .sf-layers td:first-of-type {
+  font-family: var(--sf-sans);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.sf-layers small {
+  font-family: var(--sf-mono);
+  color: var(--sf-ink2);
+  font-size: 0.8em;
+}
+
+.sf-chip {
+  display: inline-grid;
+  place-items: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 4px;
+  font-family: var(--sf-sans);
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: #fff;
+  background: var(--sf-a-fill);
+}
+
+.is-b .sf-chip,
+.sf-chip.is-b {
+  background: var(--sf-b-fill);
+}
+
+.is-c .sf-chip,
+.sf-chip.is-c {
+  background: var(--sf-c-fill);
+  color: var(--sf-c-on);
+}
+
+.sf-fx .sf-label {
+  margin-bottom: 0.5rem;
+}
+
+.sf-fx-list {
+  list-style: none;
+  margin: 0 0 0.55rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-height: 1.9rem;
+}
+
+.sf-fx-list li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.92rem;
+  font-weight: 500;
+  border: 1px solid var(--sf-line-strong);
+}
+
+.sf-fx-list small {
+  font-family: var(--sf-mono);
+  font-size: 0.78rem;
+  color: var(--sf-ink2);
+}
+
+.sf-fx-list .is-here {
+  background: var(--sf-key);
+  box-shadow: inset 3px 0 0 var(--sf-live);
+}
+
+.sf-fx-list .is-app {
+  border-style: dashed;
+  color: var(--sf-ink2);
+}
+
+.sf-fx-list .is-none {
+  border-color: transparent;
+  padding-left: 0;
+  color: var(--sf-ink2);
+}
+
+.sf-fx .sf-small {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.sf-key-here,
+.sf-key-app {
+  width: 18px;
+  height: 12px;
+  border-radius: 2px;
+  border: 1px solid var(--sf-line-strong);
+  display: inline-block;
+}
+
+.sf-key-here {
+  background: var(--sf-key);
+  box-shadow: inset 3px 0 0 var(--sf-live);
+}
+
+.sf-key-app {
+  border-style: dashed;
+  margin-left: 0.6rem;
+}
+
+.sf-recipe {
+  border-top: 1px solid var(--sf-line);
+  padding-top: 1rem;
+}
+
+.sf-recipe > .sf-label {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.sf-recipe-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+}
+
+.sf-recipe-code {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--sf-line-strong);
+  background: var(--sf-well);
+  color: var(--sf-ink);
+  font-family: var(--sf-mono);
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+}
+
+.sf-copybtn {
+  appearance: none;
+  flex: none;
+  min-height: 44px;
+  min-width: 96px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0 1rem;
+  border-radius: 8px;
+  border: 1.5px solid var(--sf-ink);
+  background: transparent;
+  color: var(--sf-ink);
+  font-family: var(--sf-sans);
+  font-weight: 600;
+  font-size: 0.98rem;
+  cursor: pointer;
+}
+
+.sf-copybtn:hover {
+  background: var(--sf-key-hover);
+}
+
+.sf-copybtn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sf-recipe .sf-small {
+  margin: 0;
+}
+
+.sf-recipe b {
+  color: var(--sf-ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sf-unit-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--sf-line);
+  font-size: 0.875rem;
+  color: var(--sf-ink2);
+}
+
+.sf-unit-hint kbd {
+  font-size: 0.78rem;
+  padding: 0.05em 0.4em;
+  margin-right: 0.1em;
+}
+
+/* Letter keys mean nothing on a touch screen. */
+@media (hover: none) and (pointer: coarse) {
+  .sf-unit-hint {
+    display: none;
+  }
+}
+
+.sf-nojs {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--sf-ink2);
+}
+
+.sf-note {
+  max-width: 52rem;
+  margin: 1.5rem 0 0;
+  padding-left: 1rem;
+  border-left: 2px solid var(--sf-line-strong);
+  color: var(--sf-ink2);
+  font-size: 0.97rem;
+}
+
+.sf-note b {
+  color: var(--sf-ink);
+  font-weight: 600;
+}
+
+/* ---------- Features ------------------------------------------- */
+
+.sf-feat {
+  padding: clamp(3rem, 7vw, 5.5rem) 0;
+  border-top: 1px solid var(--sf-line);
+}
+
+.sf-feat-inner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 36rem);
+  justify-content: center;
+  gap: clamp(2rem, 7vw, 6rem);
+  align-items: center;
+}
+
+.sf-feat.is-flip .sf-feat-device {
+  order: 2;
+}
+
+.sf-feat-device {
+  --device-w: 270px;
+}
+
+.sf-copy {
+  max-width: 34rem;
+}
+
+.sf-copy > p:not(.sf-label) {
+  color: var(--sf-ink2);
+}
+
+.sf-copy b {
+  color: var(--sf-ink);
+  font-weight: 600;
+}
+
+.sf-shelves {
+  list-style: none;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--sf-line);
+}
+
+.sf-shelves li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.5rem 0.9rem 0.5rem 0;
+  border-bottom: 1px solid var(--sf-line);
+  font-weight: 500;
+}
+
+.sf-shelves li:not(:nth-child(3n)) {
+  border-right: 1px solid var(--sf-line);
+}
+
+.sf-shelves li:not(:nth-child(3n + 1)) {
+  padding-left: 0.9rem;
+}
+
+.sf-shelves b {
+  font-family: var(--sf-mono);
+  font-weight: 500;
+  font-size: 0.9rem;
+  color: var(--sf-ink2);
+}
+
+.sf-points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+  color: var(--sf-ink2);
+}
+
+.sf-points li {
+  position: relative;
+  padding-left: 1.4rem;
+}
+
+.sf-points li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 0.6rem;
+  height: 2px;
+  background: var(--sf-ink3);
+}
+
+.sf-hue {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sf-hue.is-a { color: var(--sf-a); }
+.sf-hue.is-b { color: var(--sf-b); }
+.sf-hue.is-c { color: var(--sf-c); }
+
+/* ---------- Inside a sound: layers → chain → master -------------- */
+
+.sf-chain {
+  padding: clamp(3.5rem, 8vw, 6rem) 0;
+  border-top: 1px solid var(--sf-line);
+  background: linear-gradient(180deg, var(--sf-band), var(--sf-chassis));
+}
+
+.sf-chain-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: clamp(2rem, 6vw, 5rem);
+  align-items: start;
+}
+
+.sf-chain-main {
+  min-width: 0;
+}
+
+.sf-layer-head {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-bottom: 1rem;
+}
+
+.sf-layer-head h3 {
+  margin: 0;
+}
+
+.sf-chips {
+  display: inline-flex;
+  gap: 0.3rem;
+}
+
+.sf-layer-card {
+  padding: clamp(1.1rem, 2.4vw, 1.6rem);
+  border: 1px solid var(--sf-line);
+  border-radius: 12px;
+  background: var(--sf-raised);
+  box-shadow: inset 0 1px 0 var(--sf-glint);
+  margin-bottom: 1.5rem;
+}
+
+.sf-waves {
+  list-style: none;
+  margin: 0 0 1.2rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.4rem, 1fr));
+  gap: 0.45rem;
+}
+
+.sf-waves li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 8px;
+  border: 1px solid var(--sf-line);
+  background: var(--sf-key);
+  font-size: 0.9rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.sf-waves svg {
+  width: 30px;
+  height: 16px;
+  flex: none;
+  overflow: visible;
+}
+
+.sf-waves path {
+  fill: none;
+  stroke: var(--sf-ink);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.sf-spec {
+  margin: 0;
+  display: grid;
+  gap: 0;
+}
+
+.sf-spec > div {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--sf-line);
+}
+
+.sf-spec dt {
+  font-family: var(--sf-narrow);
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sf-ink2);
+  padding-top: 0.2rem;
+}
+
+.sf-spec dd {
+  margin: 0;
+}
+
+.sf-flow {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+  counter-reset: fx;
+}
+
+.sf-flow li {
+  position: relative;
+  counter-increment: fx;
+  padding: 0.75rem 0.85rem 0.8rem;
+  border-radius: 8px;
+  border: 1px solid var(--sf-key-edge);
+  background: var(--sf-key);
+  box-shadow: inset 0 1px 0 var(--sf-glint), 0 1px 0 var(--sf-key-shade);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.sf-flow li::before {
+  content: counter(fx, decimal-leading-zero);
+  font-family: var(--sf-mono);
+  font-size: 0.72rem;
+  color: var(--sf-ink3);
+}
+
+.sf-flow b {
+  font-weight: 600;
+  font-size: 1.02rem;
+}
+
+.sf-flow span {
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--sf-ink2);
+}
+
+.sf-flow li.is-master {
+  grid-column: 1 / -1;
+  border: 2px solid var(--sf-ink);
+  padding: calc(0.75rem - 1px) calc(0.85rem - 1px) calc(0.8rem - 1px);
+}
+
+.sf-chain-device {
+  --device-w: 270px;
+  position: sticky;
+  top: calc(var(--nav-h, 56px) + 2rem);
+}
+
+/* ---------- Export ---------------------------------------------- */
+
+.app-sfx_forge .sf-formats {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.25rem 0 0.6rem;
+  font-size: 0.95rem;
+}
+
+.app-sfx_forge .sf-formats th,
+.app-sfx_forge .sf-formats td {
+  border: 0;
+  border-bottom: 1px solid var(--sf-line);
+  background: none;
+  padding: 0.55rem 0.8rem 0.55rem 0;
+  text-align: left;
+  vertical-align: baseline;
+  color: var(--sf-ink2);
+}
+
+.app-sfx_forge .sf-formats thead th {
+  font-family: var(--sf-narrow);
+  font-weight: 600;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-bottom-color: var(--sf-line-strong);
+}
+
+.app-sfx_forge .sf-formats tbody th {
+  font-family: var(--sf-sans);
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--sf-ink);
+}
+
+.app-sfx_forge .sf-formats td:nth-of-type(1) {
+  font-family: var(--sf-mono);
+  font-size: 0.84rem;
+  color: var(--sf-ink);
+}
+
+.sf-export .sf-small {
+  margin-bottom: 1.5rem;
+}
+
+.sf-recipe-card {
+  padding: 1rem 1.15rem;
+  border-radius: 12px;
+  border: 1px dashed var(--sf-line-strong);
+}
+
+.sf-recipe-card h3 {
+  font-size: 1.05rem;
+  margin-bottom: 0.35rem;
+}
+
+.sf-recipe-card p {
+  margin: 0;
+  color: var(--sf-ink2);
+  font-size: 0.97rem;
+}
+
+/* ---------- Privacy --------------------------------------------- */
+
+.sf-trust {
+  padding: clamp(3.5rem, 8vw, 6rem) 0;
+  border-top: 1px solid var(--sf-line);
+}
+
+.sf-trust-grid {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--sf-line);
+  border: 1px solid var(--sf-line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.sf-trust-grid li {
+  background: var(--sf-chassis);
+  padding: 1.2rem 1.3rem 1.3rem;
+}
+
+.sf-trust-grid h3 {
+  font-size: 1.08rem;
+  margin-bottom: 0.4rem;
+}
+
+.sf-trust-grid p {
+  margin: 0;
+  font-size: 0.96rem;
+  color: var(--sf-ink2);
+}
+
+.sf-trust-grid b {
+  color: var(--sf-ink);
+  font-weight: 600;
+}
+
+.sf-trust-link {
+  margin: 0;
+  font-weight: 500;
+}
+
+/* ---------- FAQ ------------------------------------------------- */
+
+.sf-faq {
+  padding: clamp(3.5rem, 8vw, 6rem) 0;
+  border-top: 1px solid var(--sf-line);
+}
+
+.sf-faq-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: clamp(1.5rem, 5vw, 4rem);
+  align-items: start;
+}
+
+.sf-faq-list {
+  border-top: 1px solid var(--sf-line);
+}
+
+.sf-faq-list details {
+  border-bottom: 1px solid var(--sf-line);
+}
+
+.sf-faq-list summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  min-height: 52px;
+  padding: 0.7rem 0;
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+.sf-faq-list summary::-webkit-details-marker {
+  display: none;
+}
+
+.sf-faq-list summary::after {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid var(--sf-ink2);
+  border-bottom: 2px solid var(--sf-ink2);
+  transform: translateY(-3px) rotate(45deg);
+  transition: transform 0.2s var(--ease, ease);
+}
+
+.sf-faq-list details[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.sf-faq-list details p {
+  margin: 0 0 1.1rem;
+  max-width: 44rem;
+  color: var(--sf-ink2);
+}
+
+.sf-faq-list details b {
+  color: var(--sf-ink);
+  font-weight: 600;
+}
+
+/* ---------- Closing call to action ------------------------------ */
+
+.sf-cta {
+  padding: clamp(3.5rem, 8vw, 6rem) 0;
+  border-top: 1px solid var(--sf-line);
+  background: linear-gradient(180deg, var(--sf-chassis), var(--sf-band));
+  text-align: center;
+}
+
+.sf-cta-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.sf-cta .sf-icon {
+  width: 88px;
+  height: 88px;
+  border-radius: 21px;
+  margin-bottom: 1.4rem;
+}
+
+.sf-cta h2 {
+  margin-bottom: 0.35rem;
+}
+
+.sf-cta p {
+  color: var(--sf-ink2);
+  margin-bottom: 1.6rem;
+}
+
+.sf-cta .store-badges {
+  justify-content: center;
+}
+
+/* ---------- Footer ---------------------------------------------- */
+
+.app-sfx_forge .app-foot {
+  --app-measure: var(--sf-measure);
+  --gutter: var(--sf-gutter);
+  color: var(--sf-ink);
+  border-top-color: var(--sf-line);
+}
+
+.app-sfx_forge .app-foot p {
+  color: var(--sf-ink2);
+}
+
+/* ---------- Narrower screens ------------------------------------ */
+
+@media (max-width: 1020px) {
+  .sf-unit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sf-chain-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sf-chain-device {
+    position: static;
+    justify-self: center;
+    order: -1;
+    margin-bottom: 0.5rem;
+  }
+
+  .sf-trust-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .sf-hero-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sf-hero-device {
+    --device-w: 270px;
+  }
+
+  .sf-feat-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.25rem;
+  }
+
+  .sf-feat-device,
+  .sf-feat.is-flip .sf-feat-device {
+    order: 0;
+    justify-self: center;
+    --device-w: 250px;
+  }
+
+  .sf-copy {
+    max-width: none;
+  }
+
+  .sf-flow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sf-faq-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .sf-id h1 {
+    font-size: 2.6rem;
+  }
+
+  .sf-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 15px;
+  }
+
+  .sf-unit {
+    padding: 1rem 0.85rem 1.1rem;
+    border-radius: 16px;
+  }
+
+  .sf-unit-head {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .sf-status {
+    margin-top: 0;
+  }
+
+  .sf-transport {
+    gap: 0.35rem;
+  }
+
+  .sf-tkey {
+    min-width: 58px;
+  }
+
+  .sf-tkey-cap {
+    width: 50px;
+    height: 50px;
+  }
+
+  .sf-play .sf-tkey-cap {
+    width: 64px;
+    height: 64px;
+    margin-top: -7px;
+  }
+
+  .app-sfx_forge .sf-layers td {
+    font-size: 0.78rem;
+  }
+
+  .app-sfx_forge .sf-layers td:first-of-type {
+    font-size: 0.86rem;
+    white-space: normal;
+  }
+
+  .sf-shelves {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sf-shelves li:not(:nth-child(3n)) {
+    border-right: 0;
+  }
+
+  .sf-shelves li:not(:nth-child(3n + 1)) {
+    padding-left: 0;
+  }
+
+  .sf-shelves li:nth-child(odd) {
+    border-right: 1px solid var(--sf-line);
+  }
+
+  .sf-shelves li:nth-child(even) {
+    padding-left: 0.9rem;
+  }
+
+  .sf-spec > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.15rem;
+  }
+
+  .sf-flow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sf-trust-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-sfx_forge .sf-formats th,
+  .app-sfx_forge .sf-formats td {
+    padding-right: 0.5rem;
+  }
+
+  .app-sfx_forge .sf-formats td:nth-of-type(1) {
+    font-size: 0.78rem;
+  }
+}
+
+/* ---------- Reduced motion -------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-tkey-cap,
+  .sf-kind,
+  .sf-faq-list summary::after {
+    transition: none;
+  }
+
+  .sf-tkey:active:not(:disabled) .sf-tkey-cap,
+  .sf-kind:active:not(:disabled) {
+    transform: none;
+  }
+}

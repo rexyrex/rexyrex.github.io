@@ -5,7 +5,7 @@ app) and the /apps/ directory page, from one list. Python 3, no packages.
     python3 _tools/app-page/apps.py
 
 Rewrites apps/index.html and, in index.html, everything from the
-`<!-- 04 · /apps/` comment to the `<!-- 05 · games.rexy.win` comment.
+`<!-- /apps/ — the standing stones` comment to the `<!-- games.rexy.win` comment.
 To add an app: an entry in APPS (wide and shots only matter to the /apps/
 directory now), its captures already in apps/<id>/img/, then run this.
 """
@@ -82,6 +82,11 @@ APPS = [
          keys='katalk keeper 슬쩍 카톡 몰래보기 읽음 삭제된 메시지 notification chat messages',
          tint=('#fde524', '#8f6f00'),
          shots=[('chat-dark.webp', 600, 1067)], policy='/apps/katalk_keeper/privacy/'),
+    dict(id='sfx_forge', name='SFX Forge', lang='en', stores=[P, A],
+         line='Roll a game sound in one tap, stack three layers, add effects, export WAV, MP3 or FLAC.',
+         keys='sfx forge sound effect maker generator designer game audio retro 8-bit sfxr laser explosion coin wav mp3 flac',
+         tint=('#6d9bff', '#2152b8'),
+         shots=[('editor.webp', 660, 1467)], policy='/apps/sfx_forge/privacy-policy/'),
     dict(id='backtalk', name='Backtalk', lang='en', stores=[P, A], game=True,
          line='Say a phrase, hear it backwards, copy that — and hear how close your copy flips back.',
          keys='backtalk reverse voice game backwards talking party pass and play record mimic tongue twister friends',
@@ -133,14 +138,13 @@ for app in APPS:
     )
 
 chapter = (
-    f'{I*2}<!-- 04 · /apps/ — the standing stones: one per published app, its icon in the rock; every chip opens the app\'s page -->\n'
+    f'{I*2}<!-- /apps/ — the standing stones: one per published app, its icon in the rock; every chip opens the app\'s page -->\n'
     f'{I*2}<section class="stop stop-right stop-wide" id="apps" data-stop="3" data-place="Standing stones" aria-labelledby="apps-title">\n'
     f'{I*3}<img class="stop-poster" src="/assets/island/apps.webp" alt="" width="1600" height="900" decoding="async" loading="lazy">\n'
     f'{I*3}<div class="panel">\n'
-    f'{I*4}<p class="place"><b>03</b>Standing stones</p>\n'
     f'{I*4}<span class="eyebrow">/apps/</span>\n'
     f'{I*4}<h2 id="apps-title">Published on Google Play and the App Store.</h2>\n'
-    f'{I*4}<p>Mostly Flutter, some native Android, all built and published solo. One standing stone for every app, and a rex that keeps knocking them over: point at a name and it goes for that one. Every name opens that app\'s own page &mdash; with a demo you can try right there.</p>\n'
+    f'{I*4}<p>Mostly Flutter, some native Android, all built and published solo. <span class="wide-only">One standing stone for every app, and a rex that keeps knocking them over: point at a name and it goes for that one.</span> Every name opens that app\'s own page &mdash; with a demo you can try right there.</p>\n'
     f'{I*4}<ul class="app-list" id="appsBento">\n'
     + ''.join(tiles) +
     f'{I*4}</ul>\n'
@@ -151,8 +155,8 @@ chapter = (
     f'{I*2}</section>\n'
 )
 home = (REPO / 'index.html').read_text()
-start = home.index('        <!-- 04 · /apps/')
-end = home.index('        <!-- 05 · games.rexy.win')
+start = home.index('        <!-- /apps/ — the standing stones')
+end = home.index('        <!-- games.rexy.win')
 (REPO / 'index.html').write_text(home[:start] + chapter + '\n' + home[end:])
 
 # ---------- /apps/ directory ----------

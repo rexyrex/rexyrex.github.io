@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>SFX Forge: Sound Effect Maker — Rexyrex</title>
+    <meta name="description" content="Design game sound effects on your phone: 81 presets, one-tap Roll, 3 layers, real effects, and WAV, MP3, FLAC or AIFF export. Free on Android and iPhone.">
+    <meta name="color-scheme" content="dark light">
+    <link rel="icon" type="image/png" sizes="64x64" href="/apps/sfx_forge/img/icon-64.png">
+    <link rel="canonical" href="https://rexyrex.github.io/apps/sfx_forge/">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="apple-touch-icon" href="/apps/sfx_forge/img/icon-180.png">
+    <meta name="theme-color" content="#1b1c1a" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#e6e5e1" media="(prefers-color-scheme: light)">
+    <meta name="apple-itunes-app" content="app-id=6846729616">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="rexyrex.github.io">
+    <meta property="og:url" content="https://rexyrex.github.io/apps/sfx_forge/">
+    <meta property="og:title" content="SFX Forge: Sound Effect Maker">
+    <meta property="og:description" content="Design game sound effects: 81 presets, 3 layers, effects, WAV/MP3/FLAC export.">
+    <meta property="og:image" content="https://rexyrex.github.io/assets/og/apps/sfx_forge.jpg">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="500">
+    <meta property="og:image:alt" content="SFX Forge: Sound Effect Maker">
+    <meta property="og:locale" content="en_US">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="SFX Forge: Sound Effect Maker">
+    <meta name="twitter:description" content="Design game sound effects: 81 presets, 3 layers, effects, WAV/MP3/FLAC export.">
+    <meta name="twitter:image" content="https://rexyrex.github.io/assets/og/apps/sfx_forge.jpg">
+    <script>(function(){try{var t=localStorage.getItem('rex-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- IBM Plex stays: the site chrome (top bar, status bar) is set in it, and Plex Mono is also the app's own face for values. Barlow + Barlow Semi Condensed are the app's. -->
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/index.css">
+    <link rel="stylesheet" href="/css/navbar.css">
+    <link rel="stylesheet" href="/css/app-page.css">
+    <link rel="stylesheet" href="/css/motion.css">
+    <link rel="stylesheet" href="/apps/sfx_forge/page.css">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "SFX Forge: Sound Effect Maker",
+        "operatingSystem": "Android, iOS",
+        "applicationCategory": "MultimediaApplication",
+        "description": "Design game sound effects: 81 presets, 3 layers, effects, WAV/MP3/FLAC export.",
+        "url": "https://rexyrex.github.io/apps/sfx_forge/",
+        "image": "https://rexyrex.github.io/apps/sfx_forge/img/icon.webp",
+        "author": { "@type": "Person", "name": "Rexyrex", "url": "https://rexyrex.github.io/" },
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "sameAs": ["https://play.google.com/store/apps/details?id=com.rexyrex.sfx_forge", "https://apps.apple.com/app/id6846729616"]
+    }
+    </script>
+</head>
+
+<body class="app-page app-sfx_forge">
+    <div id="nav-placeholder"></div>
+
+    <main id="main">
+
+        <!-- ============ Hero ============ -->
+        <section class="sf-hero" aria-labelledby="sf-title">
+            <div class="sf-wrap sf-hero-inner">
+                <div class="sf-hero-copy">
+                    <nav class="sf-crumb" aria-label="Breadcrumb">
+                        <a href="/apps/">/apps/</a><span aria-current="page">sfx_forge/</span>
+                    </nav>
+                    <div class="sf-id">
+                        <img class="sf-icon" src="/apps/sfx_forge/img/icon.webp" width="256" height="256" alt="SFX Forge app icon">
+                        <div>
+                            <h1 id="sf-title">SFX Forge</h1>
+                            <p class="sf-label">Sound effect maker</p>
+                        </div>
+                    </div>
+                    <p class="sf-claim">Game sounds, made on your phone.</p>
+                    <p class="sf-lede">Start from one of 81 presets, or roll a new pickup, laser or explosion with one tap. Stack up to three layers, run them through real effects and watch the waveform change as you move a fader. Then export a WAV, MP3, FLAC or AIFF file that drops straight into your game or video.</p>
+
+                    <div class="store-badges">
+                        <a class="store-badge" href="https://play.google.com/store/apps/details?id=com.rexyrex.sfx_forge" target="_blank" rel="noopener noreferrer">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></svg>
+                            <span><small>GET IT ON</small><b>Google Play</b></span>
+                        </a>
+                        <a class="store-badge" href="https://apps.apple.com/app/id6846729616" target="_blank" rel="noopener noreferrer">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
+                            <span><small>Download on the</small><b>App Store</b></span>
+                        </a>
+                    </div>
+                    <ul class="sf-fine">
+                        <li>Free, with ads</li>
+                        <li>Android, iPhone and iPad</li>
+                        <li>No sign-in</li>
+                        <li>Works offline</li>
+                        <li>Never uses the microphone</li>
+                    </ul>
+                    <p class="sf-jump"><a href="#try">Roll a sound in your browser <span aria-hidden="true">↓</span></a></p>
+                </div>
+
+                <figure class="sf-hero-stage">
+                    <div class="app-device is-android sf-hero-device">
+                        <span class="app-device-screen"><img src="/apps/sfx_forge/img/editor.webp" width="660" height="1467" fetchpriority="high" alt="SFX Forge with the Explosion preset open: the dark screen shows its waveform with blue, magenta and ochre outlines for its three layers, above the Undo, Redo, Roll, Play, Mutate, Loop and Auto keys and the Layers tab with Layer A selected"></span>
+                    </div>
+                    <figcaption class="sf-plate"><span class="sf-label">On screen</span> The Explosion preset, three layers</figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <!-- ============ Try it: the Roll key, in the browser ============ -->
+        <section class="sf-try" id="try" aria-labelledby="try-title">
+            <div class="sf-wrap">
+                <header class="sf-head" data-reveal>
+                    <p class="sf-label">Try it</p>
+                    <h2 id="try-title">Roll a sound right here</h2>
+                    <p>Press a kind. Each press rolls a new sound from the same ranges as the app’s Roll key, plays it, and draws it the way the app’s screen does. Roll again until one fits, or Mutate it for a variation. Nothing plays until you press a key.</p>
+                </header>
+
+                <div class="sf-unit" data-state="idle" role="group" aria-label="SFX Forge sketch" aria-describedby="sf-unit-hint">
+                    <div class="sf-unit-main">
+                        <div class="sf-unit-head">
+                            <p class="sf-sound"><b class="sf-sound-name">Laser 987</b><span class="sf-sound-sub">Rolled for this page, not saved</span></p>
+                            <p class="sf-status"><span class="sf-led" aria-hidden="true"></span><span class="sf-status-text">Needs JavaScript to play</span></p>
+                        </div>
+
+                        <figure class="sf-screen">
+                            <div class="sf-screen-bar">
+                                <span class="sf-screen-tab">Wave</span>
+                                <span class="sf-screen-read"><b class="sf-dur">343 ms</b><span class="sf-db">−1.0 dB</span></span>
+                            </div>
+                            <div class="sf-scope">
+                                <!-- sketch:screen — drawn from page.js's first sound so the screen isn't empty without JavaScript -->
+                                <svg class="sf-fallback" viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                                    <defs><clipPath id="sf-body"><path d="M0 46.3L3 85.2L6 38.3L9 100L12 30.2L15 82.2L18 32.5L21 69.4L24 34.7L27 84.6L30.1 36.8L33.1 84.9L36.1 38.9L39.1 85.2L42.1 52.3L45.1 46L48.1 66.2L51.1 66.8L54.1 67.2L57.1 67.5L60.1 86.2L63.1 49.5L66.1 77.8L69.1 69.4L72.1 41L75.1 86.9L78.1 42.9L81.1 43.6L84.1 71.6L87.1 45.3L90.2 82.8L93.2 68.1L96.2 47.7L99.2 100L102.2 49.4L105.2 50L108.2 100L111.2 51.6L114.2 52.1L117.2 93.6L120.2 74.3L123.2 54.2L126.2 55.2L129.2 100L132.2 56.2L135.2 56.8L138.2 100L141.2 57L144.2 53.7L147.2 59.5L150.3 100L153.3 46.8L156.3 44L159.3 61.8L162.3 100L165.3 67.7L168.3 46.3L171.3 46.9L174.3 83.6L177.3 100L180.3 56.7L183.3 50.2L186.3 50.9L189.3 100L192.3 100L195.3 72.1L198.3 54L201.3 54.6L204.3 69.5L207.3 100L210.4 100L213.4 74.4L216.4 71.3L219.4 71.7L222.4 72.1L225.4 72.6L228.4 100L231.4 100L234.4 89L237.4 77.4L240.4 74.6L243.4 75L246.4 75.3L249.4 75.7L252.4 90.1L255.4 90.8L258.4 100L261.4 100L264.4 90.5L267.4 90.6L270.5 90.7L273.5 90.9L276.5 86.2L279.5 90.2L282.5 91.3L285.5 91.4L288.5 91.6L291.5 91.7L294.5 91.8L297.5 91.9L300.5 92.1L303.5 92.2L306.5 92.3L309.5 92.5L312.5 92.6L315.5 92.7L318.5 92.8L321.5 92.9L324.5 93.1L327.5 93.2L330.6 93.3L333.6 93.4L336.6 93.5L339.6 93.6L342.6 93.7L345.6 90.8L348.6 89L351.6 94.1L354.6 94.2L357.6 94.3L360.6 94.4L363.6 99.7L366.6 99.8L369.6 99.8L372.6 99.8L375.6 99.7L378.6 99.7L381.6 99.7L384.6 96.6L387.6 91.1L390.7 91.3L393.7 91.5L396.7 91.7L399.7 91.9L402.7 99.6L405.7 99.7L408.7 99.7L411.7 99.7L414.7 99.7L417.7 93.1L420.7 93.3L423.7 93.5L426.7 93.7L429.7 96.7L432.7 99.7L435.7 99.7L438.7 99.7L441.7 94.7L444.7 94.7L447.7 94.9L450.8 97.4L453.8 99.7L456.8 99.7L459.8 99L462.8 97.7L465.8 97.7L468.8 97.8L471.8 100L474.8 99.7L477.8 98.1L480.8 98.2L483.8 98.2L486.8 98.3L489.8 99.8L492.8 98.4L495.8 98.5L498.8 98.6L501.8 98.6L504.8 100L507.8 98.8L510.9 98.8L513.9 98.9L516.9 98.9L519.9 99.9L522.9 99L525.9 99.1L528.9 99.9L531.9 100L534.9 99.3L537.9 99.3L540.9 99.9L543.9 99.9L546.9 99.5L549.9 99.5L552.9 99.9L555.9 99.9L558.9 99.7L561.9 99.7L564.9 99.9L567.9 100L571 99.8L574 99.9L577 100L580 100L583 99.9L586 100L589 100L592 100L595 100L598 100L600 100L597 100L594 100L591 100L588 100L585 100L582 100.1L579 100.1L576 100.1L573 100.1L569.9 100.2L566.9 100.2L563.9 100.2L560.9 100.2L557.9 100.3L554.9 100.3L551.9 100.4L548.9 100.4L545.9 100.5L542.9 100.5L539.9 100.6L536.9 100.6L533.9 100.7L530.9 100.7L527.9 100.8L524.9 100.1L521.9 100.9L518.9 100.1L515.9 101L512.9 101L509.8 100.1L506.8 101.1L503.8 101.1L500.8 101.3L497.8 101.4L494.8 100.1L491.8 100.2L488.8 100.2L485.8 101.7L482.8 101.7L479.8 100.2L476.8 100.2L473.8 100.2L470.8 102L467.8 102.2L464.8 102.3L461.8 102.3L458.8 100.3L455.8 100.4L452.8 101.5L449.7 102.7L446.7 102.8L443.7 102.9L440.7 103L437.7 100.5L434.7 103.2L431.7 103.4L428.7 103.5L425.7 103.6L422.7 103.7L419.7 103.8L416.7 103.9L413.7 100.7L410.7 104.2L407.7 104.4L404.7 104.5L401.7 104.6L398.7 104.7L395.7 104.9L392.7 105L389.6 105.2L386.6 105.3L383.6 105L380.6 100L377.6 103.1L374.6 105.9L371.6 106.1L368.6 106.2L365.6 106.4L362.6 106.6L359.6 106.7L356.6 106.9L353.6 107.1L350.6 107.2L347.6 107.4L344.6 107.5L341.6 107.7L338.6 107.9L335.6 108.1L332.6 108.3L329.5 108.5L326.5 108.7L323.5 108.9L320.5 109.1L317.5 109.3L314.5 109.5L311.5 109.7L308.5 109.9L305.5 108.3L302.5 105.5L299.5 102.5L296.5 102.5L293.5 102.6L290.5 102.7L287.5 102.8L284.5 102.9L281.5 112.1L278.5 112.4L275.5 112.7L272.5 112.9L269.4 113.2L266.4 113.4L263.4 113.7L260.4 113.9L257.4 100.8L254.4 100.6L251.4 103.8L248.4 103.9L245.4 115.3L242.4 115.7L239.4 116.1L236.4 116.4L233.4 116.7L230.4 117L227.4 101.4L224.4 104.7L221.4 117.8L218.4 118.3L215.4 118.8L212.4 119.1L209.3 119.4L206.3 101.9L203.3 119.8L200.3 120.4L197.3 121L194.3 121.3L191.3 121.7L188.3 100L185.3 122.3L182.3 122.9L179.3 123.4L176.3 123.8L173.3 107L170.3 124.5L167.3 125.2L164.3 125.6L161.3 110.6L158.3 126.2L155.3 127L152.3 127.6L149.2 128L146.2 108.8L143.2 129.1L140.2 129.7L137.2 130.2L134.2 124.3L131.2 131.4L128.2 131.9L125.2 127.3L122.2 133L119.2 133.7L116.2 133.8L113.2 134.8L110.2 135.5L107.2 135.8L104.2 136.3L101.2 137.5L98.2 137.9L95.2 138.5L92.2 139.6L89.1 140.2L86.1 140.8L83.1 117.4L80.1 142.5L77.1 143.1L74.1 115.6L71.1 145L68.1 116.4L65.1 146.9L62.1 147.6L59.1 116L56.1 149.7L53.1 118.3L50.1 151.9L47.1 152.6L44.1 153.7L41.1 154.9L38.1 110.2L35.1 157.3L32.1 110.9L29 159.7L26 111.5L23 162.1L20 112.2L17 164.6L14 112.8L11 167.3L8 110.4L5 169.5L2 114.1Z"/></clipPath></defs>
+                                    <path d="M0 100H600M174.7 0V200M349.4 0V200M524 0V200" stroke="#2B2C29" stroke-width="1" fill="none" vector-effect="non-scaling-stroke"/>
+                                    <path d="M0 46.3L3 85.2L6 38.3L9 100L12 30.2L15 82.2L18 32.5L21 69.4L24 34.7L27 84.6L30.1 36.8L33.1 84.9L36.1 38.9L39.1 85.2L42.1 52.3L45.1 46L48.1 66.2L51.1 66.8L54.1 67.2L57.1 67.5L60.1 86.2L63.1 49.5L66.1 77.8L69.1 69.4L72.1 41L75.1 86.9L78.1 42.9L81.1 43.6L84.1 71.6L87.1 45.3L90.2 82.8L93.2 68.1L96.2 47.7L99.2 100L102.2 49.4L105.2 50L108.2 100L111.2 51.6L114.2 52.1L117.2 93.6L120.2 74.3L123.2 54.2L126.2 55.2L129.2 100L132.2 56.2L135.2 56.8L138.2 100L141.2 57L144.2 53.7L147.2 59.5L150.3 100L153.3 46.8L156.3 44L159.3 61.8L162.3 100L165.3 67.7L168.3 46.3L171.3 46.9L174.3 83.6L177.3 100L180.3 56.7L183.3 50.2L186.3 50.9L189.3 100L192.3 100L195.3 72.1L198.3 54L201.3 54.6L204.3 69.5L207.3 100L210.4 100L213.4 74.4L216.4 71.3L219.4 71.7L222.4 72.1L225.4 72.6L228.4 100L231.4 100L234.4 89L237.4 77.4L240.4 74.6L243.4 75L246.4 75.3L249.4 75.7L252.4 90.1L255.4 90.8L258.4 100L261.4 100L264.4 90.5L267.4 90.6L270.5 90.7L273.5 90.9L276.5 86.2L279.5 90.2L282.5 91.3L285.5 91.4L288.5 91.6L291.5 91.7L294.5 91.8L297.5 91.9L300.5 92.1L303.5 92.2L306.5 92.3L309.5 92.5L312.5 92.6L315.5 92.7L318.5 92.8L321.5 92.9L324.5 93.1L327.5 93.2L330.6 93.3L333.6 93.4L336.6 93.5L339.6 93.6L342.6 93.7L345.6 90.8L348.6 89L351.6 94.1L354.6 94.2L357.6 94.3L360.6 94.4L363.6 99.7L366.6 99.8L369.6 99.8L372.6 99.8L375.6 99.7L378.6 99.7L381.6 99.7L384.6 96.6L387.6 91.1L390.7 91.3L393.7 91.5L396.7 91.7L399.7 91.9L402.7 99.6L405.7 99.7L408.7 99.7L411.7 99.7L414.7 99.7L417.7 93.1L420.7 93.3L423.7 93.5L426.7 93.7L429.7 96.7L432.7 99.7L435.7 99.7L438.7 99.7L441.7 94.7L444.7 94.7L447.7 94.9L450.8 97.4L453.8 99.7L456.8 99.7L459.8 99L462.8 97.7L465.8 97.7L468.8 97.8L471.8 100L474.8 99.7L477.8 98.1L480.8 98.2L483.8 98.2L486.8 98.3L489.8 99.8L492.8 98.4L495.8 98.5L498.8 98.6L501.8 98.6L504.8 100L507.8 98.8L510.9 98.8L513.9 98.9L516.9 98.9L519.9 99.9L522.9 99L525.9 99.1L528.9 99.9L531.9 100L534.9 99.3L537.9 99.3L540.9 99.9L543.9 99.9L546.9 99.5L549.9 99.5L552.9 99.9L555.9 99.9L558.9 99.7L561.9 99.7L564.9 99.9L567.9 100L571 99.8L574 99.9L577 100L580 100L583 99.9L586 100L589 100L592 100L595 100L598 100L600 100L597 100L594 100L591 100L588 100L585 100L582 100.1L579 100.1L576 100.1L573 100.1L569.9 100.2L566.9 100.2L563.9 100.2L560.9 100.2L557.9 100.3L554.9 100.3L551.9 100.4L548.9 100.4L545.9 100.5L542.9 100.5L539.9 100.6L536.9 100.6L533.9 100.7L530.9 100.7L527.9 100.8L524.9 100.1L521.9 100.9L518.9 100.1L515.9 101L512.9 101L509.8 100.1L506.8 101.1L503.8 101.1L500.8 101.3L497.8 101.4L494.8 100.1L491.8 100.2L488.8 100.2L485.8 101.7L482.8 101.7L479.8 100.2L476.8 100.2L473.8 100.2L470.8 102L467.8 102.2L464.8 102.3L461.8 102.3L458.8 100.3L455.8 100.4L452.8 101.5L449.7 102.7L446.7 102.8L443.7 102.9L440.7 103L437.7 100.5L434.7 103.2L431.7 103.4L428.7 103.5L425.7 103.6L422.7 103.7L419.7 103.8L416.7 103.9L413.7 100.7L410.7 104.2L407.7 104.4L404.7 104.5L401.7 104.6L398.7 104.7L395.7 104.9L392.7 105L389.6 105.2L386.6 105.3L383.6 105L380.6 100L377.6 103.1L374.6 105.9L371.6 106.1L368.6 106.2L365.6 106.4L362.6 106.6L359.6 106.7L356.6 106.9L353.6 107.1L350.6 107.2L347.6 107.4L344.6 107.5L341.6 107.7L338.6 107.9L335.6 108.1L332.6 108.3L329.5 108.5L326.5 108.7L323.5 108.9L320.5 109.1L317.5 109.3L314.5 109.5L311.5 109.7L308.5 109.9L305.5 108.3L302.5 105.5L299.5 102.5L296.5 102.5L293.5 102.6L290.5 102.7L287.5 102.8L284.5 102.9L281.5 112.1L278.5 112.4L275.5 112.7L272.5 112.9L269.4 113.2L266.4 113.4L263.4 113.7L260.4 113.9L257.4 100.8L254.4 100.6L251.4 103.8L248.4 103.9L245.4 115.3L242.4 115.7L239.4 116.1L236.4 116.4L233.4 116.7L230.4 117L227.4 101.4L224.4 104.7L221.4 117.8L218.4 118.3L215.4 118.8L212.4 119.1L209.3 119.4L206.3 101.9L203.3 119.8L200.3 120.4L197.3 121L194.3 121.3L191.3 121.7L188.3 100L185.3 122.3L182.3 122.9L179.3 123.4L176.3 123.8L173.3 107L170.3 124.5L167.3 125.2L164.3 125.6L161.3 110.6L158.3 126.2L155.3 127L152.3 127.6L149.2 128L146.2 108.8L143.2 129.1L140.2 129.7L137.2 130.2L134.2 124.3L131.2 131.4L128.2 131.9L125.2 127.3L122.2 133L119.2 133.7L116.2 133.8L113.2 134.8L110.2 135.5L107.2 135.8L104.2 136.3L101.2 137.5L98.2 137.9L95.2 138.5L92.2 139.6L89.1 140.2L86.1 140.8L83.1 117.4L80.1 142.5L77.1 143.1L74.1 115.6L71.1 145L68.1 116.4L65.1 146.9L62.1 147.6L59.1 116L56.1 149.7L53.1 118.3L50.1 151.9L47.1 152.6L44.1 153.7L41.1 154.9L38.1 110.2L35.1 157.3L32.1 110.9L29 159.7L26 111.5L23 162.1L20 112.2L17 164.6L14 112.8L11 167.3L8 110.4L5 169.5L2 114.1Z" fill="#E8E9E1" fill-opacity="0.28"/>
+                                    <path d="M0 74.1L3 70.4L6 69.2L9 67.6L12 68.6L15 65.6L18 67.9L21 63.8L24 67.3L27 62.8L30.1 66.5L33.1 62L36.1 68.7L39.1 63.4L42.1 75.7L45.1 67.5L48.1 67L51.1 81.1L54.1 67.3L57.1 75.6L60.1 70.9L63.1 71.7L66.1 83.9L69.1 70.3L72.1 71.3L75.1 74.8L78.1 64.9L81.1 76.9L84.1 77.1L87.1 66.6L90.2 82L93.2 76.7L96.2 64.6L99.2 78.6L102.2 73.7L105.2 62.8L108.2 76.3L111.2 76.3L114.2 62L117.2 75.1L120.2 84.6L123.2 62.6L126.2 67.3L129.2 80.1L132.2 69.4L135.2 63.4L138.2 73.4L141.2 79.6L144.2 64.7L147.2 68.6L150.3 75.5L153.3 76.6L156.3 65.6L159.3 71.9L162.3 74.9L165.3 80.1L168.3 68.2L171.3 69.5L174.3 79.5L177.3 78.2L180.3 77.2L183.3 69.4L186.3 72.8L189.3 81.9L192.3 78.7L195.3 79.4L198.3 72L201.3 74.2L204.3 83.4L207.3 82.7L210.4 82.1L213.4 82.5L216.4 79.1L219.4 77.2L222.4 82.4L225.4 86.6L228.4 85L231.4 84.8L234.4 87.9L237.4 87.7L240.4 85.5L243.4 84.8L246.4 87L249.4 87.2L252.4 89.3L255.4 88.2L258.4 88.1L261.4 89.5L264.4 91.7L267.4 93.8L270.5 95.4L273.5 94.6L276.5 93.4L279.5 93.5L282.5 93.5L285.5 93.1L288.5 92.7L291.5 93L294.5 92.8L297.5 92.1L300.5 91.8L303.5 91.8L306.5 92.1L309.5 92.5L312.5 92.9L315.5 93.2L318.5 93.5L321.5 93.9L324.5 94.2L327.5 94.4L330.6 94.6L333.6 94.8L336.6 94.8L339.6 94.5L342.6 94.4L345.6 94.3L348.6 93.9L351.6 94.3L354.6 94.3L357.6 94.5L360.6 95.1L363.6 95.7L366.6 95.7L369.6 96.4L372.6 97.6L375.6 97.6L378.6 96.6L381.6 96.6L384.6 96.2L387.6 94.9L390.7 93.8L393.7 94L396.7 94.1L399.7 95.5L402.7 96.2L405.7 96.5L408.7 97.7L411.7 98.5L414.7 97.6L417.7 97.1L420.7 95.6L423.7 95.5L426.7 96.4L429.7 96.8L432.7 97.4L435.7 98.5L438.7 98.8L441.7 98.4L444.7 97.1L447.7 97L450.8 97.5L453.8 97.7L456.8 98.7L459.8 99.7L462.8 99L465.8 98.1L468.8 98.2L471.8 98.2L474.8 98.7L477.8 99.2L480.8 99.4L483.8 98.8L486.8 98.8L489.8 98.6L492.8 99L495.8 99.1L498.8 99.3L501.8 99.3L504.8 99L507.8 99.1L510.9 99.2L513.9 99.5L516.9 99.7L519.9 99.3L522.9 99.2L525.9 99.5L528.9 99.9L531.9 99.7L534.9 99.4L537.9 99.4L540.9 99.8L543.9 99.8L546.9 99.6L549.9 99.6L552.9 99.8L555.9 99.8L558.9 99.8L561.9 99.7L564.9 99.9L567.9 99.9L571 99.9L574 99.9L577 100L580 100L583 100L586 100L589 100L592 100L595 100L598 100L600 100L597 100L594 100L591 100L588 100L585 100L582 100.1L579 100.1L576 100.1L573 100L569.9 100.2L566.9 100.1L563.9 100.1L560.9 100.1L557.9 100.3L554.9 100.3L551.9 100.2L548.9 100.2L545.9 100.5L542.9 100.4L539.9 100.2L536.9 100.2L533.9 100.6L530.9 100.6L527.9 100.5L524.9 100.2L521.9 100.3L518.9 100.7L515.9 100.8L512.9 100.5L509.8 100.5L506.8 100.6L503.8 100.9L500.8 101.1L497.8 100.9L494.8 100.9L491.8 100.5L488.8 100.9L485.8 101.2L482.8 101.4L479.8 101.3L476.8 101.2L473.8 100.8L470.8 100.8L467.8 101.7L464.8 101.9L461.8 102L458.8 101.9L455.8 100.9L452.8 100.5L449.7 101.6L446.7 102.6L443.7 102.8L440.7 103.5L437.7 103.4L434.7 102.4L431.7 101.5L428.7 101.1L425.7 102.5L422.7 103.3L419.7 103.4L416.7 104.8L413.7 105L410.7 104.7L407.7 103.1L404.7 103L401.7 101.9L398.7 102.4L395.7 103.5L392.7 104L389.6 104.1L386.6 105.4L383.6 106.1L380.6 106.2L377.6 105.9L374.6 105.6L371.6 104.4L368.6 103.6L365.6 103.5L362.6 103.5L359.6 103.4L356.6 103.1L353.6 102.4L350.6 102.8L347.6 103.5L344.6 104.3L341.6 104.4L338.6 104.6L335.6 104.9L332.6 105.2L329.5 105.5L326.5 105.6L323.5 105.6L320.5 105.7L317.5 105.7L314.5 105.4L311.5 105L308.5 104.7L305.5 104.1L302.5 103.2L299.5 102.8L296.5 102.2L293.5 102.7L290.5 102.9L287.5 103.2L284.5 103.6L281.5 105.1L278.5 107.1L275.5 108.7L272.5 110L269.4 110.3L266.4 110.6L263.4 109.9L260.4 111L257.4 111.3L254.4 112.2L251.4 112.3L248.4 108.5L245.4 109.9L242.4 111.5L239.4 114.4L236.4 113.9L233.4 111.9L230.4 115.3L227.4 119.8L224.4 120L221.4 116.9L218.4 115L215.4 118.3L212.4 114.4L209.3 121L206.3 125.7L203.3 125.7L200.3 118.9L197.3 120.7L194.3 116.9L191.3 126.5L188.3 130L185.3 121.8L182.3 121.2L179.3 120.2L176.3 128.5L173.3 131.9L170.3 121.4L167.3 123.5L164.3 124.6L161.3 133.7L158.3 127.3L155.3 121.7L152.3 127L149.2 135.9L146.2 126.7L143.2 122.3L140.2 131.8L137.2 135.5L134.2 119.4L131.2 126.3L128.2 137.6L125.2 131.3L122.2 120.1L119.2 134.7L116.2 137.9L113.2 117.8L110.2 128.4L107.2 137.3L104.2 118L101.2 125.7L98.2 136L95.2 119.6L92.2 126.6L89.1 136.6L86.1 122.2L83.1 130.6L80.1 132.4L77.1 118.7L74.1 130.8L71.1 127L68.1 122.8L65.1 132.5L62.1 127.2L59.1 125.2L56.1 130.4L53.1 119.8L50.1 135.6L47.1 126.6L44.1 126.3L41.1 135.9L38.1 130.7L35.1 137.8L32.1 132.8L29 137.5L26 133.4L23 136.2L20 132.2L17 135.5L14 131.8L11 133.1L8 130.7L5 130.6L2 129.6Z" fill="#E8E9E1" fill-opacity="0.8" clip-path="url(#sf-body)"/>
+                                    <g fill="none" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke">
+                                    <path d="M0 26.1L3.5 26.1L7 24.2L10.6 23.2L14.1 23.2L17.6 25.7L21.1 27.4L24.7 27.4L28.2 29.8L31.7 31.4L35.2 31.4L38.7 33.6L42.3 35.1L45.8 40.9L49.3 40.9L52.8 49L56.4 50.4L59.9 30.1L63.4 30.1L66.9 27.4L70.5 27.4L74 28.5L77.5 30.1L81 30.1L84.5 32.4L88.1 33.9L91.6 35.4L95.1 35.4L98.6 36.9L102.2 39L105.7 39L109.2 40.4L112.7 41.7L116.2 41.7L119.8 43.1L123.3 45L126.8 45L130.3 46.3L133.9 47.5L137.4 48.7L140.9 48.7L144.4 47.7L147.9 45L151.5 43.6L155 43.6L158.5 44L162 44L165.6 45.1L169.1 46.3L172.6 46.3L176.1 47.7L179.6 49L183.2 50.3L186.7 50.3L190.2 51.5L193.7 52.8L197.3 52.8L200.8 54L204.3 55.2L207.8 55.2L211.4 56.6L214.9 63.9L218.4 63.9L221.9 66.1L225.4 67L229 67.9L232.5 67.9L236 68.8L239.5 69.3L243.1 69.3L246.6 70.1L250.1 71L253.6 71L257.1 71.8L260.7 72.7L264.2 73.5L267.7 73.5L271.2 78.5L274.8 81L278.3 81L281.8 85.6L285.3 86.3L288.8 86.3L292.4 86.8L295.9 87L299.4 87L302.9 87.5L306.5 87.9L310 88.1L313.5 88.1L317 88.5L320.5 88.9L324.1 88.9L327.6 89.3L331.1 89.5L334.6 89.5L338.2 89.9L341.7 90.3L345.2 88.2L348.7 88.2L352.3 87.7L355.8 87.9L359.3 87.9L362.8 88.5L366.3 89L369.9 89L373.4 89.2L376.9 89.7L380.4 89.7L384 90L387.5 90.5L391 90.5L394.5 91L398 91.2L401.6 91.7L405.1 91.7L408.6 91.9L412.1 92.4L415.7 92.4L419.2 92.6L422.7 93.1L426.2 93.1L429.7 93.3L433.3 93.7L436.8 93.7L440.3 93.9L443.8 94.4L447.4 94.6L450.9 94.6L454.4 94.8L457.9 96.4L461.4 96.4L465 96.5L468.5 96.8L472 96.8L475.5 97L479.1 97.1L482.6 97.1L486.1 97.7L489.6 97.9L493.2 98L496.7 98L500.2 98.2L503.7 98.4L507.2 98.4L510.8 98.5L514.3 98.6L517.8 98.6L521.3 98.7L524.9 98.8L528.4 99L531.9 99L535.4 99.1L538.9 99.2L542.5 99.2L546 99.3L549.5 99.4L553 99.4L556.6 99.5L560.1 99.6L563.6 99.6L567.1 99.7L570.6 99.8L574.2 99.8L577.7 99.8L581.2 99.9L584.7 99.9L588.3 99.9L591.8 100L595.3 100L598.8 100" stroke="#6D9BFF"/>
+                                    <path d="M0 173.9L3.5 173.9L7 175.8L10.6 176.8L14.1 176.8L17.6 174.3L21.1 172.6L24.7 172.6L28.2 170.2L31.7 168.6L35.2 168.6L38.7 166.4L42.3 164.9L45.8 159.1L49.3 159.1L52.8 151L56.4 149.6L59.9 169.9L63.4 169.9L66.9 172.6L70.5 172.6L74 171.5L77.5 169.9L81 169.9L84.5 167.6L88.1 166.1L91.6 164.6L95.1 164.6L98.6 163.1L102.2 161L105.7 161L109.2 159.6L112.7 158.3L116.2 158.3L119.8 156.9L123.3 155L126.8 155L130.3 153.7L133.9 152.5L137.4 151.3L140.9 151.3L144.4 152.3L147.9 155L151.5 156.4L155 156.4L158.5 156L162 156L165.6 154.9L169.1 153.7L172.6 153.7L176.1 152.3L179.6 151L183.2 149.7L186.7 149.7L190.2 148.5L193.7 147.2L197.3 147.2L200.8 146L204.3 144.8L207.8 144.8L211.4 143.4L214.9 136.1L218.4 136.1L221.9 133.9L225.4 133L229 132.1L232.5 132.1L236 131.2L239.5 130.7L243.1 130.7L246.6 129.9L250.1 129L253.6 129L257.1 128.2L260.7 127.3L264.2 126.5L267.7 126.5L271.2 121.5L274.8 119L278.3 119L281.8 114.4L285.3 113.7L288.8 113.7L292.4 113.2L295.9 113L299.4 113L302.9 112.5L306.5 112.1L310 111.9L313.5 111.9L317 111.5L320.5 111.1L324.1 111.1L327.6 110.7L331.1 110.5L334.6 110.5L338.2 110.1L341.7 109.7L345.2 111.8L348.7 111.8L352.3 112.3L355.8 112.1L359.3 112.1L362.8 111.5L366.3 111L369.9 111L373.4 110.8L376.9 110.3L380.4 110.3L384 110L387.5 109.5L391 109.5L394.5 109L398 108.8L401.6 108.3L405.1 108.3L408.6 108.1L412.1 107.6L415.7 107.6L419.2 107.4L422.7 106.9L426.2 106.9L429.7 106.7L433.3 106.3L436.8 106.3L440.3 106.1L443.8 105.6L447.4 105.4L450.9 105.4L454.4 105.2L457.9 103.6L461.4 103.6L465 103.5L468.5 103.2L472 103.2L475.5 103L479.1 102.9L482.6 102.9L486.1 102.3L489.6 102.1L493.2 102L496.7 102L500.2 101.8L503.7 101.6L507.2 101.6L510.8 101.5L514.3 101.4L517.8 101.4L521.3 101.3L524.9 101.2L528.4 101L531.9 101L535.4 100.9L538.9 100.8L542.5 100.8L546 100.7L549.5 100.6L553 100.6L556.6 100.5L560.1 100.4L563.6 100.4L567.1 100.3L570.6 100.2L574.2 100.2L577.7 100.2L581.2 100.1L584.7 100.1L588.3 100.1L591.8 100L595.3 100L598.8 100" stroke="#6D9BFF" stroke-opacity="0.45"/>
+                                    </g>
+                                </svg>
+                                <!-- /sketch:screen -->
+                                <canvas class="sf-canvas" aria-hidden="true"></canvas>
+                            </div>
+                            <figcaption class="app-visually-hidden sf-screen-cap">Waveform of Laser 987, 343 ms long, drawn the way the app’s Wave view draws it.</figcaption>
+                        </figure>
+
+                        <div class="sf-transport" role="group" aria-label="Transport">
+                            <button type="button" class="sf-tkey" data-act="undo" aria-keyshortcuts="u" disabled>
+                                <span class="sf-tkey-cap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></span>
+                                <span class="sf-tkey-label">Undo</span>
+                            </button>
+                            <button type="button" class="sf-tkey" data-act="roll" aria-keyshortcuts="r" disabled>
+                                <span class="sf-tkey-cap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle class="sf-pip" cx="8.5" cy="8.5" r="1.3"/><circle class="sf-pip" cx="15.5" cy="8.5" r="1.3"/><circle class="sf-pip" cx="12" cy="12" r="1.3"/><circle class="sf-pip" cx="8.5" cy="15.5" r="1.3"/><circle class="sf-pip" cx="15.5" cy="15.5" r="1.3"/></svg></span>
+                                <span class="sf-tkey-label">Roll<span class="app-visually-hidden"> a new <span class="sf-roll-kind">Laser</span> sound</span></span>
+                            </button>
+                            <button type="button" class="sf-tkey sf-play" data-act="play" aria-keyshortcuts="p" disabled>
+                                <span class="sf-tkey-cap">
+                                    <svg class="sf-i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+                                    <svg class="sf-i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/></svg>
+                                </span>
+                                <span class="sf-tkey-label sf-play-label">Play</span>
+                            </button>
+                            <button type="button" class="sf-tkey" data-act="mutate" aria-keyshortcuts="m" disabled>
+                                <span class="sf-tkey-cap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg></span>
+                                <span class="sf-tkey-label">Mutate</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="sf-unit-side">
+                        <div class="sf-kinds" role="group" aria-labelledby="sf-kinds-label">
+                            <p class="sf-label" id="sf-kinds-label">Pick a kind to roll a new sound</p>
+                            <div class="sf-kind-grid">
+                                <button type="button" class="sf-kind" data-kind="coin" disabled>Pickup</button>
+                                <button type="button" class="sf-kind is-current" data-kind="laser" aria-current="true" disabled>Laser</button>
+                                <button type="button" class="sf-kind" data-kind="explosion" disabled>Explosion</button>
+                                <button type="button" class="sf-kind" data-kind="powerup" disabled>Power-up</button>
+                                <button type="button" class="sf-kind" data-kind="hit" disabled>Hit</button>
+                                <button type="button" class="sf-kind" data-kind="jump" disabled>Jump</button>
+                                <button type="button" class="sf-kind" data-kind="blip" disabled>Blip</button>
+                                <button type="button" class="sf-kind" data-kind="whoosh" disabled>Whoosh</button>
+                                <button type="button" class="sf-kind" data-kind="zap" disabled>Zap</button>
+                            </div>
+                            <p class="sf-small">Nine of the app’s fourteen kinds. The Roll key rolls the outlined kind again.</p>
+                        </div>
+
+                        <div class="sf-readout">
+                            <table class="sf-layers">
+                                <caption class="app-visually-hidden">Layers of the current sound</caption>
+                                <thead><tr><th scope="col"><span class="app-visually-hidden">Layer</span></th><th scope="col">Wave</th><th scope="col">Pitch</th><th scope="col">Slide</th><th scope="col">Length</th></tr></thead>
+                                <tbody><tr class="is-a"><th scope="row"><span class="sf-chip">A</span></th><td>Square <small>×4</small></td><td>893 Hz</td><td>−3.50 oct/s</td><td>310 ms</td></tr></tbody>
+                            </table>
+                            <div class="sf-fx">
+                                <p class="sf-label" id="sf-fx-label">Effects in this recipe</p>
+                                <ul class="sf-fx-list" aria-labelledby="sf-fx-label"><li class="is-app">Reverb</li></ul>
+                                <p class="sf-small"><span class="sf-key-here" aria-hidden="true"></span> plays here <span class="sf-key-app" aria-hidden="true"></span> plays in the app only</p>
+                            </div>
+                        </div>
+
+                        <div class="sf-recipe">
+                            <label class="sf-label" for="sf-recipe">Recipe</label>
+                            <div class="sf-recipe-row">
+                                <input id="sf-recipe" class="sf-recipe-code" type="text" readonly spellcheck="false" autocomplete="off" value="SFXFORGE1:eyJ2IjoxLCJuYW1lIjoiTGFzZXIgOTg3IiwiY2F0IjoiR2VuZXJhdGVkIiwiZyI6eyJyZXZPbiI6MSwicmV2U2l6ZSI6MC4zODA5NSwicmV2TWl4IjowLjE5MTM4NSwic2VlZCI6OTI3fSwibCI6W3sib24iOjEsImZyZXEiOjg5My40NDgsImR1dHkiOjAuMzUyODQ1LCJkdXR5U3dlZXAiOi0wLjM4OTA2MSwiZm1SYXRpbyI6My42MzA4NCwiZm1JbmRleCI6Ni43ODIyOSwidm9pY2VzIjo0LCJkZXR1bmUiOjEyLjMwNTYsInNsaWRlIjotMy40OTk5LCJhY2NlbCI6MS42NTY4MSwiYXR0YWNrIjowLCJob2xkIjowLjAwNDMxMjMzLCJkZWNheSI6MC4zNDYwNzQsInN1c3RhaW4iOjAsImxlbmd0aCI6MC4zMDk4NjMsInJlbGVhc2UiOjAuMDMzNjEyLCJwdW5jaCI6MC40NDQ3OX0seyJvbiI6MH0seyJvbiI6MH1dfQ==">
+                                <button type="button" class="sf-copybtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span class="sf-copy-label">Copy</span></button>
+                            </div>
+                            <p class="sf-small">The app’s own recipe format. Paste it into SFX Forge with <b>⋮ → Paste recipe</b> to hear this sound with every effect.</p>
+                        </div>
+                    </div>
+
+                    <p class="sf-unit-hint" id="sf-unit-hint">Keys while the panel has focus: <kbd>R</kbd> roll again, <kbd>M</kbd> mutate, <kbd>P</kbd> play or stop, <kbd>U</kbd> undo.</p>
+                    <p class="app-visually-hidden" aria-live="polite" id="sf-live"></p>
+                    <noscript><p class="sf-nojs">The sketch needs JavaScript to roll and play. The screen shows a sound it rolled earlier, and its recipe still loads in the app.</p></noscript>
+                </div>
+
+                <p class="sf-note" data-reveal><b>A sketch, not the app.</b> This panel was written for this page. It rolls from the app’s own ranges and plays each layer with a port of the app’s layer code, plus drive and the bitcrusher; it leaves out motion, EQ, echo, reverb and the compressor, and it can’t save or export. The app renders the whole recipe.</p>
+            </div>
+        </section>
+
+        <!-- ============ Features, each with its real screen ============ -->
+        <section class="sf-feat" aria-labelledby="f-sounds">
+            <div class="sf-wrap sf-feat-inner">
+                <figure class="app-device is-android sf-feat-device" data-reveal>
+                    <span class="app-device-screen"><img src="/apps/sfx_forge/img/library.webp" width="660" height="1467" loading="lazy" decoding="async" alt="The Sounds sheet on the Presets tab, showing 81 presets, a search field and the category tabs with Sci-Fi selected: Blaster, Phaser Beam, Teleport, Warp Drive, Force Field, Alarm, Robot Chatter and Charging Up, each with a play key and a picture of its waveform"></span>
+                </figure>
+                <div class="sf-copy" data-reveal>
+                    <p class="sf-label">Sounds</p>
+                    <h2 id="f-sounds">81 presets on nine shelves</h2>
+                    <p>Every row has its own play key and a picture of the sound’s shape, so you can audition a whole shelf without opening anything. Search by name, open one, and make it yours.</p>
+                    <ul class="sf-shelves" aria-label="Presets per category">
+                        <li><span>Retro</span><b>12</b></li>
+                        <li><span>Interface</span><b>11</b></li>
+                        <li><span>Sci-Fi</span><b>11</b></li>
+                        <li><span>Impacts</span><b>8</b></li>
+                        <li><span>Weapons</span><b>7</b></li>
+                        <li><span>Nature</span><b>8</b></li>
+                        <li><span>Drums</span><b>10</b></li>
+                        <li><span>Magic</span><b>6</b></li>
+                        <li><span>Cartoon</span><b>8</b></li>
+                    </ul>
+                    <p>Save a sound under your own name and it waits in Saved, where you can rename, duplicate or delete it.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="sf-feat is-flip" aria-labelledby="f-create">
+            <div class="sf-wrap sf-feat-inner">
+                <figure class="app-device is-android sf-feat-device" data-reveal>
+                    <span class="app-device-screen"><img src="/apps/sfx_forge/img/create.webp" width="660" height="1467" loading="lazy" decoding="async" alt="The Create tab after rolling Laser 218, marked Rolled, not saved: a 174 ms laser on the screen above a grid of kinds, Pickup, Laser, Explosion, Power-up, Hit, Jump, Blip, Whoosh, Zap, UI Tone, Drum, Alien, Magic and Anything, with Laser outlined"></span>
+                </figure>
+                <div class="sf-copy" data-reveal>
+                    <p class="sf-label">Create</p>
+                    <h2 id="f-create">Or roll a new one</h2>
+                    <p>Pick a kind and SFX Forge makes a fresh random sound of it: Pickup, Laser, Explosion, Power-up, Hit, Jump, Blip, Whoosh, Zap, UI Tone, Drum, Alien, Magic or Anything. The Roll key rolls the same kind again until one fits.</p>
+                    <ul class="sf-points">
+                        <li><b>Mutate</b> nudges every control a little, for a quick variation.</li>
+                        <li><b>Undo</b> and <b>Redo</b> step back and forth through every change.</li>
+                        <li><b>Loop</b> plays the sound over and over; <b>Auto</b> plays it again after each tweak.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section class="sf-feat" aria-labelledby="f-screen">
+            <div class="sf-wrap sf-feat-inner">
+                <figure class="app-device is-android sf-feat-device" data-reveal>
+                    <span class="app-device-screen"><img src="/apps/sfx_forge/img/spectrum.webp" width="660" height="1467" loading="lazy" decoding="async" alt="The Warp Drive preset on the Spectrum view: a 3.71 second sweep rising from 100 Hz toward 10 kHz, with Layer A on a saw wave at 55 Hz, sliding up 0.80 octaves a second"></span>
+                </figure>
+                <div class="sf-copy" data-reveal>
+                    <p class="sf-label">Screen</p>
+                    <h2 id="f-screen">Watch it change while you tweak</h2>
+                    <p>The one dark screen on the panel shows your sound three ways: <b>Wave</b>, <b>Spectrum</b> and <b>Scope</b>. Move a fader and the picture morphs into the new sound, with its length and level read out in the corner.</p>
+                    <p>Each layer draws its outline in its own colour, <span class="sf-hue is-a">blue for A</span>, <span class="sf-hue is-b">magenta for B</span> and <span class="sf-hue is-c">ochre for C</span>, the same colour as its key and its faders. Every value is a real number: hertz, milliseconds, decibels.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Inside a sound: layers, the effects chain, master ============ -->
+        <section class="sf-chain" aria-labelledby="chain-title">
+            <div class="sf-wrap">
+                <header class="sf-head" data-reveal>
+                    <p class="sf-label">Layers · Effects · Master</p>
+                    <h2 id="chain-title">Three layers in, one sound out</h2>
+                    <p>Under the keys is a real synthesizer with around 170 controls. Up to three layers play together, then pass through one chain of effects and the master controls, in this order.</p>
+                </header>
+
+                <div class="sf-chain-grid">
+                    <div class="sf-chain-main">
+                        <div class="sf-layer-card" data-reveal>
+                            <div class="sf-layer-head">
+                                <span class="sf-chips" aria-hidden="true"><span class="sf-chip">A</span><span class="sf-chip is-b">B</span><span class="sf-chip is-c">C</span></span>
+                                <h3>Every layer has</h3>
+                            </div>
+                            <ul class="sf-waves" aria-label="Twelve waveforms">
+                                <!-- sketch:waves — one cycle-ish of each waveform, drawn from the formulas in synth.dart -->
+                                <li><svg viewBox="0 0 30 16" aria-hidden="true" focusable="false"><path d="M0 8L0.5 6.6L0.9 5.2L1.4 4L1.9 2.9L2.3 2L2.8 1.3L3.3 0.9L3.8 0.8L4.2 0.9L4.7 1.3L5.2 2L5.6 2.9L6.1 4L6.6 5.2L7 6.6L7.5 8L8 9.4L8.4 10.8L8.9 12L9.4 13.1L9.8 14L10.3 14.7L10.8 15.1L11.3 15.2L11.7 15.1L12.2 14.7L12.7 14L13.1 13.1L13.6 12L14.1 10.8L14.5 9.4L15 8L15.5 6.6L15.9 5.2L16.4 4L16.9 2.9L17.3 2L17.8 1.3L18.3 0.9L18.8 0.8L19.2 0.9L19.7 1.3L20.2 2L20.6 2.9L21.1 4L21.6 5.2L22 6.6L22.5 8L23 9.4L23.4 10.8L23.9 12L24.4 13.1L24.8 14L25.3 14.7L25.8 15.1L26.3 15.2L26.7 15.1L27.2 14.7L27.7 14L28.1 13.1L28.6 12L29.1 10.8L29.5 9.4L30 8"/></svg>Sine</li>
+                                <li><svg viewBox="0 0 30 16" aria-hidden="true" focusable="false"><path d="M0 15.2L0.5 14.3L0.9 13.4L1.4 12.5L1.9 11.6L2.3 10.7L2.8 9.8L3.3 8.9L3.8 8L4.2 7.1L4.7 6.2L5.2 5.3L5.6 4.4L6.1 3.5L6.6 2.6L7 1.7L7.5 0.8L8 1.7L8.4 2.6L8.9 3.5L9.4 4.4L9.8 5.3L10.3 6.2L10.8 7.1L11.3 8L11.7 8.9L12.2 9.8L12.7 10.7L13.1 11.6L13.6 12.5L14.1 13.4L14.5 14.3L15 15.2L15.5 14.3L15.9 13.4L16.4 12.5L16.9 11.6L17.3 10.7L17.8 9.8L18.3 8.9L18.8 8L19.2 7.1L19.7 6.2L20.2 5.3L20.6 4.4L21.1 3.5L21.6 2.6L22 1.7L22.5 0.8L23 1.7L23.4 2.6L23.9 3.5L24.4 4.4L24.8 5.3L25.3 6.2L25.8 7.1L26.3 8L26.7 8.9L27.2 9.8L27.7 10.7L28.1 11.6L28.6 12.5L29.1 13.4L29.5 14.3L30 15.2"/></svg>Triangle</li>
+                                <li><svg viewBox="0 0 30 16" aria-hidden="true" focusable="false"><path d="M0 15.2L0.5 14.8L0.9 14.3L1.4 13.9L1.9 13.4L2.3 13L2.8 12.5L3.3 12.1L3.8 11.6L4.2 11.2L4.7 10.7L5.2 10.3L5.6 9.8L6.1 9.4L6.6 8.9L7 8.5L7.5 8L8 7.6L8.4 7.1L8.9 6.7L9.4 6.2L9.8 5.8L10.3 5.3L10.8 4.9L11.3 4.4L11.7 4L12.2 3.5L12.7 3.1L13.1 2.6L13.6 2.1L14.1 1.7L14.5 1.3L15 0.8L15 15.2L15.5 14.8L15.9 14.3L16.4 13.9L16.9 13.4L17.3 13L17.8 12.5L18.3 12.1L18.8 11.6L19.2 11.2L19.7 10.7L20.2 10.3L20.6 9.8L21.1 9.4L21.6 8.9L22 8.5L22.5 8L23 7.6L23.4 7.1L23.9 6.7L24.4 6.2L24.8 5.8L25.3 5.3L25.8 4.9L26.3 4.4L26.7 4L27.2 3.5L27.7 3.1L28.1 2.6L28.6 2.1L29.1 1.7L29.5 1.3L30 0.8L30 15.2"/></svg>Saw</li>
+                                <li><svg viewBox="0 0 30 16" aria-hidden="true" focusable="false"><path d="M0 1.9L0.5 1.9L0.9 1.9L1.4 1.9L1.9 1.9L2.3 1.9L2.8 1.9L3.3 1.9L3.8 1.9L4.2 1.9L4.7 1.9L5.2 1.9L5.6 1.9L6.1 1.9L6.6 1.9L7 1.9L7.5 1.9L7.5 14.1L8 14.1L8.4 14.1L8.9 14.1L9.4 14.1L9.8 14.1L10.3 14.1L10.8 14.1L11.3 14.1L11.7 14.1L12.2 14.1L12.7 14.1L13.1 14.1L13.6 14.1L14.1 14.1L14.5 14.1L15 14.1L15 1.9L15.5 1.9L15.9 1.9L16.4 1.9L16.9 1.9L17.3 1.9L17.8 1.9L18.3 1.9L18.8 1.9L19.2 1.9L19.7 1.9L20.2 1.9L20.6 1.9L21.1 1.9L21.6 1.9L22 1.9L22.5 1.9L22.5 14.1L23 14.1L23.4 14.1L23.9 14.1L24.4 14.1L24.8 14.1L25.3 14.1L25.8 14.1L26.3 14.1L26.7 14.1L27.2 14.1L27.7 14.1L28.1 14.1L28.6 14.1L29.1 14.1L29.5 14.1L30 14.1L30 1.9"/></svg>Square</li>
+                                <li><svg viewBox="0 0 30 16" aria-hidden="true" focusable="false"><path d="M0 7.4L2.1 7.4L2.1 11.9L4.3 11.9L4.3 3.9L6.4 3.9L6.4 3.7L8.6 3.7L8.6 9.8L10.7 9.8L10.7 11.3L12.9 11.3L12.9 9.1L15 9.1L15 5.5L17.1 5.5L17.1 8L19.3 8L19.3 11.2L21.4 11.2L21.4 7.2L23.6 7.2L23.6 1.8L25.7 1.8L25.7 5L27.9 5L27.9 11.5L30 11.5L30 9"/></svg>Noise</li>
+                                <li><svg viewBox="0 0 30 16" aria-hidden="true" focusable="false"><path d="M0 11.3L0.5 11.1L0.9 7.7L1.4 6.8L1.9 6.2L2.3 10L2.8 5.7L3.3 10.7L3.8 5.1L4.2 1.8L4.7 9.7L5.2 3.5L5.6 1.1L6.1 5.5L6.6 5.3L7 6.7L7.5 5.4L8 11.9L8.4 9.2L8.9 11.2L9.4 11.1L9.8 13.9L10.3 13.6L10.8 10.1L11.3 10.2L11.7 11.5L12.2 5.3L12.7 3.8L13.1 8.1L13.6 7.7L14.1 12.5L14.5 8.6L15 12.8L15.5 8L15.9 9.7L16.4 4.6L16.9 10.4L17.3 12L17.8 11.1L18.3 13.8L18.8 13.7L19.2 9.5L19.7 13.1L20.2 7.3L20.6 8.6L21.1 13.2L21.6 8L22 9.3L22.5 12.1L23 14.7L23.4 13.5L23.9 8.7L24.4 4.7L24.8 7.8L25.3 3.8L25.8 2.9L26.3 3.4L26.7 1.5L27.2 4.6L27.7 7.4L28.1 4.9L28.6 1.2L29.1 4.7L29.5 0.6L30 6.1"/></svg>Pink Noise</li>
+                                <li><svg viewBox="0 0 30 16" aria-hidden="true" focusable="false"><path d="M0 1.9L0.5 2.5L0.9 2.8L1.4 4.3L1.9 4.4L2.3 5.6L2.8 5.4L3.3 4.9L3.8 6.5L4.2 8.1L4.7 9.3L5.2 10.1L5.6 9.8L6.1 8.3L6.6 8.3L7 9.5L7.5 8.3L8 7.8L8.4 6.9L8.9 8L9.4 9.2L9.8 9L10.3 10.5L10.8 8.6L11.3 8L11.7 9.4L12.2 9.9L12.7 10.3L13.1 9L13.6 10L14.1 10.4L14.5 9.6L15 11.3L15.5 12.6L15.9 12.5L16.4 11L16.9 10.7L17.3 11.9L17.8 12.5L18.3 11.8L18.8 10.3L19.2 10.3L19.7 10.7L20.2 9.9L20.6 9.3L21.1 9.9L21.6 8.8L22 7.2L22.5 7.9L23 9.2L23.4 9.1L23.9 7.6L24.4 6.2L24.8 6.5L25.3 6.8L25.8 7.9L26.3 6.1L26.7 6.6L27.2 5L27.7 3.2L28.1 4.4L28.6 5.1L29.1 5.5L29.5 3.9L30 1.9"/></svg>Brown Noise</li>
+                                <li><svg viewBox="0 0 30 16" aria-hidden="true" focusable="false"><path d="M0 13.8L2 13.8L2 13.8L4 13.8L4 13.8L6 13.8L6 2.2L8 2.2L8 13.8L10 13.8L10 2.2L12 2.2L12 2.2L14 2.2L14 13.8L16 13.8L16 2.2L18 2.2L18 2.2L20 2.2L20 13.8L22 13.8L22 13.8L24 13.8L24 2.2L26 2.2L26 2.2L28 2.2L28 2.2L30 2.2L30 13.8"/></svg>Metal Noise</li>
+                                <li><svg viewBox="0 0 30 16" aria-hidden="true" focusable="false"><path d="M0 8L0.5 8L0.9 8L1.4 8L1.9 8L2.3 8L2.8 2.2L3.3 3.8L3.8 5L4.2 5.8L4.7 6.4L5.2 6.9L5.6 7.2L6.1 7.4L6.6 7.6L7 7.7L7.5 7.8L8 7.8L8.4 7.9L8.9 7.9L9.4 7.9L9.8 8L10.3 8L10.8 14.3L11.3 12.5L11.7 11.3L12.2 10.4L12.7 9.7L13.1 9.2L13.6 8.9L14.1 8.6L14.5 15L15 13L15.5 11.6L15.9 10.6L16.4 9.9L16.9 9.4L17.3 9L17.8 8.7L18.3 8.5L18.8 8.4L19.2 8.3L19.7 8.2L20.2 8.1L20.6 8.1L21.1 8.1L21.6 8.1L22 13.3L22.5 11.8L23 10.7L23.4 10L23.9 9.4L24.4 9L24.8 8.7L25.3 8.5L25.8 8.4L26.3 8.3L26.7 8.2L27.2 1.6L27.7 3.4L28.1 4.7L28.6 5.6L29.1 6.3L29.5 6.8L30 7.1"/></svg>Crackle</li>
+                                <li><svg viewBox="0 0 30 16" aria-hidden="true" focusable="false"><path d="M0 8L0.5 1.8L0.9 1.3L1.4 4.4L1.9 6.9L2.3 7.1L2.8 5.1L3.3 2.2L3.8 0.8L4.2 2.2L4.7 5.1L5.2 7.1L5.6 6.9L6.1 4.4L6.6 1.3L7 1.8L7.5 8L8 14.2L8.4 14.7L8.9 11.6L9.4 9.1L9.8 8.9L10.3 10.9L10.8 13.8L11.3 15.2L11.7 13.8L12.2 10.9L12.7 8.9L13.1 9.1L13.6 11.6L14.1 14.7L14.5 14.2L15 8L15.5 1.8L15.9 1.3L16.4 4.4L16.9 6.9L17.3 7.1L17.8 5.1L18.3 2.2L18.8 0.8L19.2 2.2L19.7 5.1L20.2 7.1L20.6 6.9L21.1 4.4L21.6 1.3L22 1.8L22.5 8L23 14.2L23.4 14.7L23.9 11.6L24.4 9.1L24.8 8.9L25.3 10.9L25.8 13.8L26.3 15.2L26.7 13.8L27.2 10.9L27.7 8.9L28.1 9.1L28.6 11.6L29.1 14.7L29.5 14.2L30 8"/></svg>FM</li>
+                                <li><svg viewBox="0 0 30 16" aria-hidden="true" focusable="false"><path d="M0 8L0.5 3.7L0.9 0.9L1.4 0.1L1.9 0.8L2.3 1.8L2.8 2.5L3.3 3.1L3.8 3.8L4.2 4.6L4.7 5.3L5.2 5.7L5.6 6.1L6.1 6.6L6.6 7.2L7 7.7L7.5 8L8 8.3L8.4 8.8L8.9 9.4L9.4 9.9L9.8 10.3L10.3 10.7L10.8 11.4L11.3 12.2L11.7 12.9L12.2 13.5L12.7 14.2L13.1 15.2L13.6 15.9L14.1 15.1L14.5 12.3L15 8L15.5 3.7L15.9 0.9L16.4 0.1L16.9 0.8L17.3 1.8L17.8 2.5L18.3 3.1L18.8 3.8L19.2 4.6L19.7 5.3L20.2 5.7L20.6 6.1L21.1 6.6L21.6 7.2L22 7.7L22.5 8L23 8.3L23.4 8.8L23.9 9.4L24.4 9.9L24.8 10.3L25.3 10.7L25.8 11.4L26.3 12.2L26.7 12.9L27.2 13.5L27.7 14.2L28.1 15.2L28.6 15.9L29.1 15.1L29.5 12.3L30 8"/></svg>Organ</li>
+                                <li><svg viewBox="0 0 30 16" aria-hidden="true" focusable="false"><path d="M0 0.8L0.5 0.8L0.9 0.9L1.4 0.9L1.9 1L2.3 1.2L2.8 1.3L3.3 1.5L3.8 1.7L4.2 1.9L4.7 2.2L5.2 2.5L5.6 2.8L6.1 3.2L6.6 3.6L7 4L7.5 4.4L8 4.9L8.4 5.4L8.9 5.9L9.4 6.4L9.8 7L10.3 7.6L10.8 8.2L11.3 8.9L11.7 9.6L12.2 10.3L12.7 11.1L13.1 11.8L13.6 12.6L14.1 13.5L14.5 14.3L15 15.2L15 0.8L15.5 0.8L15.9 0.9L16.4 0.9L16.9 1L17.3 1.2L17.8 1.3L18.3 1.5L18.8 1.7L19.2 1.9L19.7 2.2L20.2 2.5L20.6 2.8L21.1 3.2L21.6 3.6L22 4L22.5 4.4L23 4.9L23.4 5.4L23.9 5.9L24.4 6.4L24.8 7L25.3 7.6L25.8 8.2L26.3 8.9L26.7 9.6L27.2 10.3L27.7 11.1L28.1 11.8L28.6 12.6L29.1 13.5L29.5 14.3L30 15.2L30 0.8"/></svg>Breaker</li>
+                                <!-- /sketch:waves -->
+                            </ul>
+                            <dl class="sf-spec">
+                                <div><dt>Unison</dt><dd>Up to 7 voices, with detune and stereo spread</dd></div>
+                                <div><dt>Pitch</dt><dd>Slide and acceleration, a pitch drop, two pitch jumps, vibrato, retrigger</dd></div>
+                                <div><dt>Envelope</dt><dd>Attack, hold, decay, sustain and release, with punch and curve</dd></div>
+                                <div><dt>Filter</dt><dd>Low-pass and high-pass at 12 or 24 dB, band-pass and notch, with its own envelope, sweep and wobble</dd></div>
+                                <div><dt>Movement</dt><dd>Tremolo and ring modulation</dd></div>
+                            </dl>
+                        </div>
+
+                        <ol class="sf-flow" data-reveal-group aria-label="The effects chain, in order">
+                            <li><b>Drive</b><span>Soft, Hard, Fold, Fuzz, Rectify</span></li>
+                            <li><b>Crusher</b><span>Bit depth, downsample</span></li>
+                            <li><b>Motion</b><span>Chorus, flanger, phaser</span></li>
+                            <li><b>EQ</b><span>Low, mid, high</span></li>
+                            <li><b>Echo</b><span>Ping-pong, damping</span></li>
+                            <li><b>Reverb</b><span>Room size, pre-delay, width</span></li>
+                            <li><b>Compressor</b><span>Squash</span></li>
+                            <li class="is-master"><b>Master</b><span>Gain, normalize, speed, stereo width, fades, reverse, trim silence</span></li>
+                        </ol>
+                    </div>
+
+                    <figure class="app-device is-android sf-feat-device sf-chain-device" data-reveal>
+                        <span class="app-device-screen"><img src="/apps/sfx_forge/img/effects.webp" width="660" height="1467" loading="lazy" decoding="async" alt="The Effects tab for Warp Drive: Drive and Crusher are off, Motion is on and set to Phaser with a rate of 0.50 Hz and a depth of 60 percent"></span>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Export ============ -->
+        <section class="sf-feat is-flip sf-export" aria-labelledby="f-export">
+            <div class="sf-wrap sf-feat-inner">
+                <figure class="app-device is-android sf-feat-device" data-reveal>
+                    <span class="app-device-screen"><img src="/apps/sfx_forge/img/export.webp" width="660" height="1467" loading="lazy" decoding="async" alt="The Export sheet for Warp Drive: file name warp_drive.wav, format WAV, sample rate 44.1 kHz, 16-bit, stereo, about 639 KB, with Share WAV and Save file buttons"></span>
+                </figure>
+                <div class="sf-copy" data-reveal>
+                    <p class="sf-label">Export</p>
+                    <h2 id="f-export">A file your game engine opens</h2>
+                    <p>Name it, pick a format, and share it to any app or save it to a folder. On iPhone and iPad, Save to Files puts it wherever you keep your project. The sheet tells you the file size before you export.</p>
+                    <table class="sf-formats">
+                        <caption class="app-visually-hidden">Export formats</caption>
+                        <thead><tr><th scope="col">Format</th><th scope="col">Depth</th><th scope="col">Good for</th></tr></thead>
+                        <tbody>
+                            <tr><th scope="row">WAV</th><td>8, 16 or 24-bit, 32-bit float</td><td>Every game engine and audio editor</td></tr>
+                            <tr><th scope="row">MP3</th><td>96 to 320 kbps</td><td>Small files for sending around</td></tr>
+                            <tr><th scope="row">FLAC</th><td>16 or 24-bit</td><td>Lossless, about half the size of WAV</td></tr>
+                            <tr><th scope="row">AIFF</th><td>16 or 24-bit</td><td>Apple apps such as Logic and GarageBand</td></tr>
+                        </tbody>
+                    </table>
+                    <p class="sf-small">Sample rates from 11 kHz to 96 kHz (32 to 48 kHz for MP3), mono or stereo.</p>
+                    <div class="sf-recipe-card">
+                        <h3>Or send the recipe</h3>
+                        <p><b>Copy recipe</b> in the ⋮ menu turns a sound into one line of text that starts with <code>SFXFORGE1:</code>. Paste it into SFX Forge on another phone and the exact same sound loads. The sketch above makes one for every roll.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ What it needs ============ -->
+        <section class="sf-trust" aria-labelledby="trust-title">
+            <div class="sf-wrap">
+                <header class="sf-head" data-reveal>
+                    <p class="sf-label">Privacy</p>
+                    <h2 id="trust-title">What it needs, and what it doesn’t</h2>
+                </header>
+                <ul class="sf-trust-grid" data-reveal-group>
+                    <li><h3>No sign-in</h3><p>There is no account to make and nothing to log in to.</p></li>
+                    <li><h3>No microphone</h3><p>Every sound is calculated from its settings. Nothing is recorded.</p></li>
+                    <li><h3>Works offline</h3><p>Sounds are made, played and exported on your phone.</p></li>
+                    <li><h3>Your sounds stay with you</h3><p>Saved sounds and settings are kept in the app until you uninstall it. A recipe or an exported file goes only where you send it.</p></li>
+                    <li><h3>Ads, out of the way</h3><p>A banner at the bottom of the Sounds library, and now and then a full-screen ad once an export has finished: at most one for every two exports and one every three minutes, never over a sound that is playing. In the EEA, the UK and Switzerland you are asked before ads are personalized, and <b>Ad privacy choices</b> in the ⋮ menu changes your answer.</p></li>
+                    <li><h3>Analytics and crash reports</h3><p>Firebase Analytics counts anonymous usage, such as which export format is used, and Crashlytics reports crashes so they can be fixed. No sound you make is sent.</p></li>
+                </ul>
+                <p class="sf-trust-link" data-reveal><a href="/apps/sfx_forge/privacy-policy/">Read the privacy policy</a></p>
+            </div>
+        </section>
+
+        <!-- ============ FAQ ============ -->
+        <section class="sf-faq" aria-labelledby="faq-title">
+            <div class="sf-wrap sf-faq-inner">
+                <h2 id="faq-title" data-reveal>Questions</h2>
+                <div class="sf-faq-list" data-reveal-group>
+                    <details name="sf-faq">
+                        <summary>Is SFX Forge free?</summary>
+                        <p>Yes. It is free and shows ads: a banner at the bottom of the Sounds library and an occasional full-screen ad after an export. There is nothing to buy inside the app.</p>
+                    </details>
+                    <details name="sf-faq">
+                        <summary>Which formats can I export?</summary>
+                        <p>WAV at 8, 16 or 24-bit or 32-bit float, MP3 at 96 to 320 kbps, FLAC at 16 or 24-bit, and AIFF at 16 or 24-bit. Sample rates run from 11 kHz to 96 kHz (32 to 48 kHz for MP3), in mono or stereo.</p>
+                    </details>
+                    <details name="sf-faq">
+                        <summary>Does it work without an internet connection?</summary>
+                        <p>Yes. Sounds are generated on your phone, so making, playing and exporting them all work offline.</p>
+                    </details>
+                    <details name="sf-faq">
+                        <summary>How do I move a sound to another phone?</summary>
+                        <p>Open the ⋮ menu and choose <b>Copy recipe</b> or <b>Share recipe</b>. On the other phone, copy that text and choose <b>Paste recipe</b> from the same menu. A recipe is plain text, so it travels between Android and iPhone too.</p>
+                    </details>
+                    <details name="sf-faq">
+                        <summary>Does it use the microphone?</summary>
+                        <p>No. SFX Forge never records audio; every sound is calculated from its settings.</p>
+                    </details>
+                    <details name="sf-faq">
+                        <summary>Which devices does it run on?</summary>
+                        <p>Android 7.0 or later, and iPhone and iPad on iOS 15 or later.</p>
+                    </details>
+                    <details name="sf-faq">
+                        <summary>Is the panel on this page the app?</summary>
+                        <p>No. It is a small sketch written for this page. It rolls from the app’s own ranges and plays each layer with a port of the app’s layer code, but it leaves out most of the effects and can’t save or export. Copy its recipe into SFX Forge to hear the whole sound.</p>
+                    </details>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Closing call to action ============ -->
+        <section class="sf-cta" aria-labelledby="cta-title">
+            <div class="sf-wrap sf-cta-inner" data-reveal>
+                <img class="sf-icon" src="/apps/sfx_forge/img/icon.webp" width="256" height="256" alt="SFX Forge app icon" loading="lazy" decoding="async">
+                <h2 id="cta-title">Make your first sound</h2>
+                <p>SFX Forge is free on Android, iPhone and iPad.</p>
+                <div class="store-badges">
+                    <a class="store-badge" href="https://play.google.com/store/apps/details?id=com.rexyrex.sfx_forge" target="_blank" rel="noopener noreferrer">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></svg>
+                        <span><small>GET IT ON</small><b>Google Play</b></span>
+                    </a>
+                    <a class="store-badge" href="https://apps.apple.com/app/id6846729616" target="_blank" rel="noopener noreferrer">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
+                        <span><small>Download on the</small><b>App Store</b></span>
+                    </a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-foot">
+        <nav aria-label="About this app">
+            <a href="/apps/sfx_forge/privacy-policy/">Privacy policy</a>
+            <a href="/support/">Support</a>
+            <a href="/#apps">More apps by Rexyrex</a>
+        </nav>
+        <p>Made by <a href="/">Rexyrex</a> · <code>/apps/sfx_forge/</code></p>
+    </footer>
+
+    <script src="/js/common.js"></script>
+    <script src="/js/motion.js"></script>
+    <script src="/apps/sfx_forge/page.js" defer></script>
+</body>
+</html>

@@ -239,6 +239,7 @@ Every app that is public on Google Play or the App Store has its own page at `/a
 | `/apps/date_planner_2/` | 데이트코스 - AI 데이트 플래너 | Play (production release sent, listing not public yet — not linked from the home page, palette, sitemap or support until it is) |
 | `/apps/line_chat_analyzer/` | TalkScope - Chat Analyzer (EN · 日本語 · 한국어) | Play |
 | `/apps/backtalk/` | Backtalk: Reverse Voice Game | Play · App Store |
+| `/apps/sfx_forge/` | SFX Forge: Sound Effect Maker | Play · App Store |
 
 ### App Manager download page (`/apps/app_manager/`)
 
