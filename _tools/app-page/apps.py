@@ -82,6 +82,11 @@ APPS = [
          keys='katalk keeper 슬쩍 카톡 몰래보기 읽음 삭제된 메시지 notification chat messages',
          tint=('#fde524', '#8f6f00'),
          shots=[('chat-dark.webp', 600, 1067)], policy='/apps/katalk_keeper/privacy/'),
+    dict(id='backtalk', name='Backtalk', lang='en', stores=[P, A], game=True,
+         line='Say a phrase, hear it backwards, copy that — and hear how close your copy flips back.',
+         keys='backtalk reverse voice game backwards talking party pass and play record mimic tongue twister friends',
+         tint=('#ffa15c', '#a84d17'),
+         shots=[('score.webp', 660, 1434)], policy='/apps/backtalk/privacy-policy/'),
 ]
 
 # Policies on this site for apps that aren't on the stores yet.

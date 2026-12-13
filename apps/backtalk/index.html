@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Backtalk: Reverse Voice Game — Rexyrex</title>
+    <meta name="description" content="Say a phrase, hear it backwards, copy that. Backtalk flips your copy back and scores it from 0 to 100. Pass-and-play for 2–8 players, or practice solo.">
+    <meta name="color-scheme" content="dark light">
+    <link rel="icon" type="image/png" sizes="64x64" href="/apps/backtalk/img/icon-64.png">
+    <link rel="canonical" href="https://rexyrex.github.io/apps/backtalk/">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="apple-touch-icon" href="/apps/backtalk/img/icon-180.png">
+    <meta name="theme-color" content="#1e130e" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f6efe8" media="(prefers-color-scheme: light)">
+    <meta name="apple-itunes-app" content="app-id=6846730306">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="rexyrex.github.io">
+    <meta property="og:url" content="https://rexyrex.github.io/apps/backtalk/">
+    <meta property="og:title" content="Backtalk: Reverse Voice Game">
+    <meta property="og:description" content="Say a phrase, hear it backwards, copy that. Can your copy flip back right?">
+    <meta property="og:image" content="https://rexyrex.github.io/assets/og/apps/backtalk.jpg">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="500">
+    <meta property="og:image:alt" content="Backtalk: Reverse Voice Game">
+    <meta property="og:locale" content="en_US">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Backtalk: Reverse Voice Game">
+    <meta name="twitter:description" content="Say a phrase, hear it backwards, copy that. Can your copy flip back right?">
+    <meta name="twitter:image" content="https://rexyrex.github.io/assets/og/apps/backtalk.jpg">
+    <script>(function(){try{var t=localStorage.getItem('rex-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- IBM Plex stays: the site chrome (top bar, status bar) is set in it. Recursive (with its Casual axis) is the app's own family. -->
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Recursive:wght,CASL@300..1000,0..1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/index.css">
+    <link rel="stylesheet" href="/css/navbar.css">
+    <link rel="stylesheet" href="/css/app-page.css">
+    <link rel="stylesheet" href="/css/motion.css">
+    <link rel="stylesheet" href="/apps/backtalk/page.css">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": ["VideoGame", "SoftwareApplication"],
+        "name": "Backtalk: Reverse Voice Game",
+        "operatingSystem": "Android, iOS",
+        "applicationCategory": "GameApplication",
+        "genre": "Party game",
+        "playMode": ["SinglePlayer", "MultiPlayer"],
+        "description": "Say a phrase, hear it backwards, copy that. Backtalk flips your copy back and scores how close it comes, from 0 to 100.",
+        "url": "https://rexyrex.github.io/apps/backtalk/",
+        "image": "https://rexyrex.github.io/apps/backtalk/img/icon.webp",
+        "author": { "@type": "Person", "name": "Rexyrex", "url": "https://rexyrex.github.io/" },
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "sameAs": ["https://play.google.com/store/apps/details?id=com.rexyrex.backtalk", "https://apps.apple.com/app/id6846730306"]
+    }
+    </script>
+</head>
+
+<body class="app-page app-backtalk">
+    <div id="nav-placeholder"></div>
+
+    <main id="main">
+
+        <!-- ============ Hero ============ -->
+        <section class="bt-hero" aria-labelledby="bt-title">
+            <div class="bt-wrap bt-hero-inner">
+                <div class="bt-hero-copy">
+                    <nav class="bt-crumb" aria-label="Breadcrumb">
+                        <a href="/apps/">/apps/</a><span aria-current="page">backtalk/</span>
+                    </nav>
+                    <div class="bt-id">
+                        <img class="bt-icon" src="/apps/backtalk/img/icon.webp" width="256" height="256" alt="Backtalk app icon">
+                        <p class="bt-kicker">The backwards talking game<span>2–8 players on one phone, or solo</span></p>
+                    </div>
+                    <h1 id="bt-title" class="bt-mark">
+                        <span class="bt-mark-word">Backtalk</span>
+                        <span class="bt-mark-echo" aria-hidden="true">Backtalk</span>
+                    </h1>
+                    <p class="bt-claim">Say it. Hear it backwards. <em>Copy that.</em></p>
+                    <p class="bt-lede">Say a phrase and Backtalk plays it back in reverse. Copy that strange backwards sound with your own voice, and Backtalk flips your copy around: nail it and you hear the phrase come back. Then it scores how close you got, from 0 to 100.</p>
+
+                    <div class="store-badges">
+                        <a class="store-badge" href="https://play.google.com/store/apps/details?id=com.rexyrex.backtalk" target="_blank" rel="noopener noreferrer">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></svg>
+                            <span><small>GET IT ON</small><b>Google Play</b></span>
+                        </a>
+                        <a class="store-badge" href="https://apps.apple.com/app/id6846730306" target="_blank" rel="noopener noreferrer">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
+                            <span><small>Download on the</small><b>App Store</b></span>
+                        </a>
+                    </div>
+                    <p class="bt-fine">Free with ads, for Android and iPhone. No account, and your recordings never leave the phone. <a href="#try">Try the flip in your browser</a></p>
+                </div>
+
+                <div class="bt-hero-shots">
+                    <figure class="app-device bt-shot-back">
+                        <span class="app-device-screen"><img src="/apps/backtalk/img/listen.webp" width="660" height="1434" alt="Maya's turn, step two of three, Copy it backwards: the phrase Let's go shopping above her take drawn as a waveform, labelled Your take, backwards, with a Play it backwards button and the red record key"></span>
+                    </figure>
+                    <figure class="app-device bt-shot-front">
+                        <span class="app-device-screen"><img src="/apps/backtalk/img/score.webp" width="660" height="1434" fetchpriority="high" alt="Maya's score for Let's go shopping: a green 100 of 100, Flawless, a strip of green cells from Start to End, buttons for Your flip and Your take, and Sounds, Rhythm and Melody each at 99"></span>
+                    </figure>
+                </div>
+            </div>
+
+            <div class="bt-wrap">
+                <svg class="bt-reel" viewBox="0 0 720 80" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                    <defs>
+                        <linearGradient id="bt-reel-ink" x1="0" x2="1" y1="0" y2="0">
+                            <stop offset="0" stop-color="#ffa15c"/>
+                            <stop offset="0.5" stop-color="#f53e36"/>
+                            <stop offset="1" stop-color="#fb90c1"/>
+                        </linearGradient>
+                    </defs>
+                    <g fill="url(#bt-reel-ink)"><rect x="3" y="37.0" width="4" height="6" rx="2"/><rect x="13" y="35.5" width="4" height="9" rx="2"/><rect x="23" y="33.0" width="4" height="14" rx="2"/><rect x="33" y="30.0" width="4" height="20" rx="2"/><rect x="43" y="22.5" width="4" height="35" rx="2"/><rect x="53" y="17.5" width="4" height="45" rx="2"/><rect x="63" y="16.0" width="4" height="48" rx="2"/><rect x="73" y="14.0" width="4" height="52" rx="2"/><rect x="83" y="21.5" width="4" height="37" rx="2"/><rect x="93" y="26.0" width="4" height="28" rx="2"/><rect x="103" y="31.5" width="4" height="17" rx="2"/><rect x="113" y="33.0" width="4" height="14" rx="2"/><rect x="123" y="28.5" width="4" height="23" rx="2"/><rect x="133" y="22.5" width="4" height="35" rx="2"/><rect x="143" y="20.0" width="4" height="40" rx="2"/><rect x="153" y="15.0" width="4" height="50" rx="2"/><rect x="163" y="10.0" width="4" height="60" rx="2"/><rect x="173" y="7.5" width="4" height="65" rx="2"/><rect x="183" y="13.5" width="4" height="53" rx="2"/><rect x="193" y="19.0" width="4" height="42" rx="2"/><rect x="203" y="22.5" width="4" height="35" rx="2"/><rect x="213" y="30.0" width="4" height="20" rx="2"/><rect x="223" y="32.0" width="4" height="16" rx="2"/><rect x="233" y="33.0" width="4" height="14" rx="2"/><rect x="243" y="29.5" width="4" height="21" rx="2"/><rect x="253" y="25.5" width="4" height="29" rx="2"/><rect x="263" y="20.5" width="4" height="39" rx="2"/><rect x="273" y="15.5" width="4" height="49" rx="2"/><rect x="283" y="19.5" width="4" height="41" rx="2"/><rect x="293" y="21.0" width="4" height="38" rx="2"/><rect x="303" y="25.5" width="4" height="29" rx="2"/><rect x="313" y="30.5" width="4" height="19" rx="2"/><rect x="323" y="34.0" width="4" height="12" rx="2"/><rect x="333" y="36.0" width="4" height="8" rx="2"/><rect x="343" y="37.0" width="4" height="6" rx="2"/><rect x="353" y="37.0" width="4" height="6" rx="2"/><rect x="363" y="37.0" width="4" height="6" rx="2"/><rect x="373" y="37.0" width="4" height="6" rx="2"/><rect x="383" y="36.0" width="4" height="8" rx="2"/><rect x="393" y="34.0" width="4" height="12" rx="2"/><rect x="403" y="30.5" width="4" height="19" rx="2"/><rect x="413" y="25.5" width="4" height="29" rx="2"/><rect x="423" y="21.0" width="4" height="38" rx="2"/><rect x="433" y="19.5" width="4" height="41" rx="2"/><rect x="443" y="15.5" width="4" height="49" rx="2"/><rect x="453" y="20.5" width="4" height="39" rx="2"/><rect x="463" y="25.5" width="4" height="29" rx="2"/><rect x="473" y="29.5" width="4" height="21" rx="2"/><rect x="483" y="33.0" width="4" height="14" rx="2"/><rect x="493" y="32.0" width="4" height="16" rx="2"/><rect x="503" y="30.0" width="4" height="20" rx="2"/><rect x="513" y="22.5" width="4" height="35" rx="2"/><rect x="523" y="19.0" width="4" height="42" rx="2"/><rect x="533" y="13.5" width="4" height="53" rx="2"/><rect x="543" y="7.5" width="4" height="65" rx="2"/><rect x="553" y="10.0" width="4" height="60" rx="2"/><rect x="563" y="15.0" width="4" height="50" rx="2"/><rect x="573" y="20.0" width="4" height="40" rx="2"/><rect x="583" y="22.5" width="4" height="35" rx="2"/><rect x="593" y="28.5" width="4" height="23" rx="2"/><rect x="603" y="33.0" width="4" height="14" rx="2"/><rect x="613" y="31.5" width="4" height="17" rx="2"/><rect x="623" y="26.0" width="4" height="28" rx="2"/><rect x="633" y="21.5" width="4" height="37" rx="2"/><rect x="643" y="14.0" width="4" height="52" rx="2"/><rect x="653" y="16.0" width="4" height="48" rx="2"/><rect x="663" y="17.5" width="4" height="45" rx="2"/><rect x="673" y="22.5" width="4" height="35" rx="2"/><rect x="683" y="30.0" width="4" height="20" rx="2"/><rect x="693" y="33.0" width="4" height="14" rx="2"/><rect x="703" y="35.5" width="4" height="9" rx="2"/><rect x="713" y="37.0" width="4" height="6" rx="2"/></g>
+                    <line class="bt-reel-fold" x1="360" x2="360" y1="0" y2="80"/>
+                </svg>
+            </div>
+        </section>
+
+        <!-- ============ Try it: the first half of a turn, in the browser ============ -->
+        <section class="bt-try" id="try" aria-labelledby="try-title">
+            <div class="bt-wrap bt-try-inner">
+                <div class="bt-try-copy" data-reveal>
+                    <p class="bt-label">Try the flip</p>
+                    <h2 id="try-title">Hear yourself backwards</h2>
+                    <p>The trick at the heart of Backtalk works right here. Record the phrase, hear it in reverse, copy that, and hear your copy turned the right way round again.</p>
+                </div>
+
+                <div class="bt-try-more" data-reveal>
+                    <ol class="bt-steps">
+                        <li><b>Say the phrase</b> Record it the normal way. That is your take.</li>
+                        <li><b>Hear it backwards</b> Your take plays in reverse. Listen as often as you like.</li>
+                        <li><b>Copy the backwards sound</b> Record yourself imitating that reversed audio.</li>
+                        <li><b>Hear the flip</b> Your copy plays backwards. If you nailed it, it sounds like the phrase again.</li>
+                    </ol>
+                    <p class="bt-aside">The phrases are the app's own. This page only reverses; the 0–100 score is worked out in the app. What you record stays in this tab and is gone when you leave the page.</p>
+                </div>
+
+                <div class="bt-deck bt-dark" data-stage="say" aria-labelledby="deck-title" role="group">
+                    <h3 id="deck-title" class="app-visually-hidden">Backwards recorder</h3>
+                    <div class="bt-deck-top">
+                        <fieldset class="bt-seg">
+                            <legend class="app-visually-hidden">Phrase length</legend>
+                            <label><input type="radio" name="bt-len" value="easy" disabled><span>Easy</span></label>
+                            <label><input type="radio" name="bt-len" value="medium" checked disabled><span>Medium</span></label>
+                            <label><input type="radio" name="bt-len" value="hard" disabled><span>Hard</span></label>
+                        </fieldset>
+                        <button type="button" class="bt-icon-btn bt-shuffle" aria-label="New phrase" disabled>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4h4v4M4 20 20 4M20 16v4h-4M15 15l5 5M4 4l5 5"/></svg>
+                        </button>
+                    </div>
+
+                    <ol class="bt-rail" aria-hidden="true">
+                        <li data-step="0">Say it</li>
+                        <li data-step="1">Copy it backwards</li>
+                        <li data-step="2">Hear the flip</li>
+                    </ol>
+
+                    <div class="bt-phrase-box">
+                        <p class="bt-say">Say this</p>
+                        <p class="bt-phrase"><span class="bt-phrase-text">Let's go shopping</span></p>
+                        <p class="bt-phrase-echo" aria-hidden="true">Let's go shopping</p>
+                    </div>
+
+                    <div class="bt-tape">
+                        <p class="bt-tape-label">Nothing recorded yet</p>
+                        <div class="bt-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                        <div class="bt-plays">
+                            <button type="button" class="bt-play" data-clip="reversed" data-label="Play it backwards" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bt-i-play" d="M8 5.5v13l11-6.5z"/><rect class="bt-i-stop" x="6.5" y="6.5" width="11" height="11" rx="2"/></svg><span>Play it backwards</span></button>
+                            <button type="button" class="bt-play" data-clip="flipped" data-label="Your flip" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bt-i-play" d="M8 5.5v13l11-6.5z"/><rect class="bt-i-stop" x="6.5" y="6.5" width="11" height="11" rx="2"/></svg><span>Your flip</span></button>
+                            <button type="button" class="bt-play" data-clip="take" data-label="Your take" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bt-i-play" d="M8 5.5v13l11-6.5z"/><rect class="bt-i-stop" x="6.5" y="6.5" width="11" height="11" rx="2"/></svg><span>Your take</span></button>
+                        </div>
+                        <button type="button" class="bt-quiet bt-play bt-play-copy" data-clip="attempt" data-label="Play your backwards copy" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bt-i-play" d="M8 5.5v13l11-6.5z"/><rect class="bt-i-stop" x="6.5" y="6.5" width="11" height="11" rx="2"/></svg><span>Play your backwards copy</span></button>
+                    </div>
+
+                    <div class="bt-key-row">
+                        <button type="button" class="bt-rec" aria-label="Record your take" disabled><span class="bt-rec-halo" aria-hidden="true"></span><span class="bt-rec-dot" aria-hidden="true"></span></button>
+                        <div class="bt-caption">
+                            <p class="bt-caption-idle">Tap record and say it the normal way.</p>
+                            <p class="bt-caption-clock" hidden><span class="bt-clock">0.0 s</span><span class="bt-clock-hint">Tap stop when you are done</span></p>
+                        </div>
+                    </div>
+
+                    <div class="bt-problem" hidden>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg>
+                        <p><b class="bt-problem-title"></b><span class="bt-problem-body"></span></p>
+                    </div>
+
+                    <div class="bt-after">
+                        <button type="button" class="bt-quiet bt-redo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.8h3.8"/></svg><span>Record the phrase again</span></button>
+                        <div class="bt-result" hidden>
+                            <p class="bt-result-note">In the app, this is where your score lands: 0 to 100, with a strip showing where along the phrase your flip matched. This page doesn't score.</p>
+                            <div class="bt-result-actions">
+                                <button type="button" class="bt-btn bt-btn-quiet bt-next">New phrase</button>
+                                <button type="button" class="bt-btn bt-again">Try again</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <noscript><p class="bt-nojs">Recording needs JavaScript. Everything else on this page works without it.</p></noscript>
+                    <p class="app-visually-hidden" aria-live="polite" id="bt-live"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ The score ============ -->
+        <section class="bt-score" id="score" aria-labelledby="score-title">
+            <div class="bt-wrap">
+                <header class="bt-head" data-reveal>
+                    <p class="bt-label">The score</p>
+                    <h2 id="score-title">A score that listens</h2>
+                    <p>Backtalk compares your flip with your take the way a listener would: do the same sounds come back in the same order? Pitch, loudness and the room don't matter, and you can speed up or slow down.</p>
+                </header>
+
+                <div class="bt-score-grid">
+                    <figure class="bt-closeup" data-reveal>
+                        <span class="bt-closeup-frame"><img src="/apps/backtalk/img/score.webp" width="660" height="1434" loading="lazy" decoding="async" alt="Close-up of the score screen: the match strip from Start to End under the phrase Let's go shopping, buttons for Your flip and Your take, and the Sounds, Rhythm and Melody bars"></span>
+                        <figcaption>A close-up of the score screen in the app.</figcaption>
+                    </figure>
+
+                    <div class="bt-score-notes" data-reveal-group>
+                        <div class="bt-note">
+                            <h3>The strip</h3>
+                            <p>Forty cells, from the start of the phrase to the end, each coloured by how well that moment came back: green where you matched, amber where part of it did, grey where it got lost. Play your flip next to your take and you hear what the score heard.</p>
+                        </div>
+                        <div class="bt-note">
+                            <h3>Sounds</h3>
+                            <p>Most of the score. Each moment of the phrase is checked for a matching sound in your flip, in order. A breath or a fade-out barely counts. Skipping a word does.</p>
+                        </div>
+                        <div class="bt-note">
+                            <h3>Rhythm and Melody</h3>
+                            <p>Your pacing and the rise and fall of your voice, compared with your take. They move the score a little, never most of it.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bt-ladder bt-dark" data-reveal>
+                    <h3 class="bt-ladder-title">What the number says</h3>
+                    <ol class="bt-verdicts">
+                        <li style="--v: #85e278"><b>85–100</b><span class="bt-v-name">Flawless</span><span class="bt-v-line">Flipped back, it sounds just like the original.</span></li>
+                        <li style="--v: #bbd956"><b>70–84</b><span class="bt-v-name">Great</span><span class="bt-v-line">Flipped back, the phrase comes through clearly.</span></li>
+                        <li style="--v: #e1bf43"><b>50–69</b><span class="bt-v-name">Close</span><span class="bt-v-line">You can hear the phrase in there.</span></li>
+                        <li style="--v: #d1aa68"><b>30–49</b><span class="bt-v-name">Garbled</span><span class="bt-v-line">Some of it made it through the flip.</span></li>
+                        <li style="--v: #8d99a6"><b>0–29</b><span class="bt-v-name">Gibberish</span><span class="bt-v-line">Flipped back, that's not quite the phrase.</span></li>
+                    </ol>
+                    <p class="bt-ladder-foot">The score arrives mirrored, like the take it came from, and turns round to face you while it counts up.</p>
+                </div>
+
+                <p class="bt-how" data-reveal><b>How it hears you.</b> There is no speech recognition: Backtalk compares sound, not words. Every 10 ms of both recordings is described by its spectral envelope, normalized so the microphone, the volume and the room drop out, and the two are lined up with dynamic time warping, so speeding up or slowing down in places costs nothing by itself.</p>
+            </div>
+        </section>
+
+        <!-- ============ Play with friends ============ -->
+        <section class="bt-friends" id="friends" aria-labelledby="friends-title">
+            <div class="bt-wrap">
+                <header class="bt-head bt-head-split" data-reveal>
+                    <div>
+                        <p class="bt-label">Play with friends</p>
+                        <h2 id="friends-title">Pass the phone</h2>
+                    </div>
+                    <div>
+                        <p>One phone, two to eight players. Everyone gets the same phrase each round, who goes first rotates, and the highest total after the last round wins. Equal totals go to the better single round.</p>
+                        <ul class="bt-seats" aria-label="The eight seat colours, in seat order">
+                            <li style="--s: #ffa15c">Seat 1</li>
+                            <li style="--s: #6bb9f8">Seat 2</li>
+                            <li style="--s: #faca4b">Seat 3</li>
+                            <li style="--s: #c4a4fe">Seat 4</li>
+                            <li style="--s: #52db9c">Seat 5</li>
+                            <li style="--s: #fb90c1">Seat 6</li>
+                            <li style="--s: #5ed9e6">Seat 7</li>
+                            <li style="--s: #aaeb6e">Seat 8</li>
+                        </ul>
+                    </div>
+                </header>
+
+                <ol class="bt-reel-shots" data-reveal-group>
+                    <li style="--s: #ffa15c">
+                        <figure class="app-device">
+                            <span class="app-device-screen"><img src="/apps/backtalk/img/setup.webp" width="660" height="1434" loading="lazy" decoding="async" alt="New game: Who's playing lists Maya in tangerine and Jun in sky blue with an Add player row, Rounds set to 3 of 3, 5 or 8, and Phrases set to Medium, short phrases like Hello world"></span>
+                        </figure>
+                        <h3>Set the table</h3>
+                        <p>Type everyone's name; each seat keeps its colour. Pick 3, 5 or 8 rounds and how long the phrases are.</p>
+                    </li>
+                    <li style="--s: #6bb9f8">
+                        <figure class="app-device">
+                            <span class="app-device-screen"><img src="/apps/backtalk/img/pass.webp" width="660" height="1434" loading="lazy" decoding="async" alt="Round 1 of 3: Pass the phone to Maya, this round's phrase Let's go shopping, and a tangerine Start Maya's turn button, turn 1 of 2"></span>
+                        </figure>
+                        <h3>Hand it over</h3>
+                        <p>Every turn starts with the name of who holds the phone next, and the phrase everyone gets this round.</p>
+                    </li>
+                    <li style="--s: #faca4b">
+                        <figure class="app-device">
+                            <span class="app-device-screen"><img src="/apps/backtalk/img/round.webp" width="660" height="1434" loading="lazy" decoding="async" alt="Round 2 scores for Ice cream sandwich: Jun 94 in green, Maya 38 in amber, then the standings with Maya on 138 and Jun on 95, and a Start round 3 button"></span>
+                        </figure>
+                        <h3>Read the round</h3>
+                        <p>Once everyone has had a go: the round's scores, best first, and the standings so far.</p>
+                    </li>
+                    <li style="--s: #c4a4fe">
+                        <figure class="app-device">
+                            <span class="app-device-screen"><img src="/apps/backtalk/img/final.webp" width="660" height="1434" loading="lazy" decoding="async" alt="Final scores: Maya wins with 198 points over 3 rounds, ahead of Jun on 102, with Play again, Change players and Done"></span>
+                        </figure>
+                        <h3>Crown someone</h3>
+                        <p>Final scores, then play again with the same table or change players.</p>
+                    </li>
+                </ol>
+
+                <div class="bt-lengths" data-reveal>
+                    <h3>Three lengths of phrase</h3>
+                    <dl>
+                        <div><dt>Easy</dt><dd>Single words</dd><dd class="bt-eg"><span>Banana</span><span>Penguin</span><span>Marshmallow</span></dd></div>
+                        <div><dt>Medium</dt><dd>Short phrases</dd><dd class="bt-eg"><span>Pizza time</span><span>The floor is lava</span><span>I like turtles</span></dd></div>
+                        <div><dt>Hard</dt><dd>Sentences and tongue twisters</dd><dd class="bt-eg"><span>Purple monkey dishwasher</span><span>Red lorry yellow lorry</span><span>The sixth sick sheep</span></dd></div>
+                    </dl>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Practice solo ============ -->
+        <section class="bt-practice" id="practice" aria-labelledby="practice-title">
+            <div class="bt-wrap bt-practice-inner">
+                <figure class="app-device is-android bt-practice-shot" data-reveal>
+                    <span class="app-device-screen"><img src="/apps/backtalk/img/practice-android.webp" width="640" height="1422" loading="lazy" decoding="async" alt="Practice on Android: Easy, Medium and Hard with Medium picked, a shuffle button, step one Say it, the phrase Happy birthday and the red record key with Tap record and say it the normal way"></span>
+                </figure>
+                <div class="bt-practice-copy" data-reveal>
+                    <p class="bt-label">Practice solo</p>
+                    <h2 id="practice-title">One more go</h2>
+                    <p>No table needed. Practice deals phrase after phrase at the length you pick, and lets you have as many tries as you like.</p>
+                    <ul class="bt-points">
+                        <li><b>Try again</b> keeps your backwards clip, so you can copy the same sound until it flips back right.</li>
+                        <li><b>New phrase</b>, or the shuffle button, deals the next one.</li>
+                        <li>Your best practice score, and the phrase you got it on, stays on the phone and shows on the home screen.</li>
+                    </ul>
+                    <p class="bt-tip">Speak clearly, close to the phone, and keep your take short and tidy. A clean take is easier to copy.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ What it needs, what it doesn't do ============ -->
+        <section class="bt-trust" id="privacy" aria-labelledby="trust-title">
+            <div class="bt-wrap">
+                <header class="bt-head" data-reveal>
+                    <p class="bt-label">Before you play</p>
+                    <h2 id="trust-title">What it asks for, and what it keeps</h2>
+                </header>
+                <div class="bt-cards" data-reveal-group>
+                    <article class="bt-card">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+                        <h3>The microphone</h3>
+                        <p>Backtalk asks for the microphone to record your take and your backwards copy, and only listens while the red key is on. On iPhone it also shows Apple's tracking prompt for ads; your answer changes nothing in the game.</p>
+                    </article>
+                    <article class="bt-card">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10 18.5h4"/></svg>
+                        <h3>Your voice stays put</h3>
+                        <p>Recordings are reversed, compared and scored on the phone, kept only for the turn, and never uploaded. Player names, your settings and your practice best are stored on the device. No account, no sign-in.</p>
+                    </article>
+                    <article class="bt-card">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 15h18"/></svg>
+                        <h3>Free, with ads</h3>
+                        <p>A banner on the home screen and, at most every few minutes, a full-screen ad at a break: after a game, or after every fifth practice phrase. Never during a turn.</p>
+                    </article>
+                </div>
+                <p class="bt-trust-foot" data-reveal>Backtalk uses Google AdMob for ads, and Firebase Analytics and Crashlytics for anonymous usage events and crash reports; none of them gets your recordings. <a href="/apps/backtalk/privacy-policy/">Read the privacy policy</a></p>
+            </div>
+        </section>
+
+        <!-- ============ FAQ ============ -->
+        <section class="bt-faq" id="faq" aria-labelledby="faq-title">
+            <div class="bt-wrap bt-faq-inner">
+                <h2 id="faq-title" data-reveal>Questions</h2>
+                <div class="bt-faq-list" data-reveal>
+                    <details name="bt-faq" open>
+                        <summary>Is it free?</summary>
+                        <p>Yes. Backtalk is free on Google Play and the App Store and shows ads: a banner on the home screen and an occasional full-screen ad between games or practice phrases, never during a turn. There are no purchases.</p>
+                    </details>
+                    <details name="bt-faq">
+                        <summary>Does it upload my voice?</summary>
+                        <p>No. Your recordings are reversed and scored on the phone, kept only in the app's temporary storage for the turn in progress, and never sent anywhere. They aren't used for ads, analytics or crash reports either.</p>
+                    </details>
+                    <details name="bt-faq">
+                        <summary>How many phones do we need?</summary>
+                        <p>One. Party games are pass-and-play: two to eight players take turns on the same phone, and the app tells you whose turn it is.</p>
+                    </details>
+                    <details name="bt-faq">
+                        <summary>Does my accent, or a high or low voice, change the score?</summary>
+                        <p>No. The score compares your flip with your own take, sound by sound, so it is always your voice against your voice. Pitch, loudness and the room are left out, and you can be faster or slower than your take.</p>
+                    </details>
+                    <details name="bt-faq">
+                        <summary>Why did I get a low score when it sounded right to me?</summary>
+                        <p>Look at the strip under the score: grey cells show where along the phrase your flip lost the sound. Play your flip and your take one after the other to hear the difference. A messy take (a long pause, a laugh, background noise) is harder to copy, so record it again if it came out untidy.</p>
+                    </details>
+                    <details name="bt-faq">
+                        <summary>What does it need to run?</summary>
+                        <p>An Android phone or an iPhone with a microphone, and permission to use it. There is no account to make.</p>
+                    </details>
+                    <details name="bt-faq">
+                        <summary>Something isn't working. Who do I tell?</summary>
+                        <p>Write to the address on the <a href="/support/">support page</a> with your phone model and what happened. A screenshot helps.</p>
+                    </details>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Closing call to action ============ -->
+        <section class="bt-cta" aria-labelledby="cta-title">
+            <div class="bt-wrap bt-cta-inner">
+                <img class="bt-icon" src="/apps/backtalk/img/icon.webp" width="256" height="256" alt="" loading="lazy" decoding="async">
+                <h2 id="cta-title" class="bt-mark bt-mark-small">
+                    <span class="bt-mark-word">Copy that.</span>
+                    <span class="bt-mark-echo" aria-hidden="true">Copy that.</span>
+                </h2>
+                <p>Backtalk is free on Android and iPhone. Bring a phrase, and some friends.</p>
+                <div class="store-badges">
+                    <a class="store-badge" href="https://play.google.com/store/apps/details?id=com.rexyrex.backtalk" target="_blank" rel="noopener noreferrer">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></svg>
+                        <span><small>GET IT ON</small><b>Google Play</b></span>
+                    </a>
+                    <a class="store-badge" href="https://apps.apple.com/app/id6846730306" target="_blank" rel="noopener noreferrer">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
+                        <span><small>Download on the</small><b>App Store</b></span>
+                    </a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-foot">
+        <nav aria-label="About this app">
+            <a href="/apps/backtalk/privacy-policy/">Privacy policy</a>
+            <a href="/support/">Support</a>
+            <a href="/#apps">More apps by Rexyrex</a>
+        </nav>
+        <p>Made by <a href="/">Rexyrex</a> · <code>/apps/backtalk/</code></p>
+    </footer>
+
+    <script src="/js/common.js"></script>
+    <script src="/js/motion.js" defer></script>
+    <script src="/apps/backtalk/page.js" defer></script>
+</body>
+</html>

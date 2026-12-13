@@ -43,6 +43,7 @@
             { title: 'Reverse Image Search', path: '/apps/reverse_image_search/', hint: 'Google Play · App Store', keys: 'reverse image search ris google lens bing yandex tineye' },
             { title: 'Photo Exif Metadata Editor', path: '/apps/exif/', hint: 'Google Play', keys: 'exif metadata photo editor remover gps strip' },
             { title: 'Deadly Balloons: Bullet Hell', path: '/apps/deadly_balloons/', hint: 'Google Play · App Store', keys: 'deadly balloons mobile bullet hell game android ios' },
+            { title: 'Backtalk: Reverse Voice Game', path: '/apps/backtalk/', hint: 'Google Play · App Store', keys: 'backtalk reverse voice backwards talking party game pass and play record mimic tongue twister friends' },
             { title: 'Visual Metronome', path: '/apps/visual_metronome/', hint: 'Google Play · App Store', keys: 'visual metronome bpm tempo rhythm tap music beat' },
             { title: '카톡 정밀 분석기', path: '/apps/kakaoparser/', hint: 'Google Play · App Store', keys: 'kakaoparser kakaotalk 카카오톡 카톡 정밀 대화 분석기 chat analyzer' },
             { title: '카카오톡 연애 분석기', path: '/apps/kakao_love_analyzer/', hint: 'Google Play · App Store', keys: 'kakao love analyzer 카카오톡 연애 분석기 썸 호감도 궁합' },
