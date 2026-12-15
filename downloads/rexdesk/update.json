@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "version": "0.9.9",
-  "publishedAt": "2026-12-14T10:13:48Z",
+  "version": "0.9.10",
+  "publishedAt": "2026-12-15T01:19:27Z",
   "minimumOS": "14.0",
   "page": "../../apps/rexdesk/",
-  "notes": "- **The Mac's own shortcuts work on the Mac you connect to.** ⌘Space opens Spotlight there, ⌃↑ its Mission Control, ⌃← and ⌃→ its Spaces, ⌘Tab its app switcher, ⌘⇧4 takes its screenshot, and the Mission Control and Spotlight keys on a MacBook's top row do the same. They used to act on the Mac in front of you: macOS takes them before any app can, so RexDesk now switches them off for itself while a session window is in front (macOS turns them back on the moment you switch to another app). This is on unless you turn it off (Settings → Send system shortcuts). It needs Accessibility permission for RexDesk, which it asks for once.\n- **Copy a picture or files on one Mac and paste them on the other.** A photo, a screenshot, a picture copied in Safari or Preview, or files and folders copied in the Finder, both ways. They cross only when you paste, a few pieces at a time, so a big copy never holds up the picture or your typing; small pictures are there before you paste.\n\nBoth need RexDesk Host 0.9.9 on the Mac you connect to.",
+  "notes": "- **Keep a shortcut on your own Mac.** Since 0.9.9 every shortcut, the Mac's own included, goes to the Mac you connect to while its window is in front, so a shortcut another app on your Mac uses (⌃S, ⌃D …) stopped working there. List such shortcuts in Settings → Keep shortcuts on this Mac, typed (ctrl+s, ctrl+d) or recorded with the Record button: while a session is in front they act on your Mac as they always did, and the Mac you connect to never gets them. ⌘Space, ⌃↑ and every other shortcut still go to that Mac.\n\nOnly the RexDesk app on the Mac in front of you changes; RexDesk Host stays at 0.9.9.",
   "apps": {
     "com.rexyrex.RexDesk": {
-      "file": "RexDesk-0.9.9.zip",
-      "size": 3177739,
-      "sha256": "9ff291aaafe2182fbc507076483e06e7ac1e8929a89cf649d96dfd9d376ebdf4"
+      "file": "RexDesk-0.9.10.zip",
+      "size": 3244732,
+      "sha256": "ba959a2473b34dd99057aece481ae4d566241a59ca4c56a30476df5890d1a037"
     }
   }
 }
