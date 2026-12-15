@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "version": "0.9.10",
-  "publishedAt": "2026-12-15T01:19:27Z",
+  "version": "0.9.11",
+  "publishedAt": "2026-12-15T04:11:45Z",
   "minimumOS": "14.0",
   "page": "../../apps/rexdesk/",
-  "notes": "- **Keep a shortcut on your own Mac.** Since 0.9.9 every shortcut, the Mac's own included, goes to the Mac you connect to while its window is in front, so a shortcut another app on your Mac uses (⌃S, ⌃D …) stopped working there. List such shortcuts in Settings → Keep shortcuts on this Mac, typed (ctrl+s, ctrl+d) or recorded with the Record button: while a session is in front they act on your Mac as they always did, and the Mac you connect to never gets them. ⌘Space, ⌃↑ and every other shortcut still go to that Mac.\n\nOnly the RexDesk app on the Mac in front of you changes; RexDesk Host stays at 0.9.9.",
+  "notes": "- **Fixed a crash when copying between the Macs.** RexDesk and RexDesk Host could crash, rarely, when a copy from the other Mac reached the clipboard at the moment the app was looking at it: most likely just after a picture or files were copied. Each app now uses the clipboard one step at a time. Nothing else changes, except that a ⌘V pressed in the second after another of your devices copied something may now wait for that copy to arrive.\n\nBoth apps have the fix: update RexDesk Host on the Mac you connect to as well.",
   "apps": {
     "com.rexyrex.RexDesk": {
-      "file": "RexDesk-0.9.10.zip",
-      "size": 3244732,
-      "sha256": "ba959a2473b34dd99057aece481ae4d566241a59ca4c56a30476df5890d1a037"
+      "file": "RexDesk-0.9.11.zip",
+      "size": 3255830,
+      "sha256": "6070745e2e0d62558ccba50dae7706f9717b0f068cf6b0f5183fbb75a3049ef5"
     }
   }
 }
