@@ -101,7 +101,7 @@
 <div id="nav-placeholder"></div>
 <main class="privacy-article">
 <h1>카톡 연애 분석기 개인정보 처리방침</h1>
-<p><strong>시행일자:</strong> 2026년 5월 2일</p>
+<p><strong>시행일자:</strong> 2026년 12월 16일</p>
 <p>본 개인정보 처리방침은 김민형(이하 "개발자", "당사", "우리")이 제공하는 모바일 애플리케이션 <strong>카톡 연애 분석기</strong>(패키지명 <code>com.rexyrex.kakao_love_analyzer</code>, 이하 "본 앱")에서 이용자의 정보가 어떻게 수집·이용·공유·보관되는지를 설명합니다. 본 앱은 카카오톡 대화 내보내기 파일을 분석하여 관계와 호감도에 관한 인사이트를 제공하는 도구입니다.</p>
 <p>본 앱을 설치하거나 사용함으로써 이용자는 본 방침에 따른 정보 처리에 동의하는 것으로 간주됩니다. 본 방침에 동의하지 않는 경우 본 앱을 사용하지 마시기 바랍니다.</p>
 <h2>1. 수집하는 정보</h2>
@@ -140,7 +140,7 @@
 <p>수집된 정보는 다음과 같은 목적으로만 이용됩니다.</p>
 <ul>
 <li>본 앱의 핵심 기능인 대화 분석 결과 제공</li>
-<li>(이용자가 명시적으로 요청한 경우) AI 요약 생성</li>
+<li>AI 관계 분석, AI에게 물어보기, 답장 추천 등 AI 기능의 결과 생성</li>
 <li>앱의 안정성 확보 및 비정상 종료 원인 파악</li>
 <li>기능 사용 패턴 분석을 통한 사용성 개선</li>
 <li>광고 노출, 광고 빈도 제어, 광고 성과 측정</li>
@@ -159,11 +159,12 @@
 <h2>4. 정보의 공유</h2>
 <p>본 앱은 이용자의 정보를 판매하지 않으며, 다음과 같은 외부 서비스 제공자에게만 필요한 범위에서 위탁·전송합니다. 각 서비스는 자체 개인정보 처리방침에 따라 데이터를 처리합니다.</p>
 <ul>
-<li><strong>Google Firebase</strong> — Analytics, Crashlytics, Remote Config, Storage, Firebase AI(Gemini). 사용 이벤트, 크래시 로그, 원격 설정 조회, 이용자가 명시적으로 업로드를 선택한 대화 파일, AI 요약 생성을 위해 전송되는 대화 텍스트가 포함될 수 있습니다. <a href="https://firebase.google.com/support/privacy" rel="noopener nofollow">Firebase 개인정보 보호</a>, <a href="https://policies.google.com/privacy" rel="noopener nofollow">Google 개인정보처리방침</a></li>
+<li><strong>Google Firebase</strong> — Analytics, Crashlytics, Remote Config, Storage, Firebase AI(Gemini). 사용 이벤트, 크래시 로그, 원격 설정 조회, 이용자가 명시적으로 업로드를 선택한 대화 파일, AI 기능을 위해 전송되는 분석 지표와 대화 내용 일부가 포함될 수 있습니다. AI 기능의 요청은 개발자가 운영하는 Google Cloud Functions 서버를 거쳐 처리됩니다. <a href="https://firebase.google.com/support/privacy" rel="noopener nofollow">Firebase 개인정보 보호</a>, <a href="https://policies.google.com/privacy" rel="noopener nofollow">Google 개인정보처리방침</a></li>
+<li><strong>Anthropic(Claude)</strong> — AI 기능의 응답 생성. AI 관계 분석, AI에게 물어보기, 답장 추천을 사용할 때 분석 지표, 대화 내용 일부, 이용자가 입력한 고민·질문·메시지가 전송됩니다(아래 9항 참고). <a href="https://www.anthropic.com/legal/privacy" rel="noopener nofollow">Anthropic 개인정보처리방침</a></li>
 <li><strong>Google AdMob</strong> — 광고 송출 및 광고 식별자 처리. <a href="https://policies.google.com/technologies/partner-sites" rel="noopener nofollow">Google의 데이터 사용 방식</a></li>
-<li><strong>Apple App Store / Google Play</strong> — 앱 설치, 업데이트, 결제(해당되는 경우) 처리. 각 플랫폼의 개인정보 처리방침을 따릅니다.</li>
+<li><strong>Apple App Store / Google Play</strong> — 앱 설치, 업데이트, 앱 내 구입(광고 제거) 결제 처리. 결제 정보는 각 스토어가 처리하며 본 앱은 카드 번호 등 결제 수단 정보를 받지 않습니다. 각 플랫폼의 개인정보 처리방침을 따릅니다.</li>
 </ul>
-<p>이용자가 직접 업로드하지 않은 대화 데이터는 위 서비스로 전송되지 않습니다. 단, 앱 사용 통계 및 크래시 로그에는 기기 정보와 비식별 이벤트가 포함될 수 있습니다.</p>
+<p>이용자가 AI 기능을 사용하거나 대화 파일을 직접 업로드하지 않는 한, 대화 데이터는 위 서비스로 전송되지 않습니다. 단, 앱 사용 통계 및 크래시 로그에는 기기 정보와 비식별 이벤트가 포함될 수 있습니다.</p>
 <p><strong>우리는 이용자의 개인정보를 제3자에게 판매하지 않습니다.</strong></p>
 <h2>5. 광고 및 추적</h2>
 <p>본 앱은 Google AdMob을 통해 배너 및 전면 광고 등을 표시할 수 있습니다. 광고 송출 과정에서 다음이 발생할 수 있습니다.</p>
@@ -183,8 +184,14 @@
 <p>본 앱은 Firebase Crashlytics를 사용하여 비정상 종료 발생 시 스택 트레이스, 기기 상태, OS 버전, 앱 버전, 직전의 비식별 동작 로그를 수집합니다. 개인을 식별할 수 있는 정보를 의도적으로 포함하지 않으나, 예외 상황에서는 스택 트레이스에 일부 데이터가 우연히 포함될 가능성이 있습니다.</p>
 <h2>8. 원격 설정(Remote Config)</h2>
 <p>본 앱은 Firebase Remote Config를 사용해 일부 기능 플래그와 기본값을 서버에서 가져옵니다. 이 과정에서 개인정보를 전송하지 않으며, 익명 인스턴스 ID와 앱 버전 정도만 사용됩니다.</p>
-<h2>9. AI 요약 기능</h2>
-<p>이용자가 AI 요약 생성을 명시적으로 요청한 경우에 한해, 분석 결과 일부 또는 가공된 대화 요약 텍스트가 Firebase AI(Google Gemini)로 전송되어 응답이 생성됩니다. 생성된 응답은 이용자 기기 내부에 캐시될 수 있으며, 이용자는 언제든 캐시를 삭제하거나 해당 기능을 사용하지 않을 수 있습니다. 모델 학습 목적으로의 데이터 사용 여부는 Google의 정책을 따릅니다.</p>
+<h2>9. AI 기능</h2>
+<p>본 앱의 AI 기능은 <strong>AI 관계 분석</strong>, <strong>AI에게 물어보기</strong>, <strong>답장 추천</strong>입니다. 숨겨진 분석을 잠금 해제하거나 이 기능들을 사용하면, 응답을 만들기 위해 다음 정보가 개발자의 서버(Google Cloud Functions, 서울 리전)를 거쳐 AI 서비스 제공자인 Anthropic(Claude)으로 전송됩니다. Anthropic을 이용할 수 없을 때는 Firebase AI(Google Gemini)로 전송될 수 있습니다.</p>
+<ul>
+<li>앱이 대화에서 계산한 분석 지표와 대화 참여자의 표시 이름</li>
+<li>대화 내용의 일부: 최근 대화와, 대화의 시작·갈등·가장 활발했던 시기 등 주요 순간의 메시지(최대 약 1,300개). 전화번호, 이메일 주소, 링크, 주민등록번호, 계좌·카드 번호처럼 보이는 숫자는 기기에서 가린 뒤 전송합니다.</li>
+<li>이용자가 직접 입력한 고민, 질문, 붙여넣은 메시지, 관계 설명</li>
+</ul>
+<p>개발자의 서버는 전송된 대화 내용과 AI의 응답을 저장하거나 기록하지 않으며, 요청의 크기와 처리 시간 같은 운영 정보만 기록합니다. AI 서비스 제공자가 전송된 데이터를 보관하는 기간과 방식은 각 제공자의 정책을 따릅니다. 생성된 응답은 이용자 기기 내부에 저장되며, 해당 상대를 삭제하거나 앱을 삭제하면 함께 삭제됩니다. AI 기능을 사용하지 않으면 이 정보는 전송되지 않습니다.</p>
 <h2>10. 클라우드 저장(선택 기능)</h2>
 <p>이용자가 대화 파일을 클라우드에 업로드하는 기능을 명시적으로 선택한 경우, 해당 파일은 Firebase Storage에 보관됩니다. 업로드된 파일은 이용자가 본 앱 내에서 삭제하거나 문의를 통해 삭제 요청할 수 있습니다. 이 기능을 사용하지 않으면 어떠한 대화 파일도 외부로 전송되지 않습니다.</p>
 <h2>11. 푸시 / 로컬 알림</h2>
