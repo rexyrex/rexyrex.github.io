@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Silent Camera: Quiet Shutter — Rexyrex</title>
+    <meta name="description" content="Photos and videos with no shutter sound, no recording chime and no vibration. Tap to focus, drag for brightness and warmth. Free on Google Play.">
+    <meta name="color-scheme" content="dark light">
+    <!-- Language before first paint: ?lang=en|ja|ko wins (shareable), then the
+         visitor's last choice (rex-lang), then the browser's language; English
+         otherwise. Also preloads the hero capture in that language, since the
+         three hero <img>s are lazy so only the visible one is fetched. -->
+    <script>(function(){var d=document.documentElement,l=null,ok=function(v){return v==='en'||v==='ja'||v==='ko';};try{var q=new URLSearchParams(location.search).get('lang');if(q){q=q.toLowerCase().slice(0,2);if(ok(q))l=q;}}catch(e){}if(!l){try{var s=localStorage.getItem('rex-lang');if(ok(s))l=s;}catch(e){}}if(!l){var n=(navigator.languages&&navigator.languages[0])||navigator.language||'';l=/^ja\b/i.test(n)?'ja':/^ko\b/i.test(n)?'ko':'en';}d.setAttribute('lang',l);d.setAttribute('data-lang',l);if(l==='ja')document.title='無音カメラ - シャッター音なしのカメラ — Rexyrex';if(l==='ko')document.title='무음 카메라 - 셔터음 없는 카메라 — Rexyrex';try{var p=document.createElement('link');p.rel='preload';p.as='image';p.href='/apps/silent_camera/img/camera-'+l+'.webp';p.setAttribute('fetchpriority','high');document.head.appendChild(p);}catch(e){}})();</script>
+    <link rel="icon" type="image/png" sizes="64x64" href="/apps/silent_camera/img/icon-64.png">
+    <link rel="canonical" href="https://rexyrex.github.io/apps/silent_camera/">
+    <link rel="alternate" hreflang="en" href="https://rexyrex.github.io/apps/silent_camera/?lang=en">
+    <link rel="alternate" hreflang="ja" href="https://rexyrex.github.io/apps/silent_camera/?lang=ja">
+    <link rel="alternate" hreflang="ko" href="https://rexyrex.github.io/apps/silent_camera/?lang=ko">
+    <link rel="alternate" hreflang="x-default" href="https://rexyrex.github.io/apps/silent_camera/">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="apple-touch-icon" href="/apps/silent_camera/img/icon-180.png">
+    <meta name="theme-color" content="#100a18" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f6f0e6" media="(prefers-color-scheme: light)">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="rexyrex.github.io">
+    <meta property="og:url" content="https://rexyrex.github.io/apps/silent_camera/">
+    <meta property="og:title" content="Silent Camera: Quiet Shutter">
+    <meta property="og:description" content="Take photos and videos with no shutter sound. Fast, simple, full resolution.">
+    <meta property="og:image" content="https://rexyrex.github.io/assets/og/apps/silent_camera.jpg">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="500">
+    <meta property="og:image:alt" content="Silent Camera — a terracotta pitcher with orange poppies on a sunlit shelf, framed by viewfinder corners">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:locale:alternate" content="ja_JP">
+    <meta property="og:locale:alternate" content="ko_KR">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Silent Camera: Quiet Shutter">
+    <meta name="twitter:description" content="Take photos and videos with no shutter sound. Fast, simple, full resolution.">
+    <meta name="twitter:image" content="https://rexyrex.github.io/assets/og/apps/silent_camera.jpg">
+    <script>(function(){try{var t=localStorage.getItem('rex-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+    <script>document.documentElement.classList.add('js');</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- IBM Plex stays: the site chrome is set in it, and Plex Sans KR carries the Hangul.
+         Libre Baskerville, Shippori Mincho and Noto Serif KR are the display faces (the
+         store art sets the name in Baskerville, Mincho and Myeongjo); Instrument Sans
+         and Noto Sans JP are for reading. -->
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+KR:wght@500;700&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/index.css">
+    <link rel="stylesheet" href="/css/navbar.css">
+    <link rel="stylesheet" href="/css/app-page.css">
+    <link rel="stylesheet" href="/css/motion.css">
+    <link rel="stylesheet" href="/apps/silent_camera/page.css">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Silent Camera: Quiet Shutter",
+        "alternateName": ["無音カメラ - シャッター音なしのカメラ", "무음 카메라 - 셔터음 없는 카메라"],
+        "operatingSystem": "Android",
+        "applicationCategory": "MultimediaApplication",
+        "description": "Take photos and videos with no shutter sound. Fast, simple, full resolution.",
+        "inLanguage": ["en", "ko", "ja"],
+        "url": "https://rexyrex.github.io/apps/silent_camera/",
+        "image": "https://rexyrex.github.io/apps/silent_camera/img/icon.webp",
+        "author": { "@type": "Person", "name": "Rexyrex", "url": "https://rexyrex.github.io/" },
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "sameAs": ["https://play.google.com/store/apps/details?id=com.rexyrex.silent_camera"]
+    }
+    </script>
+</head>
+
+<body class="app-page app-silent_camera">
+    <div id="nav-placeholder"></div>
+
+    <main id="main">
+
+        <!-- ============ Hero ============ -->
+        <section class="sc-hero" aria-labelledby="sc-title">
+            <div class="sc-sky" aria-hidden="true"><span class="sc-beam sc-beam-a"></span><span class="sc-beam sc-beam-b"></span></div>
+            <div class="sc-wrap">
+                <div class="sc-topline">
+                    <nav class="sc-crumb" aria-label="Breadcrumb">
+                        <a href="/apps/">/apps/</a><span aria-current="page">silent_camera/</span>
+                    </nav>
+                    <div class="sc-lang" role="group" aria-label="Language · 言語 · 언어">
+                        <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+                        <button type="button" data-set-lang="ja" aria-pressed="false" lang="ja" data-keep>日本語</button>
+                        <button type="button" data-set-lang="ko" aria-pressed="false" lang="ko" data-keep>한국어</button>
+                    </div>
+                </div>
+
+                <div class="sc-hero-grid">
+                    <div class="sc-hero-copy">
+                        <div class="sc-id">
+                            <img class="sc-icon" src="/apps/silent_camera/img/icon.webp" width="256" height="256" alt="Silent Camera app icon: a mint camera with a crescent moon for a lens, on deep violet">
+                            <span class="sc-kicker"><span lang="en">Camera app for Android</span><span lang="ja">Android向けカメラアプリ</span><span lang="ko">안드로이드 카메라 앱</span></span>
+                        </div>
+                        <h1 id="sc-title" class="sc-title"><span lang="en">Silent Camera</span><span lang="ja">無音カメラ</span><span lang="ko">무음 카메라</span></h1>
+                        <p class="sc-claim" lang="en">Photos and videos, <em>without a sound.</em></p>
+                        <p class="sc-claim" lang="ja">写真もビデオも、<em>音を立てずに。</em></p>
+                        <p class="sc-claim" lang="ko">사진도 동영상도, <em>소리 없이.</em></p>
+                        <p class="sc-lede" lang="en">Some phones play a loud shutter sound you can’t turn off — next to a sleeping baby, in a library, at a recital. Silent Camera opens straight into the viewfinder and stays quiet: no shutter sound, no recording chime, no vibration.</p>
+                        <p class="sc-lede" lang="ja">消せない大きなシャッター音に困ったことはありませんか。眠っている赤ちゃんのそば、図書館、発表会。無音カメラは起動するとすぐ撮影画面になり、シャッター音も録画の開始音も、振動もありません。</p>
+                        <p class="sc-lede" lang="ko">끌 수 없는 큰 셔터음 때문에 곤란했던 적 있나요? 잠든 아기 옆에서, 도서관에서, 발표회에서. 무음 카메라는 실행하면 바로 촬영 화면이 열리고, 셔터음도 녹화 시작음도 진동도 없습니다.</p>
+                        <div class="sc-actions">
+                            <div class="store-badges">
+                                <a class="store-badge" href="https://play.google.com/store/apps/details?id=com.rexyrex.silent_camera" target="_blank" rel="noopener noreferrer">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></svg>
+                                    <span><small lang="en">GET IT ON</small><small lang="ja">今すぐダウンロード</small><small lang="ko">다운로드하기</small><b>Google Play</b></span>
+                                </a>
+                            </div>
+                            <a class="sc-ghost" href="#try"><span lang="en">Try the viewfinder</span><span lang="ja">撮影画面を試す</span><span lang="ko">촬영 화면 체험하기</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5"/></svg></a>
+                        </div>
+                        <ul class="sc-fine">
+                            <li><span lang="en">Free on Google Play</span><span lang="ja">Google Playで無料</span><span lang="ko">Google Play 무료</span></li>
+                            <li><span lang="en">Android 10 or later</span><span lang="ja">Android 10以降</span><span lang="ko">Android 10 이상</span></li>
+                            <li><span lang="en">No account</span><span lang="ja">アカウント不要</span><span lang="ko">회원 가입 없음</span></li>
+                            <li><span lang="en">Photos stay on your phone</span><span lang="ja">写真は端末の中だけ</span><span lang="ko">사진은 휴대폰에만</span></li>
+                        </ul>
+                    </div>
+
+                    <div class="sc-hero-shot">
+                        <span class="sc-moon" aria-hidden="true"></span>
+                        <div class="sc-frame">
+                            <span class="sc-corner sc-corner-tl" aria-hidden="true"></span><span class="sc-corner sc-corner-tr" aria-hidden="true"></span><span class="sc-corner sc-corner-bl" aria-hidden="true"></span><span class="sc-corner sc-corner-br" aria-hidden="true"></span>
+                            <figure class="app-device is-android sc-device">
+                                <span class="app-device-screen">
+                                    <img lang="en" src="/apps/silent_camera/img/camera-en.webp" width="600" height="1200" loading="lazy" fetchpriority="high" decoding="async" alt="Silent Camera's viewfinder in photo mode: a terracotta pitcher with orange poppies and two apricots, the timer, 4:3, grid and level buttons above, PHOTO and VIDEO below, and the white shutter button">
+                                    <img lang="ja" src="/apps/silent_camera/img/camera-ja.webp" width="600" height="1200" loading="lazy" fetchpriority="high" decoding="async" alt="写真モードの無音カメラの撮影画面。テラコッタの水差しとオレンジのポピー、2つのアプリコット。上にタイマー、4:3、グリッド、水準器のボタン、下に「写真」「ビデオ」と白いシャッターボタン">
+                                    <img lang="ko" src="/apps/silent_camera/img/camera-ko.webp" width="600" height="1200" loading="lazy" fetchpriority="high" decoding="async" alt="사진 모드의 무음 카메라 촬영 화면. 테라코타 물병에 꽂힌 주황색 양귀비와 살구 두 개, 위쪽에 타이머·4:3·격자·수평계 버튼, 아래쪽에 사진·동영상과 흰색 셔터 버튼">
+                                </span>
+                            </figure>
+                        </div>
+                        <p class="sc-hush">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path class="sc-hush-x" d="m16 9.5 5 5m0-5-5 5"/></svg>
+                            <span lang="en">Shutter sound: none</span><span lang="ja">シャッター音：なし</span><span lang="ko">셔터음: 없음</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Try: the viewfinder ============ -->
+        <section class="sc-try" id="try" aria-labelledby="try-title" data-mode="photo">
+            <div class="sc-wrap">
+                <header class="sc-head" data-reveal>
+                    <p class="sc-label"><span lang="en">Try it here</span><span lang="ja">ここで試せます</span><span lang="ko">여기서 체험해 보세요</span></p>
+                    <h2 id="try-title"><span lang="en">Tap to focus. Drag for the light.</span><span lang="ja">タップでピント、ドラッグで明るさ。</span><span lang="ko">누르면 초점, 밀면 밝기.</span></h2>
+                    <p lang="en">This is how focusing works in the app. Tap the picture and a yellow ring focuses there; then drag anywhere on it — up and down for brightness, sideways for warmth. Your setting stays while you shoot, even when you tap a new spot.</p>
+                    <p lang="ja">アプリのピント合わせを、そのまま試せます。画面をタップすると黄色いリングでピントが合い、あとは画面のどこでもドラッグ。上下で明るさ、左右で色温度です。別の場所をタップし直しても、設定はそのまま残ります。</p>
+                    <p lang="ko">앱에서 초점을 맞추는 방식 그대로예요. 화면을 누르면 노란 링이 그곳에 초점을 맞추고, 화면 어디서든 밀어서 조절해요. 위아래는 밝기, 옆으로는 색온도. 다른 곳을 눌러 초점을 다시 맞춰도 설정은 그대로 남아요.</p>
+                </header>
+
+                <div class="sc-try-grid">
+                    <div class="sc-cam" id="scCam" data-reveal>
+                        <div class="sc-vf" id="scVf" tabindex="0" role="group" aria-roledescription="viewfinder" aria-label="Sample viewfinder" aria-describedby="scKeys">
+                            <img class="sc-vf-img" id="scScene" src="/apps/silent_camera/img/scene.webp" width="657" height="876" decoding="async" loading="lazy" alt="Sample scene: a terracotta pitcher with orange poppies, a teal glazed bowl and two apricots on an oak shelf against a sunlit plaster wall">
+                            <canvas class="sc-vf-canvas" id="scCanvas" width="657" height="876" aria-hidden="true"></canvas>
+                            <div class="sc-ring" id="scRing" aria-hidden="true"></div>
+                            <div class="sc-slider sc-sun" id="scSun" aria-hidden="true">
+                                <span class="sc-track"></span><span class="sc-mid"></span>
+                                <span class="sc-thumb"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.8"/><path d="M12 1.6v3.2M12 19.2v3.2M1.6 12h3.2M19.2 12h3.2M4.6 4.6l2.3 2.3M17.1 17.1l2.3 2.3M4.6 19.4l2.3-2.3M17.1 6.9l2.3-2.3"/></svg></span>
+                                <span class="sc-value"></span>
+                            </div>
+                            <div class="sc-slider sc-warm" id="scWarm" aria-hidden="true">
+                                <span class="sc-track"></span><span class="sc-mid"></span>
+                                <span class="sc-thumb"><svg viewBox="0 0 24 24"><path d="M12 2.4a2.6 2.6 0 0 0-2.6 2.6v8.3a4.7 4.7 0 1 0 5.2 0V5A2.6 2.6 0 0 0 12 2.4zm0 2a.6.6 0 0 1 .6.6v4.4h-1.2V5a.6.6 0 0 1 .6-.6z"/></svg></span>
+                                <span class="sc-value"></span>
+                            </div>
+                            <div class="sc-chip" id="scChip" hidden>
+                                <button type="button" class="sc-chip-show" id="scChipShow">
+                                    <span class="sc-chip-exp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.8"/><path d="M12 1.6v3.2M12 19.2v3.2M1.6 12h3.2M19.2 12h3.2M4.6 4.6l2.3 2.3M17.1 17.1l2.3 2.3M4.6 19.4l2.3-2.3M17.1 6.9l2.3-2.3"/></svg><b></b></span>
+                                    <span class="sc-chip-warm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4a2.6 2.6 0 0 0-2.6 2.6v8.3a4.7 4.7 0 1 0 5.2 0V5A2.6 2.6 0 0 0 12 2.4zm0 2a.6.6 0 0 1 .6.6v4.4h-1.2V5a.6.6 0 0 1 .6-.6z"/></svg><b></b></span>
+                                </button>
+                                <button type="button" class="sc-chip-reset" id="scChipReset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+                            </div>
+                            <p class="sc-pill" id="scPill" hidden aria-hidden="true"></p>
+                            <p class="sc-hint" id="scHint" aria-hidden="true"><span lang="en">Tap the picture</span><span lang="ja">画面をタップ</span><span lang="ko">화면을 눌러 보세요</span></p>
+                            <span class="sc-blink" id="scBlink" aria-hidden="true"></span>
+                        </div>
+                        <div class="sc-modes" id="scModes" role="group" aria-label="Mode">
+                            <button type="button" data-mode="photo" aria-pressed="true"><span lang="en">PHOTO</span><span lang="ja">写真</span><span lang="ko">사진</span></button>
+                            <button type="button" data-mode="video" aria-pressed="false"><span lang="en">VIDEO</span><span lang="ja">ビデオ</span><span lang="ko">동영상</span></button>
+                        </div>
+                        <div class="sc-bar">
+                            <span class="sc-thumbnail" id="scThumb" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><path d="M8 3.5h11A1.5 1.5 0 0 1 20.5 5v11a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 16V5A1.5 1.5 0 0 1 8 3.5z"/><path d="M3.5 7v12A1.5 1.5 0 0 0 5 20.5h12M9.5 14l2.6-3 2 2.2 1.5-1.6 2.4 2.4"/></svg>
+                                <canvas width="104" height="104"></canvas>
+                            </span>
+                            <button type="button" class="sc-shutter" id="scShutter" aria-label="Take photo"><span></span></button>
+                            <span class="sc-bar-spacer" aria-hidden="true"></span>
+                        </div>
+                    </div>
+
+                    <div class="sc-try-panel" data-reveal>
+                        <dl class="sc-readout">
+                            <div>
+                                <dt><span lang="en">Brightness</span><span lang="ja">明るさ</span><span lang="ko">밝기</span></dt>
+                                <dd><output id="scOutExp">0.0</output></dd>
+                            </div>
+                            <div>
+                                <dt><span lang="en">Warmth</span><span lang="ja">色温度</span><span lang="ko">색온도</span></dt>
+                                <dd><output id="scOutWarm">0</output><small class="sc-photos-only"><span lang="en">photos only</span><span lang="ja">写真のみ</span><span lang="ko">사진만</span></small></dd>
+                            </div>
+                            <div>
+                                <dt><span lang="en">Shots</span><span lang="ja">撮影</span><span lang="ko">촬영</span></dt>
+                                <dd><output id="scOutShots">0</output></dd>
+                            </div>
+                            <div class="sc-readout-quiet">
+                                <dt><span lang="en">Sounds played</span><span lang="ja">鳴った音</span><span lang="ko">난 소리</span></dt>
+                                <dd>0</dd>
+                            </div>
+                        </dl>
+                        <ol class="sc-steps">
+                            <li lang="en">Tap the picture to focus there.</li>
+                            <li lang="ja">画面をタップすると、そこにピントが合います。</li>
+                            <li lang="ko">화면을 누르면 그곳에 초점을 맞춰요.</li>
+                            <li lang="en">Drag anywhere on it: up and down for brightness, sideways for warmth.</li>
+                            <li lang="ja">画面のどこでもドラッグ。上下で明るさ、左右で色温度。</li>
+                            <li lang="ko">화면 어디서든 밀어요. 위아래는 밝기, 옆으로는 색온도.</li>
+                            <li lang="en">Press the shutter — the preview blinks, and that’s all. Hold it for a burst.</li>
+                            <li lang="ja">シャッターを押すと画面が一瞬暗くなるだけ。長押しで連写です。</li>
+                            <li lang="ko">셔터를 누르면 화면이 잠깐 어두워질 뿐이에요. 길게 누르면 연속 촬영.</li>
+                            <li lang="en">When the ring fades, the chip at the top keeps your setting; × puts it back.</li>
+                            <li lang="ja">リングが消えると上のチップに設定が残ります。×で元に戻ります。</li>
+                            <li lang="ko">링이 사라지면 위쪽 칩에 설정이 남아요. ×를 누르면 원래대로.</li>
+                        </ol>
+                        <p class="sc-keys" id="scKeys"><span lang="en">Keyboard: focus the picture, Enter to focus, arrow keys to adjust, Esc to reset.</span><span lang="ja">キーボード：画面を選んでEnterでピント、矢印キーで調整、Escでリセット。</span><span lang="ko">키보드: 화면을 선택하고 Enter로 초점, 방향키로 조절, Esc로 초기화.</span></p>
+                        <p class="sc-note" lang="en">Sample scene: a still picture stands in for the camera. The ring, the two sliders, their ranges and the chip follow the app’s own rules — brightness two stops either way, warmth from −10 to +10 for photos only, and a snap back to the camera’s own colour near the middle.</p>
+                        <p class="sc-note" lang="ja">サンプル画像：カメラの代わりに静止画を使っています。リング、2本のスライダー、調整の範囲、チップはアプリと同じルールで動きます。明るさは上下2段、色温度は−10〜+10で写真のみ。真ん中付近ではカメラ本来の色にぴたっと戻ります。</p>
+                        <p class="sc-note" lang="ko">샘플 장면: 카메라 대신 정지 사진을 씁니다. 링, 두 슬라이더, 조절 범위, 칩은 앱과 같은 규칙으로 움직여요. 밝기는 위아래 2스톱, 색온도는 −10~+10이며 사진에만 적용되고, 가운데 근처에서는 카메라 본래 색으로 딱 맞춰져요.</p>
+                        <p class="app-visually-hidden" id="scStatus" aria-live="polite"></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Quiet ============ -->
+        <section class="sc-feature" id="quiet" aria-labelledby="quiet-title">
+            <div class="sc-wrap sc-feature-grid">
+                <div class="sc-feature-copy" data-reveal>
+                    <p class="sc-label"><span lang="en">Quiet</span><span lang="ja">静かに</span><span lang="ko">조용하게</span></p>
+                    <h2 id="quiet-title"><span lang="en">No click, no chime, no buzz</span><span lang="ja">カシャッも、ピコンも、ブルッもなし</span><span lang="ko">찰칵도, 띠링도, 진동도 없이</span></h2>
+                    <p lang="en">Photos are taken without a shutter sound, and videos start and stop without a chime. There’s no vibration either: the preview blinks dark for an instant so you know the shot was taken, and a small red timer runs while you record.</p>
+                    <p lang="ja">写真を撮ってもシャッター音は鳴らず、ビデオの開始・終了音もありません。振動もなし。撮影した瞬間に画面が一瞬暗くなって知らせ、録画中は小さな赤いタイマーが進みます。</p>
+                    <p lang="ko">사진을 찍어도 셔터음이 나지 않고, 동영상을 시작하고 끝낼 때도 알림음이 없어요. 진동도 없습니다. 찍는 순간 화면이 잠깐 어두워져 촬영을 알려 주고, 녹화 중에는 작은 빨간 타이머가 흘러가요.</p>
+                    <p lang="en">Videos still record the sound around you through the microphone — only the camera keeps quiet. Don’t allow the microphone, and videos are recorded silently too.</p>
+                    <p lang="ja">ビデオには、マイクで周りの音がちゃんと録音されます。静かなのはカメラだけ。マイクを許可しなければ、音声なしで録画されます。</p>
+                    <p lang="ko">동영상에는 마이크로 주변 소리가 그대로 녹음돼요. 조용한 건 카메라뿐이에요. 마이크를 허용하지 않으면 소리 없이 녹화돼요.</p>
+                </div>
+                <div class="sc-feature-shot" data-reveal>
+                    <figure class="app-device is-android sc-device">
+                        <span class="app-device-screen">
+                            <img lang="en" src="/apps/silent_camera/img/record-en.webp" width="600" height="1200" loading="lazy" decoding="async" alt="Recording a video: hands shaping clay on a potter's wheel, a red dot and 00:01 at the top, and the red stop button">
+                            <img lang="ja" src="/apps/silent_camera/img/record-ja.webp" width="600" height="1200" loading="lazy" decoding="async" alt="ビデオ撮影中の画面。ろくろで粘土を形づくる手、上に赤い点と00:01、下に赤い停止ボタン">
+                            <img lang="ko" src="/apps/silent_camera/img/record-ko.webp" width="600" height="1200" loading="lazy" decoding="async" alt="동영상 녹화 중인 화면. 물레 위에서 흙을 빚는 손, 위쪽에 빨간 점과 00:01, 아래쪽에 빨간 정지 버튼">
+                        </span>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Fast ============ -->
+        <section class="sc-feature sc-feature-flip" id="fast" aria-labelledby="fast-title">
+            <div class="sc-wrap sc-feature-grid">
+                <div class="sc-feature-copy" data-reveal>
+                    <p class="sc-label"><span lang="en">Fast</span><span lang="ja">すばやく</span><span lang="ko">빠르게</span></p>
+                    <h2 id="fast-title"><span lang="en">Ready the moment it opens</span><span lang="ja">開いた瞬間から撮れる</span><span lang="ko">열자마자 바로 촬영</span></h2>
+                    <p lang="en">Silent Camera opens straight into the viewfinder, and the photo is taken the moment you press. It saves in the background, so you can keep shooting.</p>
+                    <p lang="ja">起動するとすぐに撮影画面。押した瞬間に撮影され、保存は裏で進むので、そのまま続けて撮れます。</p>
+                    <p lang="ko">실행하면 바로 촬영 화면이 열리고, 누르는 순간 찍혀요. 저장은 뒤에서 진행되니 계속 찍을 수 있어요.</p>
+                    <ul class="sc-list">
+                        <li><span lang="en">Hold the shutter for a burst — up to 100 photos</span><span lang="ja">シャッターを長押しで連写（最大100枚）</span><span lang="ko">셔터를 길게 누르면 연속 촬영(최대 100장)</span></li>
+                        <li><span lang="en">The volume keys work as a shutter</span><span lang="ja">音量ボタンでもシャッターが切れる</span><span lang="ko">음량 버튼도 셔터로 쓸 수 있어요</span></li>
+                        <li><span lang="en">Self-timer, 3 or 10 seconds — tap the preview to cancel it</span><span lang="ja">セルフタイマーは3秒と10秒。画面をタップで取り消し</span><span lang="ko">타이머 3초, 10초. 화면을 누르면 취소</span></li>
+                    </ul>
+                </div>
+                <div class="sc-feature-shot" data-reveal>
+                    <figure class="app-device is-android sc-device">
+                        <span class="app-device-screen">
+                            <img lang="en" src="/apps/silent_camera/img/timer-en.webp" width="600" height="1200" loading="lazy" decoding="async" alt="The self-timer counting down: a large 3 over lemons in a white dish, with 3s lit in yellow at the top">
+                            <img lang="ja" src="/apps/silent_camera/img/timer-ja.webp" width="600" height="1200" loading="lazy" decoding="async" alt="セルフタイマーのカウントダウン。白い器のレモンの上に大きな「3」、上部の「3s」が黄色に点灯">
+                            <img lang="ko" src="/apps/silent_camera/img/timer-ko.webp" width="600" height="1200" loading="lazy" decoding="async" alt="타이머 카운트다운. 흰 그릇에 담긴 레몬 위로 큰 숫자 3, 위쪽의 3s가 노란색으로 켜짐">
+                        </span>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Frame ============ -->
+        <section class="sc-feature sc-frame-sec" id="frame" aria-labelledby="frame-title">
+            <div class="sc-wrap sc-feature-grid">
+                <div class="sc-feature-copy" data-reveal>
+                    <p class="sc-label"><span lang="en">Complete</span><span lang="ja">そろっている</span><span lang="ko">빠짐없이</span></p>
+                    <h2 id="frame-title"><span lang="en">Everything a camera should have</span><span lang="ja">カメラに必要なものは、ぜんぶ</span><span lang="ko">카메라에 필요한 건 모두</span></h2>
+                    <ul class="sc-list">
+                        <li><span lang="en">Full-resolution photos in 4:3, 16:9 or 1:1</span><span lang="ja">4:3、16:9、1:1のフル解像度の写真</span><span lang="ko">4:3, 16:9, 1:1 비율의 원본 해상도 사진</span></li>
+                        <li><span lang="en">Zoom buttons — with 0.5× on phones that have an ultra-wide back camera — and pinch to zoom</span><span lang="ja">ズームボタン（背面に超広角カメラのある機種は0.5×も）とピンチズーム</span><span lang="ko">줌 버튼(후면 초광각 카메라가 있는 휴대폰은 0.5×까지)과 두 손가락 확대</span></li>
+                        <li><span lang="en">Grid lines, and a level line that turns yellow when the horizon is straight</span><span lang="ja">グリッド線と、水平になると黄色に変わる水準器</span><span lang="ko">격자선, 그리고 수평이 맞으면 노랗게 바뀌는 수평계</span></li>
+                        <li><span lang="en">Flash (auto, on, off), and a screen flash for selfies in the dark</span><span lang="ja">フラッシュ（自動・オン・オフ）と、暗い場所の自撮り用の画面フラッシュ</span><span lang="ko">플래시(자동·켬·끔), 어두운 곳 셀카를 위한 화면 플래시</span></li>
+                        <li><span lang="en">Front and back cameras; shape, timer, flash, grid and level are remembered for next time</span><span lang="ja">フロントとバックのカメラ。比率、タイマー、フラッシュ、グリッド、水準器は次回も同じ設定で</span><span lang="ko">전면·후면 카메라. 비율, 타이머, 플래시, 격자, 수평계 설정은 다음에도 그대로</span></li>
+                    </ul>
+                </div>
+                <div class="sc-feature-shot sc-pair" data-reveal>
+                    <figure class="app-device is-android sc-device sc-pair-back">
+                        <span class="app-device-screen">
+                            <img lang="en" src="/apps/silent_camera/img/grid-en.webp" width="600" height="1200" loading="lazy" decoding="async" alt="Grid lines over two terracotta jugs and a dried flower stem, with the grid button lit in yellow">
+                            <img lang="ja" src="/apps/silent_camera/img/grid-ja.webp" width="600" height="1200" loading="lazy" decoding="async" alt="テラコッタの壺2つとドライフラワーに重なるグリッド線。グリッドボタンが黄色に点灯">
+                            <img lang="ko" src="/apps/silent_camera/img/grid-ko.webp" width="600" height="1200" loading="lazy" decoding="async" alt="테라코타 항아리 두 개와 마른 꽃 위로 겹친 격자선, 격자 버튼이 노란색으로 켜짐">
+                        </span>
+                    </figure>
+                    <figure class="app-device is-android sc-device sc-pair-front">
+                        <span class="app-device-screen">
+                            <img lang="en" src="/apps/silent_camera/img/shape-en.webp" width="600" height="1200" loading="lazy" decoding="async" alt="The square 1:1 shape: a bowl of lemons, with 1:1 shown at the top">
+                            <img lang="ja" src="/apps/silent_camera/img/shape-ja.webp" width="600" height="1200" loading="lazy" decoding="async" alt="正方形（1:1）の撮影画面。器に盛ったレモン、上部に「1:1」">
+                            <img lang="ko" src="/apps/silent_camera/img/shape-ko.webp" width="600" height="1200" loading="lazy" decoding="async" alt="정사각형(1:1) 촬영 화면. 그릇에 담긴 레몬, 위쪽에 1:1 표시">
+                        </span>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ True to the preview ============ -->
+        <section class="sc-true" id="true" aria-labelledby="true-title">
+            <div class="sc-wrap">
+                <header class="sc-head" data-reveal>
+                    <p class="sc-label"><span lang="en">True to the screen</span><span lang="ja">画面のとおりに</span><span lang="ko">화면 그대로</span></p>
+                    <h2 id="true-title"><span lang="en">What you see is what you save</span><span lang="ja">見たままの色と明るさで</span><span lang="ko">보이는 그대로 저장</span></h2>
+                    <p lang="en">Some phones, Samsung’s among them, give other camera apps a plainer picture than their own camera gets. Silent Camera makes up for two of the differences, and keeps your own adjustments steady.</p>
+                    <p lang="ja">サムスンをはじめ一部のスマホは、ほかのカメラアプリに、純正カメラより素っ気ない画像を渡します。無音カメラはそのうち2つの差を埋め、あなたが合わせた設定もそのまま保ちます。</p>
+                    <p lang="ko">삼성을 비롯한 일부 휴대폰은 다른 카메라 앱에 기본 카메라보다 밋밋한 이미지를 넘겨줘요. 무음 카메라는 그중 두 가지 차이를 메우고, 직접 맞춘 설정도 흔들림 없이 지켜요.</p>
+                </header>
+                <div class="sc-cards" data-reveal-group>
+                    <article class="sc-card">
+                        <svg class="sc-card-icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="5" width="20" height="22" rx="2"/><path d="M16 5v22M6 16h20"/><circle cx="24.5" cy="7.5" r="3.5" class="sc-fill"/></svg>
+                        <h3><span lang="en">Bright areas keep their detail</span><span lang="ja">明るいところも白飛びしない</span><span lang="ko">밝은 곳도 하얗게 날아가지 않게</span></h3>
+                        <p lang="en">On Samsung’s back cameras, the tone curve other apps get turns bright areas flat white early. There, Silent Camera exposes half a stop darker and lifts the picture back with a curve of its own, so lamps, windows and sunlit walls keep their detail. Preview, photos and videos all go through it, so the screen shows what gets saved.</p>
+                        <p lang="ja">サムスンの背面カメラでは、ほかのアプリに渡されるトーンカーブのせいで、明るい部分が早めに真っ白になります。無音カメラはそこで露出を半段暗くし、独自のカーブで明るさを戻すので、ランプや窓、日の当たる壁も質感が残ります。プレビューも写真もビデオも同じカーブを通るので、画面で見たとおりに保存されます。</p>
+                        <p lang="ko">삼성 후면 카메라는 다른 앱에 넘겨주는 톤 커브 때문에 밝은 부분이 일찍 하얗게 날아가요. 무음 카메라는 이때 노출을 반 스톱 낮추고 자체 커브로 밝기를 되살려서, 조명이나 창문, 햇빛 든 벽도 디테일이 살아 있어요. 미리보기, 사진, 동영상 모두 같은 커브를 거치니 화면에 보이는 그대로 저장돼요.</p>
+                        <p class="sc-card-fine" lang="en">In side-by-side tests on a Galaxy Note10+ at a lamp-lit desk, the share of each photo that was pure white fell from 3–7% to under 0.1% in most shots, at the same overall brightness.</p>
+                        <p class="sc-card-fine" lang="ja">Galaxy Note10+でランプに照らされた机を撮り比べたテストでは、真っ白になった部分が写真の3〜7%から、ほとんどのショットで0.1%未満に。全体の明るさは同じです。</p>
+                        <p class="sc-card-fine" lang="ko">Galaxy Note10+로 조명 아래 책상을 나란히 찍어 비교한 테스트에서, 새하얗게 날아간 부분이 사진의 3~7%에서 대부분 0.1% 미만으로 줄었어요. 전체 밝기는 같았습니다.</p>
+                    </article>
+                    <article class="sc-card">
+                        <svg class="sc-card-icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="9" y="3.5" width="14" height="25" rx="3"/><path d="M12.5 9.5h7v8h-7z" class="sc-fill"/><path d="M14 24h4"/></svg>
+                        <h3><span lang="en">Colours that match the screen</span><span lang="ja">画面と同じ色で保存</span><span lang="ko">화면과 같은 색으로</span></h3>
+                        <p lang="en">Under warm indoor light, the full-size photos some phones hand other apps come out bluer than the preview. Silent Camera measures the preview’s colour the moment you press and gives the photo the same white balance. Phones whose photos already match are left alone, and so are flash photos, which the preview never saw.</p>
+                        <p lang="ja">暖かい室内の光の下では、一部のスマホがほかのアプリに渡すフルサイズの写真が、プレビューより青っぽくなります。無音カメラはシャッターを押した瞬間のプレビューの色を測り、写真のホワイトバランスをそれに合わせます。もともと色が合っている機種はそのまま。プレビューに映っていなかったフラッシュ撮影の写真にも手を加えません。</p>
+                        <p lang="ko">따뜻한 실내 조명 아래에서 일부 휴대폰이 다른 앱에 넘겨주는 원본 사진은 미리보기보다 푸르게 나와요. 무음 카메라는 셔터를 누르는 순간 미리보기의 색을 측정해 사진의 화이트 밸런스를 똑같이 맞춥니다. 원래 색이 맞는 휴대폰은 그대로 두고, 미리보기에 없던 플래시 사진도 건드리지 않아요.</p>
+                    </article>
+                    <article class="sc-card">
+                        <svg class="sc-card-icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="9"/><path d="M16 3v5M16 24v5M3 16h5M24 16h5"/><circle cx="16" cy="16" r="2.5" class="sc-fill"/></svg>
+                        <h3><span lang="en">Your setting stays put</span><span lang="ja">合わせた設定は、そのまま</span><span lang="ko">맞춘 설정은 그대로</span></h3>
+                        <p lang="en">Brightness and warmth stay where you leave them, shot after shot — tapping a new spot only moves the focus. Point the phone somewhere new and the focus spot lets go by itself, as it does in Samsung’s camera, while brightness and warmth stay as they were.</p>
+                        <p lang="ja">明るさと色温度は、何枚撮っても合わせたまま。別の場所をタップしても、動くのはピントだけです。スマホを別のものに向けると、サムスン純正カメラと同じようにピント位置は自動で解除されますが、明るさと色温度はそのまま残ります。</p>
+                        <p lang="ko">밝기와 색온도는 몇 장을 찍어도 맞춘 그대로예요. 다른 곳을 눌러도 바뀌는 건 초점뿐. 휴대폰을 다른 곳으로 돌리면 삼성 기본 카메라처럼 초점 위치는 저절로 풀리지만, 밝기와 색온도는 그대로 남아요.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Gallery ============ -->
+        <section class="sc-feature sc-feature-flip" id="gallery" aria-labelledby="gallery-title">
+            <div class="sc-wrap sc-feature-grid">
+                <div class="sc-feature-copy" data-reveal>
+                    <p class="sc-label"><span lang="en">Gallery</span><span lang="ja">ギャラリー</span><span lang="ko">갤러리</span></p>
+                    <h2 id="gallery-title"><span lang="en">Your shots, one tap away</span><span lang="ja">撮った写真は、ワンタップで</span><span lang="ko">찍은 사진은 바로 옆에</span></h2>
+                    <p lang="en">Everything is saved to your phone’s gallery as you shoot. Tap the thumbnail beside the shutter to see the photos and videos you took with Silent Camera: swipe through them, play a clip, or pick several to share or delete at once.</p>
+                    <p lang="ja">撮った写真とビデオは、その場で端末のギャラリーに保存。シャッター横のサムネイルをタップすると、無音カメラで撮った写真とビデオが並びます。スワイプでめくったり、ビデオを再生したり、まとめて選んで共有・削除したり。</p>
+                    <p lang="ko">찍은 사진과 동영상은 바로 휴대폰 갤러리에 저장돼요. 셔터 옆 썸네일을 누르면 무음 카메라로 찍은 사진과 동영상이 모여 있어요. 넘겨 보고, 동영상을 재생하고, 여러 장을 골라 한 번에 공유하거나 삭제할 수 있어요.</p>
+                    <p class="sc-aside" lang="en">Deleting here removes the shot from your phone’s gallery too, so the app asks first.</p>
+                    <p class="sc-aside" lang="ja">ここで削除すると端末のギャラリーからも消えるので、削除の前に確認します。</p>
+                    <p class="sc-aside" lang="ko">여기서 삭제하면 휴대폰 갤러리에서도 지워지기 때문에, 삭제 전에 한 번 더 물어봐요.</p>
+                </div>
+                <div class="sc-feature-shot" data-reveal>
+                    <figure class="app-device is-android sc-device">
+                        <span class="app-device-screen">
+                            <img lang="en" src="/apps/silent_camera/img/gallery-en.webp" width="600" height="1200" loading="lazy" decoding="async" alt="The in-app gallery: a grid of still lifes of pottery, flowers and fruit, with one 0:02 video among them">
+                            <img lang="ja" src="/apps/silent_camera/img/gallery-ja.webp" width="600" height="1200" loading="lazy" decoding="async" alt="アプリ内のギャラリー。陶器、花、果物の写真が並び、その中に0:02のビデオが1本">
+                            <img lang="ko" src="/apps/silent_camera/img/gallery-ko.webp" width="600" height="1200" loading="lazy" decoding="async" alt="앱 안의 갤러리. 도자기, 꽃, 과일 사진이 격자로 나열되고 그 사이에 0:02 동영상 하나">
+                        </span>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Privacy ============ -->
+        <section class="sc-trust" id="privacy" aria-labelledby="trust-title">
+            <div class="sc-wrap">
+                <header class="sc-head" data-reveal>
+                    <p class="sc-label"><span lang="en">Privacy</span><span lang="ja">プライバシー</span><span lang="ko">개인정보</span></p>
+                    <h2 id="trust-title"><span lang="en">What it asks for, and what it keeps</span><span lang="ja">求める権限と、残すもの</span><span lang="ko">필요한 권한과 남기는 것</span></h2>
+                </header>
+                <ul class="sc-trust-grid" data-reveal-group>
+                    <li>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.3l1.6-2.2h5.2L16.2 7h2.3A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.4"/></svg>
+                        <h3><span lang="en">Camera</span><span lang="ja">カメラ</span><span lang="ko">카메라</span></h3>
+                        <p lang="en">To show the viewfinder and take photos and videos.</p>
+                        <p lang="ja">撮影画面を表示し、写真とビデオを撮るために使います。</p>
+                        <p lang="ko">촬영 화면을 보여 주고 사진과 동영상을 찍기 위해 사용해요.</p>
+                    </li>
+                    <li>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M6 11.5a6 6 0 0 0 12 0M12 17.5v3"/></svg>
+                        <h3><span lang="en">Microphone</span><span lang="ja">マイク</span><span lang="ko">마이크</span></h3>
+                        <p lang="en">Asked when you switch to video, for the video’s sound. Say no and videos are recorded without sound.</p>
+                        <p lang="ja">ビデオに切り替えたときに、録音のために確認します。許可しなければ、音声なしで録画されます。</p>
+                        <p lang="ko">동영상으로 바꿀 때 소리 녹음을 위해 물어봐요. 허용하지 않으면 소리 없이 녹화돼요.</p>
+                    </li>
+                    <li>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/><path d="m9.5 10 2 2 3.5-4"/></svg>
+                        <h3><span lang="en">Your shots stay on your phone</span><span lang="ja">写真は端末の中に</span><span lang="ko">사진은 휴대폰 안에</span></h3>
+                        <p lang="en">Photos and videos are saved to your phone’s gallery. The app never uploads them; they leave your phone only when you share them.</p>
+                        <p lang="ja">写真とビデオは端末のギャラリーに保存されます。アプリがアップロードすることはなく、あなたが共有したときだけ端末の外に出ます。</p>
+                        <p lang="ko">사진과 동영상은 휴대폰 갤러리에 저장돼요. 앱이 업로드하지 않으며, 직접 공유할 때만 휴대폰 밖으로 나가요.</p>
+                    </li>
+                    <li>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></svg>
+                        <h3><span lang="en">Nothing else</span><span lang="ja">ほかには何も</span><span lang="ko">그 밖에는 없음</span></h3>
+                        <p lang="en">No location, no contacts, no account, no sign-in.</p>
+                        <p lang="ja">位置情報も連絡先も使いません。アカウント登録もログインも不要です。</p>
+                        <p lang="ko">위치도 연락처도 쓰지 않아요. 회원 가입도 로그인도 없습니다.</p>
+                    </li>
+                </ul>
+                <p class="sc-trust-foot" data-reveal>
+                    <span lang="en">Silent Camera uses Google AdMob for its one banner ad, in the gallery, and Firebase Analytics and Crashlytics for anonymous usage events and crash reports; none of them gets your photos or videos. <a href="/apps/silent_camera/privacy-policy/">Read the privacy policy</a></span>
+                    <span lang="ja">無音カメラは、ギャラリーのバナー広告1つにGoogle AdMobを、匿名の利用状況とクラッシュレポートにFirebase AnalyticsとCrashlyticsを使います。どれにも写真やビデオは送られません。<a href="/apps/silent_camera/privacy-policy/">プライバシーポリシー（英語）</a></span>
+                    <span lang="ko">무음 카메라는 갤러리의 배너 광고 하나에 Google AdMob을, 익명 사용 기록과 오류 보고에 Firebase Analytics와 Crashlytics를 사용해요. 어느 곳에도 사진이나 동영상은 전달되지 않아요. <a href="/apps/silent_camera/privacy-policy/">개인정보처리방침(영어)</a></span>
+                </p>
+                <p class="sc-respect" data-reveal>
+                    <span lang="en">Please respect other people’s privacy and the rules of the place you’re in. Don’t photograph or film anyone without their permission.</span>
+                    <span lang="ja">ほかの人のプライバシーとその場所のルールを尊重してください。許可なく人を撮影しないでください。</span>
+                    <span lang="ko">다른 사람의 사생활과 장소의 규칙을 존중해 주세요. 동의 없이 다른 사람을 촬영하지 마세요.</span>
+                </p>
+            </div>
+        </section>
+
+        <!-- ============ FAQ ============ -->
+        <section class="sc-faq" id="faq" aria-labelledby="faq-title">
+            <div class="sc-wrap sc-faq-inner">
+                <h2 id="faq-title" data-reveal><span lang="en">Questions</span><span lang="ja">よくある質問</span><span lang="ko">자주 묻는 질문</span></h2>
+                <div class="sc-faq-list" data-reveal>
+                    <details name="sc-faq" open>
+                        <summary><span lang="en">Why can’t I turn off my phone camera’s shutter sound?</span><span lang="ja">スマホのカメラは、なぜシャッター音を消せないの？</span><span lang="ko">휴대폰 기본 카메라는 왜 셔터음을 끌 수 없나요?</span></summary>
+                        <p lang="en">Phones sold in some countries, Korea and Japan among them, play a shutter sound in the built-in camera that can’t be turned off. Silent Camera is a separate camera app that doesn’t play one.</p>
+                        <p lang="ja">日本や韓国など一部の国で売られているスマホは、標準カメラのシャッター音を消せないようになっています。無音カメラは、その音を鳴らさない別のカメラアプリです。</p>
+                        <p lang="ko">한국과 일본 등 일부 국가에서 판매되는 휴대폰은 기본 카메라의 셔터음을 끌 수 없게 되어 있어요. 무음 카메라는 그 소리를 내지 않는 별도의 카메라 앱이에요.</p>
+                    </details>
+                    <details name="sc-faq">
+                        <summary><span lang="en">How can an app be silent when the built-in camera isn’t?</span><span lang="ja">標準カメラは音が鳴るのに、なぜこのアプリは無音なの？</span><span lang="ko">기본 카메라는 소리가 나는데, 이 앱은 어떻게 조용한가요?</span></summary>
+                        <p lang="en">On Android, the shutter and recording sounds come from the camera app, not from the camera itself. Silent Camera takes photos and records videos without playing any of them.</p>
+                        <p lang="ja">Androidでは、シャッター音や録画の開始音を鳴らしているのはカメラアプリで、カメラそのものではありません。無音カメラは、どの音も鳴らさずに写真とビデオを撮ります。</p>
+                        <p lang="ko">안드로이드에서 셔터음과 녹화음을 내는 건 카메라 앱이지, 카메라 자체가 아니에요. 무음 카메라는 어떤 소리도 내지 않고 사진과 동영상을 찍어요.</p>
+                    </details>
+                    <details name="sc-faq">
+                        <summary><span lang="en">Is it free?</span><span lang="ja">無料ですか？</span><span lang="ko">무료인가요?</span></summary>
+                        <p lang="en">Yes. There’s one banner ad, at the bottom of the gallery; the camera screen has none. No purchases, no account.</p>
+                        <p lang="ja">はい。広告はギャラリー画面の下のバナー1つだけで、撮影画面には出ません。課金もアカウント登録もありません。</p>
+                        <p lang="ko">네. 광고는 갤러리 화면 아래 배너 하나뿐이고, 촬영 화면에는 없어요. 결제도 회원 가입도 없습니다.</p>
+                    </details>
+                    <details name="sc-faq">
+                        <summary><span lang="en">Are the photos full quality?</span><span lang="ja">画質は落ちませんか？</span><span lang="ko">화질이 떨어지지 않나요?</span></summary>
+                        <p lang="en">Yes: full-resolution photos from the camera, in 4:3, 16:9 or 1:1, saved to your phone’s gallery. Videos are recorded with sound when the microphone is allowed.</p>
+                        <p lang="ja">落ちません。カメラのフル解像度の写真を、4:3、16:9、1:1で端末のギャラリーに保存します。ビデオは、マイクを許可していれば音声付きで録画されます。</p>
+                        <p lang="ko">아니요. 카메라의 원본 해상도 사진을 4:3, 16:9, 1:1 비율로 휴대폰 갤러리에 저장해요. 동영상은 마이크를 허용하면 소리와 함께 녹화돼요.</p>
+                    </details>
+                    <details name="sc-faq">
+                        <summary><span lang="en">Which phones does it work on?</span><span lang="ja">どの機種で使えますか？</span><span lang="ko">어떤 휴대폰에서 쓸 수 있나요?</span></summary>
+                        <p lang="en">Android phones with Android 10 or later. The 0.5× button appears on phones with an ultra-wide back camera, and the extra room for bright areas is made for Samsung’s back cameras.</p>
+                        <p lang="ja">Android 10以降のAndroidスマホで使えます。0.5×ボタンは背面に超広角カメラがある機種で表示され、明るい部分を残す処理はサムスンの背面カメラ向けです。</p>
+                        <p lang="ko">Android 10 이상의 안드로이드 휴대폰에서 쓸 수 있어요. 0.5× 버튼은 후면 초광각 카메라가 있는 휴대폰에서 나타나고, 밝은 부분을 살리는 처리는 삼성 후면 카메라를 위한 기능이에요.</p>
+                    </details>
+                    <details name="sc-faq">
+                        <summary><span lang="en">Is there an iPhone version?</span><span lang="ja">iPhone版はありますか？</span><span lang="ko">아이폰 버전도 있나요?</span></summary>
+                        <p lang="en">Not on the App Store yet. For now, Silent Camera is on Google Play for Android phones.</p>
+                        <p lang="ja">App Storeではまだ公開していません。今はAndroid向けにGoogle Playで公開しています。</p>
+                        <p lang="ko">아직 App Store에는 없어요. 지금은 Google Play에서 안드로이드용으로 받을 수 있어요.</p>
+                    </details>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Closing ============ -->
+        <section class="sc-cta" aria-labelledby="cta-title">
+            <div class="sc-wrap sc-cta-inner" data-reveal>
+                <img class="sc-icon sc-icon-lg" src="/apps/silent_camera/img/icon.webp" width="256" height="256" alt="" loading="lazy" decoding="async">
+                <h2 id="cta-title"><span lang="en">Keep the moment. Lose the click.</span><span lang="ja">シャッター音なしで、その瞬間を。</span><span lang="ko">셔터음 없이, 그 순간을.</span></h2>
+                <div class="store-badges">
+                    <a class="store-badge" href="https://play.google.com/store/apps/details?id=com.rexyrex.silent_camera" target="_blank" rel="noopener noreferrer">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></svg>
+                        <span><small lang="en">GET IT ON</small><small lang="ja">今すぐダウンロード</small><small lang="ko">다운로드하기</small><b>Google Play</b></span>
+                    </a>
+                </div>
+                <p class="sc-cta-fine"><span lang="en">Free · Android 10 or later · English, 日本語, 한국어</span><span lang="ja">無料 · Android 10以降 · 日本語、한국어、English</span><span lang="ko">무료 · Android 10 이상 · 한국어, 日本語, English</span></p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-foot">
+        <nav aria-label="About this app">
+            <a href="/apps/silent_camera/privacy-policy/"><span lang="en">Privacy policy</span><span lang="ja">プライバシーポリシー</span><span lang="ko">개인정보처리방침</span></a>
+            <a href="/support/"><span lang="en">Support</span><span lang="ja">お問い合わせ</span><span lang="ko">문의하기</span></a>
+            <a href="/#apps"><span lang="en">More apps by Rexyrex</span><span lang="ja">Rexyrexのほかのアプリ</span><span lang="ko">Rexyrex의 다른 앱</span></a>
+        </nav>
+        <p><span lang="en">Made by</span><span lang="ja">開発</span><span lang="ko">만든 사람</span> <a href="/">Rexyrex</a> · <code>/apps/silent_camera/</code></p>
+    </footer>
+
+    <script src="/js/common.js"></script>
+    <script src="/js/motion.js" defer></script>
+    <script src="/apps/silent_camera/page.js" defer></script>
+</body>
+</html>
