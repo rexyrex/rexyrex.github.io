@@ -97,6 +97,11 @@ APPS = [
          keys='topple town demolition physics puzzle game toy blocks building tower collapse detonate charges fuse sandbox diorama',
          tint=('#ec8a75', '#a9452f'),
          shots=[('action7.webp', 660, 1434)], policy='/apps/topple_town/privacy-policy/'),
+    dict(id='second_thought', name='Second Thought: Pause Apps', lang='en', stores=[P, A],
+         line='A calm breath before distracting apps open — pause, see a reality check, and decide if you really want in.',
+         keys='second thought pause apps screen time focus blocker mindful breathe digital detox habit doomscroll',
+         tint=('#8fd9c2', '#1f7a63'),
+         shots=[('choice.webp', 660, 1434)], policy='/apps/second_thought/privacy-policy/'),
 ]
 
 # Policies on this site for apps that aren't on the stores yet.
@@ -107,7 +112,6 @@ TESTING = [
     ('make_your_choice', 'Make Your Choice'),
     ('redline_garage', 'Redline Garage: Engine Sounds'),
     ('rex_remote', 'Rex Remote: Server Monitor'),
-    ('second_thought', 'Second Thought: Pause Apps'),
     ('voice_warp', 'Voice Warp: Voice Changer'),
 ]
 

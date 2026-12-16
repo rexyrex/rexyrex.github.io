@@ -242,6 +242,7 @@ Every app that is public on Google Play or the App Store has its own page at `/a
 | `/apps/sfx_forge/` | SFX Forge: Sound Effect Maker | Play · App Store |
 | `/apps/topple_town/` | Topple Town | Play · App Store |
 | `/apps/silent_camera/` | Silent Camera: Quiet Shutter (EN · 日本語 · 한국어) | Play (production release in review, listing not public yet — not linked from the home page, palette, sitemap, support or the apps list until it is) |
+| `/apps/second_thought/` | Second Thought: Pause Apps | Play · App Store |
 
 ### App Manager download page (`/apps/app_manager/`)
 
