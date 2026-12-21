@@ -16,10 +16,10 @@
 <p>Effective date: December 22, 2026</p>
 <p>Reverse Image Search is provided by 김민형 (rexyrex). Contact: rexyrex.dev@gmail.com.</p>
 <h2>Photos and visual searches</h2>
-<p>You choose a photo from your library or camera. The app resizes the selected image and uploads it to Litterbox (Catbox), or to Uguu if that upload fails. Litterbox deletes uploads after 24 hours and Uguu after 3 hours. These services return a public image URL, which the app sends to Google Lens, TinEye, Yandex Images, and Bing Visual Search to perform your search. Anyone who obtains that URL may access the image while it is available. Do not choose an image you do not want shared with these providers.</p>
-<p>We do not operate an image storage server or maintain our own copy of your uploads. The hosts control deletion and retention under their policies; these expiry periods do not control copies retained by search providers or others. Selected photos may remain in the app’s local temporary storage until removed by the app or operating system.</p>
+<p>You choose a photo from your library or camera. The app resizes the selected image and uploads it to Litterbox (Catbox), which deletes uploads after 24 hours. Litterbox returns a public image URL, which the app sends to Google Lens, TinEye, Yandex Images, and Bing Visual Search to perform your search. Anyone who obtains that URL may access the image while it is available. If Litterbox cannot be reached, the app instead sends the photo itself directly to Google Lens and Bing Visual Search through their own upload pages, and TinEye and Yandex are not searched. Do not choose an image you do not want shared with these providers.</p>
+<p>We do not operate an image storage server or maintain our own copy of your uploads. Litterbox controls deletion and retention under its policies; its expiry period does not control copies retained by search providers or others. Selected photos may remain in the app’s local temporary storage until removed by the app or operating system.</p>
 <h2>In-app browsing</h2>
-<p>Results open in embedded web browsers. Search providers receive the image URL, IP address, browser/device information, and interactions with their pages. They may use cookies, collect browsing or search activity, and show their own ads. Their policies govern those pages. The app has no account or sign-in requirement.</p>
+<p>Results open in embedded web browsers. Search providers receive the image URL (or the photo itself, when it is sent directly), IP address, browser/device information, and interactions with their pages. They may use cookies, collect browsing or search activity, and show their own ads. Their policies govern those pages. The app has no account or sign-in requirement.</p>
 <h2>Advertising</h2>
 <p>Google AdMob serves interstitial ads. Its SDK can collect IP-derived approximate location, device identifiers, app interactions, advertising interactions, and diagnostic information to serve and measure ads and prevent fraud. On Android, the app uses the Android advertising identifier where available. If you buy Remove Ads (see below), the app shows no ads and does not start the AdMob SDK.</p>
 <p>On iOS, where a regulation requires it (such as in the EEA, the UK and Switzerland), the app asks for your choices through Google’s consent system before Apple’s App Tracking Transparency prompt, never after it. AdMob may access IDFA only if you allow tracking. If you choose Ask App Not to Track, or tracking is turned off on your device, ads are non-personalized and the app does not ask about tracking or ad consent again. Declining tracking does not block image searches. Advertising choices can affect whether ads are personalized, limited, or unavailable. If you allowed tracking and Google’s consent system requires it, a <strong>Privacy choices</strong> button lets you revisit your consent. You can also change tracking permission in iOS Settings → Privacy & Security → Tracking. If you own Remove Ads, the app asks neither question.</p>
@@ -40,8 +40,6 @@
 <li><p><a href="https://firebase.google.com/support/privacy" rel="noopener nofollow">Firebase privacy and security</a></p>
 </li>
 <li><p><a href="https://catbox.moe/legal.php" rel="noopener nofollow">Catbox / Litterbox terms and privacy</a></p>
-</li>
-<li><p><a href="https://uguu.se/faq" rel="noopener nofollow">Uguu FAQ and data retention</a></p>
 </li>
 <li><p><a href="https://tineye.com/privacy" rel="noopener nofollow">TinEye privacy</a></p>
 </li>
