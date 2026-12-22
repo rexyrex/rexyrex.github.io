@@ -1,0 +1,1101 @@
+/* ============================================================
+   Redline Garage — /apps/redline_garage/
+   The app's workshop at night (lib/app/theme.dart, Rg.*): carbon black,
+   brushed steel, and the orange of the first engine on the stand. The light
+   theme is the same garage with the door open: concrete and burnt orange.
+   The rev bench, the phones and the drag strip stay dark in both, because
+   they are the app.
+   Type: Russo One (display), Rajdhani (reading), Share Tech Mono (readouts),
+   the app's own three.
+   ============================================================ */
+
+:root {
+  color-scheme: dark;
+
+  --rg-bg: #07080b;
+  --rg-panel: #111318;
+  --rg-line: #2a2f3a;
+  --rg-ink: #f1f3f6;
+  --rg-dim: #a3a9b7;
+  --rg-hot: #ff7a2e;
+  --rg-red: #ff2a2a;
+  --rg-steel: #6d7482;
+  --rg-steel2: #b9bfcb;
+  --rg-weave: rgba(255, 255, 255, 0.022);
+  --rg-lamp: rgba(255, 106, 26, 0.17);
+  --rg-drop: rgba(0, 0, 0, 0.7);
+
+  /* site chrome (top bar + status bar) */
+  --bg: #07080b;
+  --bg-raised: #111318;
+  --bg-inset: #050608;
+  --bg-hover: #181b22;
+  --line: #20242d;
+  --line-strong: #2a2f3a;
+  --fg: #f1f3f6;
+  --fg-muted: #a3a9b7;
+  --fg-faint: #7d8392;
+  --accent: #ff7a2e;
+  --accent-strong: #ff9a5e;
+  --accent-ink: #0b0c10;
+  --accent-soft: rgba(255, 122, 46, 0.14);
+
+  --rg-display: "Russo One", "Rajdhani", system-ui, sans-serif;
+  --rg-text: "Rajdhani", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --rg-mono: "Share Tech Mono", ui-monospace, Menlo, monospace;
+  --rg-gutter: clamp(18px, 4vw, 40px);
+  --app-measure: 1200px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --rg-bg: #eff0f2;
+    --rg-panel: #ffffff;
+    --rg-line: #cfd2d8;
+    --rg-ink: #14161b;
+    --rg-dim: #4d5360;
+    --rg-hot: #b23f00;
+    --rg-red: #d11414;
+    --rg-steel: #9299a6;
+    --rg-steel2: #4d5360;
+    --rg-weave: rgba(20, 22, 27, 0.026);
+    --rg-lamp: rgba(255, 106, 26, 0.13);
+    --rg-drop: rgba(40, 44, 56, 0.4);
+    --bg: #eff0f2;
+    --bg-raised: #ffffff;
+    --bg-inset: #e4e6ea;
+    --bg-hover: #e4e6ea;
+    --line: #d9dce1;
+    --line-strong: #c3c7ce;
+    --fg: #14161b;
+    --fg-muted: #4d5360;
+    --fg-faint: #6c7280;
+    --accent: #b23f00;
+    --accent-strong: #8f3200;
+    --accent-ink: #ffffff;
+    --accent-soft: rgba(178, 63, 0, 0.1);
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --rg-bg: #eff0f2;
+  --rg-panel: #ffffff;
+  --rg-line: #cfd2d8;
+  --rg-ink: #14161b;
+  --rg-dim: #4d5360;
+  --rg-hot: #b23f00;
+  --rg-red: #d11414;
+  --rg-steel: #9299a6;
+  --rg-steel2: #4d5360;
+  --rg-weave: rgba(20, 22, 27, 0.026);
+  --rg-lamp: rgba(255, 106, 26, 0.13);
+  --rg-drop: rgba(40, 44, 56, 0.4);
+  --bg: #eff0f2;
+  --bg-raised: #ffffff;
+  --bg-inset: #e4e6ea;
+  --bg-hover: #e4e6ea;
+  --line: #d9dce1;
+  --line-strong: #c3c7ce;
+  --fg: #14161b;
+  --fg-muted: #4d5360;
+  --fg-faint: #6c7280;
+  --accent: #b23f00;
+  --accent-strong: #8f3200;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(178, 63, 0, 0.1);
+}
+
+/* ---------- Base ----------------------------------------------- */
+
+body.app-redline_garage {
+  background-color: var(--rg-bg);
+  /* carbon twill */
+  background-image:
+    repeating-linear-gradient(45deg, var(--rg-weave) 0 3px, transparent 3px 6px),
+    repeating-linear-gradient(-45deg, var(--rg-weave) 0 3px, transparent 3px 6px);
+  color: var(--rg-ink);
+  font-family: var(--rg-text);
+  font-size: 1.22rem;
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-x: clip;
+}
+
+.app-redline_garage h1,
+.app-redline_garage h2,
+.app-redline_garage h3,
+.app-redline_garage h4 {
+  font-family: var(--rg-display);
+  font-weight: 400;
+  color: var(--rg-ink);
+  text-wrap: balance;
+  margin: 0;
+}
+
+.app-redline_garage h2 {
+  font-size: clamp(1.9rem, 1.2rem + 2.6vw, 3.2rem);
+  line-height: 1.06;
+  letter-spacing: 0;
+  margin-bottom: 0.5em;
+}
+
+.app-redline_garage h3 {
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.app-redline_garage main p {
+  margin: 0 0 1em;
+}
+
+.app-redline_garage main a:not(.store-badge) {
+  color: var(--rg-hot);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 0.2em;
+}
+
+.app-redline_garage main a:not(.store-badge):hover {
+  text-decoration-color: currentColor;
+}
+
+.app-redline_garage main :focus-visible,
+.app-redline_garage .app-foot :focus-visible {
+  outline: 2px solid var(--rg-hot);
+  outline-offset: 3px;
+}
+
+.rg-wrap {
+  max-width: var(--app-measure);
+  margin: 0 auto;
+  padding: 0 var(--rg-gutter);
+}
+
+.rg-sec {
+  padding-top: clamp(4.5rem, 9vw, 8rem);
+}
+
+.rg-head {
+  max-width: 44rem;
+  margin-bottom: 2rem;
+}
+
+.app-redline_garage .rg-note {
+  max-width: 46rem;
+  margin: 1.25rem 0 0;
+  font-size: 1.08rem;
+  color: var(--rg-dim);
+}
+
+.app-redline_garage .rg-device {
+  --device-w: 290px;
+  --device-frame: #15171c;
+  --device-edge: rgba(255, 255, 255, 0.2);
+  --device-radius: 42px;
+  --device-shadow: 0 46px 90px -36px var(--rg-drop), 0 20px 40px -24px var(--rg-drop);
+}
+
+.app-redline_garage .rg-device .app-device-screen {
+  aspect-ratio: 1179 / 2556;
+}
+
+.app-redline_garage .store-badge {
+  --badge-bg: #000;
+  --badge-focus: var(--rg-hot);
+}
+
+/* ---------- Hero ----------------------------------------------- */
+
+.rg-hero {
+  position: relative;
+  overflow-x: clip;
+  background: radial-gradient(56rem 34rem at 76% 34%, var(--rg-lamp), transparent 70%);
+}
+
+/* the shift-light bar runs up once on load */
+.rg-sweep {
+  display: flex;
+  justify-content: center;
+  gap: clamp(5px, 1.1vw, 14px);
+  padding: 16px var(--rg-gutter);
+  background: #0b0c10;
+  border-bottom: 1px solid #20242d;
+}
+
+.rg-sweep i,
+.rg-lights i {
+  --led: #2be07a;
+  flex: 0 1 26px;
+  aspect-ratio: 1;
+  max-width: 20px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #3a3f4b, #171a20 70%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.rg-sweep i:nth-child(n + 7),
+.rg-lights i:nth-child(n + 7) { --led: #ffb020; }
+
+.rg-sweep i:nth-child(n + 12),
+.rg-lights i:nth-child(n + 12) { --led: #ff2a2a; }
+
+.rg-lights i.is-blue { --led: #2ba8ff; }
+
+.rg-sweep i:nth-child(-n + 4),
+.rg-lights i.is-lit,
+.rg-lights i.is-blue {
+  background: radial-gradient(circle at 36% 30%, #fff, var(--led) 45%);
+  box-shadow: 0 0 14px 1px var(--led);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rg-sweep i {
+    animation: rg-led 1.5s linear both;
+    animation-delay: calc(0.35s + var(--i) * 55ms);
+  }
+
+  .rg-sweep i:nth-child(-n + 4) {
+    animation-name: rg-led-stay;
+  }
+}
+
+@keyframes rg-led {
+  0%, 62%, 100% { background: radial-gradient(circle at 36% 30%, #3a3f4b, #171a20 70%); box-shadow: none; }
+  4%, 58% { background: radial-gradient(circle at 36% 30%, #fff, var(--led) 45%); box-shadow: 0 0 14px 1px var(--led); }
+}
+
+@keyframes rg-led-stay {
+  0% { background: radial-gradient(circle at 36% 30%, #3a3f4b, #171a20 70%); box-shadow: none; }
+  4%, 100% { background: radial-gradient(circle at 36% 30%, #fff, var(--led) 45%); box-shadow: 0 0 14px 1px var(--led); }
+}
+
+.rg-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  align-items: center;
+  gap: clamp(2rem, 4vw, 4rem);
+  padding-top: clamp(2rem, 4vw, 3.5rem);
+  padding-bottom: clamp(2.5rem, 5vw, 4rem);
+}
+
+.rg-crumb {
+  margin-bottom: 1.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--rg-dim);
+}
+
+.app-redline_garage .rg-crumb a {
+  text-decoration: none;
+}
+
+.app-redline_garage .rg-name {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-bottom: 1.75rem;
+  font-size: clamp(1.35rem, 1.1rem + 0.8vw, 1.75rem);
+  line-height: 1;
+}
+
+.rg-name img {
+  width: 66px;
+  height: auto;
+  border-radius: 23%;
+  box-shadow: 0 0 0 1px var(--rg-line), 0 14px 30px -14px var(--rg-drop);
+}
+
+.rg-name small {
+  display: block;
+  margin-top: 0.35rem;
+  font-family: var(--rg-text);
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--rg-dim);
+}
+
+.app-redline_garage main .rg-claim {
+  margin-bottom: 1.5rem;
+  font-family: var(--rg-display);
+  font-size: clamp(2.6rem, 1rem + 5.2vw, 4.9rem);
+  line-height: 0.98;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+.rg-claim em {
+  display: block;
+  font-style: normal;
+  color: var(--rg-hot);
+}
+
+.app-redline_garage main .rg-lede {
+  max-width: 35rem;
+  margin-bottom: 1.9rem;
+  font-size: 1.32rem;
+  line-height: 1.42;
+  color: var(--rg-dim);
+}
+
+.app-redline_garage main .rg-fine {
+  margin: 1.2rem 0 0;
+  font-size: 1.1rem;
+  color: var(--rg-dim);
+}
+
+.rg-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+/* a rev counter's scale, standing behind the phone */
+.rg-arc-bg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 640px;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background:
+    conic-gradient(from 225deg, var(--rg-steel) 0 192deg, var(--rg-red) 192deg 268deg, transparent 268deg);
+  -webkit-mask:
+    repeating-conic-gradient(from 225deg, #000 0 1.1deg, transparent 1.1deg 9.64deg),
+    radial-gradient(closest-side, transparent 86.5%, #000 87% 99.4%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask:
+    repeating-conic-gradient(from 225deg, #000 0 1.1deg, transparent 1.1deg 9.64deg),
+    radial-gradient(closest-side, transparent 86.5%, #000 87% 99.4%, transparent 100%);
+  mask-composite: intersect;
+}
+
+/* ---------- The rev bench -------------------------------------- */
+
+.rg-rig {
+  --e: #ff6a1a;
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  border: 1px solid #2a2f3a;
+  border-radius: 24px;
+  background: linear-gradient(#181b22, #0e1015 46%);
+  color: #f1f3f6;
+  overflow: hidden;
+  box-shadow: 0 40px 80px -50px var(--rg-drop);
+}
+
+.app-redline_garage .rg-rig :focus-visible {
+  outline-color: #ffb020;
+}
+
+.rg-gauge {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.rg-lights {
+  display: flex;
+  justify-content: center;
+  gap: 1.4%;
+  width: 100%;
+  max-width: 400px;
+  padding: 9px 12px;
+  border-radius: 999px;
+  background: #07080b;
+  box-shadow: inset 0 0 0 1px #2a2f3a;
+}
+
+.rg-dial {
+  width: 100%;
+  max-width: 390px;
+  height: auto;
+}
+
+.rg-arc,
+.rg-arc-red {
+  fill: none;
+  stroke: var(--e);
+  stroke-width: 4;
+}
+
+.rg-arc-red { stroke: #ff2a2a; stroke-width: 9; }
+
+.rg-tick { stroke: #959baa; stroke-width: 2; }
+.rg-tick.is-major { stroke: #f1f3f6; stroke-width: 4; }
+.rg-tick.is-red { stroke: #ff4a4a; }
+
+.rg-num {
+  fill: #f1f3f6;
+  font-family: var(--rg-display);
+  font-size: 23px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.rg-num.is-red { fill: #ff5a5a; }
+
+.rg-x1000 {
+  fill: #959baa;
+  font-family: var(--rg-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.rg-needle path { fill: #ff4a1c; }
+
+.rg-read {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+  max-width: 400px;
+  margin: 0;
+}
+
+.rg-read div {
+  padding: 0.55rem 0.9rem 0.6rem;
+  border-radius: 12px;
+  background: #07080b;
+  box-shadow: inset 0 0 0 1px #20242d;
+}
+
+.rg-read dt {
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #a3a9b7;
+}
+
+.rg-read dd {
+  margin: 0;
+  font-family: var(--rg-mono);
+  font-size: 1.9rem;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.rg-rig.is-cut .rg-rpm { color: #ff5a5a; }
+
+.rg-side {
+  padding: 1.5rem 1.5rem 1.5rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.rg-side fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.rg-side legend {
+  padding: 0;
+  margin-bottom: 0.4rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #a3a9b7;
+}
+
+.rg-engines { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rg-exhaust { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.rg-side label {
+  position: relative;
+  cursor: pointer;
+}
+
+.rg-side input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.rg-side label > span {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  min-height: 46px;
+  padding: 0.5rem 0.75rem;
+  border-radius: 12px;
+  background: #111318;
+  box-shadow: inset 0 0 0 1px #2a2f3a;
+  font-weight: 600;
+  line-height: 1.15;
+  transition: background-color 0.15s;
+}
+
+.rg-side label b { font-weight: 700; }
+
+.rg-side label small {
+  font-size: 1rem;
+  font-weight: 500;
+  color: #a3a9b7;
+}
+
+.rg-exhaust label > span { align-items: center; text-align: center; }
+
+.rg-side label:hover > span { background: #20242d; }
+
+.rg-side input:checked + span {
+  background: color-mix(in srgb, var(--e) 17%, #111318);
+  box-shadow: inset 0 0 0 2px var(--e);
+}
+
+.rg-side input:focus-visible + span {
+  outline: 2px solid #ffb020;
+  outline-offset: 3px;
+}
+
+.rg-drive {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 14px;
+}
+
+.rg-keys {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rg-keys button {
+  min-height: 52px;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 12px;
+  font: 700 1.15rem/1.1 var(--rg-text);
+  color: #f1f3f6;
+  background: #20242d;
+  box-shadow: inset 0 0 0 1px #3a4150;
+  cursor: pointer;
+}
+
+.rg-keys button:hover { background: #2a2f3a; }
+
+.rg-keys .rg-start {
+  min-height: 64px;
+  color: #120500;
+  background: #ff6a1a;
+  box-shadow: none;
+}
+
+.rg-keys .rg-start:hover { background: #ff8340; }
+
+.rg-start[aria-pressed="true"] {
+  color: #f1f3f6;
+  background: #7a1620;
+}
+
+.rg-start[aria-pressed="true"]:hover { background: #95202b; }
+
+.app-redline_garage main .rg-status {
+  margin: auto 0 0;
+  font-size: 1.05rem;
+  line-height: 1.25;
+  color: #a3a9b7;
+}
+
+.rg-pedal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 210px;
+  padding: 14px 14px 12px;
+  border: 0;
+  border-radius: 16px;
+  background: #07080b;
+  box-shadow: inset 0 0 0 1px #2a2f3a;
+  color: #f1f3f6;
+  cursor: pointer;
+  perspective: 420px;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rg-pad {
+  flex: 1;
+  width: min(100%, 128px);
+  border-radius: 14px 14px 22px 22px;
+  background:
+    radial-gradient(circle at 50% 50%, #0b0c10 0 6px, rgba(255, 255, 255, 0.35) 6.5px 7px, transparent 7.5px) 0 0 / 33.33% 31px round,
+    linear-gradient(105deg, #8b919c, #e3e6eb 32%, #9aa0ab 58%, #cfd3da);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.3), 0 10px 18px -8px #000;
+  transform-origin: 50% 100%;
+  transition: transform 0.09s ease-out;
+}
+
+.rg-pedal.is-down .rg-pad { transform: rotateX(26deg) scaleY(0.95); }
+.rg-pedal.is-down { box-shadow: inset 0 0 0 2px var(--e); }
+
+.rg-pedal-label { font: 700 1.15rem/1.1 var(--rg-text); }
+
+.rg-lanes {
+  grid-column: 1 / -1;
+  padding: 1.25rem 1.5rem 1.4rem;
+  border-top: 1px solid #2a2f3a;
+  background: #0a0b0f;
+}
+
+.rg-lanes canvas {
+  display: block;
+  width: 100%;
+  height: 236px;
+}
+
+.app-redline_garage main .rg-why {
+  max-width: 46rem;
+  min-height: 2.9em;
+  margin: 0.9rem 0 0;
+  color: #f1f3f6;
+}
+
+/* ---------- Copy beside a phone -------------------------------- */
+
+.rg-split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: clamp(2rem, 6vw, 5.5rem);
+}
+
+.rg-split > .rg-device { justify-self: center; }
+
+.rg-drag .rg-split { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); }
+
+.rg-copy p { max-width: 38rem; }
+
+.rg-spots {
+  margin: 0 0 1.5rem;
+  max-width: 38rem;
+  border-top: 1px solid var(--rg-line);
+}
+
+.rg-spots div {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  gap: 1rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--rg-line);
+}
+
+.rg-spots dt { font-weight: 700; }
+.rg-spots dd { margin: 0; color: var(--rg-dim); }
+
+/* ---------- Line-up: idle to redline --------------------------- */
+
+.app-redline_garage .rg-lineup-title,
+.app-redline_garage .rg-flash-title {
+  margin: clamp(3rem, 6vw, 4.5rem) 0 1.25rem;
+  font-size: 1.6rem;
+}
+
+.app-redline_garage .rg-lineup-title { margin-bottom: 0.4rem; }
+.app-redline_garage main .rg-lineup-note { margin-bottom: 1.5rem; color: var(--rg-dim); }
+
+.rg-tier {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--rg-line);
+}
+
+.app-redline_garage .rg-tier h4 {
+  font-size: 1.3rem;
+  line-height: 1.15;
+  margin-bottom: 0.6rem;
+}
+
+.rg-tier h4 span {
+  display: block;
+  font-size: 3.2rem;
+  line-height: 1;
+  color: var(--rg-hot);
+}
+
+.rg-tier-head p { font-size: 1.12rem; color: var(--rg-dim); }
+
+.rg-tier ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rg-tier li,
+.rg-axis {
+  display: grid;
+  grid-template-columns: 9.6rem 9.6rem minmax(0, 1fr) 7.4rem;
+  align-items: center;
+  gap: 0 1rem;
+}
+
+.rg-tier li {
+  min-height: 36px;
+  font-size: 1.12rem;
+  line-height: 1.2;
+}
+
+.rg-tier li b { font-weight: 700; }
+
+.rg-code { color: var(--rg-dim); }
+
+.rg-track {
+  position: relative;
+  height: 10px;
+  background: linear-gradient(90deg, var(--rg-line) 1px, transparent 1px) 0 0 / 25% 100%;
+  border-right: 1px solid var(--rg-line);
+}
+
+.rg-track i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--a);
+  width: calc(var(--b) - var(--a));
+  border-radius: 2px 4px 4px 2px;
+  background: linear-gradient(90deg, var(--rg-steel), var(--rg-steel2));
+}
+
+/* the redline itself */
+.rg-track i::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  right: -1px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--rg-red);
+}
+
+.rg-range {
+  font-family: var(--rg-mono);
+  font-size: 1.05rem;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--rg-dim);
+}
+
+.rg-range strong { font-weight: 400; color: var(--rg-ink); }
+
+.app-redline_garage main .rg-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 0;
+  margin: 0 8.4rem 0.35rem 21.2rem;
+  font-family: var(--rg-mono);
+  font-size: 0.92rem;
+  color: var(--rg-dim);
+}
+
+.rg-axis span { width: 0; display: flex; justify-content: center; white-space: nowrap; }
+.rg-axis span:first-child { justify-content: flex-start; }
+.rg-axis span:last-child { justify-content: flex-end; }
+
+/* ---------- The Outlaw Pack ------------------------------------ */
+
+.rg-pack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem clamp(2rem, 5vw, 4rem);
+  align-items: center;
+  margin-top: 1.5rem;
+  padding: clamp(1.5rem, 3vw, 2.4rem);
+  border-radius: 20px;
+  background: var(--rg-panel);
+  box-shadow: inset 0 0 0 2px var(--rg-hot);
+}
+
+.app-redline_garage .rg-pack h3 {
+  margin-bottom: 0.7rem;
+  font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.1rem);
+}
+
+.app-redline_garage main .rg-pack p { margin: 0; color: var(--rg-dim); }
+
+.rg-pack ul { list-style: none; margin: 0; padding: 0; }
+
+.rg-pack li {
+  position: relative;
+  padding: 0.55rem 0 0.55rem 2rem;
+  font-size: 1.28rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.rg-pack li + li { border-top: 1px solid var(--rg-line); }
+
+.rg-pack li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.95rem;
+  width: 14px;
+  height: 7px;
+  border: solid var(--rg-hot);
+  border-width: 0 0 3px 3px;
+  transform: rotate(-45deg);
+}
+
+/* ---------- Tune ----------------------------------------------- */
+
+.rg-tune .rg-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+
+.rg-trio {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.app-redline_garage .rg-trio .rg-device { --device-w: 264px; }
+.rg-trio .rg-back { margin-right: -92px; transform: translateY(-26px); }
+.rg-trio .rg-front { z-index: 1; transform: translateY(26px); }
+
+.app-redline_garage .rg-flash-title { margin-top: clamp(4rem, 7vw, 5.5rem); }
+
+.rg-flash {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(2rem, 5vw, 4rem);
+  margin: 0;
+}
+
+.rg-flash div {
+  display: grid;
+  grid-template-columns: 9.4rem 1fr;
+  gap: 1rem;
+  align-items: baseline;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--rg-line);
+}
+
+.rg-flash dt { font-family: var(--rg-display); font-size: 1.12rem; }
+.rg-flash dd { margin: 0; color: var(--rg-dim); line-height: 1.3; }
+
+/* ---------- Drag strip ----------------------------------------- */
+
+.rg-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: clamp(3rem, 6vw, 5rem);
+  background: #0b0d14;
+  overflow: hidden;
+}
+
+.rg-strip figure {
+  position: relative;
+  margin: 0;
+  /* hides the seam between two captures of the same strip */
+  margin-right: -1px;
+}
+
+.rg-strip img { display: block; width: 100%; height: auto; }
+
+.rg-strip figcaption {
+  padding: 0.6rem 0.5rem 0.75rem;
+  font-size: 1.12rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  color: #f1f3f6;
+}
+
+.rg-steps {
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  max-width: 38rem;
+}
+
+.rg-steps li {
+  position: relative;
+  padding: 0 0 1.3rem 2.6rem;
+}
+
+/* the tree: three ambers, then green */
+.rg-steps li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.2rem;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #fff2d2, #ffb020 50%);
+  box-shadow: 0 0 0 4px #14161b, 0 0 16px 2px rgba(255, 176, 32, 0.45);
+}
+
+.rg-steps li:last-child::before {
+  background: radial-gradient(circle at 36% 30%, #e0ffee, #2be07a 50%);
+  box-shadow: 0 0 0 4px #14161b, 0 0 16px 2px rgba(43, 224, 122, 0.5);
+}
+
+.rg-steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 2rem;
+  bottom: 0;
+  width: 2px;
+  background: var(--rg-line);
+}
+
+.rg-steps b { display: block; font-family: var(--rg-display); font-weight: 400; font-size: 1.2rem; line-height: 1.3; }
+.rg-steps span { color: var(--rg-dim); }
+
+/* ---------- Facts, FAQ, closing -------------------------------- */
+
+.rg-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1.5rem, 4vw, 3rem);
+}
+
+.rg-facts article { padding-top: 1.1rem; border-top: 3px solid var(--rg-steel); }
+.app-redline_garage .rg-facts h3 { margin-bottom: 0.6rem; }
+.rg-facts p { color: var(--rg-dim); }
+
+.rg-faq {
+  display: grid;
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+  gap: 1rem clamp(2rem, 5vw, 4rem);
+}
+
+.rg-faq-list details { border-top: 1px solid var(--rg-line); }
+.rg-faq-list details:last-child { border-bottom: 1px solid var(--rg-line); }
+
+.rg-faq-list summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  min-height: 58px;
+  padding: 0.6rem 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  list-style: none;
+}
+
+.rg-faq-list summary::-webkit-details-marker { display: none; }
+
+.rg-faq-list summary::after {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border: solid var(--rg-hot);
+  border-width: 0 3px 3px 0;
+  transform: translateY(-3px) rotate(45deg);
+}
+
+.rg-faq-list details[open] summary::after { transform: translateY(3px) rotate(225deg); }
+.app-redline_garage main .rg-faq-list p { max-width: 42rem; margin: 0 0 1.3rem; color: var(--rg-dim); }
+
+.rg-cta {
+  padding-bottom: clamp(4rem, 8vw, 7rem);
+  text-align: center;
+}
+
+.app-redline_garage .rg-cta h2 {
+  font-size: clamp(2.6rem, 1.4rem + 5vw, 5rem);
+  text-transform: uppercase;
+  margin-bottom: 0.3em;
+}
+
+.rg-cta .store-badges { justify-content: center; margin-top: 1.75rem; }
+
+.app-redline_garage .app-foot { color: var(--rg-ink); font-size: 1.08rem; }
+
+/* ---------- Narrower ------------------------------------------- */
+
+@media (max-width: 1060px) {
+  .rg-tier { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  .app-redline_garage .rg-tier h4 span { display: inline; font-size: 1.6em; }
+}
+
+@media (max-width: 900px) {
+  .rg-hero-grid,
+  .rg-rig,
+  .rg-split,
+  .rg-tune .rg-split,
+  .rg-drag .rg-split,
+  .rg-pack,
+  .rg-faq {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rg-stage { padding: 1.5rem 0 0; }
+  .rg-arc-bg { width: 600px; }
+  .rg-split .rg-copy { order: -1; }
+  /* the pickers go above the dial, so the dial and the pedal share a screen */
+  .rg-side { display: contents; }
+  .rg-side > fieldset { order: 1; margin: 1.5rem 1.5rem 0; }
+  .rg-gauge { order: 2; }
+  .rg-drive { order: 3; margin: 0 1.5rem 1.5rem; }
+  .rg-lanes { order: 4; }
+  .rg-flash { grid-template-columns: minmax(0, 1fr); }
+  .rg-facts { grid-template-columns: minmax(0, 1fr); }
+  .rg-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 620px) {
+  body.app-redline_garage { font-size: 1.16rem; }
+  .app-redline_garage main .rg-lede { font-size: 1.22rem; }
+  .rg-sweep { gap: 5px; padding-block: 12px; }
+  .rg-hero .store-badge, .rg-cta .store-badge { padding-right: 0.95rem; }
+
+  .rg-gauge { padding: 1rem 1rem 0.75rem; }
+  .rg-side > fieldset { margin: 1rem 1rem 0; }
+  .rg-drive { margin: 0 1rem 1rem; }
+  .rg-lanes { padding: 1rem; }
+  .rg-engines { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rg-side label > span { padding-inline: 0.6rem; }
+  .rg-pedal { min-height: 190px; }
+
+  .rg-tier li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "name range" "code code" "track track";
+    gap: 0 0.75rem;
+    padding: 0.5rem 0 0.7rem;
+  }
+
+  .rg-tier li b { grid-area: name; }
+  .rg-code { grid-area: code; }
+  .rg-range { grid-area: range; }
+  .rg-track { grid-area: track; margin-top: 0.45rem; }
+  .app-redline_garage main .rg-axis { margin: 0 0 0.25rem; }
+
+  .rg-spots div { grid-template-columns: 7.2rem 1fr; }
+  .rg-flash div { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+
+  .app-redline_garage .rg-trio .rg-device { --device-w: 208px; --device-radius: 32px; --device-bezel: 8px; }
+  .rg-trio .rg-back { margin-right: -86px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rg-pad { transition: none; }
+}
