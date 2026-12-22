@@ -1,0 +1,265 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" data-duration="8" data-poster="5.6" data-say="3.4 6.4">
+  <!-- cooked: two students, an EXAM 9:00 board full of impossible maths, the clock ticking
+       to 9:00, an unopened book with a cobweb → steam rises from their heads → POOF: chef's
+       hats land on them, the desk becomes a giant sizzling frying pan → they turn to each
+       other, hopeless, and hop like popcorn in the pan. -->
+  <style>
+    text { font-family: 'IBM Plex Sans', Arial, sans-serif; }
+    .min { transform-box: view-box; transform-origin: 548px 82px; animation: ck-min 8s ease-in-out infinite; }
+    .clock { transform-box: view-box; transform-origin: 548px 82px; animation: ck-clock 8s linear infinite; }
+    .ring { animation: ck-ring 8s linear infinite; }
+    .steam { animation: ck-steam 8s ease-out infinite; }
+    .steam2 { animation: ck-steam2 8s ease-out infinite; }
+    .desk { animation: ck-desk 8s linear infinite; }
+    .pan { transform-box: view-box; transform-origin: 320px 300px; animation: ck-pan 8s ease-out infinite; }
+    .poof { transform-box: fill-box; transform-origin: center; animation: ck-poof 8s ease-out infinite; }
+    .hat { transform-box: fill-box; transform-origin: 50% 100%; animation: ck-hat 8s ease-out infinite; }
+    .hop { animation: ck-hop 8s ease-in-out infinite; }
+    .hop2 { animation: ck-hop2 8s ease-in-out infinite; }
+    .nerv { animation: ck-nerv 8s linear infinite; }
+    .doom { animation: ck-doom 8s linear infinite; }
+    .look-l { animation: ck-lookl 8s ease-in-out infinite; }
+    .look-r { animation: ck-lookr 8s ease-in-out infinite; }
+    .sweat { animation: ck-sweat 8s ease-in infinite; }
+    .sizzle { animation: ck-sizzle 8s linear infinite; }
+    .oil { animation: ck-oil 8s ease-out infinite; }
+    .oil2 { animation: ck-oil2 8s ease-out infinite; }
+    .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: ck-flame 8s linear infinite; }
+
+    /* the minute hand ticks 8:50 → 9:00, then rewinds at the loop */
+    @keyframes ck-min {
+      0%, 6% { transform: rotate(-60deg); } 8%, 14% { transform: rotate(-48deg); } 16%, 22% { transform: rotate(-36deg); }
+      24%, 28% { transform: rotate(-24deg); } 30%, 33% { transform: rotate(-12deg); } 35%, 92% { transform: rotate(0deg); }
+      98%, 100% { transform: rotate(-60deg); }
+    }
+    @keyframes ck-clock {
+      0%, 35% { transform: rotate(0deg); } 36% { transform: rotate(-8deg); } 37% { transform: rotate(8deg); } 38% { transform: rotate(-8deg); }
+      39% { transform: rotate(8deg); } 40% { transform: rotate(-5deg); } 41%, 100% { transform: rotate(0deg); }
+    }
+    @keyframes ck-ring { 0%, 35% { opacity: 0; } 36%, 41% { opacity: 1; } 43%, 100% { opacity: 0; } }
+    @keyframes ck-steam {
+      0%, 22% { opacity: 0; transform: translateY(0); }
+      26% { opacity: 1; } 36% { opacity: 0; transform: translateY(-34px); }
+      36.1% { transform: translateY(0); } 40% { opacity: 1; } 50% { opacity: 0; transform: translateY(-34px); }
+      50.1% { transform: translateY(0); } 54% { opacity: 1; } 64% { opacity: 0; transform: translateY(-34px); }
+      64.1% { transform: translateY(0); } 68% { opacity: 1; } 78% { opacity: 0; transform: translateY(-34px); }
+      78.1% { transform: translateY(0); } 82% { opacity: 1; } 91%, 100% { opacity: 0; transform: translateY(-34px); }
+    }
+    @keyframes ck-steam2 {
+      0%, 29% { opacity: 0; transform: translateY(0); }
+      33% { opacity: 1; } 43% { opacity: 0; transform: translateY(-34px); }
+      43.1% { transform: translateY(0); } 47% { opacity: 1; } 57% { opacity: 0; transform: translateY(-34px); }
+      57.1% { transform: translateY(0); } 61% { opacity: 1; } 71% { opacity: 0; transform: translateY(-34px); }
+      71.1% { transform: translateY(0); } 75% { opacity: 1; } 85% { opacity: 0; transform: translateY(-34px); }
+      85.1%, 100% { opacity: 0; transform: translateY(0); }
+    }
+    /* desk ↔ pan swap, hidden behind a poof */
+    @keyframes ck-desk { 0%, 40.9% { opacity: 1; } 41%, 94.9% { opacity: 0; } 95%, 100% { opacity: 1; } }
+    @keyframes ck-pan {
+      0%, 40.9% { opacity: 0; transform: scale(0.7); }
+      41% { opacity: 1; transform: scale(0.8); }
+      44% { transform: scale(1.06); }
+      46.5%, 92% { opacity: 1; transform: scale(1); }
+      94.9% { opacity: 1; transform: scale(0.9); }
+      95%, 100% { opacity: 0; transform: scale(0.7); }
+    }
+    @keyframes ck-poof {
+      0%, 38.5% { opacity: 0; transform: scale(0.3); }
+      40.5% { opacity: 1; transform: scale(1); }
+      46%, 92% { opacity: 0; transform: scale(1.35); }
+      93% { opacity: 0; transform: scale(0.3); }
+      94.5% { opacity: 1; transform: scale(1); }
+      99%, 100% { opacity: 0; transform: scale(1.35); }
+    }
+    @keyframes ck-hat {
+      0%, 41% { opacity: 0; transform: translateY(-120px) scale(1, 1); }
+      42% { opacity: 1; }
+      45% { transform: translateY(0) scale(1.1, 0.8); }
+      47% { transform: translateY(-6px) scale(0.96, 1.06); }
+      49%, 91% { opacity: 1; transform: translateY(0) scale(1, 1); }
+      95%, 100% { opacity: 0; transform: translateY(-70px) scale(1, 1); }
+    }
+    /* popcorn hops in the hot pan */
+    @keyframes ck-hop {
+      0%, 52% { transform: translateY(0); } 54% { transform: translateY(-14px); } 56%, 64% { transform: translateY(0); }
+      66% { transform: translateY(-14px); } 68%, 78% { transform: translateY(0); } 80% { transform: translateY(-14px); } 82%, 100% { transform: translateY(0); }
+    }
+    @keyframes ck-hop2 {
+      0%, 58% { transform: translateY(0); } 60% { transform: translateY(-14px); } 62%, 71% { transform: translateY(0); }
+      73% { transform: translateY(-14px); } 75%, 84% { transform: translateY(0); } 86% { transform: translateY(-14px); } 88%, 100% { transform: translateY(0); }
+    }
+    @keyframes ck-nerv { 0%, 43.9% { opacity: 1; } 44%, 94.9% { opacity: 0; } 95%, 100% { opacity: 1; } }
+    @keyframes ck-doom { 0%, 43.9% { opacity: 0; } 44%, 94.9% { opacity: 1; } 95%, 100% { opacity: 0; } }
+    @keyframes ck-lookl { 0%, 44% { transform: translate(0, 0); } 47%, 92% { transform: translate(5px, 1px); } 95%, 100% { transform: translate(0, 0); } }
+    @keyframes ck-lookr { 0%, 44% { transform: translate(0, 0); } 47%, 92% { transform: translate(-5px, 1px); } 95%, 100% { transform: translate(0, 0); } }
+    @keyframes ck-sweat {
+      0%, 10% { opacity: 0; transform: translateY(0); } 12% { opacity: 1; } 26% { opacity: 0; transform: translateY(24px); }
+      26.1%, 54% { opacity: 0; transform: translateY(0); } 56% { opacity: 1; } 70% { opacity: 0; transform: translateY(24px); }
+      70.1%, 100% { opacity: 0; transform: translateY(0); }
+    }
+    @keyframes ck-sizzle {
+      0%, 44% { opacity: 0; } 45% { opacity: 1; } 48% { opacity: 0.2; } 51% { opacity: 1; } 54% { opacity: 0.2; } 57% { opacity: 1; }
+      60% { opacity: 0.2; } 63% { opacity: 1; } 66% { opacity: 0.2; } 69% { opacity: 1; } 72% { opacity: 0.2; } 75% { opacity: 1; }
+      78% { opacity: 0.2; } 81% { opacity: 1; } 84% { opacity: 0.2; } 87% { opacity: 1; } 91%, 100% { opacity: 0; }
+    }
+    @keyframes ck-oil {
+      0%, 46% { opacity: 0; transform: translateY(0); } 47% { opacity: 1; } 52% { opacity: 0; transform: translateY(-30px); }
+      52.1%, 60% { opacity: 0; transform: translateY(0); } 61% { opacity: 1; } 66% { opacity: 0; transform: translateY(-30px); }
+      66.1%, 74% { opacity: 0; transform: translateY(0); } 75% { opacity: 1; } 80% { opacity: 0; transform: translateY(-30px); }
+      80.1%, 100% { opacity: 0; transform: translateY(0); }
+    }
+    @keyframes ck-oil2 {
+      0%, 52% { opacity: 0; transform: translateY(0); } 53% { opacity: 1; } 58% { opacity: 0; transform: translateY(-26px); }
+      58.1%, 68% { opacity: 0; transform: translateY(0); } 69% { opacity: 1; } 74% { opacity: 0; transform: translateY(-26px); }
+      74.1%, 83% { opacity: 0; transform: translateY(0); } 84% { opacity: 1; } 89% { opacity: 0; transform: translateY(-26px); }
+      89.1%, 100% { opacity: 0; transform: translateY(0); }
+    }
+    @keyframes ck-flame {
+      0%, 4% { transform: scaleY(1); } 2% { transform: scaleY(0.8); } 6% { transform: scaleY(1.1); } 8% { transform: scaleY(0.85); }
+      10% { transform: scaleY(1); } 12% { transform: scaleY(0.8); } 14% { transform: scaleY(1.1); } 16% { transform: scaleY(0.85); }
+      18%, 22% { transform: scaleY(1); } 20% { transform: scaleY(0.8); } 24% { transform: scaleY(1.1); } 26% { transform: scaleY(0.85); }
+      28%, 32% { transform: scaleY(1); } 30% { transform: scaleY(0.8); } 34% { transform: scaleY(1.1); } 36% { transform: scaleY(0.85); }
+      38%, 42% { transform: scaleY(1); } 40% { transform: scaleY(0.8); } 44% { transform: scaleY(1.1); } 46% { transform: scaleY(0.85); }
+      48%, 52% { transform: scaleY(1); } 50% { transform: scaleY(0.8); } 54% { transform: scaleY(1.1); } 56% { transform: scaleY(0.85); }
+      58%, 62% { transform: scaleY(1); } 60% { transform: scaleY(0.8); } 64% { transform: scaleY(1.1); } 66% { transform: scaleY(0.85); }
+      68%, 72% { transform: scaleY(1); } 70% { transform: scaleY(0.8); } 74% { transform: scaleY(1.1); } 76% { transform: scaleY(0.85); }
+      78%, 82% { transform: scaleY(1); } 80% { transform: scaleY(0.8); } 84% { transform: scaleY(1.1); } 86% { transform: scaleY(0.85); }
+      88%, 100% { transform: scaleY(1); }
+    }
+  </style>
+
+  <!-- classroom: wall and a chalkboard full of impossible maths -->
+  <rect width="640" height="400" fill="#F3EFE6"/>
+  <rect x="30" y="12" width="580" height="232" rx="12" fill="#B89F82"/>
+  <rect x="40" y="22" width="560" height="212" rx="6" fill="#2E3A59"/>
+  <g fill="#FFFFFF" opacity="0.9" text-anchor="middle" font-weight="600">
+    <text x="322" y="160" font-size="30">EXAM</text>
+    <text x="322" y="198" font-size="30">9:00</text>
+  </g>
+  <line x1="276" y1="210" x2="368" y2="210" stroke="#FFFFFF" stroke-width="3" opacity="0.9" stroke-linecap="round"/>
+  <g fill="#FFFFFF" opacity="0.75" font-size="20">
+    <text x="58" y="56">x³+√π=?</text>
+    <text x="276" y="62">∑∫∂y = ??</text>
+  </g>
+  <path d="M58 214 q14 -10 28 0 t28 0 M286 92 q14 -10 28 0 t28 0" fill="none" stroke="#FFFFFF" stroke-width="2.5" opacity="0.45"/>
+  <!-- wall clock on the board -->
+  <g class="clock">
+    <circle cx="548" cy="82" r="44" fill="#FFFFFF"/>
+    <circle cx="548" cy="82" r="44" fill="none" stroke="#E5484D" stroke-width="6"/>
+    <g stroke="#2B2D42" stroke-width="3" stroke-linecap="round">
+      <line x1="548" y1="46" x2="548" y2="53"/><line x1="584" y1="82" x2="577" y2="82"/><line x1="548" y1="118" x2="548" y2="111"/><line x1="512" y1="82" x2="519" y2="82"/>
+    </g>
+    <line x1="548" y1="82" x2="524" y2="82" stroke="#2B2D42" stroke-width="5" stroke-linecap="round"/>
+    <g class="min"><line x1="548" y1="82" x2="548" y2="50" stroke="#2B2D42" stroke-width="4" stroke-linecap="round"/></g>
+    <circle cx="548" cy="82" r="4" fill="#2B2D42"/>
+  </g>
+  <g class="ring" stroke="#FFD45C" stroke-width="4" stroke-linecap="round">
+    <path d="M492 50 l-12 -8 M488 82 h-14 M492 114 l-12 8"/>
+  </g>
+
+  <!-- ===== L student ===== -->
+  <g class="hop">
+    <rect x="160" y="214" width="92" height="120" rx="28" fill="#F2B134"/>
+    <circle cx="206" cy="170" r="40" fill="#B9805A"/>
+    <circle cx="170" cy="128" r="18" fill="#2B2D42"/><circle cx="242" cy="128" r="18" fill="#2B2D42"/>
+    <path d="M166 168 C162 138 182 128 206 128 C230 128 250 138 246 168 C238 150 224 146 206 146 C188 146 174 150 166 168 Z" fill="#2B2D42"/>
+    <g class="nerv">
+      <circle cx="193" cy="164" r="3.5" fill="#2B2D42"/><circle cx="219" cy="164" r="3.5" fill="#2B2D42"/>
+      <path d="M184 154 l11 -5 M217 149 l11 5" stroke="#2B2D42" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M192 188 l5 -4 l5 4 l5 -4 l5 4" fill="none" stroke="#2B2D42" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g class="doom">
+      <circle cx="192" cy="166" r="9.5" fill="#FFFFFF"/><circle cx="220" cy="166" r="9.5" fill="#FFFFFF"/>
+      <g class="look-l"><circle cx="192" cy="167" r="3.4" fill="#2B2D42"/><circle cx="220" cy="167" r="3.4" fill="#2B2D42"/></g>
+      <path d="M180 152 l12 -6 M220 146 l12 6" stroke="#2B2D42" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M194 192 q6 -6 12 0 q6 6 12 0" fill="none" stroke="#2B2D42" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="178" cy="182" r="6" fill="#E5484D" opacity="0.35"/><circle cx="234" cy="182" r="6" fill="#E5484D" opacity="0.35"/>
+    </g>
+    <path class="sweat" d="M250 146 q7 10 0 14 q-7 -4 0 -14 z" fill="#4F7CAC"/>
+    <!-- arms: hands on the desk / pan rim -->
+    <path d="M170 236 L152 282" stroke="#F2B134" stroke-width="16" stroke-linecap="round"/>
+    <path d="M242 236 L262 282" stroke="#F2B134" stroke-width="16" stroke-linecap="round"/>
+    <g class="hat">
+      <rect x="176" y="112" width="60" height="24" rx="4" fill="#FFFFFF"/>
+      <circle cx="186" cy="100" r="18" fill="#FFFFFF"/><circle cx="206" cy="90" r="22" fill="#FFFFFF"/><circle cx="226" cy="100" r="18" fill="#FFFFFF"/>
+      <line x1="196" y1="116" x2="196" y2="132" stroke="#C9CDD2" stroke-width="2.5"/><line x1="216" y1="116" x2="216" y2="132" stroke="#C9CDD2" stroke-width="2.5"/>
+    </g>
+  </g>
+
+  <!-- ===== R student ===== -->
+  <g class="hop2">
+    <rect x="388" y="214" width="92" height="120" rx="28" fill="#4F7CAC"/>
+    <circle cx="434" cy="170" r="40" fill="#F2C9A0"/>
+    <path d="M394 174 C386 132 410 122 434 124 l6 -10 l6 12 C470 126 482 146 474 174 C470 154 458 146 446 144 C430 150 410 152 400 152 C396 158 394 166 394 174 Z" fill="#C98B3A"/>
+    <g class="nerv">
+      <circle cx="421" cy="164" r="3.5" fill="#2B2D42"/><circle cx="447" cy="164" r="3.5" fill="#2B2D42"/>
+      <path d="M412 154 l11 -5 M445 149 l11 5" stroke="#2B2D42" stroke-width="2.8" stroke-linecap="round"/>
+      <ellipse cx="434" cy="188" rx="5" ry="4" fill="#2B2D42"/>
+    </g>
+    <g class="doom">
+      <circle cx="420" cy="166" r="9.5" fill="#FFFFFF"/><circle cx="448" cy="166" r="9.5" fill="#FFFFFF"/>
+      <g class="look-r"><circle cx="420" cy="167" r="3.4" fill="#2B2D42"/><circle cx="448" cy="167" r="3.4" fill="#2B2D42"/></g>
+      <path d="M408 152 l12 -6 M448 146 l12 6" stroke="#2B2D42" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M422 192 q6 -6 12 0 q6 6 12 0" fill="none" stroke="#2B2D42" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="406" cy="182" r="6" fill="#E5484D" opacity="0.35"/><circle cx="462" cy="182" r="6" fill="#E5484D" opacity="0.35"/>
+    </g>
+    <path class="sweat" d="M390 150 q7 10 0 14 q-7 -4 0 -14 z" fill="#4F7CAC"/>
+    <path d="M398 236 L378 282" stroke="#4F7CAC" stroke-width="16" stroke-linecap="round"/>
+    <path d="M470 236 L488 282" stroke="#4F7CAC" stroke-width="16" stroke-linecap="round"/>
+    <g class="hat">
+      <rect x="404" y="112" width="60" height="24" rx="4" fill="#FFFFFF"/>
+      <circle cx="414" cy="100" r="18" fill="#FFFFFF"/><circle cx="434" cy="90" r="22" fill="#FFFFFF"/><circle cx="454" cy="100" r="18" fill="#FFFFFF"/>
+      <line x1="424" y1="116" x2="424" y2="132" stroke="#C9CDD2" stroke-width="2.5"/><line x1="444" y1="116" x2="444" y2="132" stroke="#C9CDD2" stroke-width="2.5"/>
+    </g>
+  </g>
+
+  <!-- steam from both heads (behind the hats it still rises above them) -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round">
+    <path class="steam" d="M188 84 q-8 -10 0 -20 q8 -10 0 -20 M430 84 q-8 -10 0 -20 q8 -10 0 -20"/>
+    <path class="steam2" d="M222 88 q-8 -10 0 -20 q8 -10 0 -20 M458 88 q-8 -10 0 -20 q8 -10 0 -20"/>
+  </g>
+
+  <!-- ===== the desk (with an unopened, cobwebbed book) ===== -->
+  <g class="desk">
+    <rect x="80" y="282" width="480" height="130" fill="#B89F82"/>
+    <rect x="70" y="274" width="500" height="16" rx="5" fill="#D9CFC0"/>
+    <rect x="284" y="244" width="76" height="32" rx="4" fill="#E5484D"/>
+    <rect x="288" y="250" width="68" height="20" fill="#FFFFFF" opacity="0.8"/>
+    <rect x="284" y="244" width="76" height="8" rx="3" fill="#E5484D"/>
+    <path d="M360 244 l-18 0 M360 244 l0 18 M360 244 l-14 12 M346 244 q2 6 14 8 M352 244 q2 4 8 4" fill="none" stroke="#FFFFFF" stroke-width="1.4" opacity="0.9"/>
+    <g class="hop"><circle cx="152" cy="285" r="8.5" fill="#B9805A"/><circle cx="262" cy="285" r="8.5" fill="#B9805A"/></g>
+    <g class="hop2"><circle cx="378" cy="285" r="8.5" fill="#F2C9A0"/><circle cx="488" cy="285" r="8.5" fill="#F2C9A0"/></g>
+  </g>
+
+  <!-- ===== the giant frying pan ===== -->
+  <g class="pan">
+    <g fill="#E5484D">
+      <path class="flame" d="M150 372 q-14 -18 0 -36 q2 14 12 18 q4 -10 0 -20 q18 14 6 38 Z"/>
+      <path class="flame" d="M250 376 q-14 -18 0 -36 q2 14 12 18 q4 -10 0 -20 q18 14 6 38 Z"/>
+      <path class="flame" d="M350 376 q-14 -18 0 -36 q2 14 12 18 q4 -10 0 -20 q18 14 6 38 Z"/>
+      <path class="flame" d="M450 372 q-14 -18 0 -36 q2 14 12 18 q4 -10 0 -20 q18 14 6 38 Z"/>
+    </g>
+    <rect x="560" y="282" width="100" height="20" rx="10" fill="#2B2D42" transform="rotate(-8 560 292)"/>
+    <path d="M70 280 H570 Q566 342 506 350 H134 Q74 342 70 280 Z" fill="#8A8F98"/>
+    <path d="M96 300 Q320 318 544 300" fill="none" stroke="#C9CDD2" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+    <rect x="62" y="270" width="516" height="18" rx="9" fill="#9AA0A6"/>
+    <g class="hop"><circle cx="152" cy="278" r="8.5" fill="#B9805A"/><circle cx="262" cy="278" r="8.5" fill="#B9805A"/></g>
+    <g class="hop2"><circle cx="378" cy="278" r="8.5" fill="#F2C9A0"/><circle cx="488" cy="278" r="8.5" fill="#F2C9A0"/></g>
+    <!-- sizzle -->
+    <g class="sizzle" fill="none" stroke="#2B2D42" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M100 262 l6 -8 l-6 -8 l6 -8"/><path d="M118 258 l6 -8 l-6 -8"/>
+      <path d="M314 262 l6 -8 l-6 -8 l6 -8"/><path d="M330 258 l6 -8 l-6 -8"/>
+      <path d="M528 262 l6 -8 l-6 -8 l6 -8"/><path d="M544 258 l6 -8 l-6 -8"/>
+    </g>
+    <g fill="#F2B134">
+      <circle class="oil" cx="128" cy="266" r="4"/><circle class="oil2" cx="300" cy="266" r="3.5"/>
+      <circle class="oil" cx="350" cy="264" r="3.5"/><circle class="oil2" cx="520" cy="266" r="4"/>
+    </g>
+  </g>
+
+  <!-- poof that hides the desk ↔ pan swap -->
+  <g class="poof" fill="#FFFFFF">
+    <circle cx="140" cy="290" r="34"/><circle cx="220" cy="280" r="40"/><circle cx="320" cy="290" r="44"/><circle cx="420" cy="280" r="40"/><circle cx="500" cy="290" r="34"/>
+    <rect x="110" y="280" width="420" height="44" rx="22"/>
+  </g>
+</svg>

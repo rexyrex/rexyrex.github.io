@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" data-duration="10" data-poster="7.4" data-say="6.2 9.2">
+  <!-- slipped my mind: a student types at a laptop, an email to the professor (envelope with a
+       grad cap) floating in their thought bubble. A cat hops onto the desk; the student turns
+       to pet it... and the envelope tips, slides out of the bubble, down the back of their
+       head like a playground slide, and skids away. Only a dashed outline is left. A friend
+       comes in, points at the laptop: (envelope) ? The student's hands fly to their cheeks. -->
+  <defs>
+    <g id="sm-env">
+      <rect x="-40" y="-26" width="80" height="52" rx="5" fill="#4F7CAC"/>
+      <path d="M-39 -24 L0 4 L39 -24" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.75"/>
+      <path d="M-14 9 l14 -7 l14 7 l-14 7 z" fill="#FFFFFF"/><rect x="-7" y="13" width="14" height="7" rx="2" fill="#FFFFFF"/><path d="M12 10 v8" stroke="#FFD45C" stroke-width="2.5"/>
+      <circle cx="34" cy="-22" r="10" fill="#E5484D"/><path d="M34 -28 v7 M34 -17 v1" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <style>
+    text { font-family: 'IBM Plex Sans', Arial, sans-serif; font-weight: 600; }
+    .veil { animation: sm-veil 10s linear infinite; }
+    .env { transform-box: view-box; transform-origin: 0 0; animation: sm-env 10s ease-in infinite; }
+    .speed { animation: sm-speed 10s linear infinite; }
+    .ghost { animation: sm-ghost 10s linear infinite; }
+    .ghostR { animation: sm-ghostR 10s linear infinite; }
+    .cat { animation: sm-cat 10s ease-out infinite; }
+    .tail { transform-box: view-box; transform-origin: 416px 292px; animation: sm-tail 10s ease-in-out infinite; }
+    .purr { animation: sm-purr 10s linear infinite; }
+    .cH { animation: sm-cH 10s linear infinite; }
+    .cO { animation: sm-cO 10s linear infinite; }
+    .head { transform-box: view-box; transform-origin: 196px 212px; animation: sm-head 10s ease-in-out infinite; }
+    .sa { animation: sm-sa 10s linear infinite; }
+    .sb { animation: sm-sb 10s linear infinite; }
+    .sc { animation: sm-sc 10s linear infinite; }
+    .p1 { animation: sm-p1 10s linear infinite; }
+    .p2 { animation: sm-p2 10s linear infinite; }
+    .p3 { animation: sm-p3 10s linear infinite; }
+    .type { animation: sm-type 10s linear infinite; }
+    .pet { animation: sm-pet 10s ease-in-out infinite; }
+    .shock { animation: sm-shock 10s linear infinite; }
+    .bang { transform-box: fill-box; transform-origin: 50% 100%; animation: sm-bang 10s ease-out infinite; }
+    .fr { animation: sm-fr 10s ease-out infinite; }
+    .ask { transform-box: fill-box; transform-origin: 20% 100%; animation: sm-ask 10s ease-out infinite; }
+    .fpt { animation: sm-fpt 10s linear infinite; }
+    .fdn { animation: sm-fdn 10s linear infinite; }
+
+    @keyframes sm-veil { 0% { opacity: 1; } 3%, 93% { opacity: 0; } 96%, 100% { opacity: 1; } }
+    @keyframes sm-env {
+      0% { transform: translate(330px, 72px) rotate(0deg); } 8% { transform: translate(330px, 68px) rotate(0deg); } 16% { transform: translate(330px, 72px) rotate(0deg); } 24% { transform: translate(330px, 68px) rotate(0deg); }
+      30% { transform: translate(330px, 72px) rotate(0deg); } 32% { transform: translate(326px, 74px) rotate(-10deg); } 34% { transform: translate(330px, 72px) rotate(6deg); } 36% { transform: translate(318px, 80px) rotate(-22deg); }
+      39% { transform: translate(272px, 118px) rotate(-38deg); } 41% { transform: translate(226px, 128px) rotate(-60deg); } 43% { transform: translate(160px, 152px) rotate(-75deg); }
+      45% { transform: translate(122px, 210px) rotate(-60deg); } 47% { transform: translate(60px, 240px) rotate(-20deg); } 49% { opacity: 1; transform: translate(-70px, 250px) rotate(-10deg); }
+      49.1%, 96.9% { opacity: 0; transform: translate(-70px, 250px) rotate(-10deg); } 97%, 100% { opacity: 1; transform: translate(330px, 72px) rotate(0deg); }
+    }
+    @keyframes sm-speed { 0%, 39% { opacity: 0; } 41%, 47% { opacity: 1; } 50%, 100% { opacity: 0; } }
+    @keyframes sm-ghost { 0%, 46% { opacity: 0; } 49%, 96.9% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    @keyframes sm-ghostR { 0%, 61.9% { opacity: 0; } 62%, 64% { opacity: 1; } 66% { opacity: 0.2; } 68%, 70% { opacity: 1; } 72% { opacity: 0.2; } 74%, 96.9% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    @keyframes sm-cat {
+      0%, 17.9% { opacity: 0; transform: translate(200px, 160px); } 18% { opacity: 1; transform: translate(200px, 160px); }
+      21% { transform: translate(90px, -50px); } 24% { transform: translate(0, 0); } 25% { transform: translate(0, 4px); } 26.5%, 96.9% { opacity: 1; transform: translate(0, 0); } 97%, 100% { opacity: 0; transform: translate(200px, 160px); }
+    }
+    @keyframes sm-tail { 0%, 26% { transform: rotate(0deg); } 32% { transform: rotate(18deg); } 38% { transform: rotate(-6deg); } 44% { transform: rotate(18deg); } 50% { transform: rotate(-6deg); } 56% { transform: rotate(18deg); } 62% { transform: rotate(0deg); } 100% { transform: rotate(0deg); } }
+    @keyframes sm-purr { 0%, 30% { opacity: 0; transform: translateY(0); } 33% { opacity: 1; } 40% { opacity: 0; transform: translateY(-14px); } 40.1%, 46% { opacity: 0; transform: translateY(0); } 49% { opacity: 1; } 56%, 100% { opacity: 0; transform: translateY(-14px); } }
+    @keyframes sm-cH { 0%, 27.9% { opacity: 0; } 28%, 61.9% { opacity: 1; } 62%, 100% { opacity: 0; } }
+    @keyframes sm-cO { 0%, 27.9% { opacity: 1; } 28%, 61.9% { opacity: 0; } 62%, 100% { opacity: 1; } }
+    @keyframes sm-head { 0%, 21% { transform: rotate(0deg); } 24%, 58% { transform: rotate(7deg); } 62%, 100% { transform: rotate(-3deg); } }
+    @keyframes sm-sa { 0%, 21.9% { opacity: 1; } 22%, 96.9% { opacity: 0; } 97%, 100% { opacity: 1; } }
+    @keyframes sm-sb { 0%, 21.9% { opacity: 0; } 22%, 61.9% { opacity: 1; } 62%, 100% { opacity: 0; } }
+    @keyframes sm-sc { 0%, 61.9% { opacity: 0; } 62%, 96.9% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    @keyframes sm-p1 { 0%, 23.9% { opacity: 1; } 24%, 96.9% { opacity: 0; } 97%, 100% { opacity: 1; } }
+    @keyframes sm-p2 { 0%, 23.9% { opacity: 0; } 24%, 61.9% { opacity: 1; } 62%, 100% { opacity: 0; } }
+    @keyframes sm-p3 { 0%, 61.9% { opacity: 0; } 62%, 96.9% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    @keyframes sm-type { 0% { transform: translateY(0); } 2% { transform: translateY(-4px); } 4% { transform: translateY(0); } 6% { transform: translateY(-4px); } 8% { transform: translateY(0); } 10% { transform: translateY(-4px); } 12% { transform: translateY(0); } 14% { transform: translateY(-4px); } 16% { transform: translateY(0); } 18% { transform: translateY(-4px); } 20%, 100% { transform: translateY(0); } }
+    @keyframes sm-pet { 0%, 28% { transform: translateX(0); } 32% { transform: translateX(-12px); } 36% { transform: translateX(0); } 40% { transform: translateX(-12px); } 44% { transform: translateX(0); } 48% { transform: translateX(-12px); } 52% { transform: translateX(0); } 56% { transform: translateX(-12px); } 60%, 100% { transform: translateX(0); } }
+    @keyframes sm-shock { 0%, 62% { transform: translate(0, 0); } 63% { transform: translate(-3px, -2px); } 64% { transform: translate(3px, 1px); } 65% { transform: translate(-2px, 2px); } 66% { transform: translate(2px, -2px); } 67%, 100% { transform: translate(0, 0); } }
+    @keyframes sm-bang { 0%, 61.9% { opacity: 0; transform: scale(0.3); } 63.5% { opacity: 1; transform: scale(1.25); } 66%, 92% { opacity: 1; transform: scale(1); } 95%, 100% { opacity: 0; transform: scale(1); } }
+    @keyframes sm-fr { 0%, 51% { transform: translateX(240px); } 57% { transform: translateX(-6px); } 59%, 100% { transform: translateX(0); } }
+    @keyframes sm-ask { 0%, 57.9% { opacity: 0; transform: scale(0.3); } 60% { opacity: 1; transform: scale(1.1); } 62%, 92% { opacity: 1; transform: scale(1); } 95%, 100% { opacity: 0; transform: scale(1); } }
+    @keyframes sm-fpt { 0%, 57.9% { opacity: 0; } 58%, 96.9% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    @keyframes sm-fdn { 0%, 57.9% { opacity: 1; } 58%, 96.9% { opacity: 0; } 97%, 100% { opacity: 1; } }
+  </style>
+
+  <!-- ===== Room ===== -->
+  <rect width="640" height="400" fill="#F3EFE6"/>
+  <rect x="28" y="24" width="84" height="62" rx="4" fill="#FFFFFF"/><rect x="34" y="30" width="72" height="50" fill="#DCEBF5"/>
+  <path d="M34 80 l22 -22 l16 14 l12 -10 l22 18 z" fill="#5FAD8E"/>
+
+  <!-- ===== The thought bubble ===== -->
+  <g fill="#FFFFFF">
+    <circle cx="278" cy="70" r="36"/><circle cx="330" cy="50" r="40"/><circle cx="384" cy="68" r="36"/><circle cx="356" cy="98" r="30"/><circle cx="300" cy="100" r="30"/>
+    <circle cx="252" cy="128" r="11"/><circle cx="236" cy="146" r="7"/>
+  </g>
+  <g class="ghost"><rect x="290" y="46" width="80" height="52" rx="5" fill="none" stroke="#9AA0A6" stroke-width="3" stroke-dasharray="8 6"/></g>
+  <g class="ghostR"><rect x="290" y="46" width="80" height="52" rx="5" fill="none" stroke="#E5484D" stroke-width="3.5" stroke-dasharray="8 6"/><text x="330" y="82" font-size="28" fill="#E5484D" text-anchor="middle">?</text></g>
+
+  <!-- ===== Student ===== -->
+  <g class="shock">
+    <rect x="136" y="214" width="124" height="130" rx="36" fill="#5FAD8E"/>
+    <path d="M176 216 L196 236 L216 216 Z" fill="#FFFFFF"/>
+    <rect x="186" y="198" width="20" height="22" fill="#7A5038"/>
+    <g class="head">
+      <circle cx="160" cy="132" r="18" fill="#2B2D42"/>
+      <circle cx="196" cy="168" r="42" fill="#7A5038"/>
+      <path d="M154 168 Q150 124 198 124 Q240 126 238 160 Q222 140 198 146 Q178 146 166 176 Z" fill="#2B2D42"/>
+      <circle cx="172" cy="174" r="8" fill="#7A5038"/>
+      <circle cx="238" cy="182" r="5" fill="#E6738A" opacity="0.45"/>
+      <g fill="none" stroke="#2B2D42" stroke-width="2.8" stroke-linecap="round">
+        <g class="sa"><circle cx="210" cy="170" r="3.6" fill="#2B2D42" stroke="none"/><circle cx="230" cy="170" r="3.4" fill="#2B2D42" stroke="none"/><path d="M202 158 l10 -1 M224 157 l9 1"/><path d="M212 190 q8 5 15 0"/></g>
+        <g class="sb"><path d="M204 170 q6 -6 12 0 M224 169 q5 -5 10 0"/><path d="M202 156 l10 -2 M224 154 l9 1"/><path d="M208 184 Q220 198 234 184 Z" fill="#FFFFFF"/></g>
+        <g class="sc"><circle cx="210" cy="166" r="9" fill="#FFFFFF" stroke="none"/><circle cx="232" cy="166" r="8" fill="#FFFFFF" stroke="none"/><circle cx="210" cy="166" r="3.6" fill="#2B2D42" stroke="none"/><circle cx="232" cy="166" r="3.4" fill="#2B2D42" stroke="none"/><path d="M200 148 l10 -4 M226 144 l9 4"/><ellipse cx="220" cy="194" rx="7" ry="10" fill="#2B2D42" stroke="none"/></g>
+      </g>
+    </g>
+    <path class="bang" d="M112 92 l9 0 l-2 34 l-5 0 z M116 134 m-5 0 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 M130 98 l9 0 l-2 34 l-5 0 z M134 140 m-5 0 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0" fill="#E5484D"/>
+  </g>
+
+  <!-- ===== Desk, laptop ===== -->
+  <rect y="300" width="640" height="16" fill="#D9CFC0"/>
+  <rect y="316" width="640" height="84" fill="#B89F82"/>
+  <rect y="316" width="640" height="6" fill="#2B2D42" opacity="0.1"/>
+  <path d="M250 300 L360 300 L352 292 L258 292 Z" fill="#9AA0A6"/>
+  <rect x="266" y="210" width="80" height="84" rx="6" fill="#2B2D42"/>
+  <rect x="272" y="216" width="68" height="70" rx="3" fill="#DCEBF5"/>
+  <g stroke="#9AA0A6" stroke-width="3" stroke-linecap="round"><line x1="280" y1="230" x2="330" y2="230"/><line x1="280" y1="242" x2="324" y2="242"/><line x1="280" y1="254" x2="330" y2="254"/><line x1="280" y1="266" x2="312" y2="266"/></g>
+
+  <!-- ===== Student arms ===== -->
+  <g class="shock">
+    <g class="p1" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="15">
+      <path d="M150 238 Q160 296 244 292" stroke="#5FAD8E"/><path d="M150 238 Q160 296 244 292" stroke="#2B2D42" opacity="0.13"/>
+      <path d="M246 236 Q262 270 280 290" stroke="#5FAD8E"/>
+      <g class="type" fill="#7A5038" stroke="none"><circle cx="252" cy="292" r="8.5"/><circle cx="284" cy="292" r="8.5"/></g>
+    </g>
+    <g class="p2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="15">
+      <path d="M150 238 Q160 296 240 296" stroke="#5FAD8E"/><path d="M150 238 Q160 296 240 296" stroke="#2B2D42" opacity="0.13"/><circle cx="246" cy="296" r="8.5" fill="#7A5038" stroke="none"/>
+      <g class="pet"><path d="M246 236 L310 214 L364 222" stroke="#5FAD8E"/><circle cx="370" cy="222" r="9" fill="#7A5038" stroke="none"/></g>
+    </g>
+    <g class="p3" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="15">
+      <path d="M148 238 L136 216 L160 186" stroke="#5FAD8E"/><path d="M246 236 L262 214 L236 192" stroke="#5FAD8E"/>
+      <circle cx="162" cy="182" r="10" fill="#7A5038" stroke="none"/><circle cx="234" cy="186" r="10" fill="#7A5038" stroke="none"/>
+    </g>
+  </g>
+
+  <!-- ===== Cat ===== -->
+  <g class="cat">
+    <g class="tail"><path d="M416 292 Q450 286 446 252 Q444 236 456 232" fill="none" stroke="#9AA0A6" stroke-width="9" stroke-linecap="round"/></g>
+    <path d="M362 300 Q356 252 392 248 Q428 252 422 300 Z" fill="#9AA0A6"/>
+    <path d="M370 222 L366 196 L384 210 Z M396 210 L412 198 L410 224 Z" fill="#9AA0A6"/>
+    <circle cx="388" cy="226" r="24" fill="#9AA0A6"/>
+    <path d="M369 210 l-2 -10 l8 6 z M405 207 l5 -8 l1 10 z" fill="#E6738A" opacity="0.6"/>
+    <g fill="none" stroke="#2B2D42" stroke-width="2.4" stroke-linecap="round">
+      <g class="cO"><circle cx="378" cy="226" r="3" fill="#2B2D42" stroke="none"/><circle cx="396" cy="226" r="3" fill="#2B2D42" stroke="none"/></g>
+      <g class="cH"><path d="M373 226 q5 -5 10 0 M391 226 q5 -5 10 0"/></g>
+      <path d="M383 236 q4 4 8 0 M387 233 v3"/>
+    </g>
+    <g class="purr" fill="#E6738A"><path d="M420 200 c0 -6 8 -6 8 0 c0 -6 8 -6 8 0 c0 6 -8 10 -8 12 c0 -2 -8 -6 -8 -12 z"/></g>
+  </g>
+
+  <!-- ===== Friend ===== -->
+  <g class="fr">
+    <rect x="492" y="214" width="116" height="200" rx="36" fill="#F2B134"/>
+    <path d="M532 216 L550 236 L568 216 Z" fill="#FFFFFF"/>
+    <rect x="540" y="196" width="20" height="22" fill="#E0AC80"/>
+    <path d="M580 150 Q606 160 596 196 Q584 178 576 168 Z" fill="#5A3E2B"/>
+    <circle cx="550" cy="166" r="38" fill="#E0AC80"/>
+    <path d="M512 160 Q512 126 552 126 Q588 128 588 164 Q570 144 548 146 Q528 146 512 160 Z" fill="#5A3E2B"/>
+    <g fill="none" stroke="#2B2D42" stroke-width="2.8" stroke-linecap="round">
+      <circle cx="530" cy="168" r="3.4" fill="#2B2D42" stroke="none"/><circle cx="552" cy="168" r="3.4" fill="#2B2D42" stroke="none"/>
+      <path d="M520 154 l10 -4 M546 150 l10 3"/><path d="M534 188 q6 -4 12 0"/>
+    </g>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="15">
+      <g class="fdn"><path d="M502 238 L494 310" stroke="#F2B134"/><circle cx="494" cy="316" r="8.5" fill="#E0AC80" stroke="none"/></g>
+      <g class="fpt"><path d="M502 238 L460 250 L420 238" stroke="#F2B134"/><path d="M502 238 L460 250 L420 238" stroke="#2B2D42" opacity="0.12"/><circle cx="416" cy="237" r="8.5" fill="#E0AC80" stroke="none"/><path d="M410 236 l-14 -3" stroke="#E0AC80" stroke-width="6"/></g>
+      <path d="M598 238 L606 310" stroke="#F2B134"/><circle cx="606" cy="316" r="8.5" fill="#E0AC80" stroke="none"/>
+    </g>
+  </g>
+  <!-- friend's question -->
+  <g class="ask">
+    <rect x="466" y="40" width="128" height="68" rx="14" fill="#FFFFFF"/>
+    <path d="M512 106 l-6 18 l22 -18 z" fill="#FFFFFF"/>
+    <g transform="translate(508 74) scale(0.6)"><use href="#sm-env"/></g>
+    <text x="568" y="90" font-size="38" fill="#E5484D" text-anchor="middle">?</text>
+  </g>
+
+  <!-- ===== The envelope that slips away ===== -->
+  <g class="speed" stroke="#9AA0A6" stroke-width="4" stroke-linecap="round" fill="none"><path d="M282 108 q-30 10 -48 26"/><path d="M196 124 q-36 12 -52 46"/><path d="M134 196 q-30 26 -56 40"/></g>
+  <g class="env"><use href="#sm-env"/></g>
+
+  <!-- reset veil -->
+  <rect class="veil" width="640" height="400" fill="#F3EFE6"/>
+</svg>

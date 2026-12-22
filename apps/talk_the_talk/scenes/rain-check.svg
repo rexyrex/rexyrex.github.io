@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" data-duration="10" data-poster="4.5" data-say="2.4 5.6">
+  <!-- rain check: a friend in a coat holds out a DINNER / TONIGHT ticket. The coworker,
+       buried in paperwork, smiles "sorry" → a little rain cloud rains on the ticket →
+       the coworker crosses out TONIGHT and writes NEXT FRI → the wall calendar flips
+       from 12 to 19 → next Friday, sunshine: they clink glasses over dinner, the
+       rain-spotted ticket propped on the table. -->
+  <style>
+    text { font-family: 'IBM Plex Sans', Arial, sans-serif; }
+    .office { animation: rk-office 10s ease-in-out infinite; }
+    .wig { transform-box: view-box; transform-origin: 266px 196px; animation: rk-wig 10s ease-in-out infinite; }
+    .cloud { transform-box: fill-box; transform-origin: 50% 100%; animation: rk-cloud 10s ease-out infinite; }
+    .d1 { animation: rk-d1 10s linear infinite; } .d2 { animation: rk-d2 10s linear infinite; } .d3 { animation: rk-d3 10s linear infinite; }
+    .s1 { animation: rk-s1 10s linear infinite; } .s2 { animation: rk-s2 10s linear infinite; } .s3 { animation: rk-s3 10s linear infinite; } .s4 { animation: rk-s4 10s linear infinite; }
+    .strike { transform-box: fill-box; transform-origin: 0% 50%; animation: rk-strike 10s ease-out infinite; }
+    .newdate { transform-box: fill-box; transform-origin: 0% 100%; animation: rk-newdate 10s ease-out infinite; }
+    .pen { transform-box: view-box; transform-origin: 440px 250px; animation: rk-pen 10s ease-in-out infinite; }
+    .pat { transform-box: view-box; transform-origin: 522px 252px; animation: rk-pat 10s ease-in-out infinite; }
+    .whead { transform-box: view-box; transform-origin: 480px 232px; animation: rk-whead 10s ease-in-out infinite; }
+    .f1 { animation: rk-f1 10s linear infinite; } .f2 { animation: rk-f2 10s linear infinite; } .f3 { animation: rk-f3 10s linear infinite; }
+    .w1 { animation: rk-w1 10s linear infinite; } .w2 { animation: rk-w2 10s linear infinite; } .w3 { animation: rk-w3 10s linear infinite; }
+    .sweat { animation: rk-sweat 10s ease-in infinite; }
+    .page { transform-box: fill-box; transform-origin: 50% 0%; animation: rk-page 10s ease-in infinite; }
+    .ring { transform-box: fill-box; transform-origin: center; animation: rk-ring 10s ease-out infinite; }
+    .clinkl { transform-box: view-box; transform-origin: 196px 222px; animation: rk-clinkl 10s ease-in-out infinite; }
+    .clinkr { transform-box: view-box; transform-origin: 446px 222px; animation: rk-clinkr 10s ease-in-out infinite; }
+    .ting { transform-box: fill-box; transform-origin: center; animation: rk-ting 10s ease-out infinite; }
+    .rays { transform-box: fill-box; transform-origin: center; animation: rk-rays 10s linear infinite; }
+
+    /* office 0-57%, restaurant 62-93%, back to the office */
+    @keyframes rk-office { 0%, 57% { opacity: 1; } 62%, 93% { opacity: 0; } 98%, 100% { opacity: 1; } }
+    @keyframes rk-wig { 0% { transform: rotate(0deg); } 4% { transform: rotate(-4deg); } 8% { transform: rotate(3deg); } 12% { transform: rotate(-3deg); } 16%, 24% { transform: rotate(0deg); } 32%, 40% { transform: rotate(5deg); } 46%, 100% { transform: rotate(0deg); } }
+    /* the little rain cloud over the plan */
+    @keyframes rk-cloud { 0%, 19% { opacity: 0; transform: scale(0.3); } 22% { opacity: 1; transform: scale(1.1); } 24%, 47% { opacity: 1; transform: scale(1); } 51%, 100% { opacity: 0; transform: scale(0.6); } }
+    @keyframes rk-d1 { 0%, 24% { opacity: 0; transform: translateY(0); } 24.4% { opacity: 1; transform: translateY(0); } 27.2% { opacity: 1; transform: translateY(34px); } 27.3% { opacity: 0; transform: translateY(0); } 28.4% { opacity: 1; transform: translateY(0); } 31.2% { opacity: 1; transform: translateY(34px); } 31.3% { opacity: 0; transform: translateY(0); } 32.4% { opacity: 1; transform: translateY(0); } 35.2% { opacity: 1; transform: translateY(34px); } 35.3% { opacity: 0; transform: translateY(0); } 36.4% { opacity: 1; transform: translateY(0); } 39.2% { opacity: 1; transform: translateY(34px); } 39.3% { opacity: 0; transform: translateY(0); } 40.4% { opacity: 1; transform: translateY(0); } 43.2% { opacity: 1; transform: translateY(34px); } 43.3% { opacity: 0; transform: translateY(0); } 44.4% { opacity: 1; transform: translateY(0); } 47.2% { opacity: 1; transform: translateY(34px); } 47.3% { opacity: 0; transform: translateY(0); } 100% { opacity: 0; transform: translateY(0); } }
+    @keyframes rk-d2 { 0%, 25.3% { opacity: 0; transform: translateY(0); } 25.7% { opacity: 1; transform: translateY(0); } 28.5% { opacity: 1; transform: translateY(34px); } 28.6% { opacity: 0; transform: translateY(0); } 29.7% { opacity: 1; transform: translateY(0); } 32.5% { opacity: 1; transform: translateY(34px); } 32.6% { opacity: 0; transform: translateY(0); } 33.7% { opacity: 1; transform: translateY(0); } 36.5% { opacity: 1; transform: translateY(34px); } 36.6% { opacity: 0; transform: translateY(0); } 37.7% { opacity: 1; transform: translateY(0); } 40.5% { opacity: 1; transform: translateY(34px); } 40.6% { opacity: 0; transform: translateY(0); } 41.7% { opacity: 1; transform: translateY(0); } 44.5% { opacity: 1; transform: translateY(34px); } 44.6% { opacity: 0; transform: translateY(0); } 100% { opacity: 0; transform: translateY(0); } }
+    @keyframes rk-d3 { 0%, 26.6% { opacity: 0; transform: translateY(0); } 27% { opacity: 1; transform: translateY(0); } 29.8% { opacity: 1; transform: translateY(34px); } 29.9% { opacity: 0; transform: translateY(0); } 31% { opacity: 1; transform: translateY(0); } 33.8% { opacity: 1; transform: translateY(34px); } 33.9% { opacity: 0; transform: translateY(0); } 35% { opacity: 1; transform: translateY(0); } 37.8% { opacity: 1; transform: translateY(34px); } 37.9% { opacity: 0; transform: translateY(0); } 39% { opacity: 1; transform: translateY(0); } 41.8% { opacity: 1; transform: translateY(34px); } 41.9% { opacity: 0; transform: translateY(0); } 43% { opacity: 1; transform: translateY(0); } 45.8% { opacity: 1; transform: translateY(34px); } 45.9% { opacity: 0; transform: translateY(0); } 100% { opacity: 0; transform: translateY(0); } }
+    @keyframes rk-s1 { 0%, 27% { opacity: 0; } 27.5%, 60% { opacity: 0.5; } 61%, 100% { opacity: 0; } }
+    @keyframes rk-s2 { 0%, 31% { opacity: 0; } 31.5%, 60% { opacity: 0.5; } 61%, 100% { opacity: 0; } }
+    @keyframes rk-s3 { 0%, 35% { opacity: 0; } 35.5%, 60% { opacity: 0.5; } 61%, 100% { opacity: 0; } }
+    @keyframes rk-s4 { 0%, 39% { opacity: 0; } 39.5%, 60% { opacity: 0.5; } 61%, 100% { opacity: 0; } }
+    /* TONIGHT crossed out, NEXT FRI written in */
+    @keyframes rk-strike { 0%, 38% { transform: scaleX(0); } 41%, 60% { transform: scaleX(1); } 61%, 100% { transform: scaleX(0); } }
+    @keyframes rk-newdate { 0%, 41% { opacity: 0; transform: scale(0.4); } 44% { opacity: 1; transform: scale(1.12); } 46%, 60% { opacity: 1; transform: scale(1); } 61%, 100% { opacity: 0; transform: scale(0.4); } }
+    @keyframes rk-pen { 0%, 34% { transform: rotate(0deg); } 38% { transform: rotate(104deg); } 39.5% { transform: rotate(100deg); } 41% { transform: rotate(108deg); } 42.5% { transform: rotate(102deg); } 44% { transform: rotate(108deg); } 49%, 100% { transform: rotate(0deg); } }
+    @keyframes rk-pat { 0%, 8% { transform: rotate(0deg); } 11% { transform: rotate(-14deg); } 13% { transform: rotate(-4deg); } 15% { transform: rotate(-14deg); } 17% { transform: rotate(-4deg); } 19%, 100% { transform: rotate(0deg); } }
+    @keyframes rk-whead { 0%, 6% { transform: rotate(8deg); } 9%, 34% { transform: rotate(0deg); } 38%, 46% { transform: rotate(-6deg); } 50%, 58% { transform: rotate(0deg); } 62%, 100% { transform: rotate(8deg); } }
+    /* faces: friend hopeful → aww → happy; coworker busy → sorry → happy */
+    @keyframes rk-f1 { 0%, 23.9% { opacity: 1; } 24%, 61.9% { opacity: 0; } 62%, 100% { opacity: 1; } }
+    @keyframes rk-f2 { 0%, 23.9% { opacity: 0; } 24%, 43.9% { opacity: 1; } 44%, 100% { opacity: 0; } }
+    @keyframes rk-f3 { 0%, 43.9% { opacity: 0; } 44%, 61.9% { opacity: 1; } 62%, 100% { opacity: 0; } }
+    @keyframes rk-w1 { 0%, 7.9% { opacity: 1; } 8%, 61.9% { opacity: 0; } 62%, 100% { opacity: 1; } }
+    @keyframes rk-w2 { 0%, 7.9% { opacity: 0; } 8%, 43.9% { opacity: 1; } 44%, 100% { opacity: 0; } }
+    @keyframes rk-w3 { 0%, 43.9% { opacity: 0; } 44%, 61.9% { opacity: 1; } 62%, 100% { opacity: 0; } }
+    @keyframes rk-sweat { 0%, 10% { opacity: 0; transform: translateY(0); } 12% { opacity: 1; } 22% { opacity: 0; transform: translateY(14px); } 24% { opacity: 0; transform: translateY(0); } 26% { opacity: 1; } 36%, 100% { opacity: 0; transform: translateY(14px); } }
+    /* the calendar: 12 flips away to 19, which gets circled */
+    @keyframes rk-page { 0%, 47% { opacity: 1; transform: translate(0, 0) rotate(0deg) scaleY(1); } 50% { opacity: 1; transform: translate(-6px, -10px) rotate(-12deg) scaleY(0.4); } 53%, 61.9% { opacity: 0; transform: translate(-40px, -30px) rotate(-30deg) scaleY(0.2); } 62%, 100% { opacity: 1; transform: translate(0, 0) rotate(0deg) scaleY(1); } }
+    @keyframes rk-ring { 0%, 51% { opacity: 0; transform: scale(1.5); } 54%, 60% { opacity: 1; transform: scale(1); } 61%, 100% { opacity: 0; transform: scale(1.5); } }
+    /* next Friday: two clinks */
+    @keyframes rk-clinkl { 0%, 64% { transform: rotate(0deg); } 68% { transform: rotate(-14deg); } 70% { transform: rotate(0deg); } 78% { transform: rotate(0deg); } 82% { transform: rotate(-14deg); } 84%, 100% { transform: rotate(0deg); } }
+    @keyframes rk-clinkr { 0%, 64% { transform: rotate(0deg); } 68% { transform: rotate(14deg); } 70% { transform: rotate(0deg); } 78% { transform: rotate(0deg); } 82% { transform: rotate(14deg); } 84%, 100% { transform: rotate(0deg); } }
+    @keyframes rk-ting { 0%, 67% { opacity: 0; transform: scale(0.3); } 68.5% { opacity: 1; transform: scale(1.2); } 72% { opacity: 0; transform: scale(1.4); } 81% { opacity: 0; transform: scale(0.3); } 82.5% { opacity: 1; transform: scale(1.2); } 86%, 100% { opacity: 0; transform: scale(1.4); } }
+    @keyframes rk-rays { from { transform: rotate(0deg); } to { transform: rotate(90deg); } }
+  </style>
+
+  <!-- ===================== NEXT FRIDAY: the restaurant ===================== -->
+  <g>
+    <rect width="640" height="400" fill="#F3EFE6"/>
+    <rect x="416" y="26" width="190" height="150" rx="6" fill="#B89F82"/>
+    <rect x="426" y="36" width="170" height="130" fill="#DCEBF5"/>
+    <g class="rays" stroke="#FFD45C" stroke-width="5" stroke-linecap="round">
+      <line x1="530" y1="46" x2="530" y2="56"/><line x1="530" y1="118" x2="530" y2="128"/><line x1="494" y1="87" x2="504" y2="87"/><line x1="556" y1="87" x2="566" y2="87"/>
+      <line x1="505" y1="62" x2="512" y2="69"/><line x1="548" y1="105" x2="555" y2="112"/><line x1="555" y1="62" x2="548" y2="69"/><line x1="512" y1="105" x2="505" y2="112"/>
+    </g>
+    <circle cx="530" cy="87" r="22" fill="#FFD45C"/>
+    <line x1="511" y1="36" x2="511" y2="166" stroke="#B89F82" stroke-width="6"/>
+    <line x1="320" y1="0" x2="320" y2="30" stroke="#9AA0A6" stroke-width="3"/>
+    <path d="M292 52 L348 52 L336 30 L304 30 Z" fill="#F2B134"/>
+    <!-- friend (left), facing right -->
+    <rect x="96" y="208" width="104" height="120" rx="30" fill="#E6738A"/>
+    <rect x="118" y="194" width="60" height="20" rx="10" fill="#F2B134"/>
+    <path d="M112 162 Q108 112 150 110 Q192 112 190 160 L190 200 Q176 204 172 190 L128 190 Q124 204 110 200 Z" fill="#2B2D42"/>
+    <circle cx="152" cy="158" r="38" fill="#B9805A"/>
+    <path d="M116 150 Q120 116 156 118 Q186 120 190 146 Q168 132 150 136 Q132 138 116 150 Z" fill="#2B2D42"/>
+    <circle cx="176" cy="172" r="6" fill="#E6738A" opacity="0.4"/>
+    <g fill="none" stroke="#2B2D42" stroke-width="2.6" stroke-linecap="round"><path d="M154 160 q6 -6 12 0"/><path d="M174 160 q6 -6 12 0"/><path d="M162 174 Q174 186 186 172"/></g>
+    <!-- coworker (right), facing left -->
+    <rect x="440" y="208" width="104" height="120" rx="30" fill="#4F7CAC"/>
+    <path d="M478 210 L492 226 L506 210" fill="#FFFFFF"/>
+    <circle cx="490" cy="160" r="36" fill="#F2C9A0"/>
+    <path d="M454 156 Q452 120 490 120 Q528 120 526 156 Q514 138 494 140 L488 128 L480 140 Q462 140 454 156 Z" fill="#C98B3A"/>
+    <circle cx="468" cy="174" r="6" fill="#E6738A" opacity="0.4"/>
+    <g fill="none" stroke="#2B2D42" stroke-width="2.6" stroke-linecap="round"><path d="M456 162 q6 -6 12 0"/><path d="M476 162 q6 -6 12 0"/><path d="M458 176 Q470 188 482 176"/></g>
+    <!-- glasses raised: clink -->
+    <g class="clinkl">
+      <line x1="196" y1="222" x2="286" y2="196" stroke="#E6738A" stroke-width="15" stroke-linecap="round"/>
+      <path d="M284 150 L312 150 Q312 176 298 178 Q284 176 284 150 Z" fill="#DCEBF5"/><path d="M285 160 L311 160 Q310 176 298 177 Q286 176 285 160 Z" fill="#E6738A"/>
+      <line x1="298" y1="178" x2="298" y2="196" stroke="#C9CDD2" stroke-width="3"/>
+      <circle cx="290" cy="196" r="8.5" fill="#B9805A"/>
+    </g>
+    <g class="clinkr">
+      <line x1="446" y1="222" x2="354" y2="196" stroke="#4F7CAC" stroke-width="15" stroke-linecap="round"/>
+      <path d="M328 150 L356 150 Q356 176 342 178 Q328 176 328 150 Z" fill="#DCEBF5"/><path d="M329 160 L355 160 Q354 176 342 177 Q330 176 329 160 Z" fill="#E6738A"/>
+      <line x1="342" y1="178" x2="342" y2="196" stroke="#C9CDD2" stroke-width="3"/>
+      <circle cx="350" cy="196" r="8.5" fill="#F2C9A0"/>
+    </g>
+    <g class="ting" fill="#FFD45C"><path d="M320 112 l5 13 l13 5 l-13 5 l-5 13 l-5 -13 l-13 -5 l13 -5 z"/></g>
+    <!-- table, plates, and the ticket with its raindrop spots -->
+    <rect y="270" width="640" height="14" fill="#FFFFFF"/>
+    <rect y="284" width="640" height="116" fill="#E6738A"/>
+    <g stroke="#FFFFFF" stroke-width="12" opacity="0.3"><line x1="40" y1="284" x2="40" y2="400"/><line x1="140" y1="284" x2="140" y2="400"/><line x1="240" y1="284" x2="240" y2="400"/><line x1="340" y1="284" x2="340" y2="400"/><line x1="440" y1="284" x2="440" y2="400"/><line x1="540" y1="284" x2="540" y2="400"/></g>
+    <ellipse cx="150" cy="276" rx="54" ry="8" fill="#FFFFFF"/><ellipse cx="150" cy="272" rx="30" ry="7" fill="#F2B134"/>
+    <ellipse cx="492" cy="276" rx="54" ry="8" fill="#FFFFFF"/><ellipse cx="492" cy="272" rx="30" ry="7" fill="#5FAD8E"/>
+    <g transform="rotate(-6 320 250)">
+      <rect x="258" y="214" width="124" height="70" rx="5" fill="#FFFFFF"/>
+      <line x1="358" y1="220" x2="358" y2="278" stroke="#C9CDD2" stroke-width="2" stroke-dasharray="4 3"/>
+      <text x="268" y="232" font-size="11" font-weight="600" fill="#E6738A" letter-spacing="1">DINNER</text>
+      <text x="268" y="252" font-size="15" font-weight="600" fill="#2B2D42">TONIGHT</text>
+      <line x1="266" y1="247" x2="338" y2="247" stroke="#E5484D" stroke-width="3"/>
+      <text x="270" y="275" font-size="14" font-weight="600" fill="#4F7CAC">NEXT FRI</text>
+      <g fill="#4F7CAC" opacity="0.5"><circle cx="276" cy="222" r="4"/><circle cx="348" cy="234" r="5"/><circle cx="330" cy="266" r="3.5"/></g>
+    </g>
+  </g>
+
+  <!-- ===================== TONIGHT: the office ===================== -->
+  <g class="office">
+    <rect width="640" height="400" fill="#F3EFE6"/>
+    <!-- wall calendar: FRI 12 → 19 -->
+    <g>
+      <rect x="34" y="20" width="92" height="96" rx="6" fill="#FFFFFF"/>
+      <rect x="34" y="20" width="92" height="24" rx="6" fill="#E5484D"/>
+      <text x="80" y="38" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle" letter-spacing="1">FRI</text>
+      <text x="80" y="96" font-size="40" font-weight="600" fill="#2B2D42" text-anchor="middle">19</text>
+      <ellipse class="ring" cx="80" cy="82" rx="32" ry="24" fill="none" stroke="#E5484D" stroke-width="4"/>
+      <g class="page">
+        <rect x="34" y="44" width="92" height="72" fill="#FFFFFF"/>
+        <text x="80" y="96" font-size="40" font-weight="600" fill="#2B2D42" text-anchor="middle">12</text>
+      </g>
+      <g fill="#2B2D42"><rect x="54" y="14" width="6" height="14" rx="3"/><rect x="100" y="14" width="6" height="14" rx="3"/></g>
+    </g>
+    <!-- desk and paperwork -->
+    <rect x="548" y="96" width="70" height="222" fill="#FFFFFF"/>
+    <g stroke="#C9CDD2" stroke-width="2"><line x1="548" y1="120" x2="618" y2="120"/><line x1="548" y1="150" x2="618" y2="150"/><line x1="548" y1="180" x2="618" y2="180"/><line x1="548" y1="210" x2="618" y2="210"/><line x1="548" y1="240" x2="618" y2="240"/><line x1="548" y1="270" x2="618" y2="270"/><line x1="548" y1="300" x2="618" y2="300"/></g>
+    <path d="M552 96 L560 80 L616 86 L612 98 Z" fill="#FFFFFF"/>
+    <!-- coworker -->
+    <rect x="432" y="236" width="96" height="100" rx="26" fill="#4F7CAC"/>
+    <path d="M466 238 L480 256 L494 238" fill="#FFFFFF"/>
+    <path d="M480 250 L474 286 L480 294 L486 286 Z" fill="#E5484D"/>
+    <g class="whead">
+      <rect x="472" y="222" width="16" height="18" fill="#F2C9A0"/>
+      <circle cx="480" cy="196" r="36" fill="#F2C9A0"/>
+      <path d="M444 192 Q442 156 480 156 Q518 156 516 192 Q504 174 484 176 L478 164 L470 176 Q452 176 444 192 Z" fill="#C98B3A"/>
+      <circle cx="458" cy="210" r="6" fill="#E6738A" opacity="0.35"/><circle cx="502" cy="210" r="6" fill="#E6738A" opacity="0.35"/>
+      <g fill="none" stroke="#2B2D42" stroke-width="2.6" stroke-linecap="round">
+        <g class="w1"><path d="M462 204 q6 4 12 0"/><path d="M486 204 q6 4 12 0"/><path d="M462 190 l10 1"/><path d="M488 191 l10 -1"/><path d="M472 218 L488 218"/></g>
+        <g class="w2"><circle cx="468" cy="198" r="3.5" fill="#2B2D42" stroke="none"/><circle cx="492" cy="198" r="3.5" fill="#2B2D42" stroke="none"/><path d="M458 190 l10 -5"/><path d="M502 190 l-10 -5"/><path d="M468 214 Q480 222 492 212"/></g>
+        <g class="w3"><path d="M462 200 q6 -6 12 0"/><path d="M486 200 q6 -6 12 0"/><path d="M462 186 l10 -2"/><path d="M488 184 l10 2"/><path d="M466 210 Q480 226 494 210 Z" fill="#FFFFFF"/></g>
+      </g>
+      <path class="sweat" d="M518 176 q6 9 0 13 q-6 -4 0 -13 z" fill="#DCEBF5"/>
+    </g>
+    <g class="pat"><line x1="522" y1="252" x2="548" y2="296" stroke="#4F7CAC" stroke-width="15" stroke-linecap="round"/><circle cx="550" cy="300" r="8.5" fill="#F2C9A0"/></g>
+    <rect x="364" y="252" width="64" height="66" fill="#FFFFFF"/>
+    <g stroke="#C9CDD2" stroke-width="2"><line x1="364" y1="272" x2="428" y2="272"/><line x1="364" y1="292" x2="428" y2="292"/></g>
+    <rect x="340" y="318" width="300" height="10" fill="#D9CFC0"/>
+    <rect x="340" y="328" width="300" height="72" fill="#B89F82"/>
+    <!-- friend, in a coat and scarf, holding out the dinner ticket -->
+    <path d="M100 178 Q96 120 140 118 Q184 120 180 176 L184 236 Q168 240 164 226 L116 226 Q112 240 96 236 Z" fill="#2B2D42"/>
+    <rect x="86" y="210" width="108" height="200" rx="32" fill="#E6738A"/>
+    <path d="M118 212 L140 250 L162 212" fill="#FFFFFF" opacity="0.5"/>
+    <rect x="110" y="196" width="60" height="22" rx="11" fill="#F2B134"/>
+    <rect x="148" y="206" width="16" height="64" rx="7" fill="#F2B134"/>
+    <circle cx="140" cy="164" r="38" fill="#B9805A"/>
+    <path d="M102 158 Q106 122 142 124 Q174 126 178 154 Q156 138 138 142 Q120 144 102 158 Z" fill="#2B2D42"/>
+    <circle cx="118" cy="180" r="6" fill="#E6738A" opacity="0.4"/><circle cx="162" cy="180" r="6" fill="#E6738A" opacity="0.4"/>
+    <g fill="none" stroke="#2B2D42" stroke-width="2.6" stroke-linecap="round">
+      <g class="f1"><circle cx="128" cy="166" r="4.2" fill="#2B2D42" stroke="none"/><circle cx="152" cy="166" r="4.2" fill="#2B2D42" stroke="none"/><circle cx="129.5" cy="164.5" r="1.3" fill="#FFFFFF" stroke="none"/><circle cx="153.5" cy="164.5" r="1.3" fill="#FFFFFF" stroke="none"/><path d="M120 152 l10 -4"/><path d="M150 148 l10 4"/><path d="M126 180 Q140 194 154 180 Z" fill="#FFFFFF"/></g>
+      <g class="f2"><circle cx="128" cy="168" r="3.5" fill="#2B2D42" stroke="none"/><circle cx="152" cy="168" r="3.5" fill="#2B2D42" stroke="none"/><path d="M120 158 l10 -5"/><path d="M160 158 l-10 -5"/><path d="M132 186 Q140 181 148 186"/></g>
+      <g class="f3"><path d="M122 168 q6 -6 12 0"/><path d="M146 168 q6 -6 12 0"/><path d="M120 154 l10 -3"/><path d="M150 151 l10 3"/><path d="M126 180 Q140 194 154 180 Z" fill="#FFFFFF"/></g>
+    </g>
+    <line x1="186" y1="232" x2="164" y2="300" stroke="#E6738A" stroke-width="16" stroke-linecap="round"/>
+    <g class="wig">
+      <line x1="184" y1="226" x2="262" y2="198" stroke="#E6738A" stroke-width="16" stroke-linecap="round"/>
+      <!-- the ticket -->
+      <rect x="258" y="116" width="156" height="88" rx="6" fill="#FFFFFF"/>
+      <line x1="384" y1="122" x2="384" y2="198" stroke="#C9CDD2" stroke-width="2.5" stroke-dasharray="5 4"/>
+      <g transform="translate(399 160) scale(1.1)"><path d="M-6 -9 v7 a3 3 0 0 0 6 0 v-7 M-3 -9 v6 M-3 1 v10" fill="none" stroke="#2B2D42" stroke-width="2" stroke-linecap="round"/><path d="M6 11 v-20 q5 5 4 12 h-4" fill="none" stroke="#2B2D42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <text x="272" y="140" font-size="15" font-weight="600" fill="#E6738A" letter-spacing="1.5">DINNER</text>
+      <text x="272" y="168" font-size="22" font-weight="600" fill="#2B2D42">TONIGHT</text>
+      <rect class="strike" x="268" y="158" width="104" height="4.5" rx="2" fill="#E5484D"/>
+      <g class="newdate"><text x="276" y="196" font-size="19" font-weight="600" fill="#4F7CAC" transform="rotate(-4 276 196)">NEXT FRI</text></g>
+      <g fill="#4F7CAC">
+        <circle class="s1" cx="286" cy="126" r="6" opacity="0"/><circle class="s2" cx="366" cy="140" r="7" opacity="0"/>
+        <circle class="s3" cx="314" cy="130" r="5" opacity="0"/><circle class="s4" cx="398" cy="128" r="6" opacity="0"/>
+      </g>
+      <circle cx="264" cy="198" r="9" fill="#B9805A"/>
+    </g>
+    <!-- the pen hand: from the desk up to the ticket -->
+    <g class="pen">
+      <line x1="440" y1="250" x2="394" y2="312" stroke="#4F7CAC" stroke-width="15" stroke-linecap="round"/>
+      <line x1="390" y1="318" x2="376" y2="338" stroke="#2B2D42" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="392" cy="314" r="8.5" fill="#F2C9A0"/>
+    </g>
+    <!-- the little rain cloud -->
+    <g class="cloud">
+      <g fill="#9AA0A6"><circle cx="306" cy="56" r="22"/><circle cx="338" cy="44" r="28"/><circle cx="370" cy="56" r="20"/><rect x="290" y="54" width="96" height="26" rx="13"/></g>
+      <rect x="296" y="66" width="86" height="14" rx="7" fill="#8A8F98"/>
+    </g>
+    <g stroke="#4F7CAC" stroke-width="4" stroke-linecap="round">
+      <line class="d1" x1="304" y1="86" x2="300" y2="98"/><line class="d2" x1="330" y1="88" x2="326" y2="100"/><line class="d3" x1="356" y1="86" x2="352" y2="98"/>
+      <line class="d2" x1="378" y1="84" x2="374" y2="96"/><line class="d1" x1="342" y1="82" x2="338" y2="94"/><line class="d3" x1="292" y1="84" x2="288" y2="96"/>
+    </g>
+  </g>
+</svg>

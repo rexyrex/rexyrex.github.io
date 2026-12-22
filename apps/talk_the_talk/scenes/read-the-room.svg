@@ -1,0 +1,269 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" data-duration="9" data-poster="5.2" data-say="3.4 6.4">
+  <!-- read the room: a gloomy meeting (falling chart, a rain cloud over two sad faces) →
+       a coworker bursts in with a party popper → confetti, two stony stares →
+       the coworker's grin freezes, reading glasses drop on, eyes scan the faces →
+       they back out and the door shuts. -->
+  <style>
+    text { font-family: 'IBM Plex Sans', Arial, sans-serif; }
+    .door { transform-box: fill-box; transform-origin: left center; animation: rr-door 9s ease-in-out infinite; }
+    .guy { animation: rr-guy 9s ease-in-out infinite; }
+    .armb { transform-box: view-box; transform-origin: 190px 180px; animation: rr-armb 9s ease-in-out infinite; }
+    .armf { transform-box: view-box; transform-origin: 240px 180px; animation: rr-armf 9s ease-in-out infinite; }
+    .pop { transform-box: view-box; transform-origin: 290px 158px; animation: rr-pop 9s ease-out infinite; }
+    .toot { animation: rr-toot 9s linear infinite; }
+    .g-grin { animation: rr-grin 9s linear infinite; }
+    .g-eek { animation: rr-eek 9s linear infinite; }
+    .specs { animation: rr-specs 9s ease-out infinite; }
+    .scan { animation: rr-scan 9s ease-in-out infinite; }
+    .sweat { animation: rr-sweat 9s ease-in infinite; }
+    .burst { transform-box: view-box; transform-origin: 338px 132px; animation: rr-burst 9s ease-out infinite; }
+    .c1 { animation: rr-c1 9s ease-in-out infinite; }
+    .c2 { animation: rr-c2 9s ease-in-out infinite; }
+    .p-gloom { animation: rr-gloom 9s linear infinite; }
+    .p-stare { animation: rr-stare 9s linear infinite; }
+    .h1 { transform-box: view-box; transform-origin: 410px 232px; animation: rr-h1 9s ease-in-out infinite; }
+    .h2 { transform-box: view-box; transform-origin: 540px 236px; animation: rr-h2 9s ease-in-out infinite; }
+    .rain { animation: rr-rain 9s linear infinite; }
+    .dots { animation: rr-dots 9s linear infinite; }
+
+    @keyframes rr-door { 0%, 12% { transform: scaleX(1); } 15%, 82% { transform: scaleX(0.14); } 88%, 100% { transform: scaleX(1); } }
+    @keyframes rr-guy {
+      0%, 12% { transform: translateX(-400px); }
+      16% { transform: translateX(10px); }
+      18%, 63% { transform: translateX(0); }
+      78%, 100% { transform: translateX(-400px); }
+    }
+    @keyframes rr-armb {
+      0%, 17% { transform: rotate(0deg); } 21% { transform: rotate(-14deg); } 25% { transform: rotate(0deg); } 29% { transform: rotate(-14deg); }
+      33% { transform: rotate(0deg); } 39%, 94% { transform: rotate(-142deg); } 97%, 100% { transform: rotate(0deg); }
+    }
+    @keyframes rr-armf { 0%, 33% { transform: rotate(0deg); } 40%, 94% { transform: rotate(52deg); } 97%, 100% { transform: rotate(0deg); } }
+    @keyframes rr-pop { 0%, 18% { transform: scale(1); } 19.5% { transform: scale(1.3); } 22%, 100% { transform: scale(1); } }
+    @keyframes rr-toot { 0%, 18% { opacity: 0; } 19.5%, 25% { opacity: 1; } 28%, 100% { opacity: 0; } }
+    @keyframes rr-grin { 0%, 34% { opacity: 1; } 35%, 97% { opacity: 0; } 98%, 100% { opacity: 1; } }
+    @keyframes rr-eek { 0%, 34% { opacity: 0; } 35%, 97% { opacity: 1; } 98%, 100% { opacity: 0; } }
+    @keyframes rr-specs {
+      0%, 40% { opacity: 0; transform: translateY(-46px); }
+      42% { opacity: 1; }
+      45%, 95% { opacity: 1; transform: translateY(0); }
+      97%, 100% { opacity: 0; transform: translateY(-46px); }
+    }
+    @keyframes rr-scan {
+      0%, 46% { transform: translateX(0); } 50%, 53% { transform: translateX(5px); } 57%, 60% { transform: translateX(-3px); }
+      63% { transform: translateX(0); } 100% { transform: translateX(0); }
+    }
+    @keyframes rr-sweat {
+      0%, 47% { opacity: 0; transform: translateY(0); }
+      50% { opacity: 1; transform: translateY(0); }
+      64% { opacity: 1; transform: translateY(16px); }
+      67%, 100% { opacity: 0; transform: translateY(18px); }
+    }
+    @keyframes rr-burst {
+      0%, 19% { opacity: 0; transform: scale(0.05); }
+      20% { opacity: 1; }
+      26%, 100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes rr-c1 {
+      0%, 26% { opacity: 1; transform: translate(0, 0); }
+      44% { transform: translate(8px, 40px); } 62% { transform: translate(-6px, 80px); }
+      80% { opacity: 1; transform: translate(6px, 118px); }
+      86%, 100% { opacity: 0; transform: translate(6px, 126px); }
+    }
+    @keyframes rr-c2 {
+      0%, 26% { opacity: 1; transform: translate(0, 0); }
+      44% { transform: translate(-8px, 34px); } 62% { transform: translate(6px, 70px); }
+      80% { opacity: 1; transform: translate(-4px, 104px); }
+      86%, 100% { opacity: 0; transform: translate(-4px, 112px); }
+    }
+    @keyframes rr-gloom { 0%, 21.5% { opacity: 1; } 22%, 88.5% { opacity: 0; } 89%, 100% { opacity: 1; } }
+    @keyframes rr-stare { 0%, 21.5% { opacity: 0; } 22%, 88.5% { opacity: 1; } 89%, 100% { opacity: 0; } }
+    @keyframes rr-h1 { 0%, 21% { transform: rotate(4deg); } 23%, 88% { transform: rotate(-7deg); } 92%, 100% { transform: rotate(4deg); } }
+    @keyframes rr-h2 { 0%, 21% { transform: rotate(-3deg); } 23%, 88% { transform: rotate(-9deg); } 92%, 100% { transform: rotate(-3deg); } }
+    @keyframes rr-rain {
+      0% { opacity: 0; transform: translateY(0); } 2% { opacity: 1; } 10% { opacity: 0; transform: translateY(16px); }
+      11% { opacity: 0; transform: translateY(0); } 13% { opacity: 1; } 21% { opacity: 0; transform: translateY(16px); }
+      22% { opacity: 0; transform: translateY(0); } 24% { opacity: 1; } 32% { opacity: 0; transform: translateY(16px); }
+      33% { opacity: 0; transform: translateY(0); } 35% { opacity: 1; } 43% { opacity: 0; transform: translateY(16px); }
+      44% { opacity: 0; transform: translateY(0); } 46% { opacity: 1; } 54% { opacity: 0; transform: translateY(16px); }
+      55% { opacity: 0; transform: translateY(0); } 57% { opacity: 1; } 65% { opacity: 0; transform: translateY(16px); }
+      66% { opacity: 0; transform: translateY(0); } 68% { opacity: 1; } 76% { opacity: 0; transform: translateY(16px); }
+      77% { opacity: 0; transform: translateY(0); } 79% { opacity: 1; } 87% { opacity: 0; transform: translateY(16px); }
+      88% { opacity: 0; transform: translateY(0); } 90% { opacity: 1; } 98% { opacity: 0; transform: translateY(16px); }
+      100% { opacity: 0; transform: translateY(0); }
+    }
+    @keyframes rr-dots { 0%, 30% { opacity: 0; } 33%, 60% { opacity: 1; } 63%, 100% { opacity: 0; } }
+  </style>
+
+  <g transform="translate(-34 -20) scale(1.12)">
+  <!-- ===== Room ===== -->
+  <rect width="640" height="400" fill="#F3EFE6"/>
+  <rect y="352" width="640" height="48" fill="#D9CFC0"/>
+  <line x1="0" y1="352" x2="640" y2="352" stroke="#B89F82" stroke-width="3"/>
+
+  <!-- door (left) -->
+  <rect x="28" y="88" width="136" height="266" fill="#D9CFC0"/>
+  <rect x="38" y="98" width="116" height="256" fill="#9AA0A6"/>
+  <g class="door">
+    <rect x="38" y="98" width="116" height="256" fill="#B89F82"/>
+    <rect x="52" y="114" width="88" height="96" rx="4" fill="#2B2D42" opacity="0.1"/>
+    <rect x="52" y="226" width="88" height="110" rx="4" fill="#2B2D42" opacity="0.1"/>
+    <circle cx="140" cy="232" r="7" fill="#F2B134"/>
+  </g>
+
+  <!-- the sales chart, falling -->
+  <rect x="384" y="22" width="212" height="84" rx="6" fill="#FFFFFF"/>
+  <g stroke="#C9CDD2" stroke-width="2"><line x1="398" y1="44" x2="584" y2="44"/><line x1="398" y1="64" x2="584" y2="64"/><line x1="398" y1="84" x2="584" y2="84"/></g>
+  <path d="M400 38 L436 50 L462 44 L500 70 L526 62 L566 90" fill="none" stroke="#E5484D" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M580 100 L556 98 L572 80 Z" fill="#E5484D"/>
+
+  <!-- ===== The gloomy meeting ===== -->
+  <!-- boss -->
+  <g>
+    <rect x="362" y="234" width="96" height="84" rx="24" fill="#4F7CAC"/>
+    <path d="M396 234 L410 264 L424 234 Z" fill="#FFFFFF"/>
+    <path d="M406 240 L410 266 L414 240 Z" fill="#2B2D42"/>
+    <g class="h1">
+      <circle cx="410" cy="200" r="32" fill="#F2C9A0"/>
+      <path d="M379 208 Q374 180 392 172 Q390 188 386 210 Z" fill="#8A8F98"/>
+      <path d="M441 208 Q446 180 428 172 Q430 188 434 210 Z" fill="#8A8F98"/>
+      <path d="M398 170 Q410 162 422 170" fill="none" stroke="#8A8F98" stroke-width="4" stroke-linecap="round"/>
+      <g class="p-gloom" stroke="#2B2D42" stroke-width="2.6" stroke-linecap="round" fill="none">
+        <circle cx="399" cy="207" r="3" fill="#2B2D42" stroke="none"/><circle cx="423" cy="207" r="3" fill="#2B2D42" stroke="none"/>
+        <path d="M391 199 l10 -4"/><path d="M419 195 l10 4"/>
+        <path d="M401 223 Q411 216 421 223"/>
+      </g>
+      <g class="p-stare" stroke="#2B2D42" stroke-width="2.6" stroke-linecap="round" fill="none">
+        <circle cx="393" cy="203" r="3" fill="#2B2D42" stroke="none"/><circle cx="417" cy="203" r="3" fill="#2B2D42" stroke="none"/>
+        <path d="M387 196 l12 1"/><path d="M411 197 l12 -1"/>
+        <path d="M399 221 h16"/>
+      </g>
+    </g>
+    <path d="M374 262 L384 288" stroke="#4F7CAC" stroke-width="14" stroke-linecap="round"/>
+    <path d="M446 262 L436 288" stroke="#4F7CAC" stroke-width="14" stroke-linecap="round"/>
+  </g>
+  <!-- colleague -->
+  <g>
+    <rect x="494" y="238" width="92" height="80" rx="24" fill="#8E7CC3"/>
+    <path d="M524 240 Q540 252 556 240" fill="none" stroke="#2B2D42" stroke-width="2.5" opacity="0.3"/>
+    <g class="h2">
+      <circle cx="540" cy="206" r="31" fill="#7A5038"/>
+      <circle cx="540" cy="166" r="13" fill="#2B2D42"/>
+      <path d="M509 204 A31 31 0 0 1 571 204 C562 190 548 186 540 188 C530 186 516 192 509 204 Z" fill="#2B2D42"/>
+      <g class="p-gloom" stroke="#2B2D42" stroke-width="2.6" stroke-linecap="round" fill="none">
+        <circle cx="529" cy="213" r="3" fill="#2B2D42" stroke="none"/><circle cx="553" cy="213" r="3" fill="#2B2D42" stroke="none"/>
+        <path d="M521 205 l10 -4"/><path d="M549 201 l10 4"/>
+        <path d="M531 229 Q541 222 551 229"/>
+      </g>
+      <g class="p-stare" stroke="#2B2D42" stroke-width="2.6" stroke-linecap="round" fill="none">
+        <circle cx="523" cy="209" r="3" fill="#2B2D42" stroke="none"/><circle cx="547" cy="209" r="3" fill="#2B2D42" stroke="none"/>
+        <path d="M516 202 l12 1"/><path d="M541 203 l12 -1"/>
+        <path d="M529 226 h16"/>
+      </g>
+    </g>
+    <path d="M504 266 L514 288" stroke="#8E7CC3" stroke-width="14" stroke-linecap="round"/>
+    <path d="M576 266 L566 288" stroke="#8E7CC3" stroke-width="14" stroke-linecap="round"/>
+  </g>
+  <!-- silence -->
+  <g class="dots" fill="#2B2D42"><circle cx="460" cy="192" r="4"/><circle cx="474" cy="192" r="4"/><circle cx="488" cy="192" r="4"/></g>
+
+  <!-- table -->
+  <rect x="300" y="296" width="340" height="104" fill="#B89F82"/>
+  <rect x="292" y="284" width="348" height="14" rx="5" fill="#D9CFC0"/>
+  <circle cx="386" cy="288" r="9" fill="#F2C9A0"/><circle cx="434" cy="288" r="9" fill="#F2C9A0"/>
+  <circle cx="516" cy="288" r="9" fill="#7A5038"/><circle cx="564" cy="288" r="9" fill="#7A5038"/>
+  <rect x="466" y="262" width="22" height="24" rx="4" fill="#FFFFFF"/>
+  <path d="M488 268 q8 0 8 7 q0 6 -8 6" fill="none" stroke="#FFFFFF" stroke-width="3"/>
+
+  <!-- rain cloud over the meeting -->
+  <g fill="#8A8F98">
+    <circle cx="410" cy="146" r="18"/><circle cx="442" cy="134" r="24"/><circle cx="478" cy="130" r="26"/><circle cx="512" cy="138" r="20"/><circle cx="540" cy="148" r="14"/>
+    <rect x="396" y="140" width="156" height="22" rx="11"/>
+  </g>
+  <rect x="400" y="150" width="148" height="12" rx="6" fill="#737A84"/>
+  <g class="rain" stroke="#4F7CAC" stroke-width="3" stroke-linecap="round">
+    <line x1="420" y1="168" x2="418" y2="176"/><line x1="456" y1="170" x2="454" y2="178"/>
+    <line x1="492" y1="168" x2="490" y2="176"/><line x1="526" y1="170" x2="524" y2="178"/>
+  </g>
+
+  <!-- ===== The cheerful coworker ===== -->
+  <g class="guy">
+    <line x1="202" y1="284" x2="198" y2="352" stroke="#2B2D42" stroke-width="16" stroke-linecap="round"/>
+    <line x1="226" y1="284" x2="232" y2="352" stroke="#2B2D42" stroke-width="16" stroke-linecap="round"/>
+    <ellipse cx="194" cy="358" rx="13" ry="6" fill="#2B2D42"/><ellipse cx="236" cy="358" rx="13" ry="6" fill="#2B2D42"/>
+    <!-- back arm: up in a ta-da, later hangs -->
+    <g class="armb">
+      <line x1="190" y1="180" x2="158" y2="114" stroke="#5FAD8E" stroke-width="14" stroke-linecap="round"/>
+      <circle cx="155" cy="108" r="8" fill="#B9805A"/>
+    </g>
+    <rect x="182" y="164" width="64" height="128" rx="20" fill="#5FAD8E"/>
+    <path d="M200 166 Q214 178 228 166" fill="none" stroke="#2B2D42" stroke-width="2.5" opacity="0.3"/>
+    <!-- head -->
+    <g>
+      <circle cx="192" cy="118" r="12" fill="#2B2D42"/><circle cx="206" cy="108" r="13" fill="#2B2D42"/>
+      <circle cx="224" cy="106" r="13" fill="#2B2D42"/><circle cx="238" cy="116" r="11" fill="#2B2D42"/>
+      <circle cx="214" cy="134" r="30" fill="#B9805A"/>
+      <path d="M186 126 Q190 108 206 106 Q196 116 194 130 Z" fill="#2B2D42"/>
+      <!-- party hat -->
+      <path d="M200 110 L230 58 L244 106 Z" fill="#E6738A"/>
+      <path d="M212 90 L236 86 M206 101 L241 95" stroke="#FFD45C" stroke-width="4"/>
+      <circle cx="230" cy="57" r="7" fill="#FFD45C"/>
+      <circle cx="246" cy="144" r="6" fill="#E6738A" opacity="0.35"/>
+      <g class="scan">
+        <circle cx="220" cy="132" r="3" fill="#2B2D42"/><circle cx="238" cy="132" r="3" fill="#2B2D42"/>
+      </g>
+      <g class="g-grin" stroke="#2B2D42" stroke-width="2.6" stroke-linecap="round" fill="none">
+        <path d="M213 120 l9 -4"/><path d="M233 117 l9 2"/>
+        <path d="M214 143 Q230 172 247 143 Z" fill="#2B2D42"/>
+        <path d="M223 156 Q231 151 239 156 Q231 163 223 156 Z" fill="#E6738A" stroke="none"/>
+      </g>
+      <g class="g-eek" stroke="#2B2D42" stroke-width="2.6" stroke-linecap="round" fill="none">
+        <path d="M213 122 l9 -3"/><path d="M233 119 l9 3"/>
+        <rect x="218" y="145" width="24" height="10" rx="3" fill="#FFFFFF"/>
+        <line x1="218" y1="150" x2="242" y2="150" stroke-width="1.6"/>
+      </g>
+      <!-- reading glasses -->
+      <g class="specs" fill="none" stroke="#2B2D42" stroke-width="2.6">
+        <circle cx="220" cy="132" r="9"/><circle cx="240" cy="132" r="9"/>
+        <path d="M229 131 h2"/><path d="M211 130 L192 126"/>
+      </g>
+      <path class="sweat" d="M193 118 q-6 9 0 12 q6 -3 0 -12 z" fill="#4F7CAC" opacity="0"/>
+    </g>
+    <!-- front arm with the party popper -->
+    <g class="armf">
+      <line x1="240" y1="180" x2="282" y2="160" stroke="#5FAD8E" stroke-width="14" stroke-linecap="round"/>
+      <g class="pop">
+        <path d="M284 162 L328 120 L346 142 Z" fill="#8E7CC3"/>
+        <path d="M300 147 L314 159 M311 136 L327 152" stroke="#FFD45C" stroke-width="4"/>
+      </g>
+      <circle cx="287" cy="159" r="8" fill="#B9805A"/>
+      <g class="toot" stroke="#2B2D42" stroke-width="3" stroke-linecap="round">
+        <path d="M352 112 l10 -10"/><path d="M358 128 l14 -2"/><path d="M340 102 l2 -14"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- ===== Confetti (bursts from the popper, drifts slowly down) ===== -->
+  <g class="burst">
+    <g class="c1">
+      <rect x="380" y="64" width="12" height="7" fill="#FFD45C" transform="rotate(20 386 67)"/>
+      <rect x="450" y="40" width="12" height="7" fill="#E6738A" transform="rotate(-30 456 43)"/>
+      <circle cx="520" cy="70" r="5" fill="#5FAD8E"/>
+      <rect x="590" y="100" width="12" height="7" fill="#4F7CAC" transform="rotate(40 596 103)"/>
+      <circle cx="356" cy="98" r="5" fill="#E6738A"/>
+      <rect x="430" y="168" width="12" height="7" fill="#5FAD8E" transform="rotate(-15 436 171)"/>
+      <rect x="560" y="176" width="12" height="7" fill="#FFD45C" transform="rotate(25 566 179)"/>
+      <circle cx="320" cy="60" r="5" fill="#8E7CC3"/>
+    </g>
+    <g class="c2">
+      <circle cx="404" cy="104" r="5" fill="#4F7CAC"/>
+      <rect x="488" y="92" width="12" height="7" fill="#8E7CC3" transform="rotate(35 494 95)"/>
+      <rect x="548" y="40" width="12" height="7" fill="#FFD45C" transform="rotate(-20 554 43)"/>
+      <rect x="372" y="136" width="12" height="7" fill="#E6738A" transform="rotate(10 378 139)"/>
+      <circle cx="472" cy="200" r="5" fill="#FFD45C"/>
+      <rect x="600" y="150" width="12" height="7" fill="#5FAD8E" transform="rotate(-40 606 153)"/>
+      <circle cx="420" cy="60" r="5" fill="#5FAD8E"/>
+      <rect x="512" y="140" width="12" height="7" fill="#E6738A" transform="rotate(50 518 143)"/>
+    </g>
+  </g>
+  </g>
+</svg>

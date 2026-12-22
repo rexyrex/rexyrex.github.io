@@ -1,0 +1,235 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" data-duration="8" data-poster="6.2" data-say="4.5 7.4">
+  <!-- caught on camera, sharp and clear: at a diner, a friend turns away to wave at someone → the other one sneaks
+       a fry from their carton → SNAP: a camera viewfinder (REC, focus box) freezes the
+       moment → the friend turns back and holds up the phone that was propped on the table:
+       the clip shows the thief, fry in mouth. The thief stays frozen, sweating. -->
+  <style>
+    text { font-family: 'IBM Plex Sans', Arial, sans-serif; }
+    .p1 { animation: c4-p1 8s linear infinite; }
+    .p2 { transform-box: view-box; transform-origin: 228px 222px; animation: c4-p2 8s ease-in-out infinite; }
+    .p3 { animation: c4-p3 8s linear infinite; }
+    .whoosh { animation: c4-whoosh 8s ease-out infinite; }
+    .sf1 { animation: c4-sf1 8s linear infinite; }
+    .sf2 { animation: c4-sf2 8s linear infinite; }
+    .sf3 { animation: c4-p3 8s linear infinite; }
+    .pup { animation: c4-pup 8s ease-in-out infinite; }
+    .sweat { animation: c4-sweat 8s ease-in infinite; }
+    .wave { transform-box: view-box; transform-origin: 562px 200px; animation: c4-wave 8s ease-in-out infinite; }
+    .f-away { animation: c4-away 8s linear infinite; }
+    .f-smug { animation: c4-smug 8s linear infinite; }
+    .prop { animation: c4-away 8s linear infinite; }
+    .blink { animation: c4-blink 8s linear infinite; }
+    .held { transform-box: view-box; transform-origin: 390px 300px; animation: c4-held 8s ease-out infinite; }
+    .vf { animation: c4-vf 8s linear infinite; }
+    .focus { transform-box: fill-box; transform-origin: center; animation: c4-focus 8s ease-out infinite; }
+    .flash { animation: c4-flash 8s ease-out infinite; }
+    .cover { animation: c4-cover 8s linear infinite; }
+
+    /* S's arm: resting → hovering over the fries → pounce → fry to mouth */
+    @keyframes c4-p1 { 0%, 11.9% { opacity: 1; } 12%, 95.9% { opacity: 0; } 96%, 100% { opacity: 1; } }
+    @keyframes c4-p2 {
+      0%, 11.9% { opacity: 0; transform: rotate(-14deg); }
+      12% { opacity: 1; transform: rotate(-14deg); }
+      20% { opacity: 1; transform: rotate(-12deg); }
+      24% { opacity: 1; transform: rotate(0deg); }
+      25.9% { opacity: 1; transform: rotate(0deg); }
+      26%, 100% { opacity: 0; transform: rotate(0deg); }
+    }
+    @keyframes c4-p3 { 0%, 25.9% { opacity: 0; } 26%, 95.9% { opacity: 1; } 96%, 100% { opacity: 0; } }
+    @keyframes c4-whoosh { 0%, 25.9% { opacity: 0; } 26% { opacity: 0.8; } 30%, 100% { opacity: 0; } }
+    @keyframes c4-sf1 { 0%, 9.9% { opacity: 1; } 10%, 95.9% { opacity: 0; } 96%, 100% { opacity: 1; } }
+    @keyframes c4-sf2 { 0%, 9.9% { opacity: 0; } 10%, 25.9% { opacity: 1; } 26%, 100% { opacity: 0; } }
+    /* frozen pupils dart to the phone when it appears */
+    @keyframes c4-pup { 0%, 56% { transform: translate(0, 0); } 59%, 70% { transform: translate(5px, -2px); } 73%, 100% { transform: translate(0, 0); } }
+    @keyframes c4-sweat {
+      0%, 38% { opacity: 0; transform: translateY(0); }
+      40% { opacity: 1; transform: translateY(0); }
+      50% { opacity: 0; transform: translateY(26px); }
+      62% { opacity: 0; transform: translateY(0); }
+      64% { opacity: 1; transform: translateY(0); }
+      74% { opacity: 0; transform: translateY(26px); }
+      78% { opacity: 0; transform: translateY(0); }
+      80% { opacity: 1; transform: translateY(0); }
+      90%, 100% { opacity: 0; transform: translateY(26px); }
+    }
+    /* F waves at someone off-frame; the wave freezes with the picture */
+    @keyframes c4-wave {
+      0% { opacity: 1; transform: rotate(0deg); }
+      4% { transform: rotate(-16deg); } 8% { transform: rotate(6deg); } 12% { transform: rotate(-16deg); }
+      16% { transform: rotate(6deg); } 20% { transform: rotate(-16deg); } 24% { transform: rotate(6deg); }
+      28%, 51.9% { opacity: 1; transform: rotate(-8deg); }
+      52%, 95.9% { opacity: 0; transform: rotate(0deg); }
+      96%, 100% { opacity: 1; transform: rotate(0deg); }
+    }
+    @keyframes c4-away { 0%, 51.9% { opacity: 1; } 52%, 95.9% { opacity: 0; } 96%, 100% { opacity: 1; } }
+    @keyframes c4-smug { 0%, 51.9% { opacity: 0; } 52%, 95.9% { opacity: 1; } 96%, 100% { opacity: 0; } }
+    @keyframes c4-blink {
+      0%, 4% { opacity: 1; } 6%, 10% { opacity: 0.15; } 12%, 18% { opacity: 1; } 20%, 24% { opacity: 0.15; }
+      26%, 34% { opacity: 1; } 36%, 40% { opacity: 0.15; } 42%, 48% { opacity: 1; } 50%, 54% { opacity: 0.15; }
+      56%, 64% { opacity: 1; } 66%, 70% { opacity: 0.15; } 72%, 80% { opacity: 1; } 82%, 86% { opacity: 0.15; } 88%, 100% { opacity: 1; }
+    }
+    /* the phone comes up off the table, screen out */
+    @keyframes c4-held {
+      0%, 51.9% { opacity: 0; transform: translate(30px, 0) scale(0.35); }
+      52% { opacity: 1; transform: translate(30px, 0) scale(0.35); }
+      55.5% { transform: translate(0, 0) scale(1.07); }
+      58% { transform: translate(0, 0) scale(1); }
+      66% { transform: translate(0, 0) scale(1); } 68% { transform: translate(0, -6px) scale(1.02); } 70% { transform: translate(0, 0) scale(1); }
+      92% { opacity: 1; transform: translate(0, 0) scale(1); }
+      95%, 100% { opacity: 0; transform: translate(0, 0) scale(1); }
+    }
+    @keyframes c4-vf { 0%, 28.9% { opacity: 0; } 29%, 51% { opacity: 1; } 54%, 100% { opacity: 0; } }
+    @keyframes c4-focus { 0%, 28.9% { transform: scale(1.7); } 32%, 100% { transform: scale(1); } }
+    @keyframes c4-flash { 0%, 28.9% { opacity: 0; } 29% { opacity: 0.85; } 33%, 100% { opacity: 0; } }
+    @keyframes c4-cover { 0%, 92% { opacity: 0; } 95%, 97% { opacity: 1; } 100% { opacity: 0; } }
+  </style>
+
+  <!-- diner: wall, booth back -->
+  <rect width="640" height="400" fill="#F3EFE6"/>
+  <g transform="translate(320 330) scale(1.12) translate(-320 -330)">
+  <rect x="64" y="178" width="512" height="130" rx="26" fill="#E6738A"/>
+  <g stroke="#D4607A" stroke-width="4" stroke-linecap="round">
+    <line x1="136" y1="196" x2="136" y2="290"/><line x1="232" y1="196" x2="232" y2="290"/><line x1="320" y1="196" x2="320" y2="290"/>
+    <line x1="408" y1="196" x2="408" y2="290"/><line x1="504" y1="196" x2="504" y2="290"/>
+  </g>
+
+  <!-- ===== S (the sneaky one), left ===== -->
+  <g>
+    <rect x="144" y="194" width="92" height="110" rx="28" fill="#8E7CC3"/>
+    <path d="M152 222 L146 292" stroke="#8E7CC3" stroke-width="16" stroke-linecap="round"/>
+    <circle cx="190" cy="148" r="40" fill="#E0AC80"/>
+    <circle cx="190" cy="98" r="17" fill="#C98B3A"/>
+    <path d="M150 150 C146 116 166 104 190 104 C216 104 234 118 230 150 C224 130 210 122 196 122 C180 124 162 132 150 150 Z" fill="#C98B3A"/>
+    <g class="sf1">
+      <g class="pup"><circle cx="180" cy="148" r="3.5" fill="#2B2D42"/><circle cx="206" cy="148" r="3.5" fill="#2B2D42"/></g>
+      <path d="M168 137 l12 0 M196 137 l12 0" stroke="#2B2D42" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M182 168 Q192 171 202 165" fill="none" stroke="#2B2D42" stroke-width="2.8" stroke-linecap="round"/>
+    </g>
+    <g class="sf2">
+      <path d="M173 149 Q180 145 187 149 M199 149 Q206 145 213 149" fill="none" stroke="#2B2D42" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="182" cy="150" r="2.6" fill="#2B2D42"/><circle cx="208" cy="150" r="2.6" fill="#2B2D42"/>
+      <path d="M170 134 l12 5 M198 139 l12 -5" stroke="#2B2D42" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M176 163 Q194 178 210 161" fill="none" stroke="#2B2D42" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g class="sf3">
+      <circle cx="176" cy="145" r="9.5" fill="#FFFFFF"/><circle cx="204" cy="145" r="9.5" fill="#FFFFFF"/>
+      <g class="pup"><circle cx="176" cy="145" r="3.2" fill="#2B2D42"/><circle cx="204" cy="145" r="3.2" fill="#2B2D42"/></g>
+      <path d="M164 128 l12 -4 M196 124 l12 4" stroke="#2B2D42" stroke-width="2.8" stroke-linecap="round"/>
+      <ellipse cx="194" cy="171" rx="7" ry="6" fill="#2B2D42"/>
+      <path class="sweat" d="M234 120 q7 10 0 14 q-7 -4 0 -14 z" fill="#4F7CAC"/>
+    </g>
+  </g>
+
+  <!-- ===== F (the friend), right ===== -->
+  <g>
+    <rect x="424" y="194" width="92" height="110" rx="28" fill="#5FAD8E"/>
+    <path d="M432 222 L428 292" stroke="#5FAD8E" stroke-width="16" stroke-linecap="round"/>
+    <g class="f-smug"><path d="M508 222 L514 292" stroke="#5FAD8E" stroke-width="16" stroke-linecap="round"/></g>
+    <circle cx="470" cy="148" r="40" fill="#7A5038"/>
+    <g fill="#2B2D42">
+      <circle cx="440" cy="128" r="15"/><circle cx="454" cy="112" r="16"/><circle cx="474" cy="106" r="17"/><circle cx="494" cy="112" r="16"/><circle cx="505" cy="128" r="13"/>
+      <path d="M430 146 C430 120 450 110 470 112 C492 112 510 124 510 146 C500 132 486 128 470 128 C454 128 440 134 430 146 Z"/>
+    </g>
+    <g class="f-away">
+      <circle cx="486" cy="148" r="3.5" fill="#2B2D42"/><circle cx="508" cy="148" r="3.5" fill="#2B2D42"/>
+      <path d="M480 136 l10 -2 M502 134 l10 1" stroke="#2B2D42" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M490 162 Q500 174 508 162 Z" fill="#2B2D42"/>
+    </g>
+    <g class="f-smug">
+      <path d="M446 150 Q453 146 460 150 M472 150 Q479 146 486 150" fill="none" stroke="#2B2D42" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="451" cy="151" r="2.8" fill="#2B2D42"/><circle cx="477" cy="151" r="2.8" fill="#2B2D42"/>
+      <path d="M444 132 l12 -6 M472 138 l12 0" stroke="#2B2D42" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M454 169 Q466 172 480 163" fill="none" stroke="#2B2D42" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <!-- waving arm (forearm waves at the elbow) -->
+    <g class="f-away"><path d="M510 222 L562 200" stroke="#5FAD8E" stroke-width="16" stroke-linecap="round"/></g>
+    <g class="wave">
+      <path d="M562 200 L576 146" stroke="#5FAD8E" stroke-width="16" stroke-linecap="round"/>
+      <circle cx="578" cy="138" r="10" fill="#7A5038"/>
+    </g>
+  </g>
+
+  <!-- table -->
+  <rect y="292" width="640" height="108" fill="#D9CFC0"/>
+  <rect y="290" width="640" height="5" fill="#B89F82"/>
+  <!-- S's own carton: already empty -->
+  <g>
+    <path d="M92 262 L140 262 L132 312 L100 312 Z" fill="#E5484D"/>
+    <path d="M97 276 L135 276" stroke="#FFFFFF" stroke-width="5" opacity="0.7"/>
+    <g fill="#F2B134"><circle cx="150" cy="306" r="2.5"/><circle cx="160" cy="310" r="2"/></g>
+  </g>
+  <!-- F's fries -->
+  <g>
+    <g stroke-linecap="round" stroke-width="8">
+      <line x1="334" y1="270" x2="328" y2="238" stroke="#F2B134"/><line x1="344" y1="270" x2="342" y2="232" stroke="#FFD45C"/>
+      <line x1="354" y1="270" x2="356" y2="236" stroke="#F2B134"/><line x1="364" y1="270" x2="370" y2="240" stroke="#FFD45C"/>
+      <line x1="372" y1="272" x2="382" y2="248" stroke="#F2B134"/>
+    </g>
+    <path d="M320 262 L384 262 L374 318 L330 318 Z" fill="#E5484D"/>
+    <path d="M326 276 L380 276" stroke="#FFFFFF" stroke-width="5" opacity="0.7"/>
+  </g>
+  <!-- F's phone, propped on the napkin box, camera facing S -->
+  <g class="prop">
+    <rect x="426" y="252" width="40" height="44" rx="4" fill="#9AA0A6"/>
+    <rect x="430" y="246" width="32" height="8" rx="2" fill="#FFFFFF"/>
+    <rect x="402" y="236" width="30" height="58" rx="6" fill="#2B2D42" transform="rotate(8 417 294)"/>
+    <circle cx="414" cy="248" r="5" fill="#9AA0A6"/>
+    <circle class="blink" cx="425" cy="249" r="3.2" fill="#E5484D"/>
+  </g>
+
+  <!-- S's arm poses (on the table) -->
+  <g class="p1">
+    <path d="M228 222 L250 270 L292 298" fill="none" stroke="#8E7CC3" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="296" cy="300" r="9" fill="#E0AC80"/>
+  </g>
+  <g class="p2">
+    <path d="M228 222 L286 234 L334 254" fill="none" stroke="#8E7CC3" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="340" cy="256" r="9" fill="#E0AC80"/>
+  </g>
+  <g class="p3">
+    <line x1="226" y1="188" x2="198" y2="172" stroke="#F2B134" stroke-width="7" stroke-linecap="round"/>
+    <path d="M228 222 L262 266 L236 196" fill="none" stroke="#8E7CC3" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="234" cy="190" r="9" fill="#E0AC80"/>
+  </g>
+  <path class="whoosh" d="M300 236 Q290 196 252 180 M310 252 Q304 214 270 194" fill="none" stroke="#2B2D42" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- ===== the clip, held up ===== -->
+  <g class="held">
+    <path d="M430 224 L404 270 L382 236" fill="none" stroke="#5FAD8E" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="296" y="78" width="88" height="156" rx="12" fill="#2B2D42"/>
+    <rect x="303" y="90" width="74" height="132" rx="4" fill="#E6738A"/>
+    <!-- the frozen frame: S, fry in mouth -->
+    <path d="M310 222 C310 200 322 192 340 192 C358 192 370 200 370 222 Z" fill="#8E7CC3"/>
+    <circle cx="340" cy="160" r="25" fill="#E0AC80"/>
+    <circle cx="340" cy="130" r="10" fill="#C98B3A"/>
+    <path d="M315 161 C313 140 325 133 340 133 C356 133 367 142 365 161 C361 149 352 144 344 144 C334 145 322 150 315 161 Z" fill="#C98B3A"/>
+    <circle cx="331" cy="158" r="6" fill="#FFFFFF"/><circle cx="349" cy="158" r="6" fill="#FFFFFF"/>
+    <circle cx="331" cy="158" r="2.2" fill="#2B2D42"/><circle cx="349" cy="158" r="2.2" fill="#2B2D42"/>
+    <ellipse cx="342" cy="174" rx="4.5" ry="4" fill="#2B2D42"/>
+    <line x1="344" y1="175" x2="366" y2="186" stroke="#F2B134" stroke-width="5" stroke-linecap="round"/>
+    <path d="M308 110 V96 H322 M358 96 H372 V110" fill="none" stroke="#FFFFFF" stroke-width="2.5"/>
+    <circle class="blink" cx="314" cy="104" r="4" fill="#E5484D"/>
+    <circle cx="386" cy="232" r="9.5" fill="#7A5038"/>
+  </g>
+
+  </g>
+
+  <!-- ===== the camera view: freeze frame with REC and a focus box ===== -->
+  <g class="vf">
+    <rect width="640" height="400" fill="#2B2D42" opacity="0.3"/>
+    <g stroke="#FFFFFF" stroke-width="1.5" opacity="0.4">
+      <line x1="213" y1="16" x2="213" y2="384"/><line x1="427" y1="16" x2="427" y2="384"/>
+      <line x1="16" y1="133" x2="624" y2="133"/><line x1="16" y1="267" x2="624" y2="267"/>
+    </g>
+    <path d="M28 72 V28 H72 M568 28 H612 V72 M612 328 V372 H568 M72 372 H28 V328" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="44" y="34" width="92" height="30" rx="15" fill="#2B2D42" opacity="0.75"/>
+    <circle cx="62" cy="49" r="7" fill="#E5484D"/>
+    <text x="76" y="55" font-size="17" font-weight="600" fill="#FFFFFF">REC</text>
+    <rect x="482" y="34" width="114" height="30" rx="15" fill="#2B2D42" opacity="0.75"/>
+    <text x="539" y="55" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle">00:00:07</text>
+    <path class="focus" d="M114 88 V70 H132 M216 70 H234 V88 M234 172 V190 H216 M132 190 H114 V172" fill="none" stroke="#FFD45C" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <rect class="flash" width="640" height="400" fill="#FFFFFF" opacity="0"/>
+  <rect class="cover" width="640" height="400" fill="#F3EFE6" opacity="0"/>
+</svg>

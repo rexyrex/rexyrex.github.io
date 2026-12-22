@@ -1,0 +1,204 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" data-duration="9" data-poster="7.2" data-say="4.6 7.8">
+  <!-- in hot water: an office worker stretches happily and knocks the boss's heart mug off
+       the desk; it smashes. The boss walks in and folds their arms. A big cooking pot rises
+       out of the floor around the worker, who sinks into the bubbling, steaming water up to
+       the chin, sweating, with a nervous grin. Reset: a puff of steam fills the frame. -->
+  <style>
+    text { font-family: 'IBM Plex Sans', Arial, sans-serif; font-weight: 600; }
+    .armR { transform-box: view-box; transform-origin: 286px 202px; animation: hw-armR 9s ease-in-out infinite; }
+    .armL { transform-box: view-box; transform-origin: 238px 202px; animation: hw-armL 9s ease-in-out infinite; }
+    .mug { transform-box: view-box; transform-origin: 404px 246px; animation: hw-mug 9s ease-in infinite; }
+    .shard1 { transform-box: fill-box; transform-origin: 50% 100%; animation: hw-s1 9s ease-out infinite; }
+    .shard2 { transform-box: fill-box; transform-origin: 50% 100%; animation: hw-s2 9s ease-out infinite; }
+    .smash { transform-box: fill-box; transform-origin: center; animation: hw-smash 9s ease-out infinite; }
+    .note { animation: hw-note 9s ease-in-out infinite; }
+    .f-happy { animation: hw-fhappy 9s linear infinite; }
+    .f-shock { animation: hw-fshock 9s linear infinite; }
+    .f-grin { animation: hw-fgrin 9s linear infinite; }
+    .dart { animation: hw-dart 9s ease-in-out infinite; }
+    .sink { animation: hw-sink 9s ease-in-out infinite; }
+    .shake { animation: hw-shake 9s linear infinite; }
+    .pot { animation: hw-pot 9s ease-out infinite; }
+    .boss { animation: hw-boss 9s ease-out infinite; }
+    .step { animation: hw-step 9s ease-in-out infinite; }
+    .tap { transform-box: view-box; transform-origin: 572px 360px; animation: hw-tap 9s ease-in-out infinite; }
+    .steam1 { transform-box: fill-box; transform-origin: center; animation: hw-st1 9s ease-out infinite; }
+    .steam2 { transform-box: fill-box; transform-origin: center; animation: hw-st2 9s ease-out infinite; }
+    .steam3 { transform-box: fill-box; transform-origin: center; animation: hw-st3 9s ease-out infinite; }
+    .bub1 { transform-box: fill-box; transform-origin: center; animation: hw-b1 9s ease-out infinite; }
+    .bub2 { transform-box: fill-box; transform-origin: center; animation: hw-b2 9s ease-out infinite; }
+    .bub3 { transform-box: fill-box; transform-origin: center; animation: hw-b3 9s ease-out infinite; }
+    .sweat { animation: hw-sweat 9s ease-in infinite; }
+    .wisp { animation: hw-wisp 9s ease-out infinite; }
+    .heat { animation: hw-heat 9s linear infinite; }
+    .puff { transform-box: fill-box; transform-origin: center; animation: hw-puff 9s ease-in-out infinite; }
+
+    /* worker stretches; the right hand bumps the mug */
+    @keyframes hw-armR { 0%, 6% { transform: rotate(72deg); } 14% { transform: rotate(10deg); } 17% { transform: rotate(-28deg); } 22% { transform: rotate(-20deg); } 27%, 100% { transform: rotate(72deg); } }
+    @keyframes hw-armL { 0%, 6% { transform: rotate(-72deg); } 14% { transform: rotate(-10deg); } 17% { transform: rotate(28deg); } 22% { transform: rotate(20deg); } 27%, 100% { transform: rotate(-72deg); } }
+    @keyframes hw-mug {
+      0%, 14% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+      16% { transform: translate(6px, 0) rotate(24deg); opacity: 1; }
+      22% { transform: translate(22px, 84px) rotate(150deg); opacity: 1; }
+      22.1%, 95% { transform: translate(22px, 84px) rotate(150deg); opacity: 0; }
+      95.1%, 100% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+    }
+    @keyframes hw-s1 { 0%, 22% { opacity: 0; transform: translate(0, 0) rotate(0deg); } 22.1% { opacity: 1; transform: translate(0, 0) rotate(0deg); } 26%, 95% { opacity: 1; transform: translate(-12px, 0) rotate(-14deg); } 95.1%, 100% { opacity: 0; transform: translate(0, 0) rotate(0deg); } }
+    @keyframes hw-s2 { 0%, 22% { opacity: 0; transform: translate(0, 0) rotate(0deg); } 22.1% { opacity: 1; transform: translate(0, 0) rotate(0deg); } 26%, 95% { opacity: 1; transform: translate(12px, 0) rotate(16deg); } 95.1%, 100% { opacity: 0; transform: translate(0, 0) rotate(0deg); } }
+    @keyframes hw-smash { 0%, 22% { opacity: 0; transform: scale(0.4); } 23% { opacity: 1; transform: scale(1); } 28% { opacity: 1; transform: scale(1.15); } 31%, 100% { opacity: 0; transform: scale(1.2); } }
+    @keyframes hw-note { 0%, 2% { opacity: 0; transform: translate(0, 0); } 5% { opacity: 1; } 15% { opacity: 1; transform: translate(10px, -16px); } 18%, 100% { opacity: 0; transform: translate(12px, -20px); } }
+    @keyframes hw-fhappy { 0%, 21.9% { opacity: 1; } 22%, 95% { opacity: 0; } 95.1%, 100% { opacity: 1; } }
+    @keyframes hw-fshock { 0%, 21.9% { opacity: 0; } 22%, 45.9% { opacity: 1; } 46%, 100% { opacity: 0; } }
+    @keyframes hw-fgrin { 0%, 45.9% { opacity: 0; } 46%, 95% { opacity: 1; } 95.1%, 100% { opacity: 0; } }
+    @keyframes hw-dart { 0%, 22% { transform: translate(0, 0); } 24%, 32% { transform: translate(4px, 5px); } 36%, 60% { transform: translate(5px, 0); } 64%, 70% { transform: translate(-3px, 0); } 74%, 100% { transform: translate(5px, 0); } }
+    /* the pot rises, the worker sinks to the chin */
+    @keyframes hw-pot { 0%, 40% { transform: translateY(200px); } 45% { transform: translateY(-8px); } 47%, 95% { transform: translateY(0); } 95.1%, 100% { transform: translateY(200px); } }
+    @keyframes hw-sink { 0%, 44% { transform: translateY(0); } 50% { transform: translateY(80px); } 53%, 95% { transform: translateY(74px); } 95.1%, 100% { transform: translateY(0); } }
+    @keyframes hw-shake {
+      0%, 54% { transform: translateX(0); } 55% { transform: translateX(-2px); } 56% { transform: translateX(2px); } 57% { transform: translateX(-2px); } 58% { transform: translateX(0); }
+      74% { transform: translateX(0); } 75% { transform: translateX(-2px); } 76% { transform: translateX(2px); } 77% { transform: translateX(-2px); } 78%, 100% { transform: translateX(0); }
+    }
+    /* the boss walks in */
+    @keyframes hw-boss { 0%, 27% { transform: translateX(170px); } 38%, 95% { transform: translateX(0); } 95.1%, 100% { transform: translateX(170px); } }
+    @keyframes hw-step { 0%, 27% { transform: translateY(0); } 29.5% { transform: translateY(-6px); } 32% { transform: translateY(0); } 34.5% { transform: translateY(-6px); } 37%, 100% { transform: translateY(0); } }
+    @keyframes hw-tap { 0%, 50% { transform: rotate(0deg); } 53% { transform: rotate(-12deg); } 56% { transform: rotate(0deg); } 59% { transform: rotate(-12deg); } 62% { transform: rotate(0deg); } 65% { transform: rotate(-12deg); } 68%, 100% { transform: rotate(0deg); } }
+    @keyframes hw-st1 { 0%, 46% { opacity: 0; transform: translateY(0) scale(0.5); } 50% { opacity: 0.9; } 66% { opacity: 0; transform: translateY(-90px) scale(1.3); } 66.1% { opacity: 0; transform: translateY(0) scale(0.5); } 70% { opacity: 0.9; } 86%, 100% { opacity: 0; transform: translateY(-90px) scale(1.3); } }
+    @keyframes hw-st2 { 0%, 52% { opacity: 0; transform: translateY(0) scale(0.5); } 56% { opacity: 0.9; } 72% { opacity: 0; transform: translateY(-80px) scale(1.3); } 72.1% { opacity: 0; transform: translateY(0) scale(0.5); } 76% { opacity: 0.9; } 92%, 100% { opacity: 0; transform: translateY(-80px) scale(1.3); } }
+    @keyframes hw-st3 { 0%, 58% { opacity: 0; transform: translateY(0) scale(0.5); } 62% { opacity: 0.9; } 78%, 100% { opacity: 0; transform: translateY(-86px) scale(1.3); } }
+    @keyframes hw-b1 { 0%, 48% { transform: scale(0); } 52% { transform: scale(1); } 55% { transform: scale(0); } 62% { transform: scale(0); } 66% { transform: scale(1); } 69% { transform: scale(0); } 76% { transform: scale(0); } 80% { transform: scale(1); } 83%, 100% { transform: scale(0); } }
+    @keyframes hw-b2 { 0%, 54% { transform: scale(0); } 58% { transform: scale(1); } 61% { transform: scale(0); } 69% { transform: scale(0); } 73% { transform: scale(1); } 76% { transform: scale(0); } 84% { transform: scale(0); } 88% { transform: scale(1); } 91%, 100% { transform: scale(0); } }
+    @keyframes hw-b3 { 0%, 50% { transform: scale(0); } 54% { transform: scale(1); } 57% { transform: scale(0); } 65% { transform: scale(0); } 69% { transform: scale(1); } 72% { transform: scale(0); } 86% { transform: scale(0); } 90% { transform: scale(1); } 93%, 100% { transform: scale(0); } }
+    @keyframes hw-sweat { 0%, 54% { opacity: 0; transform: translateY(0); } 57% { opacity: 1; } 68% { opacity: 0; transform: translateY(16px); } 68.1% { opacity: 0; transform: translateY(0); } 72% { opacity: 1; } 84%, 100% { opacity: 0; transform: translateY(16px); } }
+    @keyframes hw-wisp {
+      0%, 47% { opacity: 0; transform: translateY(10px); } 52% { opacity: 0.9; transform: translateY(0); } 60% { opacity: 0; transform: translateY(-24px); }
+      60.1% { opacity: 0; transform: translateY(10px); } 66% { opacity: 0.9; transform: translateY(0); } 74% { opacity: 0; transform: translateY(-24px); }
+      74.1% { opacity: 0; transform: translateY(10px); } 80% { opacity: 0.9; transform: translateY(0); } 88%, 100% { opacity: 0; transform: translateY(-24px); }
+    }
+    @keyframes hw-heat { 0%, 47% { opacity: 0; } 50%, 92% { opacity: 0.6; } 95%, 100% { opacity: 0; } }
+    @keyframes hw-puff { 0%, 90% { opacity: 0; transform: scale(0.2); } 93% { opacity: 1; transform: scale(1.4); } 97% { opacity: 1; transform: scale(1.6); } 100% { opacity: 0; transform: scale(1.7); } }
+  </style>
+
+  <!-- ===== Office (everything is framed close: scaled 1.3) ===== -->
+  <rect width="640" height="400" fill="#F3EFE6"/>
+  <g transform="matrix(1.3 0 0 1.3 -110 -120)">
+  <rect x="356" y="104" width="64" height="50" rx="4" fill="#FFFFFF"/><rect x="362" y="110" width="52" height="38" rx="2" fill="#DCEBF5"/>
+  <path d="M362 148 l16 -18 l10 10 l8 -6 l18 14 z" fill="#5FAD8E"/>
+  <rect x="-200" y="322" width="1000" height="200" fill="#D9CFC0"/><rect x="-200" y="320" width="1000" height="5" fill="#B89F82"/>
+  <g transform="translate(-22 0)">
+  <!-- desk -->
+  <rect x="382" y="246" width="116" height="12" rx="3" fill="#B89F82"/>
+  <rect x="392" y="258" width="10" height="66" fill="#B89F82"/><rect x="478" y="258" width="10" height="66" fill="#B89F82"/>
+  <rect x="432" y="222" width="58" height="24" rx="3" fill="#FFFFFF"/><rect x="438" y="216" width="52" height="8" rx="2" fill="#C9CDD2"/>
+  <!-- the boss's favourite mug -->
+  <g class="mug">
+    <path d="M412 220 q12 0 12 11 q0 11 -12 11" fill="none" stroke="#FFFFFF" stroke-width="5"/>
+    <rect x="388" y="208" width="28" height="38" rx="5" fill="#FFFFFF"/>
+    <path d="M402 236 l-8 -8 a4.5 4.5 0 0 1 8 -5 a4.5 4.5 0 0 1 8 5 z" fill="#E5484D"/>
+  </g>
+  <!-- ...in two pieces -->
+  <g class="shard1"><path d="M394 342 L394 312 L406 312 L402 320 L408 328 L402 336 L406 342 Z" fill="#FFFFFF"/><path d="M402 330 l-6 -6 a3.5 3.5 0 0 1 6 -4 z" fill="#E5484D"/></g>
+  <g class="shard2"><path d="M406 342 L402 336 L408 328 L402 320 L406 312 L422 312 L422 342 Z" fill="#FFFFFF"/><path d="M403 330 l5 -10 a3.5 3.5 0 0 1 5 5 z" fill="#E5484D"/>
+    <path d="M422 318 q12 0 12 10 q0 8 -12 8" fill="none" stroke="#FFFFFF" stroke-width="5"/></g>
+  <g class="smash" stroke="#2B2D42" stroke-width="3.5" stroke-linecap="round">
+    <line x1="384" y1="300" x2="374" y2="288"/><line x1="408" y1="294" x2="408" y2="278"/><line x1="432" y1="300" x2="442" y2="288"/>
+    <text x="452" y="296" font-size="30" fill="#E5484D" stroke="none">!</text>
+  </g>
+
+  </g>
+  <g transform="translate(-32 0)">
+  <!-- ===== The pot: back half and water (behind the worker) ===== -->
+  <g class="pot">
+    <ellipse cx="262" cy="256" rx="124" ry="26" fill="#9AA0A6"/>
+    <ellipse cx="262" cy="258" rx="112" ry="20" fill="#4F7CAC"/>
+  </g>
+
+  <!-- ===== Worker ===== -->
+  <g class="sink"><g class="shake">
+    <g stroke="#2B2D42" stroke-width="18" stroke-linecap="round"><line x1="250" y1="290" x2="246" y2="360"/><line x1="274" y1="290" x2="280" y2="360"/></g>
+    <ellipse cx="240" cy="366" rx="15" ry="7" fill="#5A3E2B"/><ellipse cx="288" cy="366" rx="15" ry="7" fill="#5A3E2B"/>
+    <g class="armL"><line x1="238" y1="202" x2="146" y2="202" stroke="#F2B134" stroke-width="15" stroke-linecap="round"/><circle cx="140" cy="202" r="9" fill="#F2C9A0"/></g>
+    <g class="armR"><line x1="286" y1="202" x2="378" y2="202" stroke="#F2B134" stroke-width="15" stroke-linecap="round"/><circle cx="384" cy="202" r="9" fill="#F2C9A0"/></g>
+    <rect x="228" y="186" width="68" height="110" rx="22" fill="#F2B134"/>
+    <path d="M250 188 L262 204 L274 188 Z" fill="#FFFFFF"/>
+    <circle cx="232" cy="154" r="7" fill="#F2C9A0"/><circle cx="292" cy="154" r="7" fill="#F2C9A0"/>
+    <circle cx="262" cy="150" r="32" fill="#F2C9A0"/>
+    <path d="M230 146 C228 116 260 106 280 116 C292 122 298 136 294 148 C286 132 272 128 262 132 C250 128 238 134 230 146 Z" fill="#C98B3A"/>
+    <path d="M262 120 q10 -14 22 -8 q-8 2 -10 10 z" fill="#C98B3A"/>
+    <g class="f-happy" fill="none" stroke="#2B2D42" stroke-width="2.8" stroke-linecap="round">
+      <path d="M248 152 q5 -6 10 0"/><path d="M268 152 q5 -6 10 0"/>
+      <path d="M250 166 Q263 178 276 166"/>
+    </g>
+    <g class="f-shock" fill="none" stroke="#2B2D42" stroke-width="2.8" stroke-linecap="round">
+      <circle cx="253" cy="150" r="7" fill="#FFFFFF" stroke="none"/><circle cx="273" cy="150" r="7" fill="#FFFFFF" stroke="none"/>
+      <g class="dart"><circle cx="253" cy="150" r="3.4" fill="#2B2D42" stroke="none"/><circle cx="273" cy="150" r="3.4" fill="#2B2D42" stroke="none"/></g>
+      <path d="M245 136 l10 -3 M268 133 l10 3"/><ellipse cx="263" cy="170" rx="6" ry="7" fill="#2B2D42" stroke="none"/>
+    </g>
+    <g class="f-grin" fill="none" stroke="#2B2D42" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <g class="dart"><circle cx="253" cy="150" r="3.4" fill="#2B2D42" stroke="none"/><circle cx="273" cy="150" r="3.4" fill="#2B2D42" stroke="none"/></g>
+      <path d="M244 140 l10 -5 M270 135 l10 5"/>
+      <rect x="248" y="160" width="30" height="13" rx="5" fill="#FFFFFF"/><path d="M256 160 v13 M263 160 v13 M270 160 v13 M248 166.5 h30"/>
+      <g fill="#E6738A" stroke="none" opacity="0.5"><circle cx="242" cy="164" r="6"/><circle cx="284" cy="164" r="6"/></g>
+    </g>
+    <g fill="#4F7CAC">
+      <path class="sweat" d="M296 128 q6 9 0 13 q-6 -4 0 -13 z"/>
+      <path class="sweat" d="M226 136 q5 8 0 11 q-5 -3 0 -11 z"/>
+    </g>
+  </g></g>
+  <text class="note" x="300" y="112" font-size="26" fill="#4F7CAC">♪</text>
+
+  <!-- ===== The pot: front water and wall (in front of the worker) ===== -->
+  <g class="pot">
+    <path d="M150 258 A112 20 0 0 0 374 258 Z" fill="#4F7CAC"/>
+    <path d="M226 262 q36 10 72 0" fill="none" stroke="#DCEBF5" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+    <path d="M138 256 A124 26 0 0 0 386 256 L380 300 Q376 404 262 404 Q148 404 144 300 Z" fill="#9AA0A6"/>
+    <path d="M138 256 A124 26 0 0 0 386 256" fill="none" stroke="#C9CDD2" stroke-width="10" stroke-linecap="round"/>
+    <path d="M160 300 Q166 360 200 380" fill="none" stroke="#C9CDD2" stroke-width="8" stroke-linecap="round" opacity="0.7"/>
+    <rect x="112" y="284" width="34" height="16" rx="8" fill="#7E848C"/><rect x="378" y="284" width="34" height="16" rx="8" fill="#7E848C"/>
+    <g fill="#DCEBF5">
+      <circle class="bub1" cx="196" cy="256" r="8"/><circle class="bub2" cx="330" cy="254" r="9"/><circle class="bub3" cx="226" cy="266" r="6"/>
+      <circle class="bub2" cx="176" cy="262" r="5"/><circle class="bub1" cx="352" cy="262" r="5"/>
+    </g>
+    <g class="heat" fill="none" stroke="#E6738A" stroke-width="3" stroke-linecap="round">
+      <path d="M164 232 q-6 -8 0 -16 q6 -8 0 -16"/><path d="M362 232 q-6 -8 0 -16 q6 -8 0 -16"/>
+    </g>
+  </g>
+  <!-- steam -->
+  <g class="wisp" fill="none" stroke="#9AA0A6" stroke-width="4" stroke-linecap="round">
+    <path d="M196 226 q-8 -12 0 -24 q8 -12 0 -24"/><path d="M330 226 q-8 -12 0 -24 q8 -12 0 -24"/><path d="M300 214 q-6 -10 0 -20 q6 -10 0 -20"/>
+  </g>
+  <g fill="#FFFFFF">
+    <path class="steam1" d="M180 236 q-10 -16 6 -24 q4 -18 22 -10 q18 -6 18 12 q14 8 2 22 z"/>
+    <path class="steam2" d="M314 236 q-10 -16 6 -24 q4 -18 22 -10 q18 -6 18 12 q14 8 2 22 z"/>
+    <path class="steam3" d="M226 232 q-8 -12 4 -18 q4 -14 18 -8 q14 -4 14 10 q10 6 2 16 z"/>
+  </g>
+
+  </g>
+  <!-- ===== Boss walks in, arms folded ===== -->
+  <g transform="translate(-34 0)">
+  <g class="boss"><g class="step">
+    <g stroke="#2B2D42" stroke-width="18" stroke-linecap="round"><line x1="538" y1="290" x2="534" y2="358"/></g>
+    <ellipse cx="528" cy="366" rx="15" ry="7" fill="#2B2D42"/>
+    <g class="tap"><line x1="562" y1="290" x2="566" y2="358" stroke="#2B2D42" stroke-width="18" stroke-linecap="round"/><ellipse cx="574" cy="366" rx="15" ry="7" fill="#2B2D42"/></g>
+    <rect x="516" y="184" width="70" height="114" rx="22" fill="#8E7CC3"/>
+    <path d="M540 186 L551 204 L562 186 Z" fill="#FFFFFF"/>
+    <!-- folded arms -->
+    <rect x="510" y="226" width="82" height="24" rx="12" fill="#7565A8"/>
+    <circle cx="518" cy="236" r="8" fill="#7A5038"/><circle cx="584" cy="240" r="8" fill="#7A5038"/>
+    <circle cx="551" cy="150" r="33" fill="#7A5038"/>
+    <circle cx="582" cy="154" r="7" fill="#7A5038"/>
+    <path d="M520 146 C518 120 548 108 568 116 C584 124 588 138 584 150 C576 136 566 130 552 128 C538 128 526 136 520 146 Z" fill="#8A8F98"/>
+    <g fill="none" stroke="#2B2D42" stroke-width="2.8" stroke-linecap="round">
+      <path d="M528 146 l11 4 M548 150 l11 -4"/>
+      <path d="M531 156 h8 M550 156 h8"/>
+      <path d="M535 172 q8 -6 16 0"/>
+    </g>
+  </g></g>
+  </g>
+  </g>
+
+  <!-- reset: a puff of steam fills the frame -->
+  <g class="puff" fill="#FFFFFF">
+    <circle cx="262" cy="220" r="150"/><circle cx="420" cy="180" r="140"/><circle cx="120" cy="160" r="130"/><circle cx="500" cy="320" r="130"/><circle cx="140" cy="320" r="130"/>
+    <circle cx="610" cy="40" r="120"/><circle cx="30" cy="40" r="110"/><circle cx="610" cy="380" r="110"/><circle cx="30" cy="380" r="110"/><circle cx="320" cy="390" r="110"/><circle cx="320" cy="20" r="110"/><circle cx="170" cy="0" r="100"/><circle cx="470" cy="0" r="100"/>
+  </g>
+</svg>

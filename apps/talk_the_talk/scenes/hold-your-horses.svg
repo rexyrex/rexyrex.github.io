@@ -1,0 +1,236 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" data-duration="9" data-poster="4" data-say="2.2 5.2">
+  <!-- hold your horses: at a pizza party, a hungry friend lunges at the pizza before
+       everyone is there. The host's big stop hand halts them, and poof: their chair turns
+       into a toy rocking horse. They hold the reins and rock impatiently in place while the
+       wall clock spins. When the last friend walks in, everyone gets a slice. -->
+  <style>
+    text { font-family: 'IBM Plex Sans', Arial, sans-serif; }
+    .rdup { transform-box: view-box; transform-origin: 164px 300px; animation: hh-lunge 9s ease-in-out infinite; }
+    .rdarm { transform-box: view-box; transform-origin: 178px 216px; animation: hh-reach 9s ease-in-out infinite; }
+    .rock { transform-box: view-box; transform-origin: 162px 384px; animation: hh-rock 9s ease-in-out infinite; }
+    .chair { animation: hh-chair 9s linear infinite; }
+    .horse { animation: hh-horse 9s linear infinite; }
+    .puff { transform-box: fill-box; transform-origin: center; animation: hh-puff 9s ease-out infinite; }
+    .f-hungry { animation: hh-fhun 9s linear infinite; }
+    .f-stop { animation: hh-fstop 9s linear infinite; }
+    .f-pout { animation: hh-fpout 9s linear infinite; }
+    .f-yum { animation: hh-fyum 9s linear infinite; }
+    .drool { animation: hh-drool 9s ease-in infinite; }
+    .bang { transform-box: fill-box; transform-origin: center bottom; animation: hh-bang 9s ease-out infinite; }
+    .host { transform-box: view-box; transform-origin: 444px 330px; animation: hh-lean 9s ease-in-out infinite; }
+    .stop { transform-box: view-box; transform-origin: 412px 216px; animation: hh-stop 9s ease-out infinite; }
+    .palm { animation: hh-palm 9s linear infinite; }
+    .h-firm { animation: hh-hfirm 9s linear infinite; }
+    .h-joy { animation: hh-hjoy 9s linear infinite; }
+    .late { animation: hh-late 9s ease-out infinite; }
+    .lwave { transform-box: view-box; transform-origin: 590px 226px; animation: hh-lwave 9s ease-in-out infinite; }
+    .mhand { transform-box: view-box; transform-origin: 300px 84px; animation: hh-min 9s linear infinite; }
+    .hhand { transform-box: view-box; transform-origin: 300px 84px; animation: hh-hour 9s linear infinite; }
+    .slice { transform-box: fill-box; transform-origin: center; animation: hh-slice 9s ease-out infinite; }
+    .gap { animation: hh-gap 9s linear infinite; }
+
+    /* lunge at the pizza, stopped by the hand, pulled back */
+    @keyframes hh-lunge { 0%, 7% { transform: rotate(0deg); } 17%, 22% { transform: rotate(28deg); } 24% { transform: rotate(22deg); } 29%, 82% { transform: rotate(0deg); } 85%, 90% { transform: rotate(12deg); } 94%, 100% { transform: rotate(0deg); } }
+    @keyframes hh-reach { 0%, 7% { transform: rotate(0deg); } 17%, 22% { transform: rotate(-78deg); } 29%, 80% { transform: rotate(0deg); } 84%, 92% { transform: rotate(-40deg); } 96%, 100% { transform: rotate(0deg); } }
+    @keyframes hh-rock {
+      0%, 30% { transform: rotate(0deg); }
+      33% { transform: rotate(-7deg); } 37% { transform: rotate(7deg); } 41% { transform: rotate(-7deg); } 45% { transform: rotate(7deg); }
+      49% { transform: rotate(-7deg); } 53% { transform: rotate(7deg); } 57% { transform: rotate(-7deg); } 61% { transform: rotate(7deg); }
+      65% { transform: rotate(-7deg); } 69% { transform: rotate(5deg); } 72%, 100% { transform: rotate(0deg); }
+    }
+    @keyframes hh-chair { 0%, 27.9% { opacity: 1; } 28%, 93.9% { opacity: 0; } 94%, 100% { opacity: 1; } }
+    @keyframes hh-horse { 0%, 27.9% { opacity: 0; } 28%, 93.9% { opacity: 1; } 94%, 100% { opacity: 0; } }
+    @keyframes hh-puff {
+      0%, 25% { opacity: 0; transform: scale(0.3); } 28% { opacity: 1; transform: scale(1.1); } 33% { opacity: 0; transform: scale(1.5); }
+      34%, 91% { opacity: 0; transform: scale(0.3); } 94% { opacity: 1; transform: scale(1.1); } 99%, 100% { opacity: 0; transform: scale(0.3); }
+    }
+    @keyframes hh-fhun { 0%, 19.9% { opacity: 1; } 20%, 95.9% { opacity: 0; } 96%, 100% { opacity: 1; } }
+    @keyframes hh-fstop { 0%, 19.9% { opacity: 0; } 20%, 29.9% { opacity: 1; } 30%, 100% { opacity: 0; } }
+    @keyframes hh-fpout { 0%, 29.9% { opacity: 0; } 30%, 77.9% { opacity: 1; } 78%, 100% { opacity: 0; } }
+    @keyframes hh-fyum { 0%, 77.9% { opacity: 0; } 78%, 95.9% { opacity: 1; } 96%, 100% { opacity: 0; } }
+    @keyframes hh-drool { 0%, 2% { opacity: 0; transform: translateY(0); } 5% { opacity: 1; } 16% { opacity: 1; transform: translateY(10px); } 19% { opacity: 0; transform: translateY(14px); } 19.5%, 100% { opacity: 0; transform: translateY(0); } }
+    @keyframes hh-bang { 0%, 19% { opacity: 0; transform: scale(0.2); } 21% { opacity: 1; transform: scale(1.25); } 23%, 28% { opacity: 1; transform: scale(1); } 31% { opacity: 0; transform: scale(1); } 31.5%, 100% { opacity: 0; transform: scale(0.2); } }
+    @keyframes hh-lean { 0%, 14% { transform: rotate(0deg); } 19%, 70% { transform: rotate(-7deg); } 75%, 100% { transform: rotate(0deg); } }
+    /* the stop hand shoots out, stays up while they wait, then lifts a slice */
+    @keyframes hh-stop {
+      0%, 14% { transform: rotate(-70deg); }
+      19% { transform: rotate(5deg); } 21%, 72% { transform: rotate(0deg); }
+      78%, 93% { transform: rotate(38deg); }
+      97%, 100% { transform: rotate(-70deg); }
+    }
+    @keyframes hh-palm { 0%, 14% { opacity: 0; } 16%, 94% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    @keyframes hh-hfirm { 0%, 13.9% { opacity: 0; } 14%, 75.9% { opacity: 1; } 76%, 100% { opacity: 0; } }
+    @keyframes hh-hjoy { 0%, 13.9% { opacity: 1; } 14%, 75.9% { opacity: 0; } 76%, 100% { opacity: 1; } }
+    @keyframes hh-late { 0%, 66% { opacity: 0; transform: translateX(110px); } 67% { opacity: 1; } 72%, 93% { opacity: 1; transform: translateX(0); } 97%, 100% { opacity: 0; transform: translateX(110px); } }
+    @keyframes hh-lwave { 0%, 71% { transform: rotate(0deg); } 74% { transform: rotate(16deg); } 77% { transform: rotate(-6deg); } 80%, 100% { transform: rotate(0deg); } }
+    @keyframes hh-min { 0%, 30% { transform: rotate(0deg); } 72%, 100% { transform: rotate(720deg); } }
+    @keyframes hh-hour { 0%, 30% { transform: rotate(0deg); } 72%, 96% { transform: rotate(60deg); } 99%, 100% { transform: rotate(0deg); } }
+    @keyframes hh-slice { 0%, 78% { opacity: 0; transform: scale(0.2); } 81% { opacity: 1; transform: scale(1.15); } 83%, 93% { opacity: 1; transform: scale(1); } 96%, 100% { opacity: 0; transform: scale(0.2); } }
+    @keyframes hh-gap { 0%, 78% { opacity: 0; } 80%, 94% { opacity: 1; } 96%, 100% { opacity: 0; } }
+  </style>
+
+  <!-- ===== Party room ===== -->
+  <rect width="640" height="400" fill="#F3EFE6"/>
+  <rect y="352" width="640" height="48" fill="#D9CFC0"/>
+  <!-- bunting -->
+  <path d="M16 24 Q320 64 624 24" fill="none" stroke="#9AA0A6" stroke-width="2"/>
+  <g>
+    <path d="M40 28 l22 4 l-13 22 z" fill="#F2B134"/><path d="M96 36 l22 3 l-12 22 z" fill="#E6738A"/>
+    <path d="M152 42 l22 2 l-11 22 z" fill="#4F7CAC"/><path d="M208 46 l22 1 l-11 22 z" fill="#5FAD8E"/>
+    <path d="M396 47 l22 -1 l-11 22 z" fill="#F2B134"/><path d="M452 44 l22 -2 l-11 22 z" fill="#E6738A"/>
+    <path d="M508 39 l22 -3 l-10 22 z" fill="#4F7CAC"/><path d="M564 32 l22 -4 l-9 22 z" fill="#5FAD8E"/>
+  </g>
+  <!-- wall clock: spins while they wait -->
+  <circle cx="300" cy="84" r="34" fill="#FFFFFF"/>
+  <circle cx="300" cy="84" r="34" fill="none" stroke="#2B2D42" stroke-width="4"/>
+  <g fill="#2B2D42"><circle cx="300" cy="58" r="2.5"/><circle cx="326" cy="84" r="2.5"/><circle cx="300" cy="110" r="2.5"/><circle cx="274" cy="84" r="2.5"/></g>
+  <line class="hhand" x1="300" y1="84" x2="300" y2="66" stroke="#2B2D42" stroke-width="5" stroke-linecap="round"/>
+  <line class="mhand" x1="300" y1="84" x2="320" y2="84" stroke="#E5484D" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="300" cy="84" r="4" fill="#2B2D42"/>
+
+  <!-- ===== Host (behind the table) ===== -->
+  <g class="host">
+    <rect x="404" y="190" width="80" height="150" rx="26" fill="#E6738A"/>
+    <line x1="478" y1="214" x2="490" y2="300" stroke="#E6738A" stroke-width="14" stroke-linecap="round"/>
+    <circle cx="444" cy="118" r="20" fill="#8A8F98"/>
+    <circle cx="444" cy="152" r="35" fill="#7A5038"/>
+    <path d="M409 150 Q410 118 444 116 Q478 118 479 150 Q470 132 444 132 Q418 132 409 150 Z" fill="#8A8F98"/>
+    <g class="h-firm" stroke="#2B2D42" stroke-width="2.6" stroke-linecap="round" fill="none">
+      <circle cx="430" cy="156" r="3.4" fill="#2B2D42" stroke="none"/><circle cx="454" cy="156" r="3.4" fill="#2B2D42" stroke="none"/>
+      <path d="M422 144 l11 3"/><path d="M451 147 l11 -3"/>
+      <path d="M434 172 Q442 176 450 172"/>
+    </g>
+    <g class="h-joy">
+      <g stroke="#2B2D42" stroke-width="2.6" stroke-linecap="round" fill="none">
+        <path d="M424 156 q6 -7 12 0"/><path d="M448 156 q6 -7 12 0"/>
+        <path d="M422 143 l11 -2"/><path d="M451 141 l11 2"/>
+      </g>
+      <path d="M430 166 Q442 184 454 166 Z" fill="#2B2D42"/>
+    </g>
+  </g>
+
+  <!-- ===== Late friend (walks in at the end) ===== -->
+  <g class="late">
+    <rect x="532" y="200" width="78" height="150" rx="26" fill="#F2B134"/>
+    <g class="lwave">
+      <line x1="590" y1="226" x2="610" y2="168" stroke="#F2B134" stroke-width="14" stroke-linecap="round"/>
+      <circle cx="612" cy="160" r="9" fill="#F2C9A0"/>
+      <g class="slice"><g transform="translate(612 158) rotate(10)"><path d="M0 0 L-15 -40 Q0 -48 15 -40 Z" fill="#F2B134"/><path d="M-15 -40 Q0 -48 15 -40" fill="none" stroke="#C98B3A" stroke-width="6" stroke-linecap="round"/><circle cx="0" cy="-26" r="4.5" fill="#E5484D"/></g></g>
+    </g>
+    <circle cx="571" cy="160" r="33" fill="#F2C9A0"/>
+    <path d="M538 158 Q536 124 571 124 Q606 124 604 158 Q596 140 580 140 Q560 136 546 146 Q540 150 538 158 Z" fill="#5A3E2B"/>
+    <g stroke="#2B2D42" stroke-width="2.6" stroke-linecap="round" fill="none">
+      <circle cx="560" cy="164" r="3.2" fill="#2B2D42" stroke="none"/><circle cx="582" cy="164" r="3.2" fill="#2B2D42" stroke="none"/>
+      <path d="M552 152 l10 -2"/><path d="M578 150 l10 2"/>
+    </g>
+    <path d="M560 175 Q571 188 582 175 Z" fill="#2B2D42"/>
+  </g>
+
+  <!-- ===== Table, pizza box, pizza ===== -->
+  <rect x="250" y="286" width="390" height="48" fill="#B89F82"/>
+  <rect x="250" y="334" width="390" height="66" fill="#B89F82"/>
+  <rect x="250" y="334" width="390" height="66" fill="#2B2D42" opacity="0.16"/>
+  <rect x="270" y="192" width="160" height="94" rx="4" fill="#D9CFC0"/>
+  <rect x="280" y="200" width="140" height="80" rx="3" fill="#FFFFFF" opacity="0.35"/>
+  <circle cx="350" cy="238" r="22" fill="#E5484D"/>
+  <path d="M350 238 L338 222 Q350 216 362 222 Z" fill="#FFFFFF"/>
+  <rect x="262" y="282" width="176" height="40" rx="6" fill="#D9CFC0"/>
+  <ellipse cx="350" cy="302" rx="78" ry="24" fill="#C98B3A"/>
+  <ellipse cx="350" cy="301" rx="68" ry="19" fill="#F2B134"/>
+  <g fill="#E5484D">
+    <ellipse cx="318" cy="296" rx="8" ry="4.5"/><ellipse cx="350" cy="290" rx="8" ry="4.5"/><ellipse cx="384" cy="297" rx="8" ry="4.5"/>
+    <ellipse cx="332" cy="310" rx="8" ry="4.5"/><ellipse cx="370" cy="311" rx="8" ry="4.5"/>
+  </g>
+  <g stroke="#C98B3A" stroke-width="2" opacity="0.7"><line x1="282" y1="301" x2="418" y2="301"/><line x1="314" y1="284" x2="386" y2="318"/><line x1="386" y1="284" x2="314" y2="318"/></g>
+  <!-- slices that get taken -->
+  <g class="gap" fill="#D9CFC0">
+    <path d="M350 301 L282 301 Q286 290 314 284 Z"/><path d="M350 301 L386 284 Q414 290 418 301 Z"/><path d="M350 301 L314 318 Q290 312 282 302 Z"/>
+  </g>
+
+  <!-- ===== Hungry friend: chair, then rocking horse ===== -->
+  <g class="rock">
+    <g class="chair">
+      <rect x="106" y="190" width="14" height="124" rx="5" fill="#B89F82"/>
+      <rect x="106" y="298" width="102" height="14" rx="4" fill="#B89F82"/>
+      <g stroke="#B89F82" stroke-width="8" stroke-linecap="round"><line x1="116" y1="312" x2="114" y2="380"/><line x1="198" y1="312" x2="202" y2="380"/></g>
+      <path d="M168 302 L228 302 L232 356" fill="none" stroke="#2B2D42" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+      <ellipse cx="242" cy="362" rx="14" ry="7" fill="#FFFFFF"/>
+    </g>
+    <g class="horse" opacity="0">
+      <path d="M66 370 Q162 404 262 370" fill="none" stroke="#B89F82" stroke-width="12" stroke-linecap="round"/>
+      <g stroke="#C98B3A" stroke-width="10" stroke-linecap="round">
+        <line x1="108" y1="328" x2="96" y2="374"/><line x1="128" y1="334" x2="128" y2="382"/>
+        <line x1="180" y1="334" x2="184" y2="382"/><line x1="200" y1="328" x2="220" y2="374"/>
+      </g>
+      <path d="M92 310 Q64 300 70 336" fill="none" stroke="#5A3E2B" stroke-width="9" stroke-linecap="round"/>
+      <ellipse cx="154" cy="316" rx="66" ry="26" fill="#F2B134"/>
+      <path d="M194 320 L204 262 Q208 234 236 232 L264 244 Q274 258 260 264 L232 264 L224 322 Z" fill="#F2B134"/>
+      <path d="M202 264 Q196 238 224 226 L224 244 Q212 248 212 268 Z" fill="#5A3E2B"/>
+      <path d="M220 236 L224 216 L234 234 Z" fill="#F2B134"/>
+      <circle cx="240" cy="246" r="3.5" fill="#2B2D42"/>
+      <circle cx="262" cy="252" r="2" fill="#2B2D42"/>
+      <rect x="124" y="290" width="64" height="12" rx="5" fill="#E5484D"/>
+      <path d="M168 302 L196 330 L190 366" fill="none" stroke="#2B2D42" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+      <ellipse cx="198" cy="370" rx="14" ry="7" fill="#FFFFFF"/>
+      <path d="M256 256 L226 270" stroke="#2B2D42" stroke-width="2.5"/>
+    </g>
+    <!-- upper body (leans at the pizza) -->
+    <g class="rdup">
+      <rect x="136" y="196" width="56" height="110" rx="22" fill="#8E7CC3"/>
+      <g stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"><line x1="176" y1="204" x2="178" y2="226"/><line x1="186" y1="204" x2="188" y2="222"/></g>
+      <g class="rdarm">
+        <line x1="178" y1="216" x2="220" y2="266" stroke="#8E7CC3" stroke-width="14" stroke-linecap="round"/>
+        <circle cx="224" cy="270" r="8.5" fill="#E0AC80"/>
+        <g class="slice"><g transform="translate(226 264) rotate(0)"><path d="M0 0 L-15 -40 Q0 -48 15 -40 Z" fill="#F2B134"/><path d="M-15 -40 Q0 -48 15 -40" fill="none" stroke="#C98B3A" stroke-width="6" stroke-linecap="round"/><circle cx="0" cy="-26" r="4.5" fill="#E5484D"/></g></g>
+      </g>
+      <!-- head, facing the pizza -->
+      <circle cx="168" cy="160" r="34" fill="#E0AC80"/>
+      <path d="M134 158 Q128 122 164 120 L156 110 L176 118 L184 106 L190 124 Q206 132 202 150 Q190 136 172 138 Q150 136 134 158 Z" fill="#2B2D42"/>
+      <g class="f-hungry">
+        <g stroke="#2B2D42" stroke-width="2.6" stroke-linecap="round" fill="none">
+          <circle cx="174" cy="160" r="4.4" fill="#2B2D42" stroke="none"/><circle cx="196" cy="160" r="4.4" fill="#2B2D42" stroke="none"/>
+          <path d="M166 146 l10 -3"/><path d="M190 143 l10 2"/>
+        </g>
+        <path d="M176 174 Q188 190 200 172 Z" fill="#2B2D42"/>
+        <path class="drool" d="M196 180 q4 8 0 12 q-4 -4 0 -12 z" fill="#DCEBF5"/>
+      </g>
+      <g class="f-stop" stroke="#2B2D42" stroke-width="2.6" stroke-linecap="round" fill="none">
+        <circle cx="176" cy="158" r="5" fill="#2B2D42" stroke="none"/><circle cx="198" cy="158" r="5" fill="#2B2D42" stroke="none"/>
+        <path d="M166 142 q5 -5 11 -3"/><path d="M190 139 q5 -2 11 3"/>
+        <ellipse cx="190" cy="180" rx="5" ry="7" fill="#2B2D42" stroke="none"/>
+      </g>
+      <g class="f-pout" stroke="#2B2D42" stroke-width="2.6" stroke-linecap="round" fill="none">
+        <circle cx="174" cy="160" r="3.4" fill="#2B2D42" stroke="none"/><circle cx="196" cy="160" r="3.4" fill="#2B2D42" stroke="none"/>
+        <path d="M164 146 l12 5"/><path d="M190 151 l12 -5"/>
+        <path d="M182 180 q4 -5 8 0"/>
+        <circle cx="166" cy="176" r="6" fill="#E6738A" opacity="0.45" stroke="none"/>
+      </g>
+      <g class="f-yum">
+        <g stroke="#2B2D42" stroke-width="2.6" stroke-linecap="round" fill="none">
+          <path d="M168 160 q6 -7 12 0"/><path d="M190 160 q6 -7 12 0"/>
+        </g>
+        <path d="M176 172 Q188 188 200 171 Z" fill="#2B2D42"/>
+        <circle cx="166" cy="176" r="6" fill="#E6738A" opacity="0.45"/>
+      </g>
+    </g>
+  </g>
+  <g class="bang" fill="#E5484D"><rect x="112" y="98" width="10" height="32" rx="5"/><circle cx="117" cy="140" r="5.5"/></g>
+
+  <!-- the host's stop hand (drawn over the box) -->
+  <g class="palm">
+    <g class="host">
+      <g class="stop">
+        <line x1="410" y1="216" x2="322" y2="200" stroke="#E6738A" stroke-width="14" stroke-linecap="round"/>
+        <rect x="290" y="166" width="30" height="44" rx="13" fill="#7A5038"/>
+        <ellipse cx="322" cy="198" rx="6" ry="10" fill="#7A5038" transform="rotate(-30 322 198)"/>
+        <g stroke="#2B2D42" stroke-width="1.6" opacity="0.4"><line x1="298" y1="170" x2="298" y2="184"/><line x1="305" y1="168" x2="305" y2="184"/><line x1="312" y1="170" x2="312" y2="184"/></g>
+        <g class="slice"><g transform="translate(305 186) rotate(-10)"><path d="M0 0 L-15 -40 Q0 -48 15 -40 Z" fill="#F2B134"/><path d="M-15 -40 Q0 -48 15 -40" fill="none" stroke="#C98B3A" stroke-width="6" stroke-linecap="round"/><circle cx="0" cy="-26" r="4.5" fill="#E5484D"/></g></g>
+      </g>
+    </g>
+  </g>
+
+  <!-- poof -->
+  <g class="puff" fill="#FFFFFF">
+    <circle cx="140" cy="300" r="34"/><circle cx="186" cy="290" r="28"/><circle cx="110" cy="330" r="26"/><circle cx="170" cy="336" r="30"/><circle cx="212" cy="326" r="22"/>
+  </g>
+</svg>

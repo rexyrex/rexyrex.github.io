@@ -112,6 +112,7 @@ TESTING = [
     ('make_your_choice', 'Make Your Choice'),
     ('redline_garage', 'Redline Garage: Engine Sounds'),
     ('rex_remote', 'Rex Remote: Server Monitor'),
+    ('talk_the_talk', 'Talk the Talk'),
     ('voice_warp', 'Voice Warp: Voice Changer'),
 ]
 

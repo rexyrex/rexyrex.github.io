@@ -1,0 +1,568 @@
+/* ============================================================
+   톡더톡 (Talk the Talk) — /apps/talk_the_talk/
+   The look is the app's (lib/theme/): an expression's age is its
+   typeface, each age has one poster colour, controls are ink, and
+   the red pen marks answers and nothing else. Posters are printed
+   things: they keep their colour in light and in dark.
+   ============================================================ */
+
+:root {
+  color-scheme: dark;
+  --tt-base: #151623;
+  --tt-well: #222437;
+  --tt-ink: #f1f2f7;
+  --tt-ink2: #acb0c6;
+  --tt-line: #343750;
+  --tt-on-ink: #1c1d2e;
+  --tt-pen: #ff7468;
+
+  --bg: #151623;
+  --bg-raised: #222437;
+  --bg-inset: #101119;
+  --bg-hover: #2a2d44;
+  --line: #343750;
+  --line-strong: #4b4f6e;
+  --fg: #f1f2f7;
+  --fg-muted: #acb0c6;
+  --fg-faint: #8d91a9;
+  --accent: #c9f24d;
+  --accent-strong: #dbf98a;
+  --accent-ink: #1c1d2e;
+  --accent-soft: rgba(201, 242, 77, 0.14);
+  --app-measure: 1120px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --tt-base: #ffffff;
+    --tt-well: #f0f2f6;
+    --tt-ink: #23253a;
+    --tt-ink2: #5a5e76;
+    --tt-line: #dde0e9;
+    --tt-on-ink: #ffffff;
+    --tt-pen: #db3127;
+    --bg: #ffffff;
+    --bg-raised: #ffffff;
+    --bg-inset: #f0f2f6;
+    --bg-hover: #e8ebf2;
+    --line: #dde0e9;
+    --line-strong: #b9bed0;
+    --fg: #23253a;
+    --fg-muted: #5a5e76;
+    --fg-faint: #6d718a;
+    --accent: #23253a;
+    --accent-strong: #000000;
+    --accent-ink: #ffffff;
+    --accent-soft: rgba(35, 37, 58, 0.08);
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --tt-base: #ffffff;
+  --tt-well: #f0f2f6;
+  --tt-ink: #23253a;
+  --tt-ink2: #5a5e76;
+  --tt-line: #dde0e9;
+  --tt-on-ink: #ffffff;
+  --tt-pen: #db3127;
+  --bg: #ffffff;
+  --bg-raised: #ffffff;
+  --bg-inset: #f0f2f6;
+  --bg-hover: #e8ebf2;
+  --line: #dde0e9;
+  --line-strong: #b9bed0;
+  --fg: #23253a;
+  --fg-muted: #5a5e76;
+  --fg-faint: #6d718a;
+  --accent: #23253a;
+  --accent-strong: #000000;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(35, 37, 58, 0.08);
+}
+
+/* ---------- The four ages: colour and typeface ----------------- */
+
+.is-fresh    { --poster: #c9f24d; --face: "Bagel Fat One"; --face-w: 400; --face-k: 1;    --face-ls: -0.005em; }
+.is-online   { --poster: #9fd2ff; --face: "Gabarito";      --face-w: 800; --face-k: 1.04; --face-ls: -0.02em; }
+.is-everyday { --poster: #ffc39a; --face: "IBM Plex Sans"; --face-w: 700; --face-k: 0.94; --face-ls: -0.03em; }
+.is-classic  { --poster: #eaddc4; --face: "Abril Fatface"; --face-w: 400; --face-k: 1;    --face-ls: -0.005em; }
+
+.tt-era {
+  font-family: var(--face), "IBM Plex Sans", sans-serif;
+  font-weight: var(--face-w);
+  letter-spacing: var(--face-ls);
+}
+
+/* Everything printed on a poster is navy, whatever the theme. */
+.tt-hero, .tt-band, .tt-moment, .tt-poster, .tt-langs, .tt-end, .tt-q-head.is-poster, .tt-done {
+  --tt-base: var(--poster);
+  --tt-well: color-mix(in srgb, #23253a 10%, var(--poster));
+  --tt-ink: #23253a;
+  --tt-ink2: color-mix(in srgb, #23253a 86%, var(--poster));
+  --tt-line: color-mix(in srgb, #23253a 18%, var(--poster));
+  --tt-on-ink: #ffffff;
+  --tt-pen: #c62017;
+  background: var(--poster);
+  color: #23253a;
+}
+
+/* ---------- Page ------------------------------------------------ */
+
+body.app-ttt {
+  background: var(--tt-base);
+  color: var(--tt-ink);
+  font-family: "IBM Plex Sans KR", "IBM Plex Sans", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  overflow-x: clip;
+}
+
+.app-ttt [lang="en"] { font-family: "IBM Plex Sans", "IBM Plex Sans KR", sans-serif; }
+.app-ttt .tt-era[lang="en"], .app-ttt .tt-stickers .tt-era, .app-ttt [lang="en"] .tt-era {
+  font-family: var(--face), "IBM Plex Sans", sans-serif;
+}
+
+.tt-defs { position: absolute; }
+.tt-wrap { width: 100%; max-width: calc(var(--app-measure) + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter); }
+html:not(.tt-js) .tt-js-only, html:not(.tt-js) .tt-say { display: none; }
+
+.app-ttt main :is(h1, h2, h3) { margin: 0; color: inherit; font-family: inherit; }
+.app-ttt main h2 {
+  font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+:where(.app-ttt main) p { margin: 0; text-wrap: pretty; }
+.app-ttt main svg { display: block; }
+.app-ttt main :is(a, button, summary, [tabindex]):focus-visible { outline: 3px solid var(--tt-ink); outline-offset: 3px; border-radius: 14px; }
+.app-ttt main [tabindex="-1"]:focus { outline: none; }
+
+.tt-head { padding-bottom: clamp(28px, 4vw, 44px); }
+.tt-head > p { max-width: 36em; margin-top: 0.9rem; color: var(--tt-ink2); }
+
+.tt-last { white-space: nowrap; }
+.tt-word { font-size: calc(clamp(3rem, 7vw, 5.6rem) * var(--face-k, 1)); line-height: 1.04; }
+.tt-gloss { font-size: 1.2rem; font-weight: 600; line-height: 1.45; }
+
+/* The speaker. Ink, like every control. */
+.tt-say {
+  flex: none;
+  position: relative;
+  top: -0.06em;
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--tt-well);
+  color: var(--tt-ink);
+  cursor: pointer;
+  vertical-align: middle;
+  transition: background-color 0.14s, color 0.14s;
+}
+.tt-say svg { width: 25px; height: 25px; }
+.tt-say:hover { background: color-mix(in srgb, var(--tt-ink) 18%, var(--tt-base)); }
+.tt-say.is-on { background: var(--tt-ink); color: var(--tt-on-ink); }
+
+/* A scene: a still frame that page.js brings to life. */
+.tt-scene { position: relative; overflow: hidden; aspect-ratio: 8 / 5; background: #f3efe6; }
+.tt-scene > img, .tt-scene > .tt-live { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.tt-hold {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #23253a;
+  cursor: pointer;
+}
+.tt-hold svg { width: 28px; height: 28px; padding: 5px; border-radius: 8px; background: #fff; opacity: 0; transition: opacity 0.14s; }
+.tt-scene:hover .tt-hold svg, .tt-hold:focus-visible svg, .tt-hold[aria-pressed="true"] svg { opacity: 1; }
+@media (hover: none) { .tt-hold svg { opacity: 0.85; } }
+.app-ttt main .tt-hold:focus-visible { outline-offset: -6px; outline-color: #23253a; }
+
+/* The app's speech bubble: the tail grows out of a bottom corner. */
+.tt-bubble {
+  --b-bg: var(--tt-well);
+  --b-fg: var(--tt-ink);
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 9px !important;
+  padding: 11px 17px 12px;
+  border-radius: 20px;
+  background: var(--b-bg);
+  color: var(--b-fg);
+  line-height: 1.45;
+}
+.tt-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  left: 0;
+  width: 30px;
+  height: 14px;
+  background: var(--b-bg);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 14'%3E%3Cpath d='M28.1 5Q18.9 13.1 6 14Q11 8.15 8.4 1.8L10 0H28.1z'/%3E%3C/svg%3E") no-repeat 0 0 / 30px 14px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 14'%3E%3Cpath d='M28.1 5Q18.9 13.1 6 14Q11 8.15 8.4 1.8L10 0H28.1z'/%3E%3C/svg%3E") no-repeat 0 0 / 30px 14px;
+}
+.tt-bubble.is-right { --b-bg: var(--tt-ink); --b-fg: var(--tt-on-ink); margin-left: auto; }
+.tt-bubble.is-right::after { left: auto; right: 0; transform: scaleX(-1); }
+.app-ttt main [hidden] { display: none; }
+.tt-bubble small { display: block; margin-top: 2px; font-size: 0.9rem; opacity: 0.86; }
+.is-poster .tt-bubble.is-left { --b-bg: #ffffff; }
+.tt-chat { display: grid; gap: 7px; }
+.tt-chat .is-left { margin-right: 36px; }
+.tt-chat .is-right { margin-left: auto; }
+.tt-chat .tt-bubble { max-width: calc(100% - 36px); }
+.tt-bubble .tt-era { font-size: 1.12em; }
+
+/* The pen. page.js draws it by hand; without the script a plain line stands in. */
+.tt-pen { position: relative; }
+.tt-ink-mark { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.tt-ink-mark path { fill: none; stroke: var(--tt-pen); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.tt-ink-mark.is-drawing path { animation: tt-draw 0.34s ease-in-out both; }
+.tt-ink-mark.is-waiting path { stroke-dashoffset: 1; opacity: 0; }
+@keyframes tt-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+html:not(.tt-js) [data-pen="circle"], html:not(.tt-js) .tt-option.is-right { box-shadow: 0 0 0 3px var(--tt-pen); border-radius: 14px; }
+
+/* ---------- Hero ------------------------------------------------ */
+
+.tt-hero { --poster: #c9f24d; overflow: clip; }
+.tt-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: center;
+  min-height: min(820px, calc(100vh - 86px));
+}
+.tt-hero-copy { padding-block: 48px; }
+.tt-crumb { font: 500 0.85rem var(--font-mono); margin-bottom: 2rem; }
+.tt-crumb a { color: inherit; text-decoration: underline; text-decoration-color: rgba(35, 37, 58, 0.35); }
+.tt-name { display: flex; align-items: center; gap: 14px; font: 400 1.7rem/1.1 "Bagel Fat One", sans-serif; }
+.tt-name img { width: 60px; height: 60px; border-radius: 14px; box-shadow: 0 0 0 2px #23253a; }
+.tt-name small { display: block; margin-top: 4px; font: 500 0.95rem/1.2 "IBM Plex Sans", sans-serif; }
+.app-ttt main h1 {
+  margin: 1.5rem 0 1.3rem;
+  font: 700 clamp(2.75rem, 6.2vw, 5.5rem)/1.16 "IBM Plex Sans KR", sans-serif;
+  letter-spacing: -0.055em;
+}
+.tt-lede { max-width: 31em; font-size: 1.16rem; font-weight: 500; line-height: 1.65; }
+.tt-hero .store-badges { margin-top: 1.8rem; }
+.tt-fine { margin-top: 1.1rem !important; font-size: 1rem; }
+.tt-fine a { display: inline-block; padding-block: 0.6rem; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+
+.store-badge { --badge-bg: #23253a; --badge-line: #23253a; }
+.store-badge.is-soon { background: transparent; color: #23253a; border: 2px dashed rgba(35, 37, 58, 0.55); cursor: default; }
+.store-badge.is-soon:hover { transform: none; box-shadow: none; }
+.store-badge.is-soon small { opacity: 1; font-weight: 600; }
+
+.tt-hero-stage { position: relative; align-self: stretch; min-height: 600px; }
+.tt-hero-bubble { position: absolute; top: 88px; left: 50%; width: 118%; max-width: none; transform: translateX(-47%); fill: #23253a; }
+.tt-hero-device { --device-w: min(318px, 74vw); position: absolute; top: 44px; left: 50%; transform: translateX(-46%); --device-shadow: 0 0 0 transparent; --device-edge: rgba(255, 255, 255, 0.3); }
+@media (prefers-reduced-motion: no-preference) {
+  .tt-hero-bubble { animation: tt-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; transform-origin: 20% 100%; }
+  @keyframes tt-pop { from { opacity: 0; scale: 0.86; } }
+}
+
+/* ---------- Four generations ------------------------------------ */
+
+.tt-eras { padding-top: clamp(72px, 10vw, 128px); }
+.tt-band { display: grid; grid-template-columns: minmax(var(--gutter), 1fr) minmax(0, calc(var(--app-measure) - 400px)) 400px minmax(var(--gutter), 1fr); }
+.tt-band-copy { grid-column: 2; align-self: center; padding: 22px 28px 22px 0; }
+.tt-band .tt-scene { grid-column: 3; }
+.tt-band h3 { font-size: calc(clamp(3.4rem, 7.6vw, 6.4rem) * var(--face-k)); font-weight: inherit; line-height: 1.12; letter-spacing: 0; }
+.tt-who { font-size: 1rem; }
+.tt-who b { margin-right: 0.5em; }
+.tt-band .tt-gloss, .tt-where { display: inline; }
+.tt-where::before { content: ""; display: inline-block; width: 1.5px; height: 0.85em; margin: 0 0.75em 0 0.6em; background: currentColor; opacity: 0.5; vertical-align: -0.06em; }
+.tt-note { padding-top: 22px; color: var(--tt-ink2); }
+
+/* ---------- The lesson ------------------------------------------ */
+
+.tt-try { padding-top: clamp(88px, 11vw, 150px); }
+.tt-lesson { overflow: hidden; border: 2px solid var(--tt-ink); border-radius: 28px; background: var(--tt-base); }
+.tt-bar { height: 6px; margin: 22px 28px 0; border-radius: 3px; background: color-mix(in srgb, var(--tt-ink) 16%, transparent); overflow: hidden; }
+.tt-bar i { display: block; height: 100%; border-radius: 3px; background: var(--tt-ink); transition: width 0.26s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.tt-q { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 32px; padding: 26px 28px 32px; align-items: center; min-height: 420px; }
+.tt-q-head { align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+.tt-q-head.is-poster { padding: 28px; border-radius: 24px; }
+.tt-ask { margin-bottom: 12px !important; color: var(--tt-ink2); font-weight: 600; }
+.tt-q-head .tt-scene { border-radius: 18px; }
+.tt-q-word { font-size: calc(clamp(2.9rem, 5.4vw, 4.6rem) * var(--face-k)); line-height: 1.08; }
+.tt-q-state { margin-top: 14px !important; font-size: 1.35rem; font-weight: 700; line-height: 1.45; }
+.tt-blank { display: inline-block; min-width: 6.5em; border-bottom: 2px solid currentColor; }
+.tt-options { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.tt-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 62px;
+  padding: 12px 14px 12px 18px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--tt-well);
+  color: var(--tt-ink);
+  font: 500 1.0625rem/1.45 "IBM Plex Sans KR", "IBM Plex Sans", sans-serif;
+  text-align: left;
+}
+.tt-option .tt-era { font-size: calc(1.5rem * var(--face-k)); line-height: 1.2; }
+button.tt-option { cursor: pointer; transition: background-color 0.14s; }
+button.tt-option:hover:not([aria-disabled="true"]) { background: color-mix(in srgb, var(--tt-ink) 13%, var(--tt-base)); }
+button.tt-option[aria-disabled="true"] { cursor: default; }
+.tt-mark { flex: none; width: 26px; height: 26px; color: var(--tt-pen); }
+.tt-ox { grid-template-columns: 1fr 1fr; }
+.tt-ox .tt-option { flex-direction: column; justify-content: center; gap: 14px; min-height: 190px; padding: 20px 8px; font-weight: 600; text-align: center; }
+.tt-ox .tt-shape { width: 68px; height: 68px; }
+.tt-ox .tt-foot { display: flex; align-items: center; gap: 4px; min-height: 26px; }
+.tt-ox .tt-mark { width: 22px; height: 22px; }
+
+.tt-panel { padding: 22px 28px 26px; background: var(--tt-well); }
+.tt-panel[data-row] { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 32px; align-items: center; }
+.tt-verdict { display: flex; align-items: center; gap: 8px; font-size: 1.25rem; font-weight: 700; }
+.tt-verdict > svg { width: 27px; height: 27px; flex: none; }
+.tt-panel .tt-verdict .tt-say { margin-left: 4px; }
+.tt-panel .tt-answer { display: block; margin-top: 4px; font-size: calc(1.6rem * var(--face-k)); line-height: 1.25; }
+.tt-why { margin-top: 6px !important; color: var(--tt-ink2); font-size: 0.98rem; }
+.tt-why b { color: var(--tt-ink); }
+.tt-go {
+  min-width: 168px;
+  min-height: 56px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--tt-ink);
+  color: var(--tt-on-ink);
+  font: 600 1.0625rem "IBM Plex Sans KR", sans-serif;
+  cursor: pointer;
+}
+.tt-go:hover { background: color-mix(in srgb, var(--tt-ink) 86%, var(--tt-base)); }
+
+.tt-done { --poster: #c9f24d; padding: 38px 36px 36px; }
+.tt-done h3 { font-size: clamp(1.7rem, 3.4vw, 2.4rem); font-weight: 700; line-height: 1.3; letter-spacing: -0.03em; }
+.tt-done ul { margin: 22px 0 26px; padding: 0; list-style: none; }
+.tt-done li { position: relative; display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr) auto; gap: 2px 20px; align-items: center; min-height: 66px; padding: 10px 0; border-top: 1px solid var(--tt-line); }
+.tt-done li .tt-era { font-size: calc(1.6rem * var(--face-k)); line-height: 1.2; }
+.tt-done li .tt-pen { display: inline-block; width: 34px; height: 34px; }
+.tt-done-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; }
+.tt-done-foot p { flex: 1 1 18em; }
+
+/* ---------- Where it is fine ------------------------------------ */
+
+.tt-places { padding-block: clamp(96px, 12vw, 160px); }
+.tt-places-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: clamp(28px, 5vw, 72px); align-items: stretch; }
+.tt-places figure { display: flex; flex-direction: column; margin: 0; }
+.tt-places figcaption { margin-bottom: 16px; font-weight: 700; font-size: 1.1rem; }
+.tt-chatroom .tt-chat { gap: 14px; }
+.tt-chatroom .tt-bubble .tt-pen { display: inline-block; margin: 6px 8px; font-size: 1.45em; line-height: 1.1; }
+.tt-chatroom .is-right { --tt-pen: #ff7468; }
+:root[data-theme="dark"] .tt-chatroom .is-right { --tt-pen: #db3127; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tt-chatroom .is-right { --tt-pen: #db3127; } }
+.tt-mail { padding-left: clamp(28px, 5vw, 72px); border-left: 1px solid var(--tt-line); }
+.tt-mail dl { margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--tt-line); }
+.tt-mail dl div { display: flex; gap: 14px; }
+.tt-mail dt { color: var(--tt-ink2); }
+.tt-mail dd { margin: 0; font-weight: 600; }
+.app-ttt main .tt-letter { margin: 20px 0 10px; font-size: clamp(1.25rem, 2.2vw, 1.55rem); line-height: 2; text-wrap: wrap; }
+.tt-fix s { display: inline-block; padding: 0 0.15em; text-decoration: none; line-height: 1.2; }
+.tt-fix b { display: inline-block; margin: 0 0.35em; line-height: 1.2; white-space: nowrap; }
+.tt-letter-ko { color: var(--tt-ink2); }
+html:not(.tt-js) .tt-fix s { text-decoration: line-through; text-decoration-color: var(--tt-pen); text-decoration-thickness: 3px; }
+.tt-verdict-line { display: flex; align-items: center; gap: 8px; min-height: 48px; margin-top: auto !important; padding-top: 22px; font-weight: 600; }
+.tt-verdict-line > svg { flex: none; width: 24px; height: 24px; }
+
+/* ---------- The moment ------------------------------------------ */
+
+.tt-moment { padding-block: clamp(72px, 9vw, 120px); }
+.tt-moment-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(36px, 5vw, 72px); align-items: center; }
+.tt-moment-copy > p { max-width: 30em; margin: 1rem 0 2rem; font-weight: 500; }
+.tt-moment .tt-scene { border-radius: 24px; }
+.tt-moment .tt-word { font-size: clamp(3rem, 6vw, 4.8rem); }
+.tt-moment .tt-chat { margin-block: 22px 24px; }
+.tt-means b { display: block; font-weight: 700; }
+.tt-chat.is-playing .tt-bubble { opacity: 0; transform: scale(0.9); transform-origin: 0 100%; }
+.tt-chat.is-playing .is-right { transform-origin: 100% 100%; }
+.tt-chat.is-playing .tt-bubble.is-in { opacity: 1; transform: none; transition: opacity 0.2s, transform 0.26s cubic-bezier(0.3, 1.5, 0.6, 1); }
+
+/* ---------- One lesson ------------------------------------------ */
+
+.tt-day { padding-block: clamp(96px, 12vw, 160px) clamp(72px, 9vw, 120px); }
+.tt-phones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 5vw, 72px); margin: 12px 0 0; padding: 0; list-style: none; }
+.tt-phones .app-device { --device-w: 290px; --device-shadow: 0 0 0 transparent; --device-edge: rgba(172, 176, 198, 0.55); margin-inline: auto; }
+.tt-phones li > p { max-width: 290px; margin: 22px auto 0; color: var(--tt-ink2); }
+.tt-phones b { display: block; color: var(--tt-ink); font-size: 1.2rem; }
+
+/* ---------- Review ---------------------------------------------- */
+
+.tt-poster { overflow: hidden; border-radius: 24px; }
+.tt-poster-copy { padding: 30px 32px 24px; }
+.tt-poster-copy .tt-gloss { margin-top: 10px; }
+.tt-review .tt-poster { display: grid; grid-template-columns: minmax(0, 1fr) 440px; }
+.tt-review .tt-scene { align-self: end; }
+.tt-review .tt-poster-copy { align-self: center; padding: 32px 32px 32px 40px; }
+.tt-review .tt-word { font-size: calc(clamp(3rem, 6.6vw, 5.6rem) * var(--face-k)); }
+.tt-review-text { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 20px clamp(32px, 5vw, 72px); padding-block: 44px 34px; }
+.tt-review-text p + p { margin-top: 0.8rem; font-weight: 600; }
+.tt-months { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 28px 24px; }
+.tt-month > b { display: block; margin-bottom: 8px; font-size: 1rem; }
+.tt-month > div { display: grid; grid-template-columns: repeat(7, 1fr); }
+.tt-month i { position: relative; display: grid; place-items: center; aspect-ratio: 1; font: 500 0.75rem/1 "IBM Plex Sans", sans-serif; color: var(--tt-ink2); }
+.tt-month i.is-due { color: var(--tt-ink); font-weight: 700; }
+.tt-month i.is-start { border-radius: 7px; background: var(--tt-ink); color: var(--tt-on-ink); font-weight: 700; }
+.tt-month .tt-ink-mark path { stroke-width: 2.6; }
+
+/* ---------- Streak ---------------------------------------------- */
+
+.tt-streak { padding-block: clamp(72px, 9vw, 120px); }
+.tt-streak-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(36px, 6vw, 80px); align-items: center; }
+.tt-streak .tt-word { font-size: clamp(2.9rem, 5.4vw, 4.4rem); }
+.tt-streak-copy p { margin-bottom: 0.9rem; }
+.tt-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; margin: 30px 0 30px; padding: 0; list-style: none; }
+.tt-week li { position: relative; display: grid; place-items: center; height: 46px; border-radius: 14px; font-weight: 700; --b: var(--tt-ink); background: var(--b); color: var(--tt-on-ink); }
+.tt-week li::after { content: ""; position: absolute; left: 0; bottom: -8px; width: 24px; height: 12px; background: var(--b); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 12'%3E%3Cpath d='M22 4Q14 11.4 4 12Q8 7 6 1.6L7 0H22z'/%3E%3C/svg%3E") no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 12'%3E%3Cpath d='M22 4Q14 11.4 4 12Q8 7 6 1.6L7 0H22z'/%3E%3C/svg%3E") no-repeat; }
+.tt-week svg { width: 24px; height: 24px; }
+.tt-week .is-rain { --b: #eaddc4; color: #23253a; }
+.tt-week .is-today { --b: var(--tt-well); color: var(--tt-ink); }
+
+/* ---------- Facts ----------------------------------------------- */
+
+.tt-facts { padding-block: clamp(72px, 9vw, 120px) clamp(96px, 12vw, 160px); }
+.tt-facts dl { margin: clamp(28px, 4vw, 44px) 0 0; }
+.tt-facts dl > div { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px clamp(28px, 5vw, 64px); align-items: center; padding: 26px 0; border-top: 1px solid var(--tt-line); }
+.tt-facts dl > div:last-child { border-bottom: 1px solid var(--tt-line); }
+.tt-facts dt { font-size: clamp(2.3rem, 4.2vw, 3.2rem); line-height: 1.15; }
+.tt-facts dt .tt-era { font-size: calc(1em * var(--face-k)); }
+.tt-facts dt small { display: block; font-weight: 400; margin-top: 4px; color: var(--tt-ink2); font-size: 1rem; line-height: 1.5; }
+.tt-facts dd { margin: 0; }
+.tt-facts a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.22em; }
+
+/* ---------- Languages ------------------------------------------- */
+
+.tt-langs { padding-block: clamp(72px, 9vw, 120px); }
+.tt-langs-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 48px clamp(36px, 6vw, 80px); align-items: center; }
+.tt-langs h2 { margin-top: 2.4rem !important; }
+.tt-langs-copy > p:last-child { margin-top: 0.9rem; }
+.tt-asks { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 18px; margin: 0; padding: 0; list-style: none; }
+.tt-asks li:nth-child(even) { text-align: right; }
+.tt-asks .tt-bubble { font-size: 1.12rem; font-weight: 600; text-align: left; }
+.tt-asks .is-left { --b-bg: #fff; }
+.tt-asks small { display: inline-block; margin-inline: 12px; font-size: 0.92rem; }
+.tt-asks :is([lang="ja"], [lang="zh-Hant"]) { font-family: "Hiragino Sans", "PingFang TC", "Noto Sans CJK JP", "Noto Sans JP", "Noto Sans TC", "Yu Gothic", "Microsoft JhengHei", sans-serif; }
+
+/* ---------- Questions people ask -------------------------------- */
+
+.tt-faq { padding-block: clamp(96px, 12vw, 160px) clamp(72px, 9vw, 120px); }
+.tt-faq-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: 28px clamp(28px, 5vw, 64px); }
+.tt-faq details { border-top: 1px solid var(--tt-line); }
+.tt-faq details:last-child { border-bottom: 1px solid var(--tt-line); }
+.tt-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 12px 2px; font-weight: 600; font-size: 1.12rem; cursor: pointer; list-style: none; }
+.tt-faq summary::-webkit-details-marker { display: none; }
+.tt-faq summary::after { content: ""; flex: none; width: 10px; height: 10px; margin-right: 6px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: translateY(-3px) rotate(45deg); transition: transform 0.2s; }
+.tt-faq details[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.tt-faq details p { max-width: 38em; padding: 0 2px 22px; color: var(--tt-ink2); }
+
+/* ---------- What they met --------------------------------------- */
+
+.tt-met { padding-bottom: clamp(88px, 11vw, 140px); }
+.tt-met h2 + p { margin-top: 0.9rem; color: var(--tt-ink2); }
+.tt-stickers { display: flex; flex-wrap: wrap; gap: 12px; margin: 32px 0 0; padding: 0; list-style: none; }
+.tt-sticker { min-height: 48px; padding: 0.24em 0.5em 0.3em; border: 0; border-radius: 14px; background: var(--poster); color: #23253a; font-size: calc(clamp(1.8rem, 3.8vw, 2.85rem) * var(--face-k)); line-height: 1.15; cursor: pointer; transition: background-color 0.14s, color 0.14s; }
+.tt-sticker:hover { background: color-mix(in srgb, #23253a 14%, var(--poster)); }
+.tt-sticker.is-on { background: #23253a; color: var(--poster); box-shadow: 0 0 0 2px var(--poster); }
+html:not(.tt-js) .tt-sticker { cursor: default; }
+
+/* ---------- The end --------------------------------------------- */
+
+.tt-end-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 clamp(28px, 4vw, 56px); align-items: center; }
+.tt-end-grid > div:first-child { padding-block: 64px; }
+.tt-end .tt-word { font-size: clamp(3.2rem, 6.6vw, 5.4rem); }
+.tt-end .tt-gloss { margin-top: 10px; }
+.app-ttt main .tt-end h2 { margin: 2.4rem 0 1.4rem; font-size: clamp(1.4rem, 2.6vw, 1.9rem); }
+.tt-end .tt-scene { align-self: end; }
+.app-foot { padding-inline: var(--gutter); max-width: calc(var(--app-measure) + 2 * var(--gutter)); border-top: 0; }
+
+/* ---------- Narrower -------------------------------------------- */
+
+@media (max-width: 1000px) {
+  .tt-band { grid-template-columns: var(--gutter) minmax(0, 1fr) minmax(0, 340px); }
+  .tt-review .tt-poster { grid-template-columns: minmax(0, 1fr) 340px; }
+  .tt-months { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 640px; }
+  .tt-phones .app-device { --device-w: 100%; --device-radius: 38px; --device-bezel: 8px; }
+}
+
+@media (max-width: 800px) {
+  .tt-wide { display: none; }
+  .tt-hero-grid, .tt-q, .tt-places-grid, .tt-moment-grid, .tt-streak-grid, .tt-langs-grid, .tt-faq-grid, .tt-end-grid, .tt-review-text { grid-template-columns: minmax(0, 1fr); }
+  .tt-hero-grid { gap: 0; }
+  .tt-hero-copy { padding-block: 30px 0; }
+  .tt-crumb { margin-bottom: 1.4rem; }
+  .tt-hero-stage { min-height: 0; height: 500px; }
+  .tt-hero-bubble { top: 84px; width: min(108%, 470px); transform: translateX(-50%); }
+  .tt-hero-device { --device-w: 258px; --device-radius: 44px; --device-bezel: 9px; transform: translateX(-50%); }
+
+  .tt-band { display: block; }
+  .tt-band-copy { padding: 28px var(--gutter) 24px; }
+  .tt-review .tt-poster { display: block; }
+  .tt-poster-copy, .tt-review .tt-poster-copy { padding: 24px 22px 20px; }
+
+  .tt-lesson { margin-inline: calc(8px - var(--gutter)); border-radius: 24px; }
+  .tt-bar { margin: 18px 16px 0; }
+  .tt-q { gap: 20px; min-height: 0; padding: 18px 16px 22px; }
+  .tt-q-head.is-poster { padding: 20px 18px 22px; border-radius: 18px; }
+  .tt-panel { padding: 18px 16px 18px; }
+  .tt-panel[data-row] { grid-template-columns: minmax(0, 1fr); }
+  .tt-ox .tt-option { min-height: 150px; }
+  .tt-done { padding: 28px 20px 24px; }
+  .tt-done li { grid-template-columns: minmax(0, 1fr) auto; }
+  .tt-done li .tt-era { grid-column: 1; }
+  .tt-done li > span:nth-child(2) { grid-column: 1; grid-row: 2; }
+  .tt-done li .tt-pen { grid-column: 2; grid-row: 1 / 3; }
+  .tt-go { width: 100%; }
+
+  .tt-places-grid { gap: 48px; }
+  .tt-mail { padding: 40px 0 0; border-left: 0; border-top: 1px solid var(--tt-line); }
+  /* The three screens become a strip to swipe through. */
+  .tt-phones { display: flex; gap: 28px; margin-inline: calc(-1 * var(--gutter)); padding: 4px var(--gutter) 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); scrollbar-width: none; }
+  .tt-phones::-webkit-scrollbar { display: none; }
+  .tt-phones li { flex: 0 0 270px; scroll-snap-align: start; }
+  .tt-phones .app-device { --device-w: 270px; --device-radius: 46px; --device-bezel: 10px; }
+  .tt-phones li > p { max-width: 300px; }
+  .tt-review-text { padding-block: 32px 28px; }
+  .tt-months { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 18px; }
+  .tt-facts dl > div { grid-template-columns: minmax(0, 1fr); padding: 24px 0 28px; }
+  .tt-end-grid > div:first-child { padding-block: 56px 40px; }
+  .tt-end .tt-scene { margin-inline: calc(-1 * var(--gutter)); }
+}
+
+@media (max-width: 420px) {
+  .store-badge { padding-inline: 0.75rem 0.9rem; gap: 0.5rem; }
+  .store-badge b { font-size: 1.05rem; }
+  .store-badges { gap: 0.6rem; }
+  .tt-asks { grid-template-columns: auto auto; justify-content: space-between; gap: 18px 6px; }
+  .tt-asks .tt-bubble { padding-inline: 11px; font-size: 0.9rem; white-space: nowrap; }
+  .tt-week { gap: 5px; }
+  .tt-stickers { gap: 9px; }
+  .tt-sticker { font-size: calc(1.45rem * var(--face-k)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-ttt *, .app-ttt *::before, .app-ttt *::after { animation: none !important; transition: none !important; }
+}

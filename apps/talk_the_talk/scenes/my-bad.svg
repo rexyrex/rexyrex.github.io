@@ -1,0 +1,229 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" data-duration="8" data-poster="4.5">
+  <!-- my bad: two identical coffees on a café counter. While reading the menu, one
+       person grabs the wrong one and sips. The owner points, eyebrows up → "!" →
+       embarrassed grin, hand behind the head, cup handed back. -->
+  <defs>
+    <g id="mb-cup">
+      <path d="M-12 0 L-15 -32 L15 -32 L12 0 Z" fill="#FFFFFF"/>
+      <path d="M-13.6 -22 L13.6 -22 L12.8 -12 L-12.8 -12 Z" fill="#B89F82"/>
+      <rect x="-17" y="-38" width="34" height="7" rx="3" fill="#2B2D42"/>
+      <rect x="-11" y="-42" width="22" height="5" rx="2" fill="#2B2D42"/>
+    </g>
+  </defs>
+  <style>
+    text { font-family: 'IBM Plex Sans', Arial, sans-serif; }
+    .cup2 { animation: mb-cup2 8s ease-in-out infinite; }
+    .aR-rest { animation: mb-aR-rest 8s linear infinite; }
+    .aR-reach { animation: mb-aR-reach 8s linear infinite; }
+    .aR-sip { animation: mb-aR-sip 8s linear infinite; }
+    .aR-hold { animation: mb-aR-hold 8s linear infinite; }
+    .aR-offer { animation: mb-aR-offer 8s linear infinite; }
+    .aL-rest { animation: mb-aL-rest 8s linear infinite; }
+    .aL-head { animation: mb-aL-head 8s linear infinite; }
+    .fa-menu { animation: mb-fa-menu 8s linear infinite; }
+    .fa-sip { animation: mb-fa-sip 8s linear infinite; }
+    .fa-shock { animation: mb-fa-shock 8s linear infinite; }
+    .fa-oops { animation: mb-fa-oops 8s linear infinite; }
+    .bL-sip { animation: mb-bL-sip 8s linear infinite; }
+    .bL-place { animation: mb-bL-place 8s linear infinite; }
+    .bL-rest { animation: mb-bL-rest 8s linear infinite; }
+    .bL-point { animation: mb-bL-point 8s linear infinite; }
+    .bL-take { animation: mb-bL-take 8s linear infinite; }
+    .bL-hold { animation: mb-bL-hold 8s linear infinite; }
+    .bR-rest { animation: mb-bR-rest 8s linear infinite; }
+    .bR-wave { animation: mb-bR-wave 8s linear infinite; }
+    .wave { transform-box: view-box; transform-origin: 430px 220px; animation: mb-wave 8s ease-in-out infinite; }
+    .fb-sip { animation: mb-fb-sip 8s linear infinite; }
+    .fb-wave { animation: mb-fb-wave 8s linear infinite; }
+    .fb-brows { animation: mb-fb-brows 8s linear infinite; }
+    .fb-ok { animation: mb-fb-ok 8s linear infinite; }
+    .hey { transform-box: fill-box; transform-origin: 0% 100%; animation: mb-hey 8s ease-out infinite; }
+    .bang { transform-box: fill-box; transform-origin: 50% 100%; animation: mb-bang 8s ease-out infinite; }
+    .sweat { animation: mb-sweat 8s ease-in infinite; }
+
+    @keyframes mb-cup2 {
+      0%, 4% { transform: translate(386px, 222px); } 9%, 23% { transform: translate(340px, 258px); }
+      26.5%, 41% { transform: translate(248px, 222px); } 43%, 61% { transform: translate(248px, 244px); }
+      63.5%, 72% { transform: translate(322px, 252px); } 75%, 92% { transform: translate(384px, 262px); }
+      97%, 100% { transform: translate(386px, 222px); }
+    }
+    /* the mix-up */
+    @keyframes mb-aR-rest { 0%, 17.5% { opacity: 1; } 18%, 73.5% { opacity: 0; } 74%, 100% { opacity: 1; } }
+    @keyframes mb-aR-reach { 0%, 17.5% { opacity: 0; } 18%, 25.5% { opacity: 1; } 26%, 100% { opacity: 0; } }
+    @keyframes mb-aR-sip { 0%, 25.5% { opacity: 0; } 26%, 42% { opacity: 1; } 42.5%, 100% { opacity: 0; } }
+    @keyframes mb-aR-hold { 0%, 42% { opacity: 0; } 42.5%, 62% { opacity: 1; } 62.5%, 100% { opacity: 0; } }
+    @keyframes mb-aR-offer { 0%, 62% { opacity: 0; } 62.5%, 73.5% { opacity: 1; } 74%, 100% { opacity: 0; } }
+    @keyframes mb-aL-rest { 0%, 49.5% { opacity: 1; } 50%, 94.5% { opacity: 0; } 95%, 100% { opacity: 1; } }
+    @keyframes mb-aL-head { 0%, 49.5% { opacity: 0; } 50%, 94.5% { opacity: 1; } 95%, 100% { opacity: 0; } }
+    @keyframes mb-fa-menu { 0%, 25.5% { opacity: 1; } 26%, 95.5% { opacity: 0; } 96%, 100% { opacity: 1; } }
+    @keyframes mb-fa-sip { 0%, 25.5% { opacity: 0; } 26%, 42% { opacity: 1; } 42.5%, 100% { opacity: 0; } }
+    @keyframes mb-fa-shock { 0%, 42% { opacity: 0; } 42.5%, 50% { opacity: 1; } 50.5%, 100% { opacity: 0; } }
+    @keyframes mb-fa-oops { 0%, 50% { opacity: 0; } 50.5%, 95.5% { opacity: 1; } 96%, 100% { opacity: 0; } }
+    /* the owner */
+    @keyframes mb-bL-sip { 0%, 4.5% { opacity: 1; } 5%, 95.5% { opacity: 0; } 96%, 100% { opacity: 1; } }
+    @keyframes mb-bL-place { 0%, 4.5% { opacity: 0; } 5%, 12% { opacity: 1; } 12.5%, 100% { opacity: 0; } }
+    @keyframes mb-bL-rest { 0%, 12% { opacity: 0; } 12.5%, 37% { opacity: 1; } 37.5%, 100% { opacity: 0; } }
+    @keyframes mb-bL-point { 0%, 37% { opacity: 0; } 37.5%, 69.5% { opacity: 1; } 70%, 100% { opacity: 0; } }
+    @keyframes mb-bL-take { 0%, 69.5% { opacity: 0; } 70%, 74.5% { opacity: 1; } 75%, 100% { opacity: 0; } }
+    @keyframes mb-bL-hold { 0%, 74.5% { opacity: 0; } 75%, 95.5% { opacity: 1; } 96%, 100% { opacity: 0; } }
+    @keyframes mb-bR-rest { 0%, 12% { opacity: 1; } 12.5%, 33.5% { opacity: 0; } 34%, 100% { opacity: 1; } }
+    @keyframes mb-bR-wave { 0%, 12% { opacity: 0; } 12.5%, 33.5% { opacity: 1; } 34%, 100% { opacity: 0; } }
+    @keyframes mb-wave {
+      0%, 13% { transform: rotate(0deg); } 16% { transform: rotate(14deg); } 19% { transform: rotate(-6deg); } 22% { transform: rotate(14deg); }
+      25% { transform: rotate(-6deg); } 28% { transform: rotate(14deg); } 31%, 100% { transform: rotate(0deg); }
+    }
+    @keyframes mb-fb-sip { 0%, 5% { opacity: 1; } 5.5%, 95.5% { opacity: 0; } 96%, 100% { opacity: 1; } }
+    @keyframes mb-fb-wave { 0%, 5% { opacity: 0; } 5.5%, 33.5% { opacity: 1; } 34%, 100% { opacity: 0; } }
+    @keyframes mb-fb-brows { 0%, 33.5% { opacity: 0; } 34%, 69.5% { opacity: 1; } 70%, 100% { opacity: 0; } }
+    @keyframes mb-fb-ok { 0%, 69.5% { opacity: 0; } 70%, 95.5% { opacity: 1; } 96%, 100% { opacity: 0; } }
+    @keyframes mb-hey { 0%, 37.5% { opacity: 0; transform: scale(0.5); } 39.5%, 61% { opacity: 1; transform: scale(1); } 63%, 100% { opacity: 0; transform: scale(1); } }
+    @keyframes mb-bang { 0%, 42% { opacity: 0; transform: scale(0.3); } 44%, 52% { opacity: 1; transform: scale(1); } 54%, 100% { opacity: 0; transform: scale(1); } }
+    @keyframes mb-sweat {
+      0%, 50% { opacity: 0; transform: translateY(0); } 52% { opacity: 1; transform: translateY(0); }
+      70% { opacity: 1; transform: translateY(10px); } 72%, 100% { opacity: 0; transform: translateY(0); }
+    }
+  </style>
+
+  <!-- ===== Café ===== -->
+  <rect width="640" height="400" fill="#F3EFE6"/>
+  <rect y="344" width="640" height="56" fill="#D9CFC0"/>
+  <!-- menu board (what the first person is reading) -->
+  <rect x="80" y="34" width="172" height="96" rx="6" fill="#2B2D42"/>
+  <g stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.6">
+    <line x1="132" y1="58" x2="200" y2="58"/><line x1="98" y1="80" x2="170" y2="80"/><line x1="206" y1="80" x2="232" y2="80"/>
+    <line x1="98" y1="96" x2="156" y2="96"/><line x1="206" y1="96" x2="232" y2="96"/><line x1="98" y1="112" x2="176" y2="112"/><line x1="206" y1="112" x2="232" y2="112"/>
+  </g>
+  <path d="M100 50 h20 l-2 14 h-16 z" fill="#FFFFFF" opacity="0.6"/>
+  <!-- pendant lamps -->
+  <line x1="460" y1="0" x2="460" y2="62" stroke="#9AA0A6" stroke-width="3"/><path d="M440 80 Q460 50 480 80 Z" fill="#F2B134"/>
+  <line x1="560" y1="0" x2="560" y2="42" stroke="#9AA0A6" stroke-width="3"/><path d="M540 60 Q560 30 580 60 Z" fill="#F2B134"/>
+  <!-- counter -->
+  <rect x="40" y="264" width="560" height="80" fill="#B89F82"/>
+  <g stroke="#A88E72" stroke-width="3"><line x1="120" y1="268" x2="120" y2="344"/><line x1="200" y1="268" x2="200" y2="344"/><line x1="280" y1="268" x2="280" y2="344"/><line x1="360" y1="268" x2="360" y2="344"/><line x1="440" y1="268" x2="440" y2="344"/><line x1="520" y1="268" x2="520" y2="344"/></g>
+  <rect x="32" y="256" width="576" height="12" rx="4" fill="#C9CDD2"/>
+  <!-- espresso machine + plant -->
+  <rect x="58" y="188" width="78" height="68" rx="8" fill="#9AA0A6"/>
+  <rect x="70" y="200" width="54" height="16" rx="4" fill="#2B2D42"/>
+  <rect x="84" y="226" width="8" height="12" fill="#2B2D42"/><rect x="102" y="226" width="8" height="12" fill="#2B2D42"/>
+  <path d="M576 256 q-24 -30 -6 -60 q4 26 8 36 q4 -34 22 -46 q-4 36 -14 70 z" fill="#5FAD8E"/>
+  <!-- the first person's own cup: still on the counter the whole time -->
+  <use href="#mb-cup" transform="translate(300 258)"/>
+
+  <!-- ===== Person A: the mix-up ===== -->
+  <g>
+    <line x1="220" y1="284" x2="218" y2="336" stroke="#4F7CAC" stroke-width="15" stroke-linecap="round"/>
+    <line x1="240" y1="284" x2="244" y2="336" stroke="#4F7CAC" stroke-width="15" stroke-linecap="round"/>
+    <ellipse cx="214" cy="340" rx="11" ry="5" fill="#2B2D42"/><ellipse cx="248" cy="340" rx="11" ry="5" fill="#2B2D42"/>
+    <rect x="204" y="202" width="52" height="88" rx="18" fill="#F2B134"/>
+    <g class="aL-rest">
+      <path d="M210 220 Q196 250 202 276" fill="none" stroke="#F2B134" stroke-width="13" stroke-linecap="round"/>
+      <circle cx="202" cy="280" r="7" fill="#7A5038"/>
+    </g>
+    <circle cx="230" cy="176" r="25" fill="#7A5038"/>
+    <g fill="#2B2D42"><circle cx="210" cy="164" r="9"/><circle cx="220" cy="155" r="10"/><circle cx="234" cy="152" r="10"/><circle cx="246" cy="158" r="9"/><circle cx="252" cy="168" r="7"/></g>
+    <g class="aL-head">
+      <path d="M210 220 Q178 204 196 168" fill="none" stroke="#F2B134" stroke-width="13" stroke-linecap="round"/>
+      <circle cx="199" cy="164" r="7" fill="#7A5038"/>
+    </g>
+    <g class="fa-menu" stroke="#2B2D42" stroke-width="2.5" stroke-linecap="round" fill="none">
+      <circle cx="218" cy="176" r="2.8" fill="#2B2D42" stroke="none"/><circle cx="236" cy="176" r="2.8" fill="#2B2D42" stroke="none"/>
+      <path d="M213 167 l9 -2"/><path d="M232 165 l9 1"/>
+      <path d="M224 191 q4 2 8 0"/>
+    </g>
+    <g class="fa-sip" stroke="#2B2D42" stroke-width="2.5" stroke-linecap="round" fill="none">
+      <path d="M216 180 q5 3 10 0"/><path d="M234 180 q5 3 10 0"/>
+      <path d="M215 170 l9 0"/><path d="M234 170 l9 0"/>
+      <circle cx="214" cy="189" r="5" fill="#E6738A" stroke="none" opacity="0.5"/>
+    </g>
+    <g class="fa-shock" stroke="#2B2D42" stroke-width="2.5" stroke-linecap="round" fill="none">
+      <circle cx="221" cy="180" r="3.6" fill="#2B2D42" stroke="none"/><circle cx="239" cy="180" r="3.6" fill="#2B2D42" stroke="none"/>
+      <path d="M214 168 l9 -3"/><path d="M236 165 l9 3"/>
+      <ellipse cx="230" cy="194" rx="4" ry="5" fill="#2B2D42" stroke="none"/>
+    </g>
+    <g class="fa-oops" stroke="#2B2D42" stroke-width="2.5" stroke-linecap="round" fill="none">
+      <path d="M216 181 q5 -6 10 0"/><path d="M234 181 q5 -6 10 0"/>
+      <path d="M215 171 l9 -3"/><path d="M235 168 l9 3"/>
+      <path d="M219 188 Q230 203 241 188 Z" fill="#2B2D42"/>
+      <path d="M221 189 h18 l-1 3 h-16 z" fill="#FFFFFF" stroke="none"/>
+      <circle cx="213" cy="190" r="5" fill="#E6738A" stroke="none" opacity="0.6"/><circle cx="247" cy="190" r="5" fill="#E6738A" stroke="none" opacity="0.6"/>
+    </g>
+    <path class="sweat" d="M258 158 q-6 9 0 12 q6 -3 0 -12 z" fill="#4F7CAC" opacity="0"/>
+    <!-- right arm poses -->
+    <g fill="none" stroke="#F2B134" stroke-width="13" stroke-linecap="round">
+      <path class="aR-rest" d="M250 220 Q264 250 258 276"/>
+      <path class="aR-reach" d="M250 220 L328 238"/>
+      <path class="aR-sip" d="M250 220 Q282 240 262 212"/>
+      <path class="aR-hold" d="M250 220 Q266 250 246 234"/>
+      <path class="aR-offer" d="M250 220 L312 240"/>
+    </g>
+    <g class="bang"><rect x="186" y="108" width="9" height="28" rx="4.5" fill="#E5484D"/><circle cx="190.5" cy="145" r="5" fill="#E5484D"/></g>
+  </g>
+
+  <!-- ===== Person B: the cup's owner ===== -->
+  <g>
+    <line x1="400" y1="284" x2="398" y2="336" stroke="#8A8F98" stroke-width="15" stroke-linecap="round"/>
+    <line x1="420" y1="284" x2="424" y2="336" stroke="#8A8F98" stroke-width="15" stroke-linecap="round"/>
+    <ellipse cx="394" cy="340" rx="11" ry="5" fill="#2B2D42"/><ellipse cx="428" cy="340" rx="11" ry="5" fill="#2B2D42"/>
+    <path d="M382 176 Q380 144 410 146 Q440 144 438 176 L440 206 L380 206 Z" fill="#C98B3A"/>
+    <rect x="384" y="202" width="52" height="88" rx="18" fill="#5FAD8E"/>
+    <g fill="none" stroke="#5FAD8E" stroke-width="13" stroke-linecap="round">
+      <path class="bR-rest" d="M430 220 Q444 250 438 276"/>
+    </g>
+    <circle class="bR-rest" cx="438" cy="280" r="7" fill="#F2C9A0"/>
+    <g class="bR-wave"><g class="wave">
+      <path d="M430 220 Q460 200 456 168" fill="none" stroke="#5FAD8E" stroke-width="13" stroke-linecap="round"/>
+      <circle cx="456" cy="164" r="8" fill="#F2C9A0"/>
+    </g></g>
+    <circle cx="410" cy="176" r="25" fill="#F2C9A0"/>
+    <path d="M385 176 A25 25 0 0 1 435 176 C432 162 420 156 410 160 C398 156 388 164 385 176 Z" fill="#C98B3A"/>
+    <g class="fb-sip" stroke="#2B2D42" stroke-width="2.5" stroke-linecap="round" fill="none">
+      <path d="M396 180 q5 3 10 0"/><path d="M414 180 q5 3 10 0"/>
+    </g>
+    <g class="fb-wave" stroke="#2B2D42" stroke-width="2.5" stroke-linecap="round" fill="none">
+      <circle cx="405" cy="179" r="2.8" fill="#2B2D42" stroke="none"/><circle cx="423" cy="179" r="2.8" fill="#2B2D42" stroke="none"/>
+      <path d="M396 170 l9 -2"/><path d="M415 168 l9 2"/>
+      <path d="M402 189 Q411 198 420 189 Z" fill="#2B2D42"/>
+    </g>
+    <g class="fb-brows" stroke="#2B2D42" stroke-width="2.5" stroke-linecap="round" fill="none">
+      <circle cx="398" cy="180" r="2.8" fill="#2B2D42" stroke="none"/><circle cx="416" cy="180" r="2.8" fill="#2B2D42" stroke="none"/>
+      <path d="M392 166 l9 -3"/><path d="M411 160 q5 -4 10 0"/>
+      <path d="M402 193 h10"/>
+    </g>
+    <g class="fb-ok" stroke="#2B2D42" stroke-width="2.5" stroke-linecap="round" fill="none">
+      <path d="M396 181 q5 -6 10 0"/><path d="M414 181 q5 -6 10 0"/>
+      <path d="M396 170 l9 -1"/><path d="M415 169 l9 1"/>
+      <path d="M402 189 Q410 197 418 189"/>
+    </g>
+    <!-- left arm poses -->
+    <g fill="none" stroke="#5FAD8E" stroke-width="13" stroke-linecap="round">
+      <path class="bL-sip" d="M390 220 Q364 236 384 212"/>
+      <path class="bL-place" d="M390 220 L352 240"/>
+      <path class="bL-rest" d="M390 220 Q378 250 382 276"/>
+      <path class="bL-point" d="M390 220 L336 206"/>
+      <path class="bL-take" d="M390 220 L338 242"/>
+      <path class="bL-hold" d="M390 220 Q366 250 380 252"/>
+    </g>
+    <circle class="bL-rest" cx="382" cy="280" r="7" fill="#F2C9A0"/>
+    <g class="bL-point"><circle cx="332" cy="205" r="7" fill="#F2C9A0"/><line x1="328" y1="203" x2="314" y2="199" stroke="#F2C9A0" stroke-width="5" stroke-linecap="round"/></g>
+    <g class="hey">
+      <rect x="440" y="104" width="76" height="34" rx="17" fill="#FFFFFF"/>
+      <path d="M444 132 L432 152 L458 136 Z" fill="#FFFFFF"/>
+      <text x="478" y="127" font-size="17" font-weight="600" fill="#2B2D42" text-anchor="middle">Hey!</text>
+    </g>
+  </g>
+
+  <!-- ===== The cup that travels (drawn on top) ===== -->
+  <use class="cup2" href="#mb-cup"/>
+  <!-- hands that hold it, drawn over the cup -->
+  <g>
+    <circle class="aR-reach" cx="331" cy="239" r="7" fill="#7A5038"/>
+    <circle class="aR-sip" cx="261" cy="210" r="7" fill="#7A5038"/>
+    <circle class="aR-hold" cx="238" cy="230" r="7" fill="#7A5038"/>
+    <circle class="aR-offer" cx="315" cy="241" r="7" fill="#7A5038"/>
+    <circle class="aR-rest" cx="258" cy="280" r="7" fill="#7A5038"/>
+    <circle class="bL-sip" cx="385" cy="208" r="7" fill="#F2C9A0"/>
+    <circle class="bL-place" cx="349" cy="242" r="7" fill="#F2C9A0"/>
+    <circle class="bL-take" cx="335" cy="243" r="7" fill="#F2C9A0"/>
+    <circle class="bL-hold" cx="382" cy="250" r="7" fill="#F2C9A0"/>
+  </g>
+</svg>
