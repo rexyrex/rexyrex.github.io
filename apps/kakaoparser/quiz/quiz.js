@@ -529,8 +529,12 @@
         return out;
     }
 
+    // One id per finished quiz, kept while 다시 올리기 is used: when the first try did arrive but
+    // its answer got lost, a new id would put the same score on the board twice.
+    var pendingScoreId = null;
     function submitScore() {
-        var id = randomId();
+        var retry = pendingScoreId !== null;
+        var id = pendingScoreId || (pendingScoreId = randomId());
         var name = 'projects/kakaoparser/databases/(default)/documents/sharedQuizzes/' + quizId + '/scores/' + id;
         var body = {
             writes: [{
@@ -556,8 +560,21 @@
         }).then(function (r) {
             // The rules refuse a score once the quiz is past expireAt or deleted.
             if (r.ok) return 'ok';
+            var refused = r.status === 403 || r.status === 404 || r.status === 409;
+            if (!refused) return 'failed';
+            // They also refuse a second write of the same score, which is good news.
+            return retry ? quizStillThere() : 'gone';
+        }).catch(function () { return 'failed'; }).then(function (outcome) {
+            if (outcome !== 'failed') pendingScoreId = null;
+            return outcome;
+        });
+    }
+
+    function quizStillThere() {
+        return fetch(BASE + '/sharedQuizzes/' + quizId).then(function (r) {
+            if (r.ok) return 'ok';
             return r.status === 403 || r.status === 404 ? 'gone' : 'failed';
-        }).catch(function () { return 'failed'; });
+        });
     }
 
     function quizExpired() {
