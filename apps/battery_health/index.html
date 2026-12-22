@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Longcell: Battery Health — Rexyrex</title>
+    <meta name="description" content="See what each charge costs your battery, how much capacity is left and what to change. Coming to Google Play and the App Store.">
+    <meta name="color-scheme" content="dark light">
+    <link rel="icon" type="image/png" sizes="64x64" href="/apps/battery_health/img/icon-64.png">
+    <link rel="canonical" href="https://rexyrex.github.io/apps/battery_health/">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="apple-touch-icon" href="/apps/battery_health/img/icon-180.png">
+    <meta name="theme-color" content="#14171b" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f1f3f6" media="(prefers-color-scheme: light)">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="rexyrex.github.io">
+    <meta property="og:url" content="https://rexyrex.github.io/apps/battery_health/">
+    <meta property="og:title" content="Longcell: Battery Health">
+    <meta property="og:description" content="See what each charge costs your battery, how much capacity is left and what to change. Coming to Google Play and the App Store.">
+    <meta property="og:image" content="https://rexyrex.github.io/assets/og/apps/battery_health.jpg">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="500">
+    <meta property="og:image:alt" content="Longcell, a service record for your battery: a day of battery level in graphite, blue and gold">
+    <meta property="og:locale" content="en_US">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Longcell: Battery Health">
+    <meta name="twitter:description" content="See what each charge costs your battery, how much capacity is left and what to change. Coming to Google Play and the App Store.">
+    <meta name="twitter:image" content="https://rexyrex.github.io/assets/og/apps/battery_health.jpg">
+    <script>(function(){try{var t=localStorage.getItem('rex-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- IBM Plex stays: the site chrome (top bar, status bar) is set in it. Atkinson Hyperlegible Next is the app's one family. -->
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/index.css">
+    <link rel="stylesheet" href="/css/navbar.css">
+    <link rel="stylesheet" href="/css/app-page.css">
+    <link rel="stylesheet" href="/apps/battery_health/page.css">
+    <!-- On release: add "offers" (price 0) and "sameAs" (the two store URLs) here, and the apple-itunes-app meta above. -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Longcell: Battery Health",
+        "operatingSystem": "Android, iOS",
+        "applicationCategory": "UtilitiesApplication",
+        "description": "See what each charge costs your battery, how much capacity is left and what to change.",
+        "inLanguage": ["en", "ko"],
+        "url": "https://rexyrex.github.io/apps/battery_health/",
+        "image": "https://rexyrex.github.io/apps/battery_health/img/icon.webp",
+        "author": { "@type": "Person", "name": "Rexyrex", "url": "https://rexyrex.github.io/" }
+    }
+    </script>
+</head>
+
+<body class="app-page app-battery_health">
+    <div id="nav-placeholder"></div>
+
+    <main id="main">
+
+        <!-- ============ Opening ============ -->
+        <section class="lc-wrap lc-open" aria-labelledby="lc-title">
+            <nav class="lc-crumb" aria-label="Breadcrumb"><a href="/apps/">/apps/</a><span aria-current="page">battery_health/</span></nav>
+            <div class="lc-open-grid">
+                <div>
+                    <h1 class="lc-name" id="lc-title">
+                        <img src="/apps/battery_health/img/icon.webp" width="256" height="256" alt="">
+                        <span>Longcell: Battery Health</span>
+                    </h1>
+                    <p class="lc-claim">A service record for your battery</p>
+                </div>
+                <div class="lc-lede">
+                    <p>A battery wears a little with every charge. Longcell writes down what each charge cost and how much capacity is left, then says what to change. On Android it also shows what drained it today.</p>
+                    <!-- STORE BUTTONS GO HERE once the app is public on both stores. Replace the
+                         paragraph below with <div class="store-badges">…</div>, copied from
+                         _tools/app-page/skeleton.html. Then update .lc-soon at the foot of the
+                         page, the first FAQ answer, the description meta tags and the JSON-LD. -->
+                    <p class="lc-soon">Not released yet. Coming to Google Play and the App&nbsp;Store.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ What one charge costs: the trace ============ -->
+        <section class="lc-demo" id="cost" aria-labelledby="cost-title">
+            <div class="lc-wrap lc-demo-head">
+                <div>
+                    <h2 id="cost-title">What does one charge cost?</h2>
+                    <p>Drag the two points on this evening charge: where you plug in, and where you unplug. Gold is above 80%, where a battery wears fastest.</p>
+                </div>
+                <div class="lc-read">
+                    <p class="lc-readout"><span data-cost>0.91</span> <small>cycles</small></p>
+                    <p data-words>Stopping at 80% would cost 0.33.</p>
+                </div>
+            </div>
+
+            <svg class="lc-trace" viewBox="0 0 1440 368" preserveAspectRatio="xMidYMid slice" role="img" aria-label="An example day of battery level. It runs down until 8 PM, charges, and starts to run down again. The two sliders below move the start and the end of the charge.">
+                <g data-layer><defs><clipPath id="lcA1"><rect x="0" y="277.6" width="1440" height="60.4"/></clipPath><clipPath id="lcA2"><rect x="0" y="96.4" width="1440" height="181.2"/></clipPath><clipPath id="lcA3"><rect x="0" y="0" width="1440" height="96.4"/></clipPath><clipPath id="lcS1"><rect x="0" y="281.6" width="1440" height="64.4"/></clipPath><clipPath id="lcS2"><rect x="0" y="92.4" width="1440" height="189.2"/></clipPath><clipPath id="lcS3"><rect x="0" y="0" width="1440" height="92.4"/></clipPath></defs><path class="lc-area is-low" clip-path="url(#lcA1)" d="M0 90.4L10 90.4L20 90.4L30 90.4L40 93.4L50 93.4L60 93.4L70 93.4L80 96.4L90 96.4L100 99.4L110 99.4L120 102.4L130 105.5L140 108.5L150 108.5L160 111.5L170 114.5L180 117.5L190 117.5L200 120.6L210 120.6L220 123.6L230 123.6L240 126.6L250 126.6L260 129.6L270 129.6L280 132.6L290 132.6L300 135.7L310 138.7L320 141.7L330 141.7L340 144.7L350 147.7L360 150.8L370 153.8L380 156.8L390 156.8L400 159.8L410 162.8L420 165.9L430 165.9L440 168.9L450 168.9L460 171.9L470 171.9L480 174.9L490 177.9L500 177.9L510 181L520 184L530 184L540 187L550 190L560 190L570 193L580 196.1L590 196.1L600 199.1L610 202.1L620 205.1L630 208.1L640 211.2L650 214.2L660 217.2L670 220.2L680 223.2L690 223.2L700 226.3L710 229.3L720 232.3L730 235.3L740 238.3L750 241.4L760 244.4L770 247.4L780 250.4L790 253.4L800 256.5L810 256.5L820 259.5L830 262.5L840 265.5L840 265.5L842 262.5L844 259.5L846 256.5L848 253.4L850 250.4L852 247.4L854 244.4L856 241.4L858 238.3L860 235.3L862 232.3L864 229.3L866 226.3L868 223.2L870 220.2L872 217.2L874 214.2L876 211.2L878 208.1L880 205.1L882 202.1L884 199.1L886 196.1L888 193L890 190L892 187L894 184L896 181L898 177.9L900 174.9L902 171.9L904 168.9L906 165.9L908 162.8L910 159.8L912 156.8L914 153.8L916 150.8L918 147.7L920 144.7L922 141.7L924 138.7L926 135.7L928 132.6L930 129.6L932 126.6L934 123.6L936 120.6L938 117.5L940 114.5L942 111.5L944 108.5L946 105.5L948 102.4L950 99.4L952 96.4L954.1 93.4L956.5 90.4L959.1 87.3L961.9 84.3L965 81.3L968.3 78.3L971.9 75.3L975.7 72.2L979.7 69.2L984 66.2L988.5 63.2L993.3 60.2L998.3 57.1L1003.5 54.1L1009 51.1L1014.7 48.1L1020.7 45.1L1026.9 42L1033.3 39L1040 36L1040 338L0 338Z"/><path class="lc-area is-mid" clip-path="url(#lcA2)" d="M0 90.4L10 90.4L20 90.4L30 90.4L40 93.4L50 93.4L60 93.4L70 93.4L80 96.4L90 96.4L100 99.4L110 99.4L120 102.4L130 105.5L140 108.5L150 108.5L160 111.5L170 114.5L180 117.5L190 117.5L200 120.6L210 120.6L220 123.6L230 123.6L240 126.6L250 126.6L260 129.6L270 129.6L280 132.6L290 132.6L300 135.7L310 138.7L320 141.7L330 141.7L340 144.7L350 147.7L360 150.8L370 153.8L380 156.8L390 156.8L400 159.8L410 162.8L420 165.9L430 165.9L440 168.9L450 168.9L460 171.9L470 171.9L480 174.9L490 177.9L500 177.9L510 181L520 184L530 184L540 187L550 190L560 190L570 193L580 196.1L590 196.1L600 199.1L610 202.1L620 205.1L630 208.1L640 211.2L650 214.2L660 217.2L670 220.2L680 223.2L690 223.2L700 226.3L710 229.3L720 232.3L730 235.3L740 238.3L750 241.4L760 244.4L770 247.4L780 250.4L790 253.4L800 256.5L810 256.5L820 259.5L830 262.5L840 265.5L840 265.5L842 262.5L844 259.5L846 256.5L848 253.4L850 250.4L852 247.4L854 244.4L856 241.4L858 238.3L860 235.3L862 232.3L864 229.3L866 226.3L868 223.2L870 220.2L872 217.2L874 214.2L876 211.2L878 208.1L880 205.1L882 202.1L884 199.1L886 196.1L888 193L890 190L892 187L894 184L896 181L898 177.9L900 174.9L902 171.9L904 168.9L906 165.9L908 162.8L910 159.8L912 156.8L914 153.8L916 150.8L918 147.7L920 144.7L922 141.7L924 138.7L926 135.7L928 132.6L930 129.6L932 126.6L934 123.6L936 120.6L938 117.5L940 114.5L942 111.5L944 108.5L946 105.5L948 102.4L950 99.4L952 96.4L954.1 93.4L956.5 90.4L959.1 87.3L961.9 84.3L965 81.3L968.3 78.3L971.9 75.3L975.7 72.2L979.7 69.2L984 66.2L988.5 63.2L993.3 60.2L998.3 57.1L1003.5 54.1L1009 51.1L1014.7 48.1L1020.7 45.1L1026.9 42L1033.3 39L1040 36L1040 338L0 338Z"/><path class="lc-area is-top" clip-path="url(#lcA3)" d="M0 90.4L10 90.4L20 90.4L30 90.4L40 93.4L50 93.4L60 93.4L70 93.4L80 96.4L90 96.4L100 99.4L110 99.4L120 102.4L130 105.5L140 108.5L150 108.5L160 111.5L170 114.5L180 117.5L190 117.5L200 120.6L210 120.6L220 123.6L230 123.6L240 126.6L250 126.6L260 129.6L270 129.6L280 132.6L290 132.6L300 135.7L310 138.7L320 141.7L330 141.7L340 144.7L350 147.7L360 150.8L370 153.8L380 156.8L390 156.8L400 159.8L410 162.8L420 165.9L430 165.9L440 168.9L450 168.9L460 171.9L470 171.9L480 174.9L490 177.9L500 177.9L510 181L520 184L530 184L540 187L550 190L560 190L570 193L580 196.1L590 196.1L600 199.1L610 202.1L620 205.1L630 208.1L640 211.2L650 214.2L660 217.2L670 220.2L680 223.2L690 223.2L700 226.3L710 229.3L720 232.3L730 235.3L740 238.3L750 241.4L760 244.4L770 247.4L780 250.4L790 253.4L800 256.5L810 256.5L820 259.5L830 262.5L840 265.5L840 265.5L842 262.5L844 259.5L846 256.5L848 253.4L850 250.4L852 247.4L854 244.4L856 241.4L858 238.3L860 235.3L862 232.3L864 229.3L866 226.3L868 223.2L870 220.2L872 217.2L874 214.2L876 211.2L878 208.1L880 205.1L882 202.1L884 199.1L886 196.1L888 193L890 190L892 187L894 184L896 181L898 177.9L900 174.9L902 171.9L904 168.9L906 165.9L908 162.8L910 159.8L912 156.8L914 153.8L916 150.8L918 147.7L920 144.7L922 141.7L924 138.7L926 135.7L928 132.6L930 129.6L932 126.6L934 123.6L936 120.6L938 117.5L940 114.5L942 111.5L944 108.5L946 105.5L948 102.4L950 99.4L952 96.4L954.1 93.4L956.5 90.4L959.1 87.3L961.9 84.3L965 81.3L968.3 78.3L971.9 75.3L975.7 72.2L979.7 69.2L984 66.2L988.5 63.2L993.3 60.2L998.3 57.1L1003.5 54.1L1009 51.1L1014.7 48.1L1020.7 45.1L1026.9 42L1033.3 39L1040 36L1040 338L0 338Z"/><path class="lc-hair" d="M0 96.4H1440M0 277.6H1440M0 338H1440"/><g class="lc-line is-low" clip-path="url(#lcS1)"><path stroke-width="3" d="M0 90.4L10 90.4L20 90.4L30 90.4L40 93.4L50 93.4L60 93.4L70 93.4L80 96.4L90 96.4L100 99.4L110 99.4L120 102.4L130 105.5L140 108.5L150 108.5L160 111.5L170 114.5L180 117.5L190 117.5L200 120.6L210 120.6L220 123.6L230 123.6L240 126.6L250 126.6L260 129.6L270 129.6L280 132.6L290 132.6L300 135.7L310 138.7L320 141.7L330 141.7L340 144.7L350 147.7L360 150.8L370 153.8L380 156.8L390 156.8L400 159.8L410 162.8L420 165.9L430 165.9L440 168.9L450 168.9L460 171.9L470 171.9L480 174.9L490 177.9L500 177.9L510 181L520 184L530 184L540 187L550 190L560 190L570 193L580 196.1L590 196.1L600 199.1L610 202.1L620 205.1L630 208.1L640 211.2L650 214.2L660 217.2L670 220.2L680 223.2L690 223.2L700 226.3L710 229.3L720 232.3L730 235.3L740 238.3L750 241.4L760 244.4L770 247.4L780 250.4L790 253.4L800 256.5L810 256.5L820 259.5L830 262.5L840 265.5"/><path stroke-width="8" d="M840 265.5L842 262.5L844 259.5L846 256.5L848 253.4L850 250.4L852 247.4L854 244.4L856 241.4L858 238.3L860 235.3L862 232.3L864 229.3L866 226.3L868 223.2L870 220.2L872 217.2L874 214.2L876 211.2L878 208.1L880 205.1L882 202.1L884 199.1L886 196.1L888 193L890 190L892 187L894 184L896 181L898 177.9L900 174.9L902 171.9L904 168.9L906 165.9L908 162.8L910 159.8L912 156.8L914 153.8L916 150.8L918 147.7L920 144.7L922 141.7L924 138.7L926 135.7L928 132.6L930 129.6L932 126.6L934 123.6L936 120.6L938 117.5L940 114.5L942 111.5L944 108.5L946 105.5L948 102.4L950 99.4L952 96.4L954.1 93.4L956.5 90.4L959.1 87.3L961.9 84.3L965 81.3L968.3 78.3L971.9 75.3L975.7 72.2L979.7 69.2L984 66.2L988.5 63.2L993.3 60.2L998.3 57.1L1003.5 54.1L1009 51.1L1014.7 48.1L1020.7 45.1L1026.9 42L1033.3 39L1040 36"/><path stroke-width="3" stroke-dasharray="7 9" d="M1040 36L1070 37.4L1100 38.7L1130 40.1L1160 41.4L1190 42.8L1220 44.2L1250 45.5L1280 46.9L1310 48.2L1340 49.6L1370 50.9L1400 52.3L1430 53.7L1440 54.1"/></g><g class="lc-line is-mid" clip-path="url(#lcS2)"><path stroke-width="3" d="M0 90.4L10 90.4L20 90.4L30 90.4L40 93.4L50 93.4L60 93.4L70 93.4L80 96.4L90 96.4L100 99.4L110 99.4L120 102.4L130 105.5L140 108.5L150 108.5L160 111.5L170 114.5L180 117.5L190 117.5L200 120.6L210 120.6L220 123.6L230 123.6L240 126.6L250 126.6L260 129.6L270 129.6L280 132.6L290 132.6L300 135.7L310 138.7L320 141.7L330 141.7L340 144.7L350 147.7L360 150.8L370 153.8L380 156.8L390 156.8L400 159.8L410 162.8L420 165.9L430 165.9L440 168.9L450 168.9L460 171.9L470 171.9L480 174.9L490 177.9L500 177.9L510 181L520 184L530 184L540 187L550 190L560 190L570 193L580 196.1L590 196.1L600 199.1L610 202.1L620 205.1L630 208.1L640 211.2L650 214.2L660 217.2L670 220.2L680 223.2L690 223.2L700 226.3L710 229.3L720 232.3L730 235.3L740 238.3L750 241.4L760 244.4L770 247.4L780 250.4L790 253.4L800 256.5L810 256.5L820 259.5L830 262.5L840 265.5"/><path stroke-width="8" d="M840 265.5L842 262.5L844 259.5L846 256.5L848 253.4L850 250.4L852 247.4L854 244.4L856 241.4L858 238.3L860 235.3L862 232.3L864 229.3L866 226.3L868 223.2L870 220.2L872 217.2L874 214.2L876 211.2L878 208.1L880 205.1L882 202.1L884 199.1L886 196.1L888 193L890 190L892 187L894 184L896 181L898 177.9L900 174.9L902 171.9L904 168.9L906 165.9L908 162.8L910 159.8L912 156.8L914 153.8L916 150.8L918 147.7L920 144.7L922 141.7L924 138.7L926 135.7L928 132.6L930 129.6L932 126.6L934 123.6L936 120.6L938 117.5L940 114.5L942 111.5L944 108.5L946 105.5L948 102.4L950 99.4L952 96.4L954.1 93.4L956.5 90.4L959.1 87.3L961.9 84.3L965 81.3L968.3 78.3L971.9 75.3L975.7 72.2L979.7 69.2L984 66.2L988.5 63.2L993.3 60.2L998.3 57.1L1003.5 54.1L1009 51.1L1014.7 48.1L1020.7 45.1L1026.9 42L1033.3 39L1040 36"/><path stroke-width="3" stroke-dasharray="7 9" d="M1040 36L1070 37.4L1100 38.7L1130 40.1L1160 41.4L1190 42.8L1220 44.2L1250 45.5L1280 46.9L1310 48.2L1340 49.6L1370 50.9L1400 52.3L1430 53.7L1440 54.1"/></g><g class="lc-line is-top" clip-path="url(#lcS3)"><path stroke-width="3" d="M0 90.4L10 90.4L20 90.4L30 90.4L40 93.4L50 93.4L60 93.4L70 93.4L80 96.4L90 96.4L100 99.4L110 99.4L120 102.4L130 105.5L140 108.5L150 108.5L160 111.5L170 114.5L180 117.5L190 117.5L200 120.6L210 120.6L220 123.6L230 123.6L240 126.6L250 126.6L260 129.6L270 129.6L280 132.6L290 132.6L300 135.7L310 138.7L320 141.7L330 141.7L340 144.7L350 147.7L360 150.8L370 153.8L380 156.8L390 156.8L400 159.8L410 162.8L420 165.9L430 165.9L440 168.9L450 168.9L460 171.9L470 171.9L480 174.9L490 177.9L500 177.9L510 181L520 184L530 184L540 187L550 190L560 190L570 193L580 196.1L590 196.1L600 199.1L610 202.1L620 205.1L630 208.1L640 211.2L650 214.2L660 217.2L670 220.2L680 223.2L690 223.2L700 226.3L710 229.3L720 232.3L730 235.3L740 238.3L750 241.4L760 244.4L770 247.4L780 250.4L790 253.4L800 256.5L810 256.5L820 259.5L830 262.5L840 265.5"/><path stroke-width="8" d="M840 265.5L842 262.5L844 259.5L846 256.5L848 253.4L850 250.4L852 247.4L854 244.4L856 241.4L858 238.3L860 235.3L862 232.3L864 229.3L866 226.3L868 223.2L870 220.2L872 217.2L874 214.2L876 211.2L878 208.1L880 205.1L882 202.1L884 199.1L886 196.1L888 193L890 190L892 187L894 184L896 181L898 177.9L900 174.9L902 171.9L904 168.9L906 165.9L908 162.8L910 159.8L912 156.8L914 153.8L916 150.8L918 147.7L920 144.7L922 141.7L924 138.7L926 135.7L928 132.6L930 129.6L932 126.6L934 123.6L936 120.6L938 117.5L940 114.5L942 111.5L944 108.5L946 105.5L948 102.4L950 99.4L952 96.4L954.1 93.4L956.5 90.4L959.1 87.3L961.9 84.3L965 81.3L968.3 78.3L971.9 75.3L975.7 72.2L979.7 69.2L984 66.2L988.5 63.2L993.3 60.2L998.3 57.1L1003.5 54.1L1009 51.1L1014.7 48.1L1020.7 45.1L1026.9 42L1033.3 39L1040 36"/><path stroke-width="3" stroke-dasharray="7 9" d="M1040 36L1070 37.4L1100 38.7L1130 40.1L1160 41.4L1190 42.8L1220 44.2L1250 45.5L1280 46.9L1310 48.2L1340 49.6L1370 50.9L1400 52.3L1430 53.7L1440 54.1"/></g><text class="lc-tick" text-anchor="end" x="1408" y="114.4">80%</text><text class="lc-tick" text-anchor="end" x="1408" y="295.6">20%</text><path class="lc-hair" d="M0 338v5"/><text class="lc-tick" text-anchor="start" x="32" y="359">6 AM</text><path class="lc-hair" d="M180 338v5"/><text class="lc-tick" text-anchor="middle" x="180" y="359">9 AM</text><path class="lc-hair" d="M360 338v5"/><text class="lc-tick" text-anchor="middle" x="360" y="359">12 PM</text><path class="lc-hair" d="M540 338v5"/><text class="lc-tick" text-anchor="middle" x="540" y="359">3 PM</text><path class="lc-hair" d="M720 338v5"/><text class="lc-tick" text-anchor="middle" x="720" y="359">6 PM</text><path class="lc-hair" d="M900 338v5"/><text class="lc-tick" text-anchor="middle" x="900" y="359">9 PM</text><path class="lc-hair" d="M1080 338v5"/><text class="lc-tick" text-anchor="middle" x="1080" y="359">12 AM</text><path class="lc-hair" d="M1260 338v5"/><text class="lc-tick" text-anchor="middle" x="1260" y="359">3 AM</text><path class="lc-hair" d="M1440 338v5"/><text class="lc-tick" text-anchor="end" x="1408" y="359">6 AM</text><path class="lc-now" d="M1040 36V338"/><text class="lc-tag" text-anchor="end" x="826" y="290.5">Plug in at 24%</text><text class="lc-tag" text-anchor="end" x="1026" y="24">Unplug at 100%</text></g>
+                <g class="lc-knob" data-knob="from" transform="translate(840 265.5)"><circle r="26" class="lc-hit"/><circle r="13" class="lc-halo"/><circle r="10"/></g>
+                <g class="lc-knob" data-knob="to" transform="translate(1040 36)"><circle r="26" class="lc-hit"/><circle r="13" class="lc-halo"/><circle r="10"/></g>
+            </svg>
+
+            <div class="lc-wrap lc-demo-foot">
+                <div class="lc-sliders">
+                    <label for="lc-from">Plug in at <b data-out="from">24%</b></label>
+                    <input type="range" id="lc-from" min="0" max="100" step="1" value="24" style="--at: 24%">
+                    <label for="lc-to">Unplug at <b data-out="to">100%</b></label>
+                    <input type="range" id="lc-to" min="0" max="100" step="1" value="100" style="--at: 100%">
+                    <noscript><p class="lc-small">Moving the points needs JavaScript. The rest of the page does not.</p></noscript>
+                </div>
+                <div class="lc-bars">
+                    <div class="lc-bar"><span data-label>Unplug at 100%</span><b>0.91 cycles</b><span class="lc-parts" style="width: 100%" aria-hidden="true"><i style="flex-grow: 33.4"></i><i style="flex-grow: 57.4"></i></span></div>
+                    <div class="lc-bar"><span data-label>Stop at 80%</span><b>0.33 cycles</b><span class="lc-parts" style="width: 36.8%" aria-hidden="true"><i style="flex-grow: 1"></i><i hidden></i></span></div>
+                    <p class="lc-small">One full charge from 0 to 100% counts as 1 cycle of wear. This is the app’s own formula, based on published cell tests. It compares charges with each other and does not predict the life of one phone. The day around the charge is made up.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Now ============ -->
+        <section class="lc-wrap lc-split" aria-labelledby="now-title">
+            <div class="lc-copy">
+                <h2 id="now-title">The whole day in one line</h2>
+                <p>Longcell opens on the level and how long it should last. Under it runs the same line you just dragged: thick while charging, thin while the battery runs down, dashed where it is heading.</p>
+                <dl class="lc-rows">
+                    <div><dt>On battery</dt><dd>When it will run out, from the last 90 minutes and from your usual day</dd></div>
+                    <div><dt>On charge</dt><dd>When it will reach your target</dd></div>
+                    <div><dt>On Android</dt><dd>Current, watts, voltage and temperature, as far as your phone reports them</dd></div>
+                    <div><dt>Home screen</dt><dd>Widgets that say when they were last updated</dd></div>
+                </dl>
+            </div>
+            <figure class="app-device is-android lc-device"><span class="app-device-screen">
+                <img class="for-light" src="/apps/battery_health/img/now-light.webp" width="660" height="1467" loading="lazy" decoding="async" alt="The Now screen: 51 percent, on battery, should last until about 10:50 AM tomorrow, above a 24-hour trace with a charge to 80 percent and a dashed forecast, then 20 percent used with the screen on and 9 percent with it off">
+                <img class="for-dark" src="/apps/battery_health/img/now-dark.webp" width="660" height="1467" loading="lazy" decoding="async" alt="The Now screen: 51 percent, on battery, should last until about 10:50 tomorrow, above a 24-hour trace with a charge to 80 percent and a dashed forecast, then 20 percent used with the screen on and 9 percent with it off">
+            </span></figure>
+        </section>
+
+        <!-- ============ The record ============ -->
+        <section class="lc-wrap lc-record" aria-labelledby="record-title">
+            <h2 id="record-title">Then it keeps the record</h2>
+            <div class="lc-pair">
+                <div class="lc-half">
+                    <h3>Every charge, written down</h3>
+                    <p>From, to and how long. On Android also how warm it got, how many watts went in, and which of your chargers did it. Days add up to weeks, months and years.</p>
+                    <figure class="app-device is-android lc-device lc-cut"><span class="app-device-screen">
+                        <img class="for-light" src="/apps/battery_health/img/charge-light.webp" width="660" height="1467" loading="lazy" decoding="async" alt="A charge from 36 to 100 percent that stayed plugged in overnight, with the hours above 80 percent in gold and a chart of the power below">
+                        <img class="for-dark" src="/apps/battery_health/img/charge-dark.webp" width="660" height="1467" loading="lazy" decoding="async" alt="A charge from 24 to 80 percent, held at 80 overnight, with a chart of the power below">
+                    </span></figure>
+                </div>
+                <div class="lc-half">
+                    <h3>How much capacity is left</h3>
+                    <p>The figure never stands alone. It says how many charges it rests on, and Longcell says it is still learning until there are enough of them. On iPhone it comes from the figures you copy from Settings. Either way you see the trend.</p>
+                    <figure class="app-device is-android lc-device lc-cut"><span class="app-device-screen">
+                        <img class="for-light" src="/apps/battery_health/img/health-light.webp" width="660" height="1467" loading="lazy" decoding="async" alt="The Battery health screen: 92 percent of its original capacity is left, losing about 7 percent a year, estimated from 12 charges, above a trend over twelve months">
+                        <img class="for-dark" src="/apps/battery_health/img/health-dark.webp" width="660" height="1467" loading="lazy" decoding="async" alt="The Battery health screen: 92 percent of its original capacity is left, losing about 7 percent a year, estimated from 12 charges, above a trend over twelve months">
+                    </span></figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Alarms ============ -->
+        <section class="lc-wrap lc-split is-flipped" aria-labelledby="alarms-title">
+            <figure class="app-device is-android lc-device"><span class="app-device-screen">
+                <img class="for-light" src="/apps/battery_health/img/alarms-light.webp" width="660" height="1467" loading="lazy" decoding="async" alt="The Alarms screen: charge limit on at 80 percent, running low on at 20 percent, and fast drain overnight on">
+                <img class="for-dark" src="/apps/battery_health/img/alarms-dark.webp" width="660" height="1467" loading="lazy" decoding="async" alt="The Alarms screen with a notice that no alarm can ring yet because tracking is off, a button to turn it on, and the charge limit set to 80 percent">
+            </span></figure>
+            <div class="lc-copy">
+                <h2 id="alarms-title">Hear when to unplug</h2>
+                <p>Set an alarm at 80%, or at any level from 50 to 100. Another one rings when the battery runs low.</p>
+                <p>On Android there are two more: one for a battery that gets too hot, one for a phone that drains fast overnight. Quiet hours silence everything except heat.</p>
+                <p>An alarm that never comes is worse than none. Longcell checks what could stop one on your phone, such as notifications being off, and tells you before you rely on it.</p>
+            </div>
+        </section>
+
+        <!-- ============ Android and iPhone ============ -->
+        <section class="lc-wrap" id="phones" aria-labelledby="phones-title">
+            <div class="lc-head">
+                <h2 id="phones-title">What each phone lets an app see</h2>
+                <p>iPhone keeps most battery readings away from apps. Longcell leaves out what it cannot read and says so, instead of making up a number.</p>
+            </div>
+            <table class="lc-table">
+                <thead>
+                    <tr><td></td><th scope="col">Android</th><th scope="col">iPhone and iPad</th></tr>
+                </thead>
+                <tbody>
+                    <tr><th scope="row">Level</th><td>Every change</td><td>In steps of about 5% while the app is open, and from Shortcuts, the widget and background refreshes</td></tr>
+                    <tr><th scope="row">Current, voltage, temperature</th><td>Yes, if the phone reports them. Some do not, and the app tells you</td><td class="is-no">Not available to any app</td></tr>
+                    <tr><th scope="row">Battery health</th><td>Measured from your own charges, next to the design capacity</td><td>Copied by you from Settings, or read from an analytics file you pick. Longcell keeps the trend</td></tr>
+                    <tr><th scope="row">Drain by app</th><td>What the whole phone used while each app was on screen, if you turn on usage access</td><td class="is-no">Not available to any app. Longcell shows you where Settings has it</td></tr>
+                    <tr><th scope="row">Alarms</th><td>From continuous tracking. It is off until you turn it on, and shows a notification with a Stop button while it runs</td><td>From an automation you make once in Shortcuts. Longcell walks you through it</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- ============ Advice ============ -->
+        <section class="lc-wrap" aria-labelledby="advice-title">
+            <div class="lc-head">
+                <h2 id="advice-title">Advice, only when your record gives a reason</h2>
+                <p>A suggestion comes with the numbers behind it. The app also has a short guide, with sources, to what wears a battery and what you can stop worrying about.</p>
+            </div>
+            <div class="lc-two">
+                <div>
+                    <h3>What matters</h3>
+                    <dl class="lc-rows is-stacked">
+                        <div><dt>Heat</dt><dd>The biggest one. Charging in a thick case or in the sun is the usual cause.</dd></div>
+                        <div><dt>Hours spent full</dt><dd>A cell ages faster the fuller it sits.</dd></div>
+                        <div><dt>Running it flat</dt><dd>Small top-ups are easier on a cell than full runs from 100 to 0.</dd></div>
+                    </dl>
+                </div>
+                <div>
+                    <h3>What does not</h3>
+                    <dl class="lc-rows is-stacked">
+                        <div><dt>Closing apps</dt><dd>The system already puts them to sleep. Longcell has no button for it.</dd></div>
+                        <div><dt>Draining it to calibrate</dt><dd>Lithium cells have no memory. Running one flat restores nothing.</dd></div>
+                        <div><dt>A full charge now and then</dt><dd>Before a long day, charge to 100% and use it.</dd></div>
+                    </dl>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Free and Pro ============ -->
+        <section class="lc-wrap" id="pro" aria-labelledby="pro-title">
+            <div class="lc-head">
+                <h2 id="pro-title">What is free, and what Longcell Pro adds</h2>
+            </div>
+            <div class="lc-two">
+                <div>
+                    <h3>Free, with ads</h3>
+                    <ul class="lc-list">
+                        <li>Live readings and the forecast</li>
+                        <li>All alarms</li>
+                        <li>Battery health and its trend</li>
+                        <li>Drain by app, on Android</li>
+                        <li>Advice, chargers and widgets</li>
+                        <li>The last 30 days of history</li>
+                    </ul>
+                    <p class="lc-small">There is one banner, at the foot of History and Usage. No full-screen ads between you and a number. If you choose to watch a video ad, all of the history opens for 24 hours.</p>
+                </div>
+                <div>
+                    <h3>Longcell Pro, bought once</h3>
+                    <ul class="lc-list">
+                        <li>No ads</li>
+                        <li>All of the history, from the day you install the app</li>
+                        <li>CSV export of every hour, charge and drain</li>
+                    </ul>
+                    <p class="lc-small">One payment, not a subscription. The store shows the price before you pay, and the app has a button to restore the purchase.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Privacy ============ -->
+        <section class="lc-wrap lc-aside" id="privacy" aria-labelledby="privacy-title">
+            <h2 id="privacy-title">The record stays on your phone</h2>
+            <div>
+                <p>Battery readings, app times, health figures and charger names are kept on the phone. There is no account and no server that receives them. They leave only if you export them, or in a device backup you make.</p>
+                <p>Two things do go out. The ad service collects some data to show ads, unless you have Longcell Pro. The statistics service receives anonymous usage counts and crash reports, never your battery record or the names of your apps. The privacy policy names both.</p>
+                <p><a href="/apps/battery_health/privacy-policy/">Read the privacy policy</a></p>
+            </div>
+        </section>
+
+        <!-- ============ FAQ ============ -->
+        <section class="lc-wrap lc-aside" id="faq" aria-labelledby="faq-title">
+            <h2 id="faq-title">Questions</h2>
+            <div class="lc-faq">
+                <details>
+                    <summary>When can I get it?</summary>
+                    <p>There is no release date yet. Longcell is coming to Google Play and the App Store, and this page will link to both.</p>
+                </details>
+                <details>
+                    <summary>Does it repair the battery or make it last longer?</summary>
+                    <p>No app can repair a battery. Longcell does not clean, cool or close anything. It shows what wears the battery, and you decide what to change.</p>
+                </details>
+                <details>
+                    <summary>Should I never charge to 100%?</summary>
+                    <p>Charge to 100% when you need the whole day. Stopping earlier the rest of the time is worth doing and not worth worrying about.</p>
+                </details>
+                <details>
+                    <summary>How exact is the health figure?</summary>
+                    <p>It is an estimate, and the app says how much it rests on. On Android it comes from how much charge went in and how far the level rose. Some phones do not report that, and then Longcell tells you. On iPhone it is the phone’s own figure, which you copy from Settings.</p>
+                </details>
+                <details>
+                    <summary>Does tracking use battery itself?</summary>
+                    <p>A little. On Android you choose: continuous tracking with a notification, or a reading every 15 minutes with none. With the second one an alarm can come up to 15 minutes late.</p>
+                </details>
+                <details>
+                    <summary>Which languages does it speak?</summary>
+                    <p>English and Korean, on phones and tablets, in light and dark.</p>
+                </details>
+            </div>
+        </section>
+
+        <!-- ============ Support ============ -->
+        <section class="lc-wrap lc-aside" id="support" aria-labelledby="support-title">
+            <h2 id="support-title">Support</h2>
+            <div>
+                <p>Write to <a href="mailto:rexyrex.dev@gmail.com?subject=Longcell">rexyrex.dev@gmail.com</a> with a question or a problem. Say which phone you have and what you expected to happen. The <a href="/support/">support page</a> lists what else helps.</p>
+                <p class="lc-soon">Longcell is not released yet. Coming to Google Play and the App&nbsp;Store.</p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-foot">
+        <nav aria-label="About this app">
+            <a href="/apps/battery_health/privacy-policy/">Privacy policy</a>
+            <a href="/support/">Support</a>
+            <a href="/apps/">More apps by Rexyrex</a>
+        </nav>
+        <p>Made by <a href="/">Rexyrex</a> · <code>/apps/battery_health/</code></p>
+    </footer>
+
+    <script src="/js/common.js"></script>
+    <script src="/apps/battery_health/page.js" defer></script>
+</body>
+</html>

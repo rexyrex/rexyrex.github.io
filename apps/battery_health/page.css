@@ -1,0 +1,620 @@
+/* ============================================================
+   Longcell — /apps/battery_health/
+   A battery is a part that wears, and this is its service record.
+   Colours and type come from the app (lib/theme/tokens.dart, type.dart):
+   graphite below 20%, blue from 20 to 80, gold above 80. Colour is only
+   ever battery data, so links, sliders and marks are ink.
+   One family, Atkinson Hyperlegible Next. One bold thing: the trace.
+   ============================================================ */
+
+:root {
+  color-scheme: dark;
+
+  --lc-base: #14171b;
+  --lc-well: #0f1215;
+  --lc-line: #363d47;
+  --lc-ink: #eceef1;
+  --lc-ink2: #a7aeba;
+  --lc-ink3: #747d89;
+  --lc-blue: #8fb2f2;
+  --lc-blue-soft: #22324f;
+  --lc-gold: #d9a02a;
+  --lc-gold-soft: #3a2e13;
+  --lc-graphite: #8a93a0;
+  --lc-graphite-soft: rgba(138, 147, 160, 0.22);
+
+  /* site chrome (top bar + status bar) */
+  --bg: #14171b;
+  --bg-raised: #1c2026;
+  --bg-inset: #0f1215;
+  --bg-hover: #1c2026;
+  --line: #2a3038;
+  --line-strong: #363d47;
+  --fg: #eceef1;
+  --fg-muted: #a7aeba;
+  --fg-faint: #858e9a;
+  --accent: #eceef1;
+  --accent-strong: #ffffff;
+  --accent-ink: #14171b;
+  --accent-soft: rgba(236, 238, 241, 0.1);
+
+  --lc-font: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --lc-gutter: 20px;
+  --app-measure: 1184px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --lc-base: #f1f3f6;
+    --lc-well: #e4e8ed;
+    --lc-line: #d3d9e1;
+    --lc-ink: #1b1f25;
+    --lc-ink2: #535b67;
+    --lc-ink3: #7e8794;
+    --lc-blue: #2553a4;
+    --lc-blue-soft: #d7e2f5;
+    --lc-gold: #aa7500;
+    --lc-gold-soft: #f6e8c4;
+    --lc-graphite: #5e6672;
+    --lc-graphite-soft: rgba(94, 102, 114, 0.22);
+    --bg: #f1f3f6;
+    --bg-raised: #ffffff;
+    --bg-inset: #e4e8ed;
+    --bg-hover: #e4e8ed;
+    --line: #d3d9e1;
+    --line-strong: #bcc4ce;
+    --fg: #1b1f25;
+    --fg-muted: #535b67;
+    --fg-faint: #69727e;
+    --accent: #1b1f25;
+    --accent-strong: #000000;
+    --accent-ink: #f1f3f6;
+    --accent-soft: rgba(27, 31, 37, 0.08);
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --lc-base: #f1f3f6;
+  --lc-well: #e4e8ed;
+  --lc-line: #d3d9e1;
+  --lc-ink: #1b1f25;
+  --lc-ink2: #535b67;
+  --lc-ink3: #7e8794;
+  --lc-blue: #2553a4;
+  --lc-blue-soft: #d7e2f5;
+  --lc-gold: #aa7500;
+  --lc-gold-soft: #f6e8c4;
+  --lc-graphite: #5e6672;
+  --lc-graphite-soft: rgba(94, 102, 114, 0.22);
+  --bg: #f1f3f6;
+  --bg-raised: #ffffff;
+  --bg-inset: #e4e8ed;
+  --bg-hover: #e4e8ed;
+  --line: #d3d9e1;
+  --line-strong: #bcc4ce;
+  --fg: #1b1f25;
+  --fg-muted: #535b67;
+  --fg-faint: #69727e;
+  --accent: #1b1f25;
+  --accent-strong: #000000;
+  --accent-ink: #f1f3f6;
+  --accent-soft: rgba(27, 31, 37, 0.08);
+}
+
+/* ---------- Type and measure ---------------------------------- */
+
+.app-battery_health main,
+.app-battery_health .app-foot {
+  font-family: var(--lc-font);
+  font-variant-numeric: tabular-nums;
+  color: var(--lc-ink);
+}
+
+.app-battery_health main {
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.app-battery_health main :is(h1, h2, h3) {
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.app-battery_health main h2 {
+  font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.375rem);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+.app-battery_health main h3 {
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+
+.app-battery_health main p {
+  margin: 16px 0 0;
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+
+.app-battery_health main a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--lc-ink3);
+}
+
+.app-battery_health main a:hover {
+  text-decoration-color: currentColor;
+}
+
+.app-battery_health main .lc-small {
+  font-size: 0.9375rem;
+  color: var(--lc-ink2);
+}
+
+.lc-wrap {
+  box-sizing: content-box;
+  max-width: calc(var(--app-measure) - 2 * var(--lc-gutter));
+  margin-inline: auto;
+  padding-inline: var(--lc-gutter);
+}
+
+main > .lc-wrap {
+  padding-top: clamp(80px, 9vw, 128px);
+}
+
+main > .lc-wrap:last-child {
+  padding-bottom: clamp(80px, 9vw, 128px);
+}
+
+/* ---------- Opening ------------------------------------------- */
+
+main > .lc-open {
+  padding-top: 20px;
+}
+
+.lc-crumb {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--lc-ink2);
+  display: flex;
+}
+
+.app-battery_health main .lc-crumb a {
+  text-decoration: none;
+}
+
+.app-battery_health main .lc-crumb a:hover {
+  text-decoration: underline;
+}
+
+.lc-open-grid {
+  display: grid;
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.app-battery_health main .lc-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.lc-name img {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+
+.app-battery_health main .lc-claim {
+  margin-top: 16px;
+  max-width: 11em;
+  font-size: clamp(2.5rem, 1.6rem + 3.6vw, 4.25rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+.app-battery_health main .lc-lede p:first-child {
+  margin-top: 0;
+}
+
+.app-battery_health main .lc-soon {
+  font-weight: 600;
+}
+
+/* ---------- The trace ----------------------------------------- */
+
+.lc-demo {
+  padding-top: 48px;
+}
+
+.lc-demo-head {
+  display: grid;
+  gap: 24px;
+  margin-bottom: 16px;
+}
+
+.app-battery_health main .lc-demo h2 {
+  font-size: 1.5rem;
+}
+
+.app-battery_health main .lc-demo-head p {
+  margin-top: 8px;
+}
+
+.app-battery_health main .lc-readout {
+  margin: 0;
+  font-size: 4.5rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.028em;
+}
+
+.lc-readout small {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--lc-ink2);
+  margin-left: -0.35em;
+}
+
+.lc-trace {
+  display: block;
+  width: 100%;
+  height: 300px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.lc-area.is-low { fill: var(--lc-graphite-soft); }
+.lc-area.is-mid { fill: var(--lc-blue-soft); }
+.lc-area.is-top { fill: var(--lc-gold-soft); }
+
+.lc-line path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lc-line.is-low path { stroke: var(--lc-graphite); }
+.lc-line.is-mid path { stroke: var(--lc-blue); }
+.lc-line.is-top path { stroke: var(--lc-gold); }
+
+.lc-hair {
+  fill: none;
+  stroke: var(--lc-line);
+  stroke-width: 1;
+}
+
+.lc-now {
+  stroke: var(--lc-ink);
+  stroke-opacity: 0.35;
+}
+
+.lc-trace text {
+  font-family: var(--lc-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.lc-tick {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--lc-ink2);
+}
+
+.lc-tag {
+  font-size: 16px;
+  font-weight: 700;
+  fill: var(--lc-ink);
+}
+
+.lc-knob {
+  fill: var(--lc-ink);
+  cursor: grab;
+}
+
+.lc-knob .lc-hit { fill: transparent; }
+.lc-knob .lc-halo { fill: var(--lc-base); }
+
+.lc-trace.is-held,
+.lc-trace.is-held .lc-knob {
+  cursor: grabbing;
+}
+
+.lc-demo-foot {
+  display: grid;
+  gap: 32px;
+  padding-top: 24px;
+}
+
+.lc-sliders label,
+.lc-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.lc-sliders input {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin: 0 0 8px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.lc-sliders input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--lc-ink) var(--at), var(--lc-line) var(--at));
+}
+
+.lc-sliders input::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--lc-ink) var(--at), var(--lc-line) var(--at));
+}
+
+.lc-sliders input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -9px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--lc-ink);
+}
+
+.lc-sliders input::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--lc-ink);
+}
+
+.lc-bar {
+  margin-bottom: 20px;
+}
+
+.lc-parts {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 2px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.lc-parts i {
+  flex: 1 1 0;
+  min-width: 0;
+  background: var(--lc-blue);
+}
+
+.lc-parts i + i { background: var(--lc-gold); }
+.lc-parts i[hidden] { display: none; }
+
+/* ---------- Captures ------------------------------------------ */
+
+.app-battery_health .lc-device {
+  --device-w: 300px;
+  --device-bezel: 9px;
+  --device-radius: 44px;
+  --device-frame: #0b0d10;
+  --device-edge: var(--lc-line);
+  --device-shadow: 0 0 0 transparent;
+}
+
+.app-device-screen > img.for-light { display: none; }
+:root[data-theme="light"] .app-device-screen > img.for-light { display: block; }
+:root[data-theme="light"] .app-device-screen > img.for-dark { display: none; }
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .app-device-screen > img.for-light { display: block; }
+  :root:not([data-theme="dark"]) .app-device-screen > img.for-dark { display: none; }
+}
+
+/* The top of a phone, standing on a hairline */
+.app-battery_health .lc-cut {
+  height: 440px;
+  padding-bottom: 0;
+  border-radius: var(--device-radius) var(--device-radius) 0 0;
+  overflow: hidden;
+}
+
+.lc-cut .app-device-screen {
+  border-radius: calc(var(--device-radius) - var(--device-bezel)) calc(var(--device-radius) - var(--device-bezel)) 0 0;
+}
+
+/* ---------- Text and capture ---------------------------------- */
+
+main > .lc-split {
+  display: grid;
+  gap: 40px;
+}
+
+.lc-rows {
+  margin: 24px 0 0;
+}
+
+.lc-rows > div {
+  display: grid;
+  grid-template-columns: 6.5em minmax(0, 1fr);
+  gap: 4px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--lc-line);
+}
+
+.lc-rows dt { font-weight: 600; }
+.lc-rows dd { margin: 0; color: var(--lc-ink2); }
+.lc-rows.is-stacked { margin-top: 16px; }
+.lc-rows.is-stacked > div { grid-template-columns: minmax(0, 1fr); }
+
+.lc-pair {
+  display: grid;
+  gap: 64px;
+  margin-top: 40px;
+}
+
+.lc-half {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--lc-line);
+}
+
+.app-battery_health main .lc-half p { margin: 8px 0 32px; }
+.lc-half .lc-device { margin-top: auto; }
+
+/* ---------- Table, lists, side headings ----------------------- */
+
+.app-battery_health main .lc-head p { margin-top: 16px; }
+
+.lc-table {
+  margin: 32px 0 0;
+  font-size: inherit;
+}
+
+.lc-table :is(th, td) {
+  padding: 16px 24px 16px 0;
+  border: 0;
+  border-bottom: 1px solid var(--lc-line);
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+.lc-table th { font-weight: 600; }
+.lc-table .is-no { color: var(--lc-ink2); }
+
+.lc-two {
+  display: grid;
+  gap: 48px;
+  margin-top: 32px;
+}
+
+.lc-list {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+}
+
+.lc-list li {
+  padding: 10px 0;
+  border-top: 1px solid var(--lc-line);
+}
+
+.lc-list li:last-child { border-bottom: 1px solid var(--lc-line); }
+
+main > .lc-aside {
+  display: grid;
+  gap: 16px;
+}
+
+.app-battery_health main .lc-aside > div > p:first-child { margin-top: 0; }
+
+.lc-faq details { border-bottom: 1px solid var(--lc-line); }
+.lc-faq details:first-child { border-top: 1px solid var(--lc-line); }
+
+.lc-faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 0;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.lc-faq summary::-webkit-details-marker { display: none; }
+
+.lc-faq summary::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: -4px 4px 0 0;
+  border: solid var(--lc-ink2);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.lc-faq details[open] summary::after {
+  margin-top: 4px;
+  transform: rotate(225deg);
+}
+
+.app-battery_health main .lc-faq p { margin: 0 0 20px; color: var(--lc-ink2); }
+
+/* ---------- Wider --------------------------------------------- */
+
+@media (max-width: 699px) {
+  main > .lc-split.is-flipped .lc-copy { order: -1; }
+
+  /* The table reads as a list: the row's name, then each phone */
+  .lc-table, .lc-table tbody, .lc-table tr, .lc-table th, .lc-table td { display: block; }
+  .lc-table thead { display: none; }
+  .lc-table tr { padding: 16px 0; border-bottom: 1px solid var(--lc-line); }
+  .lc-table :is(th, td) { padding: 0; border: 0; }
+  .lc-table tbody th { font-size: 1.25rem; font-weight: 700; }
+  .lc-table td { margin-top: 8px; }
+  .lc-table td::before { display: block; font-weight: 600; color: var(--lc-ink); }
+  .lc-table td:nth-child(2)::before { content: "Android"; }
+  .lc-table td:nth-child(3)::before { content: "iPhone and iPad"; }
+}
+
+@media (min-width: 700px) {
+  :root { --lc-gutter: 32px; }
+
+  .lc-pair, .lc-two { grid-template-columns: 1fr 1fr; }
+  .lc-pair, .lc-two { column-gap: clamp(32px, 6vw, 80px); }
+  .lc-table { table-layout: fixed; }
+  .lc-table tr > :first-child { width: 24%; }
+
+  main > .lc-split {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: clamp(40px, 9vw, 128px);
+  }
+
+  main > .lc-split.is-flipped { grid-template-columns: auto minmax(0, 1fr); }
+}
+
+@media (min-width: 960px) {
+  .lc-open-grid,
+  .lc-demo-head,
+  .lc-demo-foot {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: 64px;
+  }
+
+  .lc-open-grid { align-items: end; }
+  .lc-demo-head { align-items: end; }
+  .lc-trace { height: 368px; }
+
+  .app-battery_health .lc-cut {
+    --device-w: 360px;
+    --device-radius: 52px;
+    height: 520px;
+  }
+
+  main > .lc-aside {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    column-gap: 64px;
+  }
+}

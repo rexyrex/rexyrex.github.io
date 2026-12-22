@@ -245,6 +245,7 @@ Every app that is public on Google Play or the App Store has its own page at `/a
 | `/apps/second_thought/` | Second Thought: Pause Apps | Play · App Store |
 | `/apps/grabby/` | Grabby: Video & Photo Saver | Not in the stores yet — no store buttons, and not linked from the home page, palette, sitemap, support or the apps list until it is. `samples/` (noindex) is the demo gallery the app's screenshots and App Review notes use: keep it online |
 | `/apps/talk_the_talk/` | 톡더톡: 요즘 영어 표현·슬랭 (Talk the Talk, 한국어) | Not in the stores yet — the badges say 곧 나와요, and it is not linked from the home page, palette, sitemap, support or the app cards until it is out (only its policy, under "In testing" on `/apps/`). Store addresses go in one place, the `sameAs` list of the JSON-LD in its `<head>`: `page.js` turns each badge into a link as soon as its address is there. `scenes/` and `audio/` are copies of the app's own scenes and computer-made clips |
+| `/apps/battery_health/` | Longcell: Battery Health | None yet (not released: the page says it is coming and has no store buttons; the spot for them is a comment in its HTML — not linked from the home page, palette, sitemap, support or the apps list until it is) |
 
 ### App Manager download page (`/apps/app_manager/`)
 
