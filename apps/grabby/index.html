@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Grabby: Video &amp; Photo Saver — Rexyrex</title>
+    <meta name="description" content="Paste a link and Grabby finds the video or photos behind it, or browse to a page and save from there. No account. Coming to Android and iPhone.">
+    <meta name="color-scheme" content="dark light">
+    <link rel="icon" type="image/png" sizes="64x64" href="/apps/grabby/img/icon-64.png">
+    <link rel="canonical" href="https://rexyrex.github.io/apps/grabby/">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="apple-touch-icon" href="/apps/grabby/img/icon-180.png">
+    <meta name="theme-color" content="#0e0b1a" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f7f6fb" media="(prefers-color-scheme: light)">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="rexyrex.github.io">
+    <meta property="og:url" content="https://rexyrex.github.io/apps/grabby/">
+    <meta property="og:title" content="Grabby: Video &amp; Photo Saver">
+    <meta property="og:description" content="Paste a link. Keep the video or photo.">
+    <meta property="og:image" content="https://rexyrex.github.io/assets/og/apps/grabby.jpg">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="500">
+    <meta property="og:image:alt" content="Grabby: Paste a link. Keep the video or photo.">
+    <meta property="og:locale" content="en_US">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Grabby: Video &amp; Photo Saver">
+    <meta name="twitter:description" content="Paste a link. Keep the video or photo.">
+    <meta name="twitter:image" content="https://rexyrex.github.io/assets/og/apps/grabby.jpg">
+    <script>(function(){try{var t=localStorage.getItem('rex-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- IBM Plex stays for the site chrome. Bricolage Grotesque is the voice of Grabby's store images. -->
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/index.css">
+    <link rel="stylesheet" href="/css/navbar.css">
+    <link rel="stylesheet" href="/css/app-page.css">
+    <link rel="stylesheet" href="/apps/grabby/page.css">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Grabby: Video & Photo Saver",
+        "operatingSystem": "Android, iOS",
+        "applicationCategory": "MultimediaApplication",
+        "description": "Paste a link and save the video or photos behind it, or browse to a page and save from there. No account needed.",
+        "url": "https://rexyrex.github.io/apps/grabby/",
+        "image": "https://rexyrex.github.io/apps/grabby/img/icon.webp",
+        "author": { "@type": "Person", "name": "Rexyrex", "url": "https://rexyrex.github.io/" },
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    }
+    </script>
+</head>
+
+<body class="app-page app-grabby">
+    <div id="nav-placeholder"></div>
+
+    <main id="main">
+
+        <section class="gb-hero" aria-labelledby="gb-title">
+            <div class="gb-wrap gb-hero-grid">
+                <div class="gb-hero-copy">
+                    <nav class="gb-crumb" aria-label="Breadcrumb"><a href="/apps/">/apps/</a><span aria-current="page">grabby/</span></nav>
+                    <img class="gb-icon" src="/apps/grabby/img/icon.webp" width="256" height="256" alt="Grabby app icon: a white download arrow with a play button in it, dropping into a tray">
+                    <h1 id="gb-title">Paste a link. Keep the video or&nbsp;photo.</h1>
+                    <p class="gb-lede">Grabby finds the real files behind a page, shows them to you, and saves the ones you pick to your photo library.</p>
+                    <p class="gb-soon">Coming soon to Android and iPhone</p>
+                    <a class="gb-go" href="#try">Try it on this page</a>
+                </div>
+                <div class="gb-hero-stage">
+                    <figure class="app-device is-android gb-back"><span class="app-device-screen"><img src="/apps/grabby/img/video.webp" width="660" height="1466" alt="Grabby's browser on a page with a video. A Save video button has lit up in the corner."></span></figure>
+                    <figure class="app-device is-android gb-front"><span class="app-device-screen"><img src="/apps/grabby/img/grab.webp" width="660" height="1466" fetchpriority="high" alt="Grabby after a link was pasted: a list of the eight photos found on the page, each with its size and a save button"></span></figure>
+                </div>
+            </div>
+        </section>
+
+        <section class="gb-try" id="try" aria-labelledby="try-title">
+            <div class="gb-wrap">
+                <h2 id="try-title">Drop a few in the tray</h2>
+                <p class="gb-copy">This is a stand-in for the app: it plays with the pictures on our sample page, and nothing is downloaded to your device.</p>
+                <div class="gb-demo" data-demo>
+                    <div class="gb-field">
+                        <span class="gb-url" id="gb-url">rexyrex.github.io/apps/grabby/samples/</span>
+                        <button type="button" class="gb-btn" data-grab aria-describedby="gb-url">Paste &amp; Grab</button>
+                    </div>
+                    <ul class="gb-found" data-found aria-label="Photos found on the page" hidden></ul>
+                    <div class="gb-tray" data-tray>
+                        <div class="gb-stack" data-stack aria-hidden="true"></div>
+                        <p class="gb-count" data-count role="status">Your tray is empty.</p>
+                        <button type="button" class="gb-btn gb-all" data-all hidden>Save all 8</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="gb-ways" aria-labelledby="ways-title">
+            <div class="gb-wrap">
+                <h2 id="ways-title">Two ways in</h2>
+                <div class="gb-way">
+                    <div>
+                        <h3>You have a link</h3>
+                        <p>Paste it, or share it to Grabby from another app. You get a list of what is behind it, with the size of each photo and the quality of each video. Open one to see it full size, then save that one or everything.</p>
+                    </div>
+                    <figure class="app-device is-android"><span class="app-device-screen"><img loading="lazy" src="/apps/grabby/img/view.webp" width="660" height="1466" alt="A photo open full size in Grabby with a Save to Photos button under it"></span></figure>
+                </div>
+                <div class="gb-way gb-flip">
+                    <div>
+                        <h3>You have a page</h3>
+                        <p>Open it in Grabby's browser and use it as usual. When a video plays, Save lights up. Tap it to see what the page has, pick, and keep browsing while it downloads. Holding a photo or a link offers to save it too.</p>
+                    </div>
+                    <figure class="app-device is-android"><span class="app-device-screen"><img loading="lazy" src="/apps/grabby/img/pick.webp" width="660" height="1466" alt="A sheet titled On this page listing the photos that can be saved, with a Save all 8 button"></span></figure>
+                </div>
+            </div>
+        </section>
+
+        <section class="gb-facts" aria-labelledby="facts-title">
+            <div class="gb-wrap">
+                <h2 id="facts-title">What you end up with</h2>
+                <dl>
+                    <div><dt>The good copy</dt><dd>Where a site serves a small preview, Grabby looks for the full-size photo behind it.</dd></div>
+                    <div><dt>One file that plays</dt><dd>Videos that arrive in hundreds of small pieces are put back together as one MP4, with sound.</dd></div>
+                    <div><dt>In your photo library</dt><dd>Saves go to your phone's photo library, in an album of their own. The Saved tab keeps them together as well.</dd></div>
+                    <div><dt>No account</dt><dd>There is nothing to sign up for. The links you paste are not sent to us.</dd></div>
+                </dl>
+            </div>
+        </section>
+
+        <section class="gb-faq" aria-labelledby="faq-title">
+            <div class="gb-wrap gb-faq-grid">
+                <h2 id="faq-title">Good to know</h2>
+                <div>
+                    <details><summary>What does it cost?</summary><p>Grabby is free and shows ads. One purchase removes them for good; it is not a subscription. You can also watch a video ad to go 24 hours without ads.</p></details>
+                    <details><summary>Does it work with every site?</summary><p>No. It can only reach what a page shows to anyone who opens it. Private posts, live broadcasts and copy-protected streams can't be saved, and a few sites are turned down on purpose. When something can't be saved, Grabby tells you why.</p></details>
+                    <details><summary>What may I save?</summary><p>Your own posts, things that are free to share, and things you have permission to keep. The person who made a photo or video still owns it, so ask before you repost it.</p></details>
+                    <details><summary>What happens to my data?</summary><p>Grabby has no account and no server of its own. Usage statistics, crash reports and ads come from Google's services; the <a href="/apps/grabby/privacy-policy/">privacy policy</a> lists what each one receives.</p></details>
+                    <details><summary>Who are the people in the pictures?</summary><p>Nobody. The photos on this page were made with AI, so that anyone can save them from the <a href="/apps/grabby/samples/">sample page</a>.</p></details>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-foot">
+        <nav aria-label="About this app">
+            <a href="/apps/grabby/privacy-policy/">Privacy policy</a>
+            <a href="/support/">Support</a>
+            <a href="/#apps">More apps by Rexyrex</a>
+        </nav>
+        <p>Made by <a href="/">Rexyrex</a> · <code>/apps/grabby/</code></p>
+    </footer>
+
+    <script src="/js/common.js"></script>
+    <script src="/apps/grabby/page.js" defer></script>
+</body>
+</html>
