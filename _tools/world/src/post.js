@@ -20,6 +20,7 @@ import {
 } from 'three/tsl';
 import { smoothstep, time, grain, grainSeed } from './tsl.js';
 import { Temporal } from './temporal.js';
+import { twoPictures, lensStep, besides } from './motion.js';
 import { film } from './film.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
@@ -33,6 +34,7 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
     let scale = quality.taa ? quality.taa : 1;
     const scenePass = pass(scene, camera, { samples: !quality.taa && quality.msaa > 1 ? quality.msaa : 0 });
     scenePass.setResolutionScale(scale);
+    if (quality.taa) { scenePass.setMRT(twoPictures()); }
     const color = scenePass.getTextureNode('output');
     const depth = scenePass.getTextureNode('depth');
 
@@ -155,7 +157,7 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
     let temporal = null, small = null;
     if (quality.taa) {
         small = rtt(vec4(lit, color.a), null, null, { resolutionScale: scale, depthBuffer: false });
-        temporal = new Temporal(small, depth, camera, float(0.35));
+        temporal = new Temporal(small, depth, camera, float(0.35), scenePass.getTextureNode('velocity'));
         const gathered = temporal.getTextureNode();
         lit = Fn(() => temporal.resolved(quality.sharp ?? 0.35))();
         lit.gathered = gathered;
@@ -273,12 +275,13 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
         }
     };
     // compiles the scene's pipelines for this pass without blocking the thread
+    if (quality.taa) besides(scene);
     const compile = () => scenePass.compileAsync(renderer);
     let seed = 0;
     const render = () => {
         if (!temporal) { pipeline.render(); return; }
         seed = (seed + 1) % 64; grainSeed.value = seed;
-        temporal.begin(renderer, scale); pipeline.render(); temporal.end();
+        lensStep(camera); temporal.begin(renderer, scale); pipeline.render(); temporal.end();
     };
     // draws the scene smaller (or larger again) inside the same finished picture
     const setScale = (k) => { if (!temporal || Math.abs(k - scale) < 1e-3) return; scale = k; scenePass.setResolutionScale(k); small.setResolutionScale(k); };
