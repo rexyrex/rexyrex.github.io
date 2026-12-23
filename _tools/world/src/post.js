@@ -133,7 +133,7 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
     // ---- gathered over time
     let temporal = null, small = null;
     if (quality.taa) {
-        small = rtt(vec4(lit, 1), null, null, { resolutionScale: scale, depthBuffer: false });
+        small = rtt(vec4(lit, color.a), null, null, { resolutionScale: scale, depthBuffer: false });
         temporal = new Temporal(small, depth, camera, float(0.35));
         const gathered = temporal.getTextureNode();
         lit = Fn(() => temporal.resolved(quality.sharp ?? 0.35))();

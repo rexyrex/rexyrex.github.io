@@ -98,11 +98,11 @@ export function rexMove(a, t, dt) {
     if (B.ribs) B.ribs.scale.set(1, 1 + 0.016 * br, 1 + 0.034 * br); B.chest.rotation.set(0, -0.04 * slow * quiet, 0.008 * br);
 
     // ---- neck and head: it looks at one thing, then at another
-    const gz = act.gaze, still = gz ? 0.35 : 1, yaw = (0.34 * glance(t, 6.1, s + 1, 0.17) + 0.05 * slow2) * still + (gz ? gz[0] : 0), nod = (0.13 * glance(t + 2, 7.3, s + 2, 0.2) + 0.03 * slow) * still + (gz ? gz[1] : 0), tip = 0.10 * glance(t + 4, 9.1, s + 3, 0.2) * still;
+    const gz = act.gaze, still = gz ? 0.35 : 1, yaw = (0.34 * glance(t, 7.1, s + 1, 0.3) + 0.05 * slow2) * still + (gz ? gz[0] : 0), nod = (0.13 * glance(t + 2, 7.9, s + 2, 0.3) + 0.03 * slow) * still + (gz ? gz[1] : 0), tip = 0.10 * glance(t + 4, 9.1, s + 3, 0.28) * still;
     const beat = act.beat || 0, bob = beat ? beat * Math.pow(0.5 + 0.5 * Math.cos(t * Math.PI * 2 * (act.bpm || 100) / 120), 2) : 0;
     B.neck.rotation.set(0, yaw * 0.24, -0.05 + nod * 0.22 - 0.05 * bob + 0.012 * br); B.neck2.rotation.set(0, yaw * 0.24, -0.02 + nod * 0.22 - 0.07 * bob); B.neck3.rotation.set(tip * 0.4, yaw * 0.22, nod * 0.2 + 0.05 * bob); B.head.rotation.set(tip * 0.6, yaw * 0.30, 0.03 + nod * 0.36 - 0.10 * bob);
     // mostly the jaw is nearly shut; now and then a long slow gape. (It is modelled open: shut is 0.24 up.)
-    const gape = Math.pow(Math.max(0, Math.sin(t * 0.17 + s * 11)), 24); let jaw = 0.165 - 0.018 * br - 0.34 * gape;
+    const gape = Math.pow(Math.max(0, Math.sin(t * 0.17 + s * 11)), 24); let jaw = 0.222 - 0.012 * br - 0.36 * gape;
     // ---- the tail, level, swinging late and little
     for (let i = 1; i <= 6; i++) B['tail' + i].rotation.set(0, a.tail.yaw(i) + (0.022 + 0.008 * i) * Math.sin(t * 0.62 - i * 0.75 + s * 3) + 0.03 * slow + (s > 0.5 ? 0.03 : -0.03), (i < 4 ? -0.018 : 0.03) + 0.010 * Math.sin(t * 0.41 - i * 0.6 + s) - (i === 1 ? r.rotation.z * 0.6 : 0));
     for (const [sd, o] of [['L', 0], ['R', 2.1]]) { B['arm' + sd].rotation.set(0, 0, 0.10 + 0.07 * Math.sin(t * 0.7 + s + o)); B['fore' + sd].rotation.set(0, 0, 0.06 + 0.09 * Math.sin(t * 0.55 + s * 2 + o)); B['hand' + sd].rotation.set(0, 0, -0.10 + 0.14 * Math.sin(t * 0.83 + s + o)); }
@@ -120,6 +120,6 @@ export function rexMove(a, t, dt) {
         for (const [sd, p] of [['L', tl], ['R', tr]]) { B['arm' + sd].rotation.z = lerp(B['arm' + sd].rotation.z, 0.46 + 0.05 * p, k); B['fore' + sd].rotation.z = lerp(B['fore' + sd].rotation.z, 0.12 + 0.10 * p, k); B['hand' + sd].rotation.z = lerp(B['hand' + sd].rotation.z, -0.52 - 0.30 * p, k); }
         jaw = lerp(jaw, 0.20, k);
     }
-    B.jaw.rotation.set(0, 0, jaw); blink(a, t, s, 0.12);
+    B.jaw.rotation.set(0, 0, jaw); blink(a, t, s, 0.1);
     F.solve();
 }

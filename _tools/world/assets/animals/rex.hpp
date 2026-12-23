@@ -7,7 +7,7 @@ static const float JAW_REST = 0.24f;            // how far the mouth stands open
 static const float HEAD = 1.07f;                // the head is modelled at 1.4 m and set on a little larger
 static const V JAW_AT{3.56f, 3.99f, 0}; static const float HEAD_TURN = -0.12f; static const V SKULL0{0.06f, 0, 0};
 
-static const V EYE{0.505f, 0.432f, 0.258f}, EYE_AX = unit({0.36f, 0.05f, 0.93f}); static const float EYE_R = 0.064f;     // the eyeball, in the skull's own space
+static const V EYE{0.505f, 0.432f, 0.258f}, EYE_AX = unit({0.36f, 0.05f, 0.93f}); static const float EYE_R = 0.056f;     // the eyeball, in the skull's own space
 
 static void rexHead(Sculpt& S) {
     typedef Sculpt::Opt O;
@@ -17,19 +17,20 @@ static void rexHead(Sculpt& S) {
     S.on("head");
     // braincase and snout: x, spine y, up, down, half width, squareness, narrower upward
     S.loft({{-0.05f, 0.33f, 0.22f, 0.26f, 0.26f, 2.2f, 2.2f, 0.1f}, {0.10f, 0.31f, 0.29f, 0.29f, 0.32f, 2.4f, 2.3f, 0.12f}, {0.28f, 0.29f, 0.335f, 0.25f, 0.335f, 2.6f, 2.4f, 0.18f}, {0.46f, 0.28f, 0.335f, 0.25f, 0.300f, 2.7f, 2.6f, 0.20f}, {0.62f, 0.27f, 0.325f, 0.27f, 0.240f, 2.6f, 3.0f, 0.22f},
-        {0.80f, 0.25f, 0.300f, 0.275f, 0.204f, 2.5f, 3.2f, 0.22f}, {1.00f, 0.225f, 0.275f, 0.255f, 0.184f, 2.4f, 3.1f, 0.2f}, {1.15f, 0.208f, 0.243f, 0.220f, 0.166f, 2.3f, 2.8f, 0.16f}, {1.25f, 0.196f, 0.216f, 0.190f, 0.153f, 2.3f, 2.5f, 0.1f}, {1.31f, 0.189f, 0.195f, 0.180f, 0.143f, 2.2f, 2.4f, 0.05f}, {1.36f, 0.183f, 0.166f, 0.16f, 0.124f, 2.2f, 2.2f}, {1.395f, 0.178f, 0.133f, 0.13f, 0.100f}, {1.42f, 0.174f, 0.094f, 0.094f, 0.073f}}, 0.05f).cap = 0.024f;
+        {0.80f, 0.25f, 0.300f, 0.275f, 0.204f, 2.5f, 3.2f, 0.22f}, {1.00f, 0.225f, 0.275f, 0.255f, 0.184f, 2.4f, 3.1f, 0.2f}, {1.15f, 0.208f, 0.243f, 0.220f, 0.166f, 2.3f, 2.8f, 0.16f}, {1.25f, 0.196f, 0.216f, 0.190f, 0.153f, 2.3f, 2.5f, 0.1f}, {1.32f, 0.186f, 0.188f, 0.177f, 0.139f, 2.2f, 2.2f}, {1.38f, 0.176f, 0.163f, 0.160f, 0.122f, 2.1f, 2.1f}}, 0.05f);
+    S.P.back().capIn = 0.13f * HEAD; S.P.back().cap = 0.052f * HEAD;
     // the cheeks flare: jugal and quadratojugal, the widest part of the head, low at the back
     S.tube({{0.60f, 0.10f, 0.225f}, {0.42f, 0.11f, 0.295f}, {0.22f, 0.14f, 0.335f}, {0.08f, 0.18f, 0.325f}}, {0.055f, 0.085f, 0.11f, 0.10f}, O{.k = 0.10f});
     // the muscle that shuts the jaw swells out of the window behind the eye and over the back of the skull
     S.tube({{0.34f, 0.33f, 0.275f}, {0.21f, 0.42f, 0.275f}, {0.09f, 0.50f, 0.20f}}, {0.08f, 0.13f, 0.11f}, O{.k = 0.08f});
     S.tube({{0.12f, 0.30f, 0.30f}, {0.02f, 0.42f, 0.24f}}, {0.10f, 0.11f}, O{.k = 0.09f});
     // upper lip: a soft roll that hangs over the tooth row
-    S.tubeOver({{0.44f, 0.055f, 0.272f}, {0.60f, 0.010f, 0.236f}, {0.78f, -0.026f, 0.206f}, {0.96f, -0.038f, 0.187f}, {1.12f, -0.020f, 0.166f}, {1.25f, 0.020f, 0.137f}, {1.355f, 0.056f, 0.090f}, {1.402f, 0.070f, 0.0f}}, {0.046f, 0.046f, 0.047f, 0.048f, 0.047f, 0.045f, 0.044f, 0.044f}, O{.k = 0.06f});
+    S.tubeOver({{0.42f, -0.052f, 0.276f}, {0.52f, -0.038f, 0.254f}, {0.64f, -0.026f, 0.230f}, {0.80f, -0.034f, 0.205f}, {0.96f, -0.038f, 0.187f}, {1.12f, -0.022f, 0.166f}, {1.25f, 0.012f, 0.137f}, {1.355f, 0.042f, 0.090f}, {1.402f, 0.054f, 0.0f}}, {0.042f, 0.046f, 0.046f, 0.047f, 0.048f, 0.047f, 0.045f, 0.044f, 0.044f}, O{.k = 0.06f});
     // roof ridge along the nose, rough: a row of knobs
     for (int i = 0; i < 12; i++) { const float u = i / 11.f, x = 0.60f + 0.60f * u, y = 0.592f - 0.050f * u - 0.105f * u * u; S.ball({x, y - 0.022f, 0.024f * (1 - 0.3f * u) * (i % 2 ? 1.f : 0.4f)}, 0.052f - 0.012f * u + 0.007f * ((i * 7) % 3 - 1), O{.k = 0.05f}); }
     // the boss in front of the eye (lacrimal), the bigger one over and behind it (postorbital), and the brow between
     S.tube({{0.80f, 0.495f, 0.135f}, {0.68f, 0.552f, 0.175f}, {0.57f, 0.560f, 0.220f}}, {0.035f, 0.060f, 0.056f}, O{.k = 0.08f});
-    S.tube({{0.62f, 0.542f, 0.230f}, {0.51f, 0.546f, 0.266f}, {0.42f, 0.540f, 0.292f}}, {0.046f, 0.052f, 0.056f}, O{.k = 0.05f});
+    S.tube({{0.63f, 0.526f, 0.232f}, {0.51f, 0.527f, 0.274f}, {0.42f, 0.530f, 0.298f}}, {0.046f, 0.050f, 0.056f}, O{.k = 0.05f});
     S.tube({{0.47f, 0.540f, 0.265f}, {0.38f, 0.520f, 0.296f}, {0.335f, 0.445f, 0.312f}}, {0.062f, 0.078f, 0.052f}, O{.k = 0.08f});
     // the skull behind the eye, and the cheekbone under it
     S.tube({{0.345f, 0.45f, 0.300f}, {0.37f, 0.32f, 0.305f}, {0.42f, 0.20f, 0.295f}}, {0.055f, 0.052f, 0.06f}, O{.k = 0.08f});
@@ -49,9 +50,10 @@ static void rexHead(Sculpt& S) {
         S.stroke({lid(-1.15f, 0.20f), lid(-0.6f, 0.62f), lid(0.0f, 0.74f), lid(0.6f, 0.60f), lid(1.1f, 0.22f)}, {0.020f}, {0.008f});              // the upper lid, heavy
         S.stroke({lid(-1.25f, -0.10f), lid(-0.6f, -0.62f), lid(0.0f, -0.74f), lid(0.6f, -0.60f), lid(1.15f, -0.15f)}, {0.018f}, {0.006f});
         S.stroke({lid(-1.3f, 0.45f), lid(-0.6f, 1.00f), lid(0.0f, 1.10f), lid(0.6f, 0.98f), lid(1.15f, 0.5f)}, {0.022f}, {-0.008f}, 1);
-        S.stroke({lid(-1.35f, -0.45f), lid(-0.6f, -0.98f), lid(0.0f, -1.10f), lid(0.6f, -0.95f), lid(1.2f, -0.5f)}, {0.024f}, {-0.008f}, 1);
-        S.stroke({lid(-1.5f, -0.8f), lid(-0.6f, -1.38f), lid(0.1f, -1.50f), lid(0.8f, -1.25f)}, {0.03f}, {-0.008f}, 1);
-        S.tube({lid(-1.02f, 0.02f), lid(-0.55f, 0.07f), lid(0.0f, 0.10f), lid(0.55f, 0.07f), lid(0.98f, 0.0f)}, {0.003f, 0.023f, 0.031f, 0.023f, 0.004f}, O{.k = 0.006f, .op = CUT, .mat = 1, .mt = 0.006f});
+        // (the bags are pressed into the flesh round the ball, not the ball: further out, wide and shallow)
+        const auto bag = [&](float a, float b) { return on(a, b - tilt * a, L + 0.012f); };
+        S.stroke({bag(-1.25f, -0.62f), bag(-0.6f, -1.04f), bag(0.0f, -1.14f), bag(0.6f, -1.02f), bag(1.15f, -0.6f)}, {0.012f, 0.024f, 0.026f, 0.024f, 0.012f}, {0.f, -0.006f, -0.007f, -0.006f, 0.f});
+        S.tube({lid(-1.02f, 0.02f), lid(-0.55f, 0.07f), lid(0.0f, 0.10f), lid(0.55f, 0.07f), lid(0.98f, 0.0f)}, {0.003f, 0.020f, 0.026f, 0.020f, 0.004f}, O{.k = 0.006f, .op = CUT, .mat = 1, .mt = 0.006f});
     }
     // nostril: high and near the front, an oval opening in a raised rim
     S.stroke({{1.272f, 0.262f, 0.135f}}, {0.08f}, {0.014f});
@@ -59,7 +61,7 @@ static void rexHead(Sculpt& S) {
     S.stroke({{1.23f, 0.225f, 0.155f}, {1.19f, 0.235f, 0.165f}}, {0.03f}, {-0.008f});
     // the ear, a small hole in a fold behind the jaw joint
     S.stroke({{0.045f, 0.365f, 0.335f}, {0.035f, 0.30f, 0.35f}, {0.05f, 0.23f, 0.35f}}, {0.045f}, {0.012f});
-    S.tube({{0.005f, 0.33f, 0.36f}, {0.0f, 0.28f, 0.37f}}, {0.018f, 0.016f}, O{.k = 0.02f, .op = CUT, .mat = 1, .mt = 0.015f});
+    S.tube({{0.008f, 0.335f, 0.352f}, {-0.002f, 0.305f, 0.360f}, {0.004f, 0.272f, 0.366f}}, {0.006f, 0.015f, 0.007f}, O{.k = 0.03f, .op = CUT, .mat = 1, .mt = 0.012f});
 
     // ---- the inside of the upper jaw: the palate hollowed out, the gum the teeth stand in
     { auto& p = S.loft({{0.30f, -0.03f, 0.10f, 0.10f, 0.215f}, {0.50f, -0.045f, 0.115f, 0.13f, 0.200f}, {0.75f, -0.075f, 0.115f, 0.13f, 0.162f}, {1.00f, -0.08f, 0.105f, 0.12f, 0.142f}, {1.20f, -0.055f, 0.10f, 0.12f, 0.118f}, {1.315f, -0.015f, 0.085f, 0.11f, 0.072f}}, 0.02f); p.op = CUT; p.mat = 2; }
@@ -73,7 +75,7 @@ static void rexJaw(Sculpt& S) {
     S.tubeOver({{0.08f, -0.10f, 0.275f}, {0.28f, -0.155f, 0.278f}, {0.50f, -0.180f, 0.245f}, {0.75f, -0.200f, 0.203f}, {1.00f, -0.200f, 0.176f}, {1.17f, -0.175f, 0.147f}, {1.29f, -0.145f, 0.092f}, {1.335f, -0.130f, 0.f}}, {0.115f, 0.145f, 0.135f, 0.118f, 0.108f, 0.100f, 0.094f, 0.090f}, O{.k = 0.05f, .flat = 0.52f});
     S.tubeOver({{0.10f, -0.18f, 0.265f}, {0.32f, -0.255f, 0.250f}, {0.55f, -0.275f, 0.205f}, {0.80f, -0.275f, 0.155f}, {1.02f, -0.258f, 0.120f}, {1.19f, -0.222f, 0.075f}, {1.275f, -0.195f, 0.0f}}, {0.085f, 0.092f, 0.082f, 0.072f, 0.064f, 0.060f, 0.060f}, O{.k = 0.08f});
     // lower lip
-    S.tubeOver({{0.46f, -0.030f, 0.262f}, {0.62f, -0.074f, 0.232f}, {0.80f, -0.112f, 0.205f}, {0.97f, -0.126f, 0.187f}, {1.12f, -0.108f, 0.165f}, {1.25f, -0.066f, 0.130f}, {1.335f, -0.034f, 0.076f}, {1.365f, -0.022f, 0.f}}, {0.036f, 0.036f, 0.036f, 0.037f, 0.038f, 0.038f, 0.038f, 0.038f}, O{.k = 0.04f});
+    S.tubeOver({{0.44f, -0.132f, 0.266f}, {0.54f, -0.120f, 0.247f}, {0.66f, -0.112f, 0.226f}, {0.81f, -0.118f, 0.204f}, {0.97f, -0.126f, 0.187f}, {1.12f, -0.110f, 0.165f}, {1.25f, -0.074f, 0.130f}, {1.335f, -0.046f, 0.076f}, {1.365f, -0.036f, 0.f}}, {0.034f, 0.036f, 0.036f, 0.036f, 0.037f, 0.038f, 0.038f, 0.038f, 0.038f}, O{.k = 0.04f});
     // the line under the lip, and the ridge of the jawbone below it
     S.stroke({{0.62f, -0.13f, 0.26f}, {0.85f, -0.17f, 0.225f}, {1.05f, -0.17f, 0.205f}, {1.2f, -0.135f, 0.175f}}, {0.035f}, {-0.007f});
     // floor of the mouth: skin slung between the bars
@@ -87,7 +89,7 @@ static void rexMouth(Sculpt& S) {
     S.tube({{0.32f, -0.13f, 0.265f}, {0.13f, -0.16f, 0.285f}, {-0.04f, -0.10f, 0.27f}, {-0.12f, 0.02f, 0.22f}}, {0.10f, 0.15f, 0.15f, 0.12f}, O{.k = 0.11f});
     S.at(JAW_AT, HEAD_TURN - JAW_REST * 0.5f, SKULL0, HEAD); S.on("head,jaw");
     S.tube({{0.02f, 0.05f, 0.30f}, {0.18f, 0.02f, 0.292f}, {0.30f, 0.0f, 0.278f}}, {0.12f, 0.105f, 0.075f}, O{.k = 0.08f, .flat = 0.7f});
-    S.tube({{0.30f, 0.0f, 0.270f}, {0.40f, -0.005f, 0.258f}}, {0.085f, 0.05f}, O{.k = 0.06f, .flat = 0.5f});
+    S.tube({{0.30f, -0.01f, 0.270f}, {0.42f, -0.04f, 0.258f}, {0.52f, -0.062f, 0.242f}}, {0.09f, 0.062f, 0.034f}, O{.k = 0.06f, .flat = 0.5f});
 }
 
 // where the teeth stand, back to front (skull space; the jaw's in the closed position)
@@ -147,13 +149,12 @@ static void rexFolds(Sculpt& S) {
     S.at({0, 0, 0}); S.index(); struct L { vector<V> p; vector<float> r, a; int prof; float from; }; vector<L> all;
     const auto line = [&](vector<V> p, vector<float> r, vector<float> a, int prof = 1, float from = 0.95f) { all.push_back({p, r, a, prof, from}); };
     // ribs: from high on the flank down and back, fading at both ends
-    for (int i = 0; i < 9; i++) { const float x = 2.02f - i * 0.155f, j = h01(i, 3, 1) - 0.5f; line({{x, 3.38f, 0}, {x - 0.07f, 3.05f, 0}, {x - 0.05f + j * 0.02f, 2.72f, 0}, {x + 0.05f, 2.42f, 0}}, {0.055f, 0.062f, 0.058f, 0.045f}, {0.f, 0.010f + 0.003f * j, 0.011f, 0.f}, 0, i < 2 ? 0.66f : 0.95f); }
+    for (int i = 0; i < 7; i++) { const float x = 2.00f - i * 0.185f, j = h01(i, 3, 1) - 0.5f; line({{x, 3.38f, 0}, {x - 0.07f, 3.05f, 0}, {x - 0.05f + j * 0.02f, 2.72f, 0}, {x + 0.05f, 2.42f, 0}}, {0.065f, 0.078f, 0.072f, 0.055f}, {0.f, 0.007f + 0.004f * j, 0.0075f + 0.003f * j, 0.f}, 0, i < 2 ? 0.66f : 0.95f); }
     // the belly's edge
     line({{2.25f, 2.42f, 0}, {1.75f, 2.26f, 0}, {1.25f, 2.22f, 0}, {0.95f, 2.28f, 0}}, {0.05f, 0.07f, 0.07f, 0.05f}, {0.f, -0.012f, -0.012f, 0.f}, 0, 0.62f);
     // slack skin between thigh and belly
-    line({{0.98f, 3.02f, 0}, {1.02f, 2.76f, 0}, {0.99f, 2.50f, 0}, {0.92f, 2.30f, 0}}, {0.06f, 0.075f, 0.075f, 0.05f}, {0.f, -0.022f, -0.022f, 0.f});
-    line({{1.10f, 2.92f, 0}, {1.16f, 2.70f, 0}, {1.12f, 2.46f, 0}}, {0.05f, 0.065f, 0.05f}, {0.f, -0.017f, 0.f});
-    line({{1.24f, 2.78f, 0}, {1.29f, 2.62f, 0}, {1.24f, 2.42f, 0}}, {0.04f, 0.055f, 0.04f}, {0.f, -0.012f, 0.f});
+    line({{0.98f, 3.02f, 0}, {1.02f, 2.76f, 0}, {0.99f, 2.50f, 0}, {0.92f, 2.30f, 0}}, {0.07f, 0.095f, 0.095f, 0.06f}, {0.f, -0.016f, -0.017f, 0.f});
+    line({{1.10f, 2.92f, 0}, {1.16f, 2.70f, 0}, {1.12f, 2.46f, 0}}, {0.06f, 0.08f, 0.06f}, {0.f, -0.010f, 0.f});
     // folds down the neck, deepest at the throat, no two alike: some long, some short, some running into the next
     for (int i = 0; i < 11; i++) { const float u = (i + 0.7f * (h01(i, 5, 4) - 0.5f)) / 10.f, j = h01(i, 5, 2), l = 0.30f + 0.30f * h01(i, 5, 3); const V a = mix(V{3.50f, 4.02f}, V{2.60f, 3.12f}, u) + V{-0.10f, 0.12f} * (h01(i, 5, 6) - 0.2f), d = unit(V{0.60f + 0.35f * u + 0.16f * (j - 0.5f), -0.80f, 0});
         const V n{d.y, -d.x, 0}; line({a, a + d * (l * 0.35f) + n * (0.03f + 0.02f * j), a + d * (l * 0.7f) + n * (0.035f + 0.02f * j), a + d * l}, {0.035f, 0.055f + 0.025f * j, 0.065f + 0.02f * j, 0.04f}, {0.f, -0.006f - 0.004f * j, -0.010f - 0.005f * j, 0.f}); }
@@ -237,9 +238,9 @@ static Sculpt rex() {
 
     // ---- the arm: no longer than a man's leg, but thick; two fingers
     S.on("chest,armL"); S.tube({{2.38f, 2.80f, 0.46f}, {2.35f, 2.68f, 0.54f}}, {0.16f, 0.13f}, O{.k = 0.09f});
-    S.on("armL"); S.tube({{2.36f, 2.72f, 0.53f}, {2.30f, 2.54f, 0.58f}, {2.22f, 2.38f, 0.585f}}, {0.11f, 0.102f, 0.070f}, O{.k = 0.05f});
+    S.on("armL"); S.tube({{2.36f, 2.72f, 0.53f}, {2.30f, 2.54f, 0.58f}, {2.22f, 2.38f, 0.585f}}, {0.130f, 0.122f, 0.084f}, O{.k = 0.05f});
     S.on("armL,foreL"); S.ball({2.21f, 2.36f, 0.585f}, 0.066f, O{.k = 0.04f});
-    S.on("foreL"); S.tube({{2.22f, 2.36f, 0.585f}, {2.33f, 2.27f, 0.560f}, {2.45f, 2.19f, 0.53f}}, {0.070f, 0.068f, 0.046f}, O{.k = 0.035f});
+    S.on("foreL"); S.tube({{2.22f, 2.36f, 0.585f}, {2.33f, 2.27f, 0.560f}, {2.45f, 2.19f, 0.53f}}, {0.080f, 0.082f, 0.053f}, O{.k = 0.035f});
     S.on("handL"); S.tube({{2.45f, 2.19f, 0.53f}, {2.54f, 2.13f, 0.52f}}, {0.048f, 0.048f}, O{.k = 0.03f, .flat = 0.8f});
     S.tube({{2.53f, 2.14f, 0.500f}, {2.62f, 2.085f, 0.478f}, {2.68f, 2.03f, 0.468f}}, {0.034f, 0.031f, 0.024f}, O{.k = 0.02f}); S.tube({{2.53f, 2.12f, 0.540f}, {2.63f, 2.06f, 0.555f}, {2.685f, 2.00f, 0.560f}}, {0.033f, 0.030f, 0.023f}, O{.k = 0.02f});
 

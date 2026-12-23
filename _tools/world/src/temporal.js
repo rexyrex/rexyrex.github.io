@@ -84,14 +84,14 @@ export class Temporal extends THREE.Node {
             const inS = this.inSize, P = screenUV.mul(inS), cell = floor(P.sub(this.jitter)).toVar();
             const grow = max(this.outSize.x.div(inS.x), 1.0);
             // ---- the new look: the nine samples nearest this pixel, weighted by how near each really fell
-            const sum = vec3(0).toVar(), ws = float(0).toVar(), top = float(0).toVar(), m1 = vec3(0).toVar(), m2 = vec3(0).toVar(), dMin = float(1).toVar();
+            const sum = vec3(0).toVar(), ws = float(0).toVar(), top = float(0).toVar(), m1 = vec3(0).toVar(), m2 = vec3(0).toVar(), dMin = float(1).toVar(), calm = float(1).toVar();
             for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) {
                 const at = cell.add(vec2(x + 0.5, y + 0.5)).toConst(), q = clamp(at.div(inS), vec2(0), vec2(1)).toConst();
-                const c = toY(squash(clean(color.sample(q).rgb), e)).toConst(), d = at.add(this.jitter).sub(P).mul(grow).toConst();
+                const seen = color.sample(q).toConst(), c = toY(squash(clean(seen.rgb), e)).toConst(), d = at.add(this.jitter).sub(P).mul(grow).toConst();
                 const w = exp(dot(d, d).mul(-2.0)).toConst();
                 sum.addAssign(c.mul(w)); ws.addAssign(w); top.assign(max(top, w));
                 m1.addAssign(c); m2.addAssign(c.mul(c));
-                dMin.assign(min(dMin, depth.sample(q).r));
+                dMin.assign(min(dMin, depth.sample(q).r)); calm.assign(min(calm, seen.a));
             }
             const fresh = sum.div(max(ws, 1e-4)).toVar(), mean = m1.div(9).toConst(), dev = sqrt(max(m2.div(9).sub(mean.mul(mean)), 0)).toConst();
             // ---- where it was
@@ -113,6 +113,8 @@ export class Temporal extends THREE.Node {
             const spread = dev.mul(mix(1.7, 0.95, saturate(speed.mul(0.5)))).add(0.0015);
             const off = hist.sub(mean).toConst(), r3 = abs(off).div(spread).toConst(), over = max(r3.x, max(r3.y, r3.z)).toConst();
             If(over.greaterThan(1), () => { hist.assign(mean.add(off.div(over))); known.mulAssign(mix(1.0, 0.5, saturate(over.sub(1).mul(0.5)))); });
+            // (an animal says in the fourth channel how fast it moves by itself: there only the last few frames count)
+            known.assign(min(known, mix(2.5, 64.0, saturate(calm).pow(2))));
             // ---- together
             const n = lost.select(float(0), known).toConst();
             const floorA = mix(this.keep, this.keep.mul(2.2), saturate(speed.mul(0.25)));

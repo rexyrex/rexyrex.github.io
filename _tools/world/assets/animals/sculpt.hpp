@@ -59,6 +59,7 @@ struct Prim {
     vector<float> A;                    // a stroke's height at each point (negative: pressed in)
     int prof = 0;                       // a stroke's section: 0 a soft swelling, 1 a sharp crease with rolled edges, 2 a flat-topped ridge
     vector<float> S[6];                 // a loft's section along the way: up, down, half width, squareness above and below, narrower toward the top (+)
+    float capIn = 0;                    // … and how far before its last section the rounding begins (so that no edge shows where a tapering loft ends)
     float cap = 0;                      // how far a loft's ends are rounded out past their last section (0: as far as the section is wide)
     int group = -1; int mat = 0; float mt = 0.02f;                   // what it hangs on (skinning), what it is painted as
     V lo, hi; float reach = 0;
@@ -93,7 +94,7 @@ static inline float loftDist(const Prim& p, V q) {
     const V r = V{q.x, q.y, 0} - n.c; const float ax = n.over, side = (-n.tan.y * r.x + n.tan.x * r.y) * (n.tan.x < 0 ? -1.f : 1.f);
     const bool up = side > 0; const float ru = std::max(1e-3f, Prim::at(up ? p.S[0] : p.S[1], n)), e = std::max(1.2f, Prim::at(up ? p.S[3] : p.S[4], n)), v = cl(side / ru, -1.2f, 1.2f);
     const float w = std::max(1e-3f, Prim::at(p.S[2], n) * (1 - Prim::at(p.S[5], n) * v));
-    const float A = std::fabs(side) / ru, B = std::fabs(q.z) / w, C = ax / (p.cap > 0 ? p.cap : std::min(ru, w)), s = std::pow(std::pow(A, e) + std::pow(B, e) + (C > 0 ? std::pow(C, e) : 0.f), 1 / e), R = std::sqrt(side * side + q.z * q.z + ax * ax);
+    const float A = std::fabs(side) / ru, B = std::fabs(q.z) / w, toEnd = len(p.P.back() - n.c), C = p.capIn > 0 && toEnd < p.capIn ? std::max(0.f, p.capIn - toEnd + ax) / (p.capIn + p.cap) : ax / (p.cap > 0 && p.capIn == 0 ? p.cap : std::min(ru, w)), s = std::pow(std::pow(A, e) + std::pow(B, e) + (C > 0 ? std::pow(C, e) : 0.f), 1 / e), R = std::sqrt(side * side + q.z * q.z + ax * ax);
     if (s < 0.25f) return -0.75f * std::min(ru, w);
     return (s - 1) * R / s;
 }

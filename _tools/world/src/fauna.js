@@ -914,6 +914,23 @@ class Animal {
         this.grounded = true;
     }
 
+    // how far each bone's end has come across the picture since the last frame, in pixels, told to the skin (see bodies.js)
+    stirred(camera) {
+        const st = this.species.stir; if (!st) return; const S = this.species.bones, k = 700 / Math.tan((camera.fov * Math.PI) / 360) / Math.max(2, camera.position.distanceTo(this.mesh.position)), first = !this.ends; if (first) this.ends = new Float32Array(S.length * 3);
+        this.mesh.updateMatrixWorld(true);
+        for (let i = 0; i < S.length; i++) {
+            const b = S[i], q = this.ends, tip = b.tip || [b.x, b.y, b.z]; _v.set(tip[0] - b.x, tip[1] - b.y, tip[2] - b.z).applyMatrix4(this.bone[b.name].matrixWorld);
+            const d = Math.hypot(_v.x - q[i * 3], _v.y - q[i * 3 + 1], _v.z - q[i * 3 + 2]) * k; q[i * 3] = _v.x; q[i * 3 + 1] = _v.y; q[i * 3 + 2] = _v.z;
+            st.array[i] = first ? 0 : Math.min(1, Math.max(0, (d - 0.12) * 0.9));
+        }
+    }
+
+    // near, every triangle; further off the coarser cuts (which share its points, so that nothing moves when they change)
+    fineness(camera) {
+        if (!this.species.sculpted) return; const d = camera.position.distanceTo(this.mesh.position) / this.scale, near = this.species.def.near || 24, l = this.lod;
+        const want = d < near * (l > 0 ? 0.92 : 1.08) ? 0 : d < near * 3 * (l > 1 ? 0.92 : 1.08) ? 1 : 2; if (want !== l) { this.lod = want; setFineness(this.mesh.geometry, this.species, want); setFineness(this.caster.geometry, this.species, Math.min(2, want + 1)); }
+    }
+
     animate(t, dt) {
         if (this.move) { this.move(this, t, dt); return; }
         const B = this.bone, d = this.species.def, key = this.species.key, s = this.seed;
@@ -1113,7 +1130,7 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
         }
         for (const a of waders) { a.reach = 0.5 + 0.5 * Math.sin(t * 0.21 + a.seed * 20); a.animate(t, dt); }
         for (const a of browsers) { a.reach = 0.25 + 0.25 * Math.sin(t * 0.13 + a.seed * 20); a.animate(t, dt); }
-        if (rex.mesh.visible) { rex.animate(t, dt); if (!rex.grounded) { rex.settle(); rex.animate(t, 0); } }
+        if (rex.mesh.visible) { rex.animate(t, dt); if (!rex.grounded) { rex.settle(); rex.animate(t, 0); } rex.fineness(camera); rex.stirred(camera); }
         for (let i = 0; i < flock.length; i++) {
             const f = flock[i], a = f.ph + t * f.w * (60 / f.r) * 0.6;
             const x = f.cx + Math.cos(a) * f.r, z = f.cz + Math.sin(a) * f.r * 0.8;
