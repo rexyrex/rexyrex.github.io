@@ -179,6 +179,9 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
         t1.assign(min(t1, limit ? min(limit, FAR) : float(FAR)));
         // (`from`: how far off the first cloud is, if that is known already)
         if (from) t0.assign(max(t0, from.mul(0.985).sub(40)));
+        // (Seen from above, what is left of a cloud where the sky over the island opens is a slip a few metres deep: a ray that comes down through it
+        // meets it or steps over it, and it would be a patch of dots. So such a slip is let go thin, and a steep ray takes shorter strides.)
+        const steep = smoothstep(-0.3, -0.8, rd.y).toConst();
         const through = float(1).toVar(), t = float(t0).add(max(t0.mul(0.0036), 17).mul(jitter)).toVar(), stride = mix(0.62, 0.95, jitter).toConst(), reach = float(0).toVar(), weight = float(0).toVar();
         // Lighting every point along the ray would cost far too much, and lighting one of them taken by chance would show
         // as grain wherever a white cloud stands behind a grey one. So the points are gathered into two heaps, the cloud
@@ -200,7 +203,7 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
                 const clear = roomTo(p, col).add(wide).toConst();
                 // (a ray that comes down steeply from above falls toward the tops as fast as it goes along: it may leap no further
                 // than that, or it lands on the far side of a low cloud, and that cloud is dots)
-                If(clear.lessThan(0), () => { t.addAssign(max(clear.negate().mul(stride).div(max(max(flat, rd.y.mul(-1.15)), 0.35)), px.mul(1.5))); open(200); Continue(); });
+                If(clear.lessThan(0), () => { t.addAssign(max(clear.negate().mul(stride).div(max(max(flat, rd.y.mul(-1.9)), 0.35)), px.mul(1.5))); open(200); Continue(); });
                 const b = body(p, col, drift, churn), s = float(b.s).toVar(), crease = float(b.crease).toVar();
                 const near = fine ? smoothstep(18000.0, 3000.0, t).mul(mix(0.6, 1.0, col.y)).toConst() : float(0);
                 if (fine) If(s.greaterThan(-32).and(s.lessThan(70)), () => {
@@ -209,10 +212,10 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
                 });
                 if (mark) If(mark.greaterThan(FAR).and(s.greaterThan(wide.negate())), () => { mark.assign(t); });
                 If(s.lessThanEqual(0), () => {
-                    const far = max(s.negate().mul(stride), px.mul(1.7)).toConst(); t.addAssign(far); open(far); Continue();
+                    const far = max(s.negate().mul(stride).mul(steep.mul(-0.5).add(1)), px.mul(1.7)).toConst(); t.addAssign(far); open(far); Continue();
                 });
                 const ds = min(px.mul(mix(3.2, 1.3, through)), t1.sub(t).add(1)).toConst();
-                const a = float(1).sub(exp(thick(s, p.y, b.worn).mul(ds).mul(-SIGMA))).toConst(), w = a.mul(through).toConst();
+                const a = float(1).sub(exp(thick(s, p.y, b.worn).mul(ds).mul(smoothstep(20.0, 190.0, col.x).oneMinus().mul(steep).oneMinus()).mul(-SIGMA))).toConst(), w = a.mul(through).toConst();
                 const put = (h, w) => { h.at.addAssign(vec4(p, 1).mul(w)); h.what.addAssign(vec4(col.x, col.z, crease, near).mul(w)); h.reach.addAssign(t.mul(w)); };
                 if (two) {
                     If(first.lessThan(0), () => { first.assign(t); });
