@@ -13,7 +13,7 @@ import * as THREE from 'three/webgpu';
 import {
     Fn, uniform, texture, vec2, vec3, vec4, float, mix, max, min, abs, clamp, normalize, dot, pow, sqrt, exp, log2, reflect, length, sin, floor, fract, select,
     positionLocal, positionWorld, positionView, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, cameraNear, cameraFar, modelViewProjection, screenUV, screenSize, viewportTexture, viewportDepthTexture,
-    saturate, perspectiveDepthToViewZ, Loop, If, Break, dFdx, dFdy, uniformArray, atan, int,
+    saturate, step, perspectiveDepthToViewZ, Loop, If, Break, dFdx, dFdy, uniformArray, atan, int,
 } from 'three/tsl';
 import { smoothstep, time, grain } from './tsl.js';
 import { createWaves, SIZES, PER_OCTAVE } from './waves.js';
@@ -25,6 +25,9 @@ const SURF = { period: 6.8, length: 17 };              // seconds between breake
 // the rings round the speaker: how close together and how fast (scenes.js keeps its beat to these two), and the stones
 // they break on: where each lies in the stack's own space, how much of the ring it throws back, how wide it is
 const RING = { k: 2.1, w: 5.6, stones: [[-7, 1.6, 0.6, 1.6], [7, -2.4, 0.55, 1.35], [-5.6, 4.6, 0.4, 0.8]] };
+// the rings round whatever stands in the lake or drinks from it: waves to a metre and how fast, how many animals, and how
+// many places of each (four feet and a muzzle)
+const WADE = { k: 15, w: 7.4, animals: 6, points: 5 };
 const EDGE = 60000;                                    // how far out the sea is drawn
 
 // What stands round the lake, for the reflections that find nothing on the screen: in each direction from its middle the
@@ -132,6 +135,9 @@ export function createWater({ terrain, atmosphere, quality }) {
 
     // rings spreading from the speaker in the lagoon: where it is (x, z), how hard it plays, which way it is turned
     const uRipple = uniform(new THREE.Vector4(0, 0, 0, 0));
+    // who stands in the water: for each animal where it is (x, z), how far its rings go and a number of its own; then for each
+    // foot and its muzzle where it is, how strong its rings are, how thick it is
+    const uWade = uniformArray(Array.from({ length: WADE.animals * (WADE.points + 1) }, () => new THREE.Vector4()), 'vec4'), uWading = uniform(0, 'int'), who = [], nose = new THREE.Vector3();
     const uPixel = uniform(0.0006);                    // how wide one pixel is at a metre
     const irrSky = vec3(...atmosphere.env.skyIrradiance);
 
@@ -166,7 +172,7 @@ export function createWater({ terrain, atmosphere, quality }) {
         const upV = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz.toConst(), P0 = cameraProjectionMatrix.element(0).x, P1 = cameraProjectionMatrix.element(1).y, P2 = cameraProjectionMatrix.element(2);
         const heightOf = (at, z) => cameraPosition.y.sub(dot(upV, vec3(at.x.mul(2).sub(1).add(P2.x).div(P0), at.y.mul(-2).add(1).add(P2.y).div(P1), -1)).mul(z));
         // (found with fewer steps it is found less exactly, and is believed all the same)
-        const slack = fine ? 1 : 2.5, lo = float(0).toVar(), zl = float(p0.z).toVar(), had = float(1).toVar(), out = vec4(0).toVar();
+        const slack = fine ? 1 : 2.5, lo = float(0).toVar(), zl = float(p0.z).toVar(), had = float(1).toVar(), out = vec4(0).toVar(), went = float(0).toVar();
         Loop(Q.mirror, ({ i }) => {
             // (The last step always stands on the ray's very end. A ray that climbs out over the far wood has most of its way in its
             // last few pixels: whether it still met a tree there must not hang on where a step happened to fall.)
@@ -179,7 +185,7 @@ export function createWater({ terrain, atmosphere, quality }) {
                 // Where the two do not meet, the ray went in behind the edge of a thing and struck nothing: it goes on. Given up
                 // there, one frame would find what lies beyond and the next would not, and that shows as grain.
                 const at = s0.add(d.mul(a1)).toConst(), hz = viewZ(at).toConst(), rz = zOn(a1).toConst(), near = smoothstep(rz.mul(-0.03 * slack).add(1.2 * slack), rz.mul(-0.012 * slack).add(0.3 * slack), abs(hz.sub(rz))).mul(smoothstep(-0.03, 0.05, heightOf(at, hz))).toConst();
-                If(near.greaterThan(out.z), () => { out.assign(vec4(at, near.mul(select(hz.greaterThan(cameraFar.mul(-0.9)), 1, 0)), 0)); });
+                If(near.greaterThan(out.z), () => { went.assign(a1); out.assign(vec4(at, near.mul(select(hz.greaterThan(cameraFar.mul(-0.9)), 1, 0)), 0)); });
                 If(near.greaterThan(0.5), () => { Break(); });
             });
             had.assign(select(behind.greaterThan(0), sz, 1)); lo.assign(u); zl.assign(z);
@@ -190,10 +196,16 @@ export function createWater({ terrain, atmosphere, quality }) {
         out.xy.assign(select(abs(viewZ(inside).sub(struck)).lessThan(struck.mul(-0.02).add(0.3)), inside, out.xy));
         // how well the picture's edge is kept clear of: nothing may end there in a line
         const within = (at) => smoothstep(0.0, 0.07, at.x).mul(smoothstep(1.0, 0.93, at.x)).mul(smoothstep(0.0, 0.07, at.y));
-        // (a ray that comes out over the treetops inside the picture has struck nothing for certain: it sees the open sky)
-        out.w.assign(within(s1).mul(select(last.greaterThan(0.999).and(viewZ(s1).lessThan(cameraFar.mul(-0.9))), 1, 0)).mul(out.z.oneMinus()));
-        out.z.mulAssign(within(out.xy));
-        return out;
+        // A ray that struck nothing leaves with the picture's own answer: what is seen where it ends. That is the open sky, or the
+        // crown of a tree it slipped past behind, and either way it is what the rays beside it have found. (Not where something
+        // stands there that is nearer than the water's far side: a leg, a rock.)
+        const z1 = viewZ(s1).toConst(), hit = step(0.5, out.z).toConst();
+        out.w.assign(within(s1).mul(select(last.greaterThan(0.999), 1, 0)).mul(smoothstep(1.2, 2.0, z1.div(p0.z))).mul(hit.oneMinus()));
+        // how long the ray was, in metres
+        const long = select(hit.greaterThan(0), went.mul(i1).div(mix(i0, i1, went)).mul(reach), reach.mul(8)).toConst();
+        out.xy.assign(mix(s1, out.xy, hit));
+        out.z.assign(hit.mul(within(out.xy)));
+        return { at: out, long };
     };
 
     const color = Fn(() => {
@@ -279,6 +291,26 @@ export function createWater({ terrain, atmosphere, quality }) {
                 .mul(smoothstep(1.7, 0.4, across.div(max(V.y, 0.02)))));
         });
 
+        // Rings spread from every leg that stands in the lake and from a muzzle that drinks: narrow waves that bend what the
+        // water mirrors, and nothing more. They come in bursts, as the weight shifts, and are gone within a few steps.
+        If(open.lessThan(0.5).and(depth.lessThan(2.6)).and(uWading.greaterThan(0)), () => {
+            const fine_ = smoothstep(0.2, 0.07, across.div(max(V.y, 0.02))).toConst();             // (finer than the picture can show they would only shimmer)
+            If(fine_.greaterThan(0), () => {
+                const uneven = texture(foam.tex, xz.div(5.3).add(vec2(t.mul(0.01), 0))).level(0).b.toConst(), sum = vec2(0).toVar();
+                Loop({ start: 0, end: uWading, type: 'int', name: 'who' }, ({ who }) => {
+                    const c = uWade.element(who.mul(WADE.points + 1)).toConst();
+                    If(length(xz.sub(c.xy)).lessThan(c.z), () => {
+                        Loop({ start: 1, end: WADE.points + 1, type: 'int', name: 'leg' }, ({ leg }) => {
+                            const q = uWade.element(who.mul(WADE.points + 1).add(leg)).toConst(), v = xz.sub(q.xy).toConst(), r = length(v).add(1e-3).toConst(), own = float(leg).mul(2.3).add(c.w).toConst();
+                            const burst = sin(r.mul(1.9).sub(t.mul(1.9 * WADE.w / WADE.k)).add(own.mul(1.7))).mul(0.45).add(0.55);
+                            sum.addAssign(v.div(r).mul(sin(r.add(uneven.mul(0.22)).mul(WADE.k).sub(t.mul(WADE.w)).add(own)).mul(q.z).mul(burst).mul(smoothstep(q.w.mul(0.7), q.w.mul(1.5), r)).mul(exp(r.mul(-0.75)))));
+                        });
+                    });
+                });
+                slope.subAssign(sum.mul(fine_).mul(uneven.mul(0.9).add(0.35)));
+            });
+        });
+
         // what is too small to see as shape: so much for each doubling from a finger's width up to a pixel
         const lost = clamp(log2(foot.mul(2.4).div(0.017)), 0.35, 10.5).mul(PER_OCTAVE).mul(mix(blow.mul(blow).mul(0.5), blow.mul(blow).mul(0.72).add(0.24), open)).add(aloft.mul(aloft.negate().add(2)).mul(kA).mul(kA).mul(PER_OCTAVE * 2.6)).add(calm.mul(calm.negate().add(2)).mul(kB).mul(kB).mul(PER_OCTAVE * 2.6)).toConst();
         const rough = sqrt(lost).toConst();
@@ -311,10 +343,17 @@ export function createWater({ terrain, atmosphere, quality }) {
             // toward the eye, as reflections in ruffled water are)
             const g = quality.taa ? grain().toConst() : float(0.5), g2 = fract(g.mul(17.31).add(0.27));
             const one = normalize(vec3(slope.negate().add(toward.mul(lean.add(g.add(g2).sub(1).mul(rough).mul(1.35)))), 1).xzy);
-            const m = mirror(one, fract(g.mul(7.7))).toConst();
+            const found = mirror(one, fract(g.mul(7.7))), m = found.at.toConst();
             const low = smoothstep(fine ? 420.0 : 120.0, fine ? 260.0 : 60.0, cameraPosition.y).toConst();
-            sky.assign(mix(sky, heaven, m.w.mul(low)));
-            sky.assign(mix(sky, min(bare(picture(m.xy).rgb), vec3(12)), m.z.mul(low)));
+            // Ripples draw a mirrored thing out toward the eye, the farther it stands from the water that mirrors it the more:
+            // what touches the water is sharp there, a tree across the lake a long soft streak. One look at the picture for each
+            // ray would tear it into leaves and gaps instead; so each looks at several places, one above the other.
+            // (No look goes below the foot of what is mirrored; and close to a thing they only go up it: under a belly the picture
+            // shows the bed, and that is no part of the image.)
+            const spread = min(rough.add(0.006).mul(2), up.y.mul(0.8)).mul(found.long.div(found.long.add(dist))).div(uPixel.mul(screenSize.y)).toConst(), seen = vec3(0).toVar(), TAPS = fine ? 5 : 3;
+            const down = smoothstep(4.0, 25.0, found.long).toConst();
+            for (let k = 0; k < TAPS; k++) seen.addAssign(min(picture(m.xy.add(vec2(0, spread.mul(mix(down, -1, g.add(k).div(TAPS)))))).rgb, vec3(12)));
+            sky.assign(mix(sky, bare(seen.div(TAPS)), m.z.add(m.w).mul(low)));
         });
 
         // ---- the sun in it: how many facets are turned just so
@@ -446,11 +485,25 @@ export function createWater({ terrain, atmosphere, quality }) {
     mesh.renderOrder = 10;
     mesh.name = 'water';
     const size = new THREE.Vector2();
+    const wade = () => {
+        let n = 0; const at = uWade.array;
+        for (const a of who) {
+            if (n === WADE.animals || !a.feet || !a.mesh.visible) continue;
+            const o = n * (WADE.points + 1); let wet = false;
+            for (let i = 0; i < WADE.points; i++) at[o + 1 + i].set(a.x, a.z, 0, 0.1);
+            a.feet.f.forEach((f, i) => { if (f.y < -0.12) { wet = true; at[o + 1 + i].set(f.x, f.z, 0.21, 0.17 * a.scale); } });
+            if (!wet) continue;
+            // (the muzzle, a little ahead of the joint its head turns on; it stirs the water as it comes down to it)
+            if (a.feet.f.length < WADE.points && a.bone.head) { nose.set(0.62, -0.12, 0).applyMatrix4(a.bone.head.matrixWorld); at[o + WADE.points].set(nose.x, nose.z, 0.24 * THREE.MathUtils.smoothstep(-nose.y, -0.5, -0.12), 0.1); }
+            at[o].set(a.x, a.z, 6.5, (a.seed || 0) * 40); n++;
+        }
+        uWading.value = n;
+    };
     const update = (camera, renderer) => {
         mesh.position.set(camera.position.x, 0, camera.position.z); uMid.value.set(camera.position.x, camera.position.z);
         if (!renderer) return;
         renderer.getDrawingBufferSize(size); uPixel.value = (2 * Math.tan((camera.fov * PI) / 360)) / Math.max(1, size.y);
-        foam.bake(renderer); waves.update(renderer);
+        foam.bake(renderer); waves.update(renderer); wade();
     };
-    return { mesh, update, material: mat, uRipple };
+    return { mesh, wading: who, update, material: mat, uRipple };
 }

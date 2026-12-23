@@ -157,7 +157,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     sunlight.bakeCanopy(places.filter((p) => !p.aerial).map((p) => [p.site.x, p.site.z, 16, 38]));
     await say('Waking the animals', 0.88);
     const fauna = createFauna({ island, places, quality: q, noiseTex, groundTex, sites: SITES, bodies: await bodiesP, shadowNormalBias: nearLift });
-    scene.add(fauna.group);
+    scene.add(fauna.group); water.wading.push(...fauna.wading);
     scenes.attach(fauna);
     await say('Carving the stones', 0.89);
     await scenes.ready;
