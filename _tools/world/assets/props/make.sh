@@ -11,3 +11,6 @@ for s in moss models; do "$BLENDER" --background --factory-startup --disable-aut
 "$PY" -I "$here/tiles.py" "$ph" "$bake" "$out"
 "$PY" -I "$here/pack.py" "$ph" "$bake" "$out"
 "$PY" -I "$here/flame_sheet.py" "$bake" "$out"
+# (what the roadster mirrors is a picture of the island itself, to be made again when the land round its bend has changed: the server
+# of the site has to be running, and js/world.js built)
+node "$here/around.mjs" "$bake/around.bin" && "$PY" -I "$here/around.py" "$bake/around.bin" "$out/around.webp" "$here/../../src/around.js"
