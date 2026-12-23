@@ -31,7 +31,8 @@ export function createFootprints({ island, count }) {
     // round things that are scattered rather than built (the plants' boulders and fallen trunks): [x, z, r]
     const loose = [];
     // `shade: false`: ground kept bare for something that only sometimes lies there (a stone that is knocked over)
-    const add = (x, z, r, shade = true) => { loose.push([x, z, r, shade]); };
+    // `taken: false`: shade alone, for what the grass grows right up to (a bush, a fern)
+    const add = (x, z, r, shade = true, taken = true) => { loose.push([x, z, r, shade, taken]); };
     // Things that are knocked over and stood up again (the standing stones). Each is drawn twice, upright and
     // lying, and its shade is spread from both; the ground then wears a mix of the two, by how far over the
     // thing is. The ground is kept bare under both.
@@ -56,7 +57,7 @@ export function createFootprints({ island, count }) {
     // lay the footprint of everything solid that stands on the ground into each stop's square
     const mask = (roots, extra = []) => {
         const box = new THREE.Box3(), m = new THREE.Matrix4(), v3 = new THREE.Vector3();
-        const quad = (pts, shade = true, put = null) => {
+        const quad = (pts, shade = true, put = null, taken = true) => {
             // a convex four-sided footprint (x, z), drawn into every square it touches
             let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
             for (const q of pts) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); }
@@ -76,7 +77,7 @@ export function createFootprints({ island, count }) {
                         const el = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, cr = ((b[0] - a[0]) * (pz - a[1]) - (b[1] - a[1]) * (px - a[0])) / el;
                         if (cr * turn < -pad) inside = false;
                     }
-                    if (inside) { data[(layer * TILE * TILE + j * TILE + i) * 2] = 255; if (put) put(layer, i, j); else if (shade) solid[layer * TILE * TILE + j * TILE + i] = 255; }
+                    if (inside) { if (taken) data[(layer * TILE * TILE + j * TILE + i) * 2] = 255; if (put) put(layer, i, j); else if (shade) solid[layer * TILE * TILE + j * TILE + i] = 255; }
                 }
             });
         };
@@ -103,7 +104,7 @@ export function createFootprints({ island, count }) {
                 else if (!o.geometry.isInstancedBufferGeometry) stamp(o.geometry, o.matrixWorld);
             });
         }
-        for (const [x, z, r, shade = true] of extra.concat(loose)) { const n = 10, pts = []; for (let k = 0; k < n; k++) pts.push([x + Math.cos((k / n) * 6.283) * r, z + Math.sin((k / n) * 6.283) * r]); quad(pts, shade); }
+        for (const [x, z, r, shade = true, taken = true] of extra.concat(loose)) { const n = 10, pts = []; for (let k = 0; k < n; k++) pts.push([x + Math.cos((k / n) * 6.283) * r, z + Math.sin((k / n) * 6.283) * r]); quad(pts, shade, null, taken); }
         const R = 4;
         // the movers: each pose drawn into a window of its own and spread exactly as the rest is below
         // (past the edge of a window there is nothing; past the edge of the square itself the last cell repeats,

@@ -165,8 +165,12 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         // Where the low green grows the ground between its stems is green too, with moss and seedlings and their
         // litter, and further off, where the plants themselves are no longer drawn, it stands in for them.
         if (!cliff) {
+            // (from the air one looks down between the crowns at a floor the sun does not reach)
+            col.mulAssign(mix(1.0, 0.6, smoothstep(0.3, 0.75, veg).mul(smoothstep(90.0, 260.0, dist))));
             const g = sward({ veg, strata, volcanic, trail, slope, h, sand: max(beach, bank), wide: nm, small: ns, blur: mix(0.05, 0.24, smoothstep(40.0, 200.0, dist)) });
-            const green = vec3(0.6, 1.0, 0.24).mul(dot(col, vec3(0.3, 0.59, 0.11)).mul(0.75).add(0.016));
+            // (near by it is what one sees down between the stems, where little light gets to)
+            const lum = dot(col, vec3(0.3, 0.59, 0.11)).toConst(), green = vec3(0.6, 1.0, 0.24).mul(lum.mul(0.75).add(0.016)).mul(mix(0.68, 1.0, smoothstep(8.0, 55.0, dist)));
+            col.assign(mix(col, vec3(1.28, 1.0, 0.56).mul(lum).mul(0.82), g.fringe.mul(g.soil).mul(smoothstep(0.3, 0.65, ns.g)).mul(0.5)));
             col.assign(mix(col, green, g.patch.mul(g.soil).mul(mix(0.55, 0.86, smoothstep(14.0, 85.0, dist))).mul(g.lush.mul(0.3).add(0.7))));
         }
 
