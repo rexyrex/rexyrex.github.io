@@ -199,13 +199,19 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         // litter, and further off, where the plants themselves are no longer drawn, it stands in for them.
         {
             const bare = float(1).sub(carved);
-            // (from the air one looks down between the crowns at a floor the sun does not reach)
-            col.mulAssign(mix(1.0, 0.6, smoothstep(0.3, 0.75, veg).mul(smoothstep(90.0, 260.0, dist)).mul(bare)));
+            // From the air one looks down between the crowns at a floor the sun does not reach: needles, rotten wood and
+            // moss, dark and warm. (Left to the sky, which is all that lights it, it would be slate.)
+            const under = smoothstep(0.22, 0.6, veg).mul(smoothstep(60.0, 190.0, dist)).mul(bare).mul(float(1).sub(trail)).mul(float(1).sub(strata)).mul(float(1).sub(max(beach, bank))).toConst();
+            col.assign(mix(col, mix(vec3(1.12, 1.03, 0.4), vec3(0.7, 1.06, 0.28), smoothstep(0.42, 0.62, ns.g.mul(0.6).add(nm.b.mul(0.4)))).mul(dot(col, vec3(0.3, 0.59, 0.11))).mul(0.52), under.mul(0.88)));
+            // (on the dry slopes round the mesas stones stay the colour of stone; what earth lies between them grows a little, half straw)
+            const arid = smoothstep(0.02, 0.28, strata).toConst(), stones = saturate(w[LAYER.gravel].add(w[LAYER.pebbles]).add(w[LAYER.sand]));
             const g = sward({ veg, strata, volcanic, trail, slope, h, sand: max(beach, bank), wide: nm, small: ns, blur: mix(0.05, 0.24, smoothstep(40.0, 200.0, dist)) });
             // (near by it is what one sees down between the stems, where little light gets to)
-            const lum = dot(col, vec3(0.3, 0.59, 0.11)).toConst(), green = vec3(0.6, 1.0, 0.24).mul(lum.mul(0.75).add(0.016)).mul(mix(0.68, 1.0, smoothstep(8.0, 55.0, dist)));
+            const lum = dot(col, vec3(0.3, 0.59, 0.11)).toConst(), green = mix(vec3(0.62, 1.0, 0.24), vec3(0.98, 0.94, 0.36), max(smoothstep(0.3, 0.7, nm.a.mul(0.6).add(ns.b.mul(0.4))).mul(0.75).mul(float(1).sub(g.lush.mul(0.6))), arid.mul(0.8))).mul(lum.mul(0.75).add(0.016)).mul(mix(0.68, 1.0, smoothstep(8.0, 55.0, dist)));
             col.assign(mix(col, vec3(1.28, 1.0, 0.56).mul(lum).mul(0.82), g.fringe.mul(g.soil).mul(smoothstep(0.3, 0.65, ns.g)).mul(bare).mul(0.5)));
-            col.assign(mix(col, green, g.patch.mul(g.soil).mul(mix(0.55, 0.86, smoothstep(14.0, 85.0, dist))).mul(g.lush.mul(0.3).add(0.7)).mul(bare)));
+            col.assign(mix(col, green, g.patch.mul(g.soil).mul(mix(0.55, 0.86, smoothstep(14.0, 85.0, dist))).mul(g.lush.mul(0.3).add(0.7)).mul(bare).mul(float(1).sub(under.mul(0.72))).mul(float(1).sub(arid.mul(stones.mul(0.6).add(0.35))))
+                // (on a slope it holds on where there is some earth, between the stones, and not as a coat of paint)
+                .mul(mix(1.0, smoothstep(0.38, 0.6, ns.b.mul(0.5).add(noise(xz, 1.9).r.mul(0.5))), smoothstep(0.05, 0.2, slope).mul(0.5)))));
         }
 
         // ---- the rock ------------------------------------------------------------------------------------
