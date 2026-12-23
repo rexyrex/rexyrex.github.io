@@ -123,7 +123,7 @@ def pack(work, out):
         maps.append((c, v, filled(m['AO'], have)[..., 0]))
     grey = lambda a: Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8), 'L')
     srgb = lambda a: np.where(a <= 0.0031308, a * 12.92, 1.055 * np.clip(a, 1e-6, None) ** (1 / 2.4) - 0.055)
-    for size, qc, qd in ((512, 62, 46), (256, 66, 52)):
+    for size, qc, qd in ((512, 60, 36), (256, 62, 40)):
         half = size // 2; C = Image.new('RGB', (size, size * len(names))); D = Image.new('L', (3 * size + half, size * len(names)), 200)
         for i, (c, v, a) in enumerate(maps):
             k = SIZE // size; small = lambda x: x.reshape(size, k, size, k, -1).mean((1, 3))

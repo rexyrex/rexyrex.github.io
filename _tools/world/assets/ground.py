@@ -97,7 +97,7 @@ def main():
     for spec in LAYERS:
         got.append(layer(spec)); c, n, h, r, a = got[-1]
         print(f'{spec[0]:8s} rough {r.mean():.2f}  ao {a.mean():.2f}  height {h.mean():.2f}±{h.std():.2f}  tilt {np.hypot(n[..., 0], n[..., 1]).mean():.2f}')
-    for size, qc, qd in ((1024, 72, 50), (512, 74, 52)):
+    for size, qc, qd in ((1024, 66, 40), (512, 64, 38)):
         half = size // 2; k = len(got)
         color = np.zeros((size * k, size, 3), np.uint8); data = np.zeros((size * k, size * 2 + half // 2 * 2, 1), np.uint8)
         for i, (c, n, h, r, a) in enumerate(got):
