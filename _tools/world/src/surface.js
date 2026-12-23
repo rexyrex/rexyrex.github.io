@@ -265,18 +265,18 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
                 // metres, drier on the swells and darker where the wet runs together, and between that and the single tussock
                 // there is nothing, except where something walks every day.
                 const swell = nb.r.mul(0.5).add(nb.g.mul(0.3)).add(nm.r.mul(0.2)).toConst(), line = texture(noiseTex, xz.div(190.0).add(vec2(0.37, 0.11))).level(3.0).r.toConst();
-                const walked = smoothstep(0.011, 0.003, abs(line.sub(0.5).add(nm.g.sub(0.5).mul(0.006)))).mul(float(1).sub(wood)).mul(open).toConst();
+                const walked = smoothstep(0.014, 0.005, abs(line.sub(0.5).add(nm.g.sub(0.5).mul(0.006)))).mul(float(1).sub(wood)).mul(open).toConst();
                 const covers = max(turf, open.mul(mix(0.5, 0.94, max(g.lush, wood)))).mul(float(1).sub(walked.mul(0.8))).toConst();
                 // (The grain of it is as fine as can still be seen, from however far: single tufts near by, whole clumps from the air. It is
                 // painted, so it goes where the eye is low; there the tufts themselves stand up.)
                 const tile = exp2(floor(log2(max(long.mul(90.0), 1.9)).add(grainAt(11)))).toConst(), level = clamp(log2(across.mul(330.0).div(tile)), 0.0, 5.0).toConst();
-                const speck = texture(noiseTex, vec2(xz.x.mul(0.829).sub(xz.y.mul(0.559)), xz.x.mul(0.559).add(xz.y.mul(0.829))).div(tile)).level(level).toConst();
-                const seen = smoothstep(5.0, 2.2, long.div(max(across, 1e-5))).toConst(), grit = speck.g.mul(0.6).add(speck.r.mul(0.4)).sub(0.5).mul(seen).toConst();
+                const combed = vec2(xz.x.mul(0.829).sub(xz.y.mul(0.559)), xz.x.mul(0.559).add(xz.y.mul(0.829))).toConst(), speck = texture(noiseTex, combed.div(tile)).level(level).toConst(), fleck = texture(noiseTex, combed.yx.div(tile.mul(0.39))).level(level.add(1.0)).toConst();
+                const seen = smoothstep(5.0, 2.2, long.div(max(across, 1e-5))).toConst(), grit = speck.g.mul(0.45).add(fleck.g.mul(0.55)).sub(0.5).mul(seen).toConst();
                 // (how low the eye is over this ground: the lower, the more one sees of what stands and the less of what lies between)
                 const low = smoothstep(0.34, 0.12, eye.y.sub(dot(tilt, eye.xz)).abs()).toConst();
                 const T = standing({ at: xz, way: eye, lean: tilt, sun: sunDir, px, rag: nf.rg.sub(0.5).mul(2.6).toConst(), layers: [
-                    { side: 4.3, r: [0.06, 0.24], tall: 0.7, turned: 2.3, many: open.mul(smoothstep(0.48, 0.66, nb.g.mul(0.5).add(nm.r.mul(0.5))).mul(0.26).add(0.012).add(wood.mul(0.4))).max(sedge.mul(0.4)).max(dune.mul(0.2)), ragged: 0.9, blades: 13, as: 2 },
-                    { side: 0.9, r: [0.16, 0.4], tall: 0.8, turned: 1.1, many: max(low, smoothstep(0.08, 0.2, slope)).mul(covers).mul(float(1).sub(wood)).mul(0.85).max(dune.mul(0.3)), ragged: 0.9, blades: 9, as: 4 },
+                    { side: 4.3, r: [0.06, 0.24], tall: 0.7, turned: 2.3, many: open.mul(smoothstep(0.48, 0.66, nb.g.mul(0.5).add(nm.r.mul(0.5))).mul(0.36).add(0.025).add(wood.mul(0.4))).max(sedge.mul(0.4)).max(dune.mul(0.2)), ragged: 0.9, blades: 13, as: 2 },
+                    { side: 0.9, r: [0.16, 0.4], tall: 0.8, turned: 1.1, many: mix(smoothstep(0.36, 0.62, nm.g.mul(0.5).add(nm.r.mul(0.5))).mul(0.6), 1.0, max(low, smoothstep(0.08, 0.2, slope))).mul(covers).mul(float(1).sub(wood)).mul(0.85).max(dune.mul(0.3)), ragged: 0.9, blades: 9, as: 4 },
                     ...(FULL ? [{ side: 3.1, r: [0.03, 0.12], tall: 0.55, turned: 0.9, many: stony.mul(0.22).add(0.012).add(bank.mul(0.12)).mul(float(1).sub(trail)).mul(float(1).sub(beach)), ragged: 0.25, as: 3 }] : []),
                 ] });
                 const begun = smoothstep(18.0, 46.0, dist).mul(bare).toConst(), is = (k) => step(abs(T.kind.sub(k)), 0.5), rock = is(3).toConst(), tuft = is(4).toConst();
@@ -290,7 +290,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
                 leaf.assign(mix(leaf, mix(vec3(0.1, 0.098, 0.036), vec3(0.2, 0.172, 0.082), shift), dune));
                 leaf.assign(mix(leaf, mix(vec3(0.085, 0.082, 0.07), vec3(0.15, 0.138, 0.118), shift), rock));
                 const k = T.on.mul(begun).toConst();
-                blades.mulAssign(grit.mul(1.9).add(1.0).clamp(0.5, 1.6)); blades.assign(mix(blades, vec3(1.45, 1.12, 0.6).mul(dot(blades, vec3(0.3, 0.59, 0.11))), smoothstep(0.06, 0.2, speck.b.sub(0.5).mul(seen)).mul(0.35)));
+                blades.mulAssign(grit.mul(3.0).add(1.0).clamp(0.45, 1.7)); blades.assign(mix(blades, vec3(1.45, 1.12, 0.6).mul(dot(blades, vec3(0.3, 0.59, 0.11))), smoothstep(0.06, 0.2, speck.b.sub(0.5).mul(seen)).mul(0.35)));
                 col.assign(mix(col, blades.mul(mix(1.0, 0.8, low)), covers.mul(begun).mul(0.94))); rough.assign(mix(rough, 0.95, covers.mul(begun))); hgt.assign(mix(hgt, 0.5, covers.mul(begun).mul(0.8))); ao.assign(mix(ao, 1.0, covers.mul(begun).mul(0.8)));
                 s.mulAssign(float(1).sub(covers.mul(begun).mul(0.8)));
                 col.assign(mix(col, leaf.mul(mix(mix(0.55, 0.72, tuft), 1.12, smoothstep(0.0, 0.7, T.top))).mul(nf.g.mul(0.6).add(0.35).add(T.blade.mul(0.7))), k)); ao.assign(mix(ao, mix(0.6, 1.0, T.top), k)); rough.assign(mix(rough, 0.95, k)); hgt.assign(mix(hgt, 0.6, k));
