@@ -206,11 +206,12 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         const px = K === 1 ? 11 : K >= 0.8 ? 8.6 : 4.6, most = K === 1 ? 330 : 250, W = K >= 0.8 ? 2048 : 1024, list = all.filter((k) => k.cls.far), frames = [];
         // how much room each needs; the strips of eight go on shelves, the tallest first, each on the first with room left
         const strips = [], shelves = []; let H = 0;
+        // (no taller than the shot it is made from, and no wider than an eighth of a shelf)
         for (const k of list) {
             const g = k.plant.lods[0]; let R = 0, T = 0; for (const q of [g.leaf, g.wood]) if (q) { const p = q.attributes.position.array; for (let i = 0; i < p.length; i += 3) { R = Math.max(R, Math.hypot(p[i], p[i + 2])); T = Math.max(T, p[i + 1]); } }
             R *= 1.02; T *= 1.01; k.far = { R, H: T, rings: [] };
             RINGS.forEach((e, r) => {
-                const lo = -R * Math.sin(e) - 0.3, hi = T * Math.cos(e) + R * Math.sin(e), q = Math.min(px, most / (hi - lo)), w = Math.max(24, Math.ceil(2 * R * q / 4) * 4), h = Math.max(24, Math.ceil((hi - lo) * q / 4) * 4);
+                const lo = -R * Math.sin(e) - 0.3, hi = T * Math.cos(e) + R * Math.sin(e), q = Math.min(px, most / (hi - lo), (W / SIDES - 4) / (2 * R)), w = Math.max(24, Math.ceil(2 * R * q / 4) * 4), h = Math.max(24, Math.ceil((hi - lo) * q / 4) * 4);
                 strips.push({ k, r, e, w, h, lo, hi });
             });
         }
@@ -235,8 +236,10 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         const raw = T.mul(nx).add(B.mul(ny)).add(N.mul(sqrt(max(float(1).sub(nx.mul(nx)).sub(ny.mul(ny)), 0.05))));
         const ln = flat({ side: THREE.DoubleSide }); ln.positionNode = positionLocal; ln.maskNode = cut; ln.fragmentNode = face(normalize(normalize(raw).mul(select(dot(raw, dirF).lessThan(0), -1, 1)).mul(0.42).add(normalize(C).mul(0.58))));
         const layer = varying(aux.z.mul(255)).add(0.5).toInt();
-        const wc = flat({}); wc.positionNode = positionLocal; wc.fragmentNode = vec4(texture(tex.bark, uv()).depth(layer).rgb.mul(0.9), 1);
-        const wn = flat({}); wn.positionNode = positionLocal; const wN = normalize(varying(frame.xyz)); wn.fragmentNode = vec4(dot(wN, right).mul(0.5).add(0.5), dot(wN, up).mul(0.5).add(0.5), a.x, 1);
+        // (the roots are left out: they are under the ground, and the board stands in front of it)
+        const above = varying(positionLocal.y), rooted = above.greaterThan(0.06);
+        const wc = flat({}); wc.positionNode = positionLocal; wc.maskNode = rooted; wc.fragmentNode = vec4(texture(tex.bark, uv()).depth(layer).rgb.mul(0.9).mul(mix(0.4, 1.0, smoothstep(0.0, 1.2, above))), 1);
+        const wn = flat({}); wn.positionNode = positionLocal; wn.maskNode = rooted; const wN = normalize(varying(frame.xyz)); wn.fragmentNode = vec4(dot(wN, right).mul(0.5).add(0.5), dot(wN, up).mul(0.5).add(0.5), a.x, 1);
         const leaf = new THREE.Mesh(new THREE.BufferGeometry(), lc), wood = new THREE.Mesh(new THREE.BufferGeometry(), wc); leaf.frustumCulled = wood.frustumCulled = false; stage.add(leaf, wood);
         // the print: sixteen samples of the shot to every pixel of it
         const wall = new THREE.Scene(), eye = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1), uUV = uniform(new THREE.Vector2()), uRoot = uniform(1), ink = flat({ depthTest: false, depthWrite: false });
@@ -282,11 +285,13 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
             return varying(vec4(sx, sy, F.x.add(F.z.mul(s.add(sx))), F.y.add(F.w.mul(float(1).sub(sy)))));          // (where on the picture, and where in the atlas)
         };
         const a0 = spot(i0, e0), a1 = spot(i0.add(1), e0), b0 = spot(i0, e0.add(1)), b1 = spot(i0.add(1), e0.add(1));
-        const g1 = grain(), g2 = fract(g1.mul(7.13).add(0.37)), g3 = fract(g1.mul(13.7).add(0.71));
+        // (the mip is worked out from the board, which has no seams, and not from the pick, which jumps from one picture to another)
+        const lodAt = log2(max(length(a0.zw.fwidth().mul(vec2(W, H))), 0.001)).sub(0.7 + (quality.taa ? 0.5 : 0)).max(0);
+        // Which picture a spot is taken from goes by the clump and not by the pixel: where one crown is wider than the
+        // other, what is left of it on the way are sprigs of leaf, and not a halo of dots against the sky.
+        const g1 = grain(), clump = texture(noiseTex, a0.xy.mul(1.3)).level(lodAt), pick = (n) => clamp(n.sub(0.5).mul(1.7).add(0.5).add(g1.sub(0.5).mul(0.12)), 0.02, 0.98), g2 = pick(clump.g), g3 = pick(clump.r);
         const side = fa.greaterThan(g2), ring = fe.greaterThan(g3), both = select(ring, select(side, b1, b0), select(side, a1, a0)), at = both.xy, st = both.zw;
         const inside = at.x.greaterThan(0.004).and(at.x.lessThan(0.996)).and(at.y.greaterThan(0.004)).and(at.y.lessThan(0.996));
-        // (the mip is worked out from the board, which has no seams, and not from the pick, which jumps from pixel to pixel)
-        const lodAt = log2(max(length(a0.zw.fwidth().mul(vec2(W, H))), 0.001)).sub(0.7 + (quality.taa ? 0.5 : 0)).max(0);
         const tc = texture(color.texture, st).level(lodAt), tr = texture(relief.texture, st).level(lodAt);
         // (what the picture is too coarse to hold, tufts of leaf a hand or two across with dark between them, is put back)
         const tuft = texture(noiseTex, st.mul(vec2(W, H)).div(230)).level(lodAt).g.sub(0.5);
