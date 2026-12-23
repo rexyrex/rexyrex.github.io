@@ -22,6 +22,7 @@ import { createScenes } from './scenes.js';
 import { createDirector } from './director.js';
 import { createPost } from './post.js';
 import { loadPhotos } from './photos.js';
+import { loadGround } from './ground.js';
 import { createSunlight } from './light.js';
 import { createCover } from './cover.js';
 import { createMotes, setPixel } from './fx.js';
@@ -36,7 +37,8 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
 
     await say('Waking the renderer', 0.02);
     // the photographs come down while the island is being raised
-    const photosP = loadPhotos({ base: assets, size: flags.nophoto ? 0 : q.photo }).catch(() => ({ flora: null, ground: null, skin: null }));
+    const photosP = loadPhotos({ base: assets, size: flags.nophoto ? 0 : q.photo }).catch(() => ({ flora: null, skin: null }));
+    const scansP = loadGround({ base: assets.replace(/[^/]+\/$/, 'ground/'), size: flags.nophoto ? 0 : q.ground }).catch(() => null);
     const usePost = q.post > 0 && !flags.nopost;
     const renderer = new THREE.WebGPURenderer({ canvas, antialias: !usePost && q.msaa > 1, samples: !usePost && q.msaa > 1 ? q.msaa : 0, forceWebGL, powerPreference: 'high-performance' });
     await renderer.init();
@@ -95,10 +97,10 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     }
 
     await say('Developing the photographs', 0.68);
-    const photos = await photosP;
+    const photos = await photosP, ground = await scansP;
     // (what stands on the ground is not known yet, but the ground's shader needs the map it will be drawn into)
     const footprints = createFootprints({ island, count: STOPS });
-    const terrain = createTerrain({ island, rockTex, groundTex, noiseTex, atmosphere, quality: q, sunDir, photo: photos.ground, footprints });
+    const terrain = createTerrain({ island, rockTex, groundTex, noiseTex, atmosphere, quality: q, sunDir, ground, footprints });
     scene.add(terrain.group);
 
     const sun = new THREE.DirectionalLight(0xffffff, 1);
@@ -276,7 +278,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     await say('Ready', 1);
 
     const world = {
-        renderer, scene, camera, island, atmosphere, terrain, water, sun, sunlight, cover, quality: q, SITES, places, flora, fauna, props, scenes, director, perf, photos: { flora: !!photos.flora, ground: !!photos.ground, skin: !!photos.skin },
+        renderer, scene, camera, island, atmosphere, terrain, water, sun, sunlight, cover, quality: q, SITES, places, flora, fauna, props, scenes, director, perf, photos: { flora: !!photos.flora, ground: !!ground, skin: !!photos.skin },
         backend: renderer.backend && renderer.backend.isWebGPUBackend ? 'webgpu' : 'webgl2',
         frame,
         start() { if (running || perf.failed) return; running = true; last = performance.now(); renderer.setAnimationLoop(() => { try { frame(); } catch (e) { fail(e); } }); },
