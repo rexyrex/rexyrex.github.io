@@ -53,7 +53,7 @@ class PictureMaterial extends THREE.MeshStandardNodeMaterial {
 export const qrot = (q, v) => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2));
 const LEAFTINT = vec3(1.22, 1.38, 0.5);
 // (how squarely a spray has to face the eye to be drawn: less than the first not at all, more than the second in full)
-const EDGE = [0.15, 0.5];
+const EDGE = [0.12, 0.42];
 
 export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, windDir, group }) {
     const { tex, plants } = data, sunDir3 = vec3(sunDir.x, sunDir.y, sunDir.z), sideA = new THREE.Vector3(sunDir.z, 0, -sunDir.x).normalize(), sideB = new THREE.Vector3().crossVectors(sunDir, sideA), acrossA = vec3(sideA.x, sideA.y, sideA.z), acrossB = vec3(sideB.x, sideB.y, sideB.z);
@@ -67,11 +67,12 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
 
     // One weight hands over to the next by dissolving, pixel by pixel, never by changing size. The lighter one has
     // arrived in full before the heavier starts to go, so what dissolves does so in front of its own stand-in.
-    // (Both sway, each in its own way, and a trunk seen twice is a ghost: so it is over within a few metres, and every plant
-    // does it at a distance of its own. Wherever one stands still, hardly any is caught between the two.)
+    // (Both sway, each in its own way, and a trunk seen twice is a ghost: so it is over within a step, and every plant does it
+    // at a distance of its own. Wherever one stands still, next to none is caught between the two. What is not drawn at all
+    // further off goes in the same way, one here and one there: a belt of shrubs that are all half gone is a row of ghosts.)
     const reach = (base) => length(base.xz.sub(uEye.xz)).add(max(uEye.y.sub(base.y).sub(60), 0).mul(0.8)).mul(fract(iB.w.mul(13.7)).mul(0.12).add(0.94));
     const fadeOf = (from, to, last) => {
-        const d = reach(iA.xyz), k = varying(vec2(from ? smoothstep(from.mul(0.98), from, d) : 1, to ? float(1).sub(smoothstep(last ? to.mul(0.78) : to, last ? to : to.mul(1.02), d)) : 1)), kIn = from ? k.x : null, kOut = to ? k.y : null, n = grain();
+        const d = reach(iA.xyz), end = last ? to.mul(fract(iB.w.mul(29.3)).mul(0.3).add(0.69)) : to, k = varying(vec2(from ? smoothstep(from.mul(0.995), from, d) : 1, to ? float(1).sub(smoothstep(end, end.mul(1.006), d)) : 1)), kIn = from ? k.x : null, kOut = to ? k.y : null, n = grain();
         let show = null; if (kIn) show = kIn.greaterThan(float(1).sub(n)); if (kOut) show = show ? show.and(kOut.greaterThan(n)) : kOut.greaterThan(n);
         return { on: kIn && kOut ? kIn.mul(kOut) : kIn || kOut, show, n };
     };
@@ -138,8 +139,9 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         const N = varying(rotY(qrot(frame, vec3(0, 0, 1)))), seen = dress(m, { N, T: varying(rotY(qrot(frame, vec3(1, 0, 0)))), C: varying(rotY(attribute('crown', 'vec4').xyz)), a, tint, round, gloss, foot: flat ? float(1) : footOf(), dust: varying(saturate(iB.y.sub(1))), depth });
         let mask = fade && fade.show ? seen.and(fade.show) : seen;
         // a card seen from its edge is a streak of paint, and a crown full of them a painting done with a wide brush:
-        // each bows out as it turns away, and lets those behind it be seen
-        if (edge) mask = mask.and(smoothstep(edge[0], edge[1], abs(dot(normalize(N), normalize(uEye.sub(positionWorld))))).greaterThan(fract(grain().mul(5.3).add(0.61))));
+        // each bows out as it turns away, one sooner and one later, and lets those behind it be seen. (Each as a whole: when
+        // all that stand aslant were half there, a third of a crown was mist.)
+        if (edge) { const turn = mix(edge[0], edge[1], fract(a.w.mul(7.7))); mask = mask.and(smoothstep(turn.sub(0.02), turn.add(0.02), abs(dot(normalize(N), normalize(uEye.sub(positionWorld))))).greaterThan(fract(grain().mul(5.3).add(0.61)))); }
         if (lens) mask = mask.and(smoothstep(1.2, 2.6, length(positionWorld.sub(uEye))).greaterThan(grain()));
         m.maskNode = mask;
         return m;
@@ -181,12 +183,12 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     const CLASS = {
         // (a tree has two weights and then its picture. What casts its shadow is lighter: nobody counts the leaves of a shadow)
         tree: { to: K === 1 ? [47, 114] : K >= 0.8 ? [36, 98] : [24, 92], far: true, cast: [0, 1, 2], lens: true, round: [0.3, 0.34], edge: EDGE, deep: [0.12, 1.5, 0.22], depth: [0.42, 0.5, 0.55, 1.7] },
-        stand: { to: K === 1 ? [34, 105] : K >= 0.8 ? [27, 90] : [19, 80], far: true, cast: [0, 1, 2], lens: true, round: [0.15, 0.25], deep: [0.1, 1.0, 0.18], depth: [0.35, 0.5, 0.6, 1.2] },       // palms and tree ferns
+        stand: { to: K === 1 ? [34, 105] : K >= 0.8 ? [27, 90] : [19, 80], far: true, cast: [0, 1, 2], lens: true, round: [0.15, 0.25], deep: [0.1, 1.0, 0.18], depth: [0.35, 0.5, 0.6, 1.2], edge: [0.06, 0.2] },       // palms and tree ferns
         bush: { to: [20, 58, 190], cast: [0, 1], lens: false, round: [0.3, 0.4, 0.55], edge: [0.1, 0.4], deep: [0.04, 0.7, 0.12], depth: [0.4, 0.5, 0.6, 1.3] },
-        plant: { to: [14, 38, 95], cast: [0], lens: false, round: [0.25, 0.35, 0.5] },
-        herb: { to: [8, 20, 52], cast: [0], lens: false, round: [0.3, 0.4, 0.55] },
+        plant: { to: [14, 38, 95], cast: [0], lens: false, round: [0.25, 0.35, 0.5], edge: [0.08, 0.3] },
+        herb: { to: [8, 20, 52], cast: [0], lens: false, round: [0.3, 0.4, 0.55], edge: [0.08, 0.3] },
         mat: { to: [9, 24, 48], cast: [], lens: false, round: [0, 0, 0], flat: true },
-        log: { to: [26, 150], cast: [0], lens: false, round: [0, 0, 0] },
+        log: { to: [44, 150], cast: [0], lens: false, round: [0, 0, 0] },
         // (what stands between the trunks for a lens that flies over the wood: there it is a few pixels high, so it is only
         // ever its picture, two triangles in a call that is made anyway; and whoever stands on the ground is not shown it)
         scrub: { to: [1], far: true, cast: [], lens: false, round: [0.4], still: true },
@@ -286,7 +288,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         // (the roots are left out: they are under the ground, and the board stands in front of it)
         const rooted = P.y.greaterThan(0.06), layer = varying(aux.z.mul(255)).add(0.5).toInt();
         // (and as in the models themselves, a spray seen from its edge is left out)
-        const N = varying(qrot(frame, vec3(0, 0, 1))), whole = lx.a.greaterThan(mix(0.06, 0.94, dither)), cut = whole.and(smoothstep(EDGE[0], EDGE[1], abs(dot(normalize(N), dirF))).greaterThan(fract(dither.mul(5.3).add(0.61))));
+        const N = varying(qrot(frame, vec3(0, 0, 1))), whole = lx.a.greaterThan(mix(0.06, 0.94, dither)), cut = whole.and(abs(dot(normalize(N), dirF)).greaterThan(mix(EDGE[0], EDGE[1], fract(a.w.mul(7.7)))));
         // (cut out by hand: a material that writes its own fragment is never asked for its mask)
         const sitter = (side, cut, out) => { const m = flat({ side }); m.positionNode = positionLocal; m.fragmentNode = cut ? Fn(() => { cut.not().discard(); return out; })() : out; return m; };
         // how far towards the sun the first thing in its way is, from each of the eight sides
@@ -343,16 +345,16 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         // ---- and the board each is shown on: square to the camera, the nearest of its pictures on it
         const m = new PictureMaterial({ side: THREE.DoubleSide });
         const S0 = attribute('s0', 'vec4'), S1 = attribute('s1', 'vec4'), S2 = attribute('s2', 'vec4'), S3 = attribute('s3', 'vec4');       // R, H, from, only from the air; each ring: x, y, w, h in the atlas (lo and hi follow from R and H)
-        const size = S0.xy.mul(iA.w).mul(vec2(stout, 1)), fadeFrom = S0.z, dist = reach(iA.xyz), kIn = varying(smoothstep(fadeFrom.mul(0.98), fadeFrom, dist).mul(mix(1.0, uAloft, S0.w)));
+        const size = S0.xy.mul(iA.w).mul(vec2(stout, 1)), fadeFrom = S0.z, dist = reach(iA.xyz), kIn = varying(smoothstep(fadeFrom.mul(0.995), fadeFrom, dist).mul(mix(1.0, uAloft, S0.w)));
         const mid = iA.xyz.add(vec3(0, size.y.mul(0.5), 0)), toEye = normalize(uEye.sub(mid)), el = asin(clamp(toEye.y, -1, 1));
         const boardR = normalize(vec3(toEye.z, 0, toEye.x.negate())), boardU = cross(toEye, boardR), q = positionLocal.xy;
         const half = size.x.max(1), vHalf = size.y.mul(cos(el)).mul(0.5).add(size.x.mul(abs(sin(el)))).add(0.3);
         const off = boardR.mul(q.x.mul(half)).add(boardU.mul(q.y.mul(vHalf)));
         m.positionNode = off.mul(step(0.0005, kIn)).add(mid);
         const rel = off.add(vec3(0, size.y.mul(0.5), 0)).div(vec3(stout, 1, stout).mul(iA.w));          // where on the tree this corner is, its foot at nought
-        // (one picture hands over to the next within a very few degrees: two crowns shown through each other are neither)
-        const yaw = atan(toEye.z, toEye.x).add(iB.x), turn = yaw.div(Math.PI * 2 / SIDES), i0 = floor(turn), fa = smoothstep(0.45, 0.55, varying(turn.sub(i0)));
-        const e0 = select(el.lessThan(RINGS[1]), float(0), float(1)), fe = smoothstep(0.44, 0.56, varying(clamp(select(el.lessThan(RINGS[1]), el.sub(RINGS[0]).div(RINGS[1] - RINGS[0]), el.sub(RINGS[1]).div(RINGS[2] - RINGS[1])), 0, 1)));
+        // (one picture hands over to the next within half a degree: two crowns shown through each other are neither)
+        const yaw = atan(toEye.z, toEye.x).add(iB.x), turn = yaw.div(Math.PI * 2 / SIDES), i0 = floor(turn), fa = smoothstep(0.494, 0.506, varying(turn.sub(i0)));
+        const e0 = select(el.lessThan(RINGS[1]), float(0), float(1)), fe = smoothstep(0.492, 0.508, varying(clamp(select(el.lessThan(RINGS[1]), el.sub(RINGS[0]).div(RINGS[1] - RINGS[0]), el.sub(RINGS[1]).div(RINGS[2] - RINGS[1])), 0, 1)));
         const spot = (side, ring) => {
             const s = side.sub(floor(side.div(SIDES)).mul(SIDES)), az = s.mul(Math.PI * 2 / SIDES), e = select(ring.lessThan(0.5), float(RINGS[0]), select(ring.lessThan(1.5), float(RINGS[1]), float(RINGS[2])));
             const F = select(ring.lessThan(0.5), S1, select(ring.lessThan(1.5), S2, S3)), lo = S0.x.mul(sin(e)).negate().sub(0.3), hi = S0.y.mul(cos(e)).add(S0.x.mul(sin(e)));
