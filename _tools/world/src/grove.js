@@ -55,6 +55,11 @@ const LEAFTINT = vec3(1.22, 1.38, 0.5);
 // (how squarely a spray has to face the eye to be drawn: less than the first not at all, more than the second in full)
 const EDGE = [0.12, 0.42];
 
+// No trunk is a plumb line. Each leans its own way, most by a hand's breadth, one in ten so that one sees it: [which way,
+// how far to a metre of height], from the number the plant is dealt. (planting.js picks that number where the way matters.)
+const TILT = [17.93, 41.71, 0.17];
+export const leanOf = (w) => { const f = (v) => v - Math.floor(v); return [f(w * TILT[0]) * Math.PI * 2, f(w * TILT[1]) ** 3 * TILT[2]]; };
+
 export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, windDir, group }) {
     const { tex, plants } = data, sunDir3 = vec3(sunDir.x, sunDir.y, sunDir.z), sideA = new THREE.Vector3(sunDir.z, 0, -sunDir.x).normalize(), sideB = new THREE.Vector3().crossVectors(sunDir, sideA), acrossA = vec3(sideA.x, sideA.y, sideA.z), acrossB = vec3(sideB.x, sideB.y, sideB.z);
     const bias = quality.taa ? (quality.name === 'medium' ? -1.1 : -1.6) : 0;
@@ -79,7 +84,8 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     // The trunk leans with the gust that is passing, its boughs rise and fall a little after it, and the ends of the
     // sprays tremble. Slow and small: nothing here moves further between two frames than the eye would follow.
     // (`when` is the clock to go by: this frame's, or the last one's, for the step in between)
-    const atRest = rotY(positionLocal.mul(vec3(stout, 1, stout)).mul(iA.w)), gust = texture(noiseTex, iA.xz.mul(1 / 140).add(windDir.mul(time.mul(0.02)))).level(0).r.mul(1.5).add(0.15).mul(uWind);
+    const way = fract(iB.w.mul(TILT[0])).mul(Math.PI * 2), slant = vec3(cos(way), 0, sin(way)).mul(fract(iB.w.mul(TILT[1])).pow(3).mul(TILT[2])), upright = rotY(positionLocal.mul(vec3(stout, 1, stout)).mul(iA.w));
+    const atRest = upright.add(slant.mul(max(upright.y, 0))), gust = texture(noiseTex, iA.xz.mul(1 / 140).add(windDir.mul(time.mul(0.02)))).level(0).r.mul(1.5).add(0.15).mul(uWind);
     const moved = (sway, tip, ph, when = time) => Fn(() => {
         const p = atRest, t = when.mul(0.75).add(iB.w.mul(6.283)), tall = min(p.y.mul(0.045), 1.5);
         const lean = sin(t).mul(0.45).add(0.6).mul(tall.mul(tall)).mul(gust).mul(0.3);
@@ -165,7 +171,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         const h = P.y.sub(varying(iA.y)), blot = texture(noiseTex, vec2(P.x.add(P.z).mul(0.21), P.y.mul(0.17))).g;
         const moss = smoothstep(0.45, 0.8, blot.add(smoothstep(3.2, 0.0, h).mul(0.5)).add(N.y.mul(0.35)).sub(dot(N, sunDir).mul(0.22)).sub(0.12)).mul(smoothstep(9, 1.0, h)).mul(0.75);
         m.colorNode = vec4(mix(c.rgb.mul(varying(iB.z).mul(0.35).add(0.7)).mul(mix(0.55, 1.0, smoothstep(0.0, 0.8, h))), vec3(0.035, 0.05, 0.012).mul(c.g.mul(4).add(0.6)), moss), 1);
-        m.roughnessNode = mix(r.b.mul(0.5).add(0.5), float(0.95), moss); m.metalnessNode = float(0); m.aoNode = a.x.mul(mix(0.6, 1, r.b)).mul(mix(0.35, 1.0, smoothstep(-0.05, 0.7, h))); m.envMapIntensity = 0.9;
+        m.roughnessNode = mix(r.b.mul(0.5).add(0.5), float(0.95), moss); m.metalnessNode = float(0); m.aoNode = a.x.mul(0.7).add(0.3).mul(mix(0.6, 1, r.b)).mul(mix(0.35, 1.0, smoothstep(-0.05, 0.7, h)));          // (inside a wood a trunk is dim, and blue with the sky, but never black) m.envMapIntensity = 0.9;
         let mask = fade ? fade.show : null; if (lens) { const near = smoothstep(0.9, 2.0, length(positionWorld.sub(uEye))).greaterThan(grain()); mask = mask ? mask.and(near) : near; }
         if (mask) m.maskNode = mask;
         return m;
@@ -207,7 +213,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     kind('plant', 'bracken0', 'bracken1', 'willow0', 'willow1', 'willow2', 'money0', 'money1', 'money2');
     kind('herb', 'sword0', 'sword1', 'sword2', 'sword3', 'nettle0', 'nettle1', 'nettle2', 'dock0', 'dock1', 'dock2', 'grass0', 'grass1', 'grass2', 'grass3', 'grass4', 'sedge0', 'sedge1', 'herb0', 'herb1', 'tuft0', 'tuft1');
     kind('mat', 'moss', 'litter0', 'litter1'); kind('log', 'log');
-    for (const [n, of] of [['scrub0', 'bush0'], ['scrub1', 'bush1'], ['scrub2', 'bracken0'], ['scrub3', 'young1'], ['bank0', 'sedge0'], ['bank1', 'tuft1'], ['bank2', 'bush1'], ['bank3', 'log']]) if (plants[of]) KINDS[n] = { name: n, cls: CLASS[n.slice(0, -1)], plant: plants[of], list: [], lods: [], shade: [] };
+    for (const [n, of] of [['scrub0', 'bush0'], ['scrub1', 'bush1'], ['scrub2', 'bracken0'], ['scrub3', 'young1'], ['bank0', 'sedge0'], ['bank1', 'tuft1'], ['bank2', 'bush1'], ['bank3', 'log'], ['bank4', 'bracken0'], ['bank5', 'young1']]) if (plants[of]) KINDS[n] = { name: n, cls: CLASS[n.slice(0, -1)], plant: plants[of], list: [], lods: [], shade: [] };
 
     const add = (name, x, y, z, s, yaw, hue, bright, seed) => { const k = KINDS[name]; if (k) k.list.push(x, y, z, s, yaw, hue, bright, seed); };
 
@@ -350,7 +356,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         const boardR = normalize(vec3(toEye.z, 0, toEye.x.negate())), boardU = cross(toEye, boardR), q = positionLocal.xy;
         const half = size.x.max(1), vHalf = size.y.mul(cos(el)).mul(0.5).add(size.x.mul(abs(sin(el)))).add(0.3);
         const off = boardR.mul(q.x.mul(half)).add(boardU.mul(q.y.mul(vHalf)));
-        m.positionNode = off.mul(step(0.0005, kIn)).add(mid);
+        m.positionNode = off.add(slant.mul(max(off.y.add(size.y.mul(0.5)), 0))).mul(step(0.0005, kIn)).add(mid);          // (leaning as the tree itself does)
         const rel = off.add(vec3(0, size.y.mul(0.5), 0)).div(vec3(stout, 1, stout).mul(iA.w));          // where on the tree this corner is, its foot at nought
         // (one picture hands over to the next within half a degree: two crowns shown through each other are neither)
         const yaw = atan(toEye.z, toEye.x).add(iB.x), turn = yaw.div(Math.PI * 2 / SIDES), i0 = floor(turn), fa = smoothstep(0.494, 0.506, varying(turn.sub(i0)));
