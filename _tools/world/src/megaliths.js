@@ -4,7 +4,7 @@
 // be knocked over by itself. (When they fall and rise is in scenes.js.)
 import * as THREE from 'three/webgpu';
 import {
-    Fn, attribute, uniformArray, texture, vec2, vec3, vec4, float, mix, max, min, abs, normalize, dot, length, int, sign, normalGeometry, positionGeometry, normalLocal, varying,
+    Fn, attribute, uniformArray, texture, vec2, vec3, vec4, float, mix, max, min, abs, normalize, dot, length, int, sign, saturate, normalGeometry, positionGeometry, normalLocal, varying,
 } from 'three/tsl';
 import { smoothstep } from './tsl.js';
 import { mulberry32, lerp, clamp, smoothstep as ss } from './noise.js';
@@ -12,6 +12,7 @@ import { block, bundle, perlin3 } from './stone.js';
 import { LICHEN, ROCK, MOSS, EARTH, pattern, over, bent, toView } from './kit.js';
 
 export const ICON = 1.12, BURY = 0.45;
+const _inv = new THREE.Matrix4();
 const R = 0.2 * ICON;                                                  // the plate's corner radius
 const rr = (x, y, h = ICON / 2, r = R) => { const a = Math.abs(x) - h + r, b = Math.abs(y) - h + r; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - r; };
 
@@ -36,12 +37,16 @@ export function createMegaliths({ count: n, surf, noiseTex, iconTex, cols, rows,
         const slant = lerp(-0.42, 0.42, rnd()), peak = lerp(0.05, 0.5, rnd()), bow = lerp(-0.1, 0.1, rnd()), thin = lerp(0.62, 0.86, rnd()), twist = lerp(-0.12, 0.12, rnd());
         const near = (x, y) => 1 - ss(0.075, 0.3, rr(x, y - iy));
         const g = block({
-            w, h, d, bury: BURY, seg: fine ? [16, 30, 8] : [7, 12, 4], seed: 300 + i * 17, round: 0.07, chips: 20, bite: 0.42, rough: 0.075, grain: 0.95,
+            w, h, d, bury: BURY, seg: fine ? [16, 30, 8] : [7, 12, 4], seed: 300 + i * 17, round: 0.07, chips: 20, bite: 0.42, rough: 0.075, grain: 0.95, foot: true,
             shape(p, o) {
                 const v = clamp((p[1] + BURY) / h, 0, 1), u = p[0] / (w / 2);
                 const wide = lerp(1.06, thin, v * v) + 0.07 * perlin3(v * 3.2, u > 0 ? o : o + 9, 0.5) + 0.05 * Math.sin(v * 5 + o);
                 p[0] = p[0] * wide + bow * Math.sin(v * Math.PI) * 1.2;
                 p[2] = p[2] * lerp(1.32, 0.72, v) + twist * v * p[0] * 0.6 + 0.09 * perlin3(p[0] * 1.1 + o, p[1] * 0.8, p[2] > 0 ? 3 : 8);
+                // Below the ground it was never dressed at all: broken off the bed it came from, narrower, its end all at angles.
+                // It shows when the stone is down
+                const u2 = ss(0.12, -BURY, p[1]);
+                if (u2 > 0) { const e = perlin3(p[0] * 2.3 + o * 3, p[1] * 2.1, p[2] * 2.6 + o), f = perlin3(p[0] * 5.1, o * 5, p[2] * 4.7); p[0] *= 1 - u2 * (0.17 + 0.3 * e); p[2] *= 1 - u2 * (0.2 + 0.36 * f); p[1] += u2 * u2 * (0.16 + 0.34 * e + 0.2 * f + 0.22 * Math.sin(o * 7 + p[0] * 1.7)); }
                 const t = ss(0.72, 1, v); p[1] += t * (slant * u - peak * u * u) * 0.9;
                 // the place dressed for the plate, a little lower than the face round it
                 const k = near(p[0], p[1]); if (k > 0) p[2] = lerp(p[2], Math.sign(p[2]) * zf, k);
@@ -54,10 +59,11 @@ export function createMegaliths({ count: n, surf, noiseTex, iconTex, cols, rows,
             const mx = new THREE.Matrix4().makeTranslation(0, iy, s * (zf - 0.004)); if (s < 0) mx.multiply(new THREE.Matrix4().makeRotationY(Math.PI));
             const si = []; for (const k of sheet.k) si.push(i, 1 + k); all.add(sheet, mx, { si, ic: [cell[0], cell[1], sd, iy] });
         }
-        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(g.p, 3)); geo.setIndex(new THREE.BufferAttribute(g.idx, 1));
+        // (what it takes up on the ground: a little less than itself, so that the grass comes right up to it)
+        const geo = new THREE.BoxGeometry(w * 0.84, h - 0.3, d * 0.86).translate(0, h / 2 - BURY, 0);
         out.push({ geometry: geo, depth: d * 1.3, w, d });
     }
-    const mats = out.map(() => new THREE.Matrix4()), glow = out.map(() => 0), uM = uniformArray(mats, 'mat4'), uG = uniformArray(glow, 'float');
+    const mats = out.map(() => new THREE.Matrix4()), glow = out.map(() => 0), suns = out.map(() => new THREE.Vector3()), uS = uniformArray(suns, 'vec3'), uM = uniformArray(mats, 'mat4'), uG = uniformArray(glow, 'float');
     const si = attribute('si', 'vec2'), ic = attribute('ic', 'vec4'), wear = attribute('wear', 'vec2'), pg = positionGeometry, n0 = normalize(normalGeometry), who = int(si.x.add(0.5));
     const m = new THREE.MeshStandardNodeMaterial();
     m.positionNode = Fn(() => { const M = uM.element(who); normalLocal.assign(M.mul(vec4(normalGeometry, 0)).xyz); return M.mul(vec4(positionGeometry, 1)).xyz; })();
@@ -66,7 +72,7 @@ export function createMegaliths({ count: n, surf, noiseTex, iconTex, cols, rows,
     const M3 = (v) => normalize(uM.element(int(varying(si.x).add(0.5))).mul(vec4(v, 0)).xyz);
 
     // ---- the stone
-    const at = pg.add(vec3(seed.mul(17.3), seed.mul(5.1), seed.mul(11.7))), nW = M3(n0);
+    const at = pg.add(vec3(seed.mul(17.3), seed.mul(5.1), seed.mul(11.7))), off = pg.y;
     const big = texture(noiseTex, at.xy.mul(0.1).add(at.z.mul(0.17))), mid = texture(noiseTex, at.yx.mul(0.33).add(at.z.mul(0.29))), run = texture(noiseTex, vec2(at.x.mul(0.9).add(at.z.mul(0.7)), at.y.mul(0.07)));
     const A = surf.around(ROCK, at, n0, 0.42), L = surf.around(LICHEN, at, n0, 0.5);
     const tone = mix(0.78, 1.14, seed.mul(7.31).fract());
@@ -75,12 +81,16 @@ export function createMegaliths({ count: n, surf, noiseTex, iconTex, cols, rows,
     const c = vec2(pg.x, pg.y.sub(ic.w)), b = abs(c).sub(ICON / 2 - R), dist = length(max(b, 0.0)).add(min(max(b.x, b.y), 0.0)).sub(R), face = smoothstep(0.75, 0.95, abs(n0.z)), dressed = smoothstep(0.2, 0.09, dist.add(mid.g.sub(0.5).mul(0.12))).mul(face);
     let look = over(grey, { rgb: L.rgb.mul(1.0), h: L.h, bend: L.bend }, smoothstep(0.4, 0.62, big.r.add(mid.g.sub(0.5).mul(0.55)).sub(wear.x.mul(0.2)).sub(dressed.mul(0.4))));
     look = { ...look, rgb: look.rgb.mul(wear.x.mul(0.5).mul(mid.g.add(0.4)).add(1.0)).mul(wear.y.mul(-0.45).add(1.0)).mul(mix(1.0, 0.62, smoothstep(0.52, 0.74, run.g).mul(abs(n0.y).oneMinus()))) };
-    const shade = dot(nW, atmosphere.uSunDir).mul(-0.5).add(0.5), up = nW.y;
-    const mossy = smoothstep(0.5, 0.72, mid.r.mul(0.5).add(shade.mul(0.3)).add(up.max(0).mul(0.22)).add(wear.y.mul(0.25)).add(smoothstep(1.5, 0.0, pg.y).mul(0.32)).sub(wear.x.mul(0.16)).sub(dressed.mul(0.5)));
+    // (moss and lichen grew while it stood: what was the shaded side then is so still, however it lies now)
+    const shade = dot(n0, varying(uS.element(who))).mul(-0.5).add(0.5), up = n0.y;
+    const mossy = smoothstep(0.5, 0.72, mid.r.mul(0.5).add(shade.mul(0.3)).add(up.max(0).mul(0.22)).add(wear.y.mul(0.25)).add(smoothstep(1.3, 0.0, off).mul(0.2)).add(A.h.sub(0.5).mul(-0.3)).add(texture(noiseTex, at.xy.mul(1.3).add(at.zz.mul(0.9))).g.sub(0.5).mul(0.42)).sub(wear.x.mul(0.16)).sub(dressed.mul(0.5))).mul(smoothstep(-0.02, 0.14, off.add(big.g.sub(0.5).mul(0.3))));
     const mossS = surf.around(MOSS, at, n0, 1.9);
     look = over(look, { ...mossS, rgb: mossS.rgb.mul(mix(vec3(0.5, 0.42, 0.6), vec3(0.95, 0.9, 1.0), mid.g)) }, mossy);
     const earth = surf.around(EARTH, at, n0, 0.8);
-    look = over(look, { ...earth, rgb: earth.rgb.mul(0.42) }, smoothstep(0.3, 0.04, pg.y.add(mid.g.sub(0.5).mul(0.3))));
+    // (rain splashes it with soil a hand high; further down it is stained by the earth it stood in, which clings in the hollows)
+    const splash = off.sub(mid.g.mul(0.34)).sub(big.g.mul(0.3)).add(0.2);
+    look = over(look, { ...earth, rgb: earth.rgb.mul(0.36) }, max(smoothstep(0.12, -0.05, splash).mul(0.55), smoothstep(0.02, -0.1, off).mul(smoothstep(0.42, 0.6, A.h.oneMinus().mul(0.5).add(mid.r.mul(0.5)).add(wear.y.mul(0.4)))).mul(0.75)));
+    look = { ...look, rgb: look.rgb.mul(mix(vec3(0.62, 0.55, 0.48), vec3(1), smoothstep(-0.06, 0.16, splash))).mul(smoothstep(0.0, 0.22, abs(off.sub(0.02))).mul(0.45).add(0.55)) };
     const near = smoothstep(0.085, 0.05, dist).mul(face);                                       // dirt and shade in the joint against the rim
     const stone = look.rgb.mul(mix(1.0, 0.4, near));
 
@@ -89,18 +99,22 @@ export function createMegaliths({ count: n, surf, noiseTex, iconTex, cols, rows,
     const icon = texture(iconTex, vec2(ic.x, ic.y).add(q.add(0.5).mul(inner).add(10 / 256)).div(vec2(cols, rows))).rgb;
     const age = texture(noiseTex, q.mul(1.1).add(seed.mul(9.0))), fineN = texture(noiseTex, q.mul(4.3).add(seed.mul(3.0)));
     const craze = smoothstep(0.05, 0.015, fineN.a).mul(smoothstep(0.45, 0.7, age.r)), chip = smoothstep(-0.05, -0.008, dist.add(age.g.sub(0.62).mul(0.16)).add(fineN.g.sub(0.5).mul(0.03)));
-    const dust = smoothstep(-0.16, 0.0, dist).mul(age.g.sub(0.35).max(0)).mul(0.6).add(smoothstep(0.3, 0.5, q.y).mul(age.g).mul(0.3)).add(age.r.sub(0.5).max(0).mul(0.35));
-    const enamel = mix(mix(icon.mul(0.86).mul(mix(1.0, 0.72, craze)), vec3(0.19, 0.16, 0.115), dust), vec3(0.03, 0.022, 0.017), chip);
+    // It has hung in the weather for years: the colours have gone flat, dirt lies along the rim and has run down from it,
+    // and mud has splashed the lower edge. It shines, and it is lit by nothing but the day
+    const runs = texture(noiseTex, vec2(q.x.mul(2.6).add(seed.mul(5)), q.y.mul(0.22))).g, rimShade = smoothstep(-0.075, -0.004, dist);
+    const dust = saturate(smoothstep(-0.13, 0.0, dist).mul(age.g.add(0.1)).mul(0.75).add(smoothstep(0.42, 0.72, runs).mul(smoothstep(0.5, -0.4, q.y)).mul(0.42)).add(smoothstep(0.24, 0.5, q.y).mul(age.g.add(0.15)).mul(0.5)).add(age.r.sub(0.45).max(0).mul(0.6)).add(0.07));
+    const flat = dot(icon, vec3(0.3, 0.59, 0.11)), glaze = mix(vec3(flat), icon, 0.86).mul(0.5).add(0.006);
+    const enamel = mix(mix(glaze.mul(mix(1.0, 0.6, craze)), vec3(0.105, 0.085, 0.058), dust), vec3(0.03, 0.022, 0.017), chip).mul(rimShade.mul(-0.45).add(1));
     const patina = smoothstep(0.45, 0.7, mid.r.add(fineN.g.sub(0.5).mul(0.5))), bronze = mix(vec3(0.33, 0.2, 0.09), vec3(0.09, 0.15, 0.115), patina);
     m.colorNode = mix(stone, mix(bronze.mul(mix(0.55, 1.15, fineN.g)), enamel, isEnamel), isPlate);
-    m.roughnessNode = mix(float(0.92), mix(mix(0.38, 0.75, patina), mix(mix(0.1, 0.42, dust.mul(1.6).saturate()), 0.8, chip), isEnamel), isPlate);
+    m.roughnessNode = mix(float(0.92), mix(mix(0.38, 0.75, patina), mix(mix(0.14, 0.6, dust.mul(1.5).saturate()), 0.8, chip), isEnamel), isPlate);
     m.metalnessNode = isPlate.mul(isEnamel.oneMinus()).mul(patina.oneMinus()).mul(0.9);
     const stroke = vec3(0, texture(noiseTex, vec2(at.x.mul(0.6), at.y.mul(5.0))).g.sub(0.5).mul(dressed).mul(0.5), 0);
     const wave = vec3(age.r.sub(0.5), age.g.sub(0.5), 0).mul(0.05);
     m.normalNode = toView(M3(bent(n0, mix(look.bend.mul(mix(1.0, 0.45, dressed)).add(stroke), wave, isPlate), 1.0)));
-    m.emissiveNode = icon.mul(isEnamel).mul(chip.oneMinus()).mul(lit.mul(0.9).add(0.03));
+    m.emissiveNode = icon.mul(isEnamel).mul(chip.oneMinus()).mul(lit.mul(0.9));
     const mesh = new THREE.Mesh(all.geometry(), m); mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'megaliths';
     mesh.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(site.x, site.y + 2, site.z), 13);        // (its corners are kept round nought: only the matrices know where they are)
     mesh.userData.footprint = false;
-    return { mesh, stones: out, setPose(i, mt) { mats[i].copy(mt); }, setGlow(i, v) { glow[i] = v; } };
+    return { mesh, stones: out, setPose(i, mt) { mats[i].copy(mt); if (!suns[i].lengthSq()) suns[i].copy(atmosphere.uSunDir.value).transformDirection(_inv.copy(mt).invert()); }, setGlow(i, v) { glow[i] = v; } };
 }

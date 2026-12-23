@@ -135,24 +135,25 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
 
         const cut = createMegaliths({ count: n, surf, noiseTex, iconTex, cols: COLS, rows: ROWS, quality, atmosphere, site: { x: s.x, y: ground(s.x, s.z), z: s.z } });
         group.add(cut.mesh);
-        const banks = createBanks({ terrain, surf, noiseTex });
+        const banks = createBanks({ terrain, surf, noiseTex, tone: 0.38, moss: 0.8 }), drift = mulberry32(77);
         // a horseshoe that opens toward the lens, so the icons on the far stones face it
         const R = 6.05, gap = 0.72, toCam = Math.atan2(pl.cam[2] - s.z, pl.cam[0] - s.x);
         const mM = new THREE.Matrix4(), mA = new THREE.Matrix4();
-        const poseOf = (st, alpha) => mM.makeTranslation(st.x, st.y, st.z).multiply(mA.makeRotationY(st.phi)).multiply(mA.makeTranslation(0, BURY, st.hz)).multiply(mA.makeRotationX(alpha)).multiply(mA.makeTranslation(0, -BURY, -st.hz))
+        // (it comes down hard and lies as the ground lies, a hand deep in it: see `lie` and SINK)
+        const SINK = 0.15;
+        const poseOf = (st, alpha) => mM.makeTranslation(st.x, st.y - SINK * ss(0.75, 1, alpha / st.lie), st.z).multiply(mA.makeRotationY(st.phi)).multiply(mA.makeTranslation(0, BURY, st.hz)).multiply(mA.makeRotationX(alpha)).multiply(mA.makeTranslation(0, -BURY, -st.hz))
             .multiply(mA.makeRotationY(st.twist)).multiply(mA.makeRotationZ(st.lean));
-        const setStone = (i) => { const st = stones[i]; cut.setPose(i, poseOf(st, st.alpha)); if (footprints && st.mover >= 0) footprints.setFall(st.mover, st.alpha / REST); };
-        const REST = 1.5;
+        const setStone = (i) => { const st = stones[i]; cut.setPose(i, poseOf(st, st.alpha)); if (footprints && st.mover >= 0) footprints.setFall(st.mover, st.alpha / st.lie); };
         for (let i = 0; i < n; i++) {
             const th = toCam + gap + ((i + 0.5) / n) * (Math.PI * 2 - 2 * gap), ox = Math.cos(th), oz = Math.sin(th);
             const x = s.x + ox * R, z = s.z + oz * R;
-            stones.push({ i, id: (apps[i] && apps[i].id) || '', x, z, y: Math.min(ground(x, z), ground(x + ox, z + oz), ground(x - ox, z - oz)) - BURY, ox, oz, phi: Math.PI / 2 - th, hz: cut.stones[i].depth * 0.5, alpha: 0, w: 0, state: 0, t: 0, rest: 0,
+            stones.push({ i, id: (apps[i] && apps[i].id) || '', x, z, y: Math.min(ground(x, z), ground(x + ox, z + oz), ground(x - ox, z - oz)) - BURY, ox, oz, phi: Math.PI / 2 - th, hz: cut.stones[i].depth * 0.5, lie: cl(1.6 + Math.atan((ground(x + ox * 0.6, z + oz * 0.6) - ground(x + ox * 3.9, z + oz * 3.9)) / 3.3), 1.35, 1.85), alpha: 0, w: 0, state: 0, t: 0, rest: 0,
                 lean: (rnd() - 0.5) * 0.13, twist: (rnd() - 0.5) * 0.24 + (rnd() < 0.5 ? Math.PI : 0), glow: 0, glowTo: 0 });
-            banks.ring(x, z, boxEdge(cut.stones[i].w * 1.05, cut.stones[i].depth, stones[i].phi + stones[i].twist), { wide: 0.6, high: 0.2, n: 30, rnd });
+            banks.ring(x, z, boxEdge(cut.stones[i].w * 1.05, cut.stones[i].depth, stones[i].phi + stones[i].twist), { wide: lerp(0.3, 0.6, drift()), high: lerp(0.06, 0.18, drift()), n: 30, rnd });
             setStone(i);
             clear.push([x, z, 1.5], [x + ox * 2.2, z + oz * 2.2, 2.0]);
             // (its shade goes over with it, and the ground is kept bare where it stands and where it comes down)
-            { const st = stones[i]; st.mover = footprints ? footprints.mover(cut.stones[i].geometry, poseOf(st, 0).clone(), poseOf(st, REST).clone()) : -1; }
+            { const st = stones[i]; st.mover = footprints ? footprints.mover(cut.stones[i].geometry, poseOf(st, 0).clone(), poseOf(st, st.lie).clone()) : -1; }
         }
         group.add(banks.mesh());
         clear.push([s.x, s.z, R + 0.6]);
@@ -166,9 +167,9 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
                 let moved = false;
                 if (st.state === 1) {              // going over: a pendulum the wrong way up
                     st.w += 7.5 * Math.sin(st.alpha + 0.12) * dt; st.alpha += st.w * dt; moved = true;
-                    if (st.alpha >= REST) { st.alpha = REST; if (st.w > 1.1) { st.w *= -0.2; thud(st); } else { st.w = 0; st.state = 2; st.t = t; st.rest = 5.5 + rnd() * 3; } }
+                    if (st.alpha >= st.lie) { st.alpha = st.lie; if (st.w > 1.1) { st.w *= -0.2; thud(st); } else { st.w = 0; st.state = 2; st.t = t; st.rest = 5.5 + rnd() * 3; } }
                 } else if (st.state === 2) { if (t - st.t > st.rest) { st.state = 3; st.t = t; } }
-                else if (st.state === 3) { const u = (t - st.t) / 1.9; st.alpha = REST * (1 - ss(0, 1, u)); moved = true; if (u >= 1) { st.alpha = 0; st.state = 0; } }
+                else if (st.state === 3) { const u = (t - st.t) / 1.9; st.alpha = st.lie * (1 - ss(0, 1, u)); moved = true; if (u >= 1) { st.alpha = 0; st.state = 0; } }
                 if (moved) setStone(st.i);
                 if (Math.abs(st.glowTo - st.glow) > 0.002) { st.glow += (st.glowTo - st.glow) * Math.min(1, dt * 6); cut.setGlow(st.i, st.glow); }
             }
