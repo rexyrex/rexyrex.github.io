@@ -1,6 +1,7 @@
 // What the laptop at the outpost shows: four made-up screens, one for each Mac
 // app on the page, painted once into a 2 x 2 sheet. Nothing here is a screenshot;
 // they are drawn so they read from across a clearing.
+import * as THREE from 'three/webgpu';
 
 const W = 800, H = 500;
 const FONT = '-apple-system, "SF Pro Display", "Inter", "IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
@@ -147,3 +148,20 @@ export function paintLegends(canvas, keys, w, h) {
 }
 
 export const SCREEN = { cols: 2, rows: 2, count: 4, w: W, h: H };
+
+// The stencils on the speakers, white on black: above, the name for the sides; below, what it is rated for, for the
+// front. The bridges a stencil needs to hold its islands in are cut out of every letter.
+export function paintStencil() {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d');
+    x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 512); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const line = (s, y, px, wide) => {
+        x.font = `900 ${px}px "Arial Black", "Helvetica Neue", Arial, sans-serif`;
+        let w = 0; for (const ch of s) w += x.measureText(ch).width + px * 0.08;
+        const k = Math.min(1.25, wide / w); x.save(); x.translate(512 - (w * k) / 2, y); x.scale(k, 1);
+        for (const ch of s) { const cw = x.measureText(ch).width; x.fillStyle = '#fff'; x.fillText(ch, cw / 2, 0); if ('ABDOPQR0468'.includes(ch)) { x.fillStyle = '#000'; x.fillRect(cw / 2 - px * 0.035, -px, px * 0.07, px * 2); } x.translate(cw + px * 0.08, 0); }
+        x.restore();
+    };
+    line('REXYREX', 100, 150, 940); line('SOUND  No. 2', 210, 62, 700);
+    line('800 W  8 OHM', 330, 110, 980); line('DO NOT GET WET', 450, 84, 980);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; return t;
+}

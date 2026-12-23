@@ -14,10 +14,11 @@ import * as TSL from 'three/tsl';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mulberry32, lerp, clamp as cl, catmull, smoothstep as ss } from './noise.js';
 import { createFlock, wingStroke } from './pterosaur.js';
-import { SCREEN } from './screens.js';
+import { SCREEN, paintStencil } from './screens.js';
 import { createStump, createLaptop, createMug, BT } from './desk.js';
 import { reliefNormal } from './fx.js';
 import { surfaces } from './kit.js';
+import { createSkerry } from './skerry.js';
 import { createBanks, boxEdge } from './soil.js';
 import { createMegaliths, BURY } from './megaliths.js';
 
@@ -804,7 +805,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const yaw = Math.atan2(pl.cam[0] - sp.x, pl.cam[2] - sp.z) + 0.18;
         const HI = quality.post >= 2, MID = quality.post === 1;          // ultra and high; medium; otherwise low
         const TAU = Math.PI * 2, DEG = Math.PI / 180;
-        const TOP = 0.62, SC = 1.45;                      // how far the rock stands out of the water; how large the stack is built
+        const TOP = 0.72, SC = 1.45;                      // how far the rock stands out of the water; how large the stack is built
         const lin = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
         // the beat. water.js tilts the water by sin(RING_K * r - RING_W * t), so a crest stands wherever that phase is a whole
         // turn: the count of bars is the count of crests that have come out from under the rock's rim, BORN metres from the
@@ -900,7 +901,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const TOLEX = { c: lin('#1b1b1e'), f: [0.56, 0, 1, 1] }, BOARD = { c: lin('#18181b'), f: [0.82, 0, 2, 1] };
         const CHROME = { c: lin('#cfd2d6'), f: [0.27, 1, 0, 1] }, ALU = { c: lin('#9fa3aa'), f: [0.36, 1, 3, 1] }, TRIM = { c: lin('#74777d'), f: [0.3, 1, 3, 1] };
         const CAST = { c: lin('#2b2d31'), f: [0.5, 0.6, 0, 1] }, RUBBER = { c: lin('#0c0c0d'), f: [0.85, 0, 0, 1] }, BLACK = { c: lin('#08080a'), f: [0.36, 0, 3, 1] }, BOLT = { c: lin('#18191c'), f: [0.42, 0.8, 3, 1] };
-        const PAPER = lin('#74777e'), DOME = lin('#c3c6cc');
+        const PAPER = lin('#3a3936'), DOME = lin('#9a9da2');
         const shaded = (fin, ao) => ({ c: fin.c, f: [fin.f[0], fin.f[1], fin.f[2], ao] });
         const SUB = { w: 2.5, h: 2.3, d: 1.9, y: FOOT, z: 0, grip: 0.42 }, TOPC = { w: 2.3, h: 2.5, d: 1.6, y: FOOT + 2.3 + 0.05, z: 0.15, grip: 0.5 };       // (its feet sit in cups in the top of the sub)
         for (const c of [SUB, TOPC]) { c.yc = c.y + c.h / 2; c.zb = c.z + c.d / 2 - REC; }
@@ -1030,6 +1031,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         }
         // (the whole shell is in the shadow map, the faces toward the sun too: with only the far ones in it the sun
         // would come in through the back and out at every hole in the baffle)
+        const stencil = paintStencil();
         const bodyM = new THREE.MeshStandardNodeMaterial({ shadowSide: THREE.DoubleSide });
         {
             const pg = positionGeometry, ng = normalGeometry, cA = attribute('col', 'vec3'), fA = attribute('fin', 'vec4');
@@ -1045,6 +1047,24 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             bodyM.roughnessNode = fA.x.add(scuff.r.sub(0.5).mul(0.16).mul(tol));
             bodyM.metalnessNode = fA.y;
             bodyM.normalNode = reliefNormal(grain.mul(0.0008), close);
+            // years on the road: along every edge the cloth is rubbed grey, then through to the ply under it; a line of
+            // salt where the lagoon has been up the sub's foot; dust on what faces up; and the name sprayed on through
+            // a stencil, a little of it missing
+            const upper = step((SUB.y + SUB.h + TOPC.y) / 2, pg.y), mid = vec3(0, mix(float(SUB.yc), float(TOPC.yc), upper), mix(float(SUB.z), float(TOPC.z), upper)), half = mix(vec3(SUB.w / 2, SUB.h / 2, SUB.d / 2), vec3(TOPC.w / 2, TOPC.h / 2, TOPC.d / 2), upper);
+            const e = half.sub(abs(pg.sub(mid))), edge = e.x.add(e.y).add(e.z).sub(max(e.x, max(e.y, e.z))).sub(min(e.x, min(e.y, e.z)));          // the middle one: how far along the face the nearest edge is
+            const rub = texture(noiseTex, vec2(pg.x.add(pg.z), pg.y.add(pg.x.sub(pg.z).mul(0.6))).mul(1.7)), ragged = rub.g.mul(0.7).add(scuff.b.mul(0.5));
+            const worn = smoothstep(0.02, -0.02, edge.sub(ragged.sub(0.42).mul(0.16))).mul(tol), grey = smoothstep(0.1, 0.0, edge.sub(ragged.sub(0.4).mul(0.3))).mul(tol);
+            const scrape = smoothstep(0.74, 0.8, texture(noiseTex, vec2(pg.x.add(pg.z).mul(0.23).add(pg.y.mul(0.1)), pg.y.mul(2.9))).g).mul(tol).mul(0.35);
+            const tideY = pg.y.sub(SUB.y).sub(scuff.r.mul(0.35)), salted = smoothstep(0.16, 0.13, tideY).mul(smoothstep(0.02, 0.12, tideY)).mul(max(tol, board)).mul(0.35), soaked = smoothstep(0.12, 0.05, tideY).mul(max(tol, board));
+            const dust = smoothstep(0.5, 0.95, ng.y).mul(rub.r.mul(0.5).add(0.3)).mul(tol);
+            // (the name on both sides of each cabinet and what it is rated for on its front: one picture, two halves)
+            const side = step(0.9, abs(ng.x)).mul(tol), sq = vec2(pg.z.sub(mid.z).mul(sign(ng.x).negate()), pg.y.sub(mid.y).add(0.42)).div(vec2(1.3, 0.44)), fq = vec2(pg.x.add(0.73), pg.y.sub(mid.y).add(mix(float(1.02), float(1.0), upper))).div(vec2(0.42, 0.14));
+            const inside = (q) => step(max(abs(q.x), abs(q.y)), 0.5), isB = board.mul(upper), sUV = mix(vec2(sq.x.add(0.5), sq.y.add(0.5).mul(0.5).add(0.5)), vec2(fq.x.add(0.5), fq.y.add(0.5).mul(0.5)), isB);
+            const paint = texture(stencil, sUV).r.mul(max(side.mul(inside(sq)), isB.mul(inside(fq)))).mul(smoothstep(0.24, 0.42, ragged)).mul(0.9);
+            let coat = bodyM.colorNode;
+            coat = mix(coat, vec3(0.075, 0.074, 0.075), max(grey.mul(0.75), scrape)); coat = mix(coat, vec3(0.2, 0.135, 0.075).mul(rub.r.mul(0.7).add(0.6)), worn); coat = mix(coat, vec3(0.52, 0.51, 0.47), paint);
+            bodyM.colorNode = mix(mix(coat, vec3(0.2, 0.18, 0.14), max(dust, salted)), coat.mul(0.55), soaked);
+            bodyM.roughnessNode = mix(mix(fA.x.add(scuff.r.sub(0.5).mul(0.16).mul(tol)), float(0.8), max(max(worn, dust), max(paint, salted))), float(0.32), soaked.mul(0.7));
             // the lip keeps the sky off the edges of the baffle, and the cabinet above keeps it off the top of the one below
             const up = step((SUB.y + SUB.h + TOPC.y) / 2, pg.y);
             const dq = abs(pg.xy.sub(vec2(0, mix(float(SUB.yc), float(TOPC.yc), up)))).sub(vec2(mix(float(SUB.w / 2), float(TOPC.w / 2), up), mix(float(SUB.h / 2), float(TOPC.h / 2), up)).sub(LIP + BEV));
@@ -1066,88 +1086,29 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             // the cone, its cap and the inner edge of the surround go out and back along the driver's axis with the beat
             liveM.positionNode = positionLocal.add(vec3(0, 0, fA.z.mul(uKick).add(fA.w.mul(uSnare))));
             const ph = xA.y.mul(TAU), ringed = step(0.5, xA.y).mul(smoothstep(1.6, 0.6, TSL.fwidth(ph)));
-            liveM.colorNode = cA.mul(sin(ph).mul(0.07).mul(ringed).add(1.0));
-            liveM.roughnessNode = fA.x; liveM.metalnessNode = step(xA.y, -0.5);
-            liveM.normalNode = reliefNormal(sin(ph).mul(0.0015), ringed);
+            // pressed paper: fibres every way, darker where it has drunk the damp, a little dust lying in the lower half
+            const upper = step((SUB.y + SUB.h + TOPC.y) / 2, positionGeometry.y), cen = vec2(0, mix(float(SUB.yc), float(TOPC.yc - 0.5), upper)), rel = positionGeometry.xy.sub(cen), ang = atan(rel.y, rel.x);
+            const paper = step(0.5, xA.y), fibre = texture(noiseTex, positionGeometry.xy.mul(3.1)), blot = texture(noiseTex, positionGeometry.xy.mul(0.7)).r;
+            const fluff = smoothstep(0.1, -0.6, rel.y).mul(fibre.r).mul(paper.mul(0.16).add(step(xA.y, -0.5).mul(0.25)).add(0.03));
+            liveM.colorNode = mix(cA.mul(sin(ph).mul(0.07).mul(ringed).add(1.0)).mul(mix(float(1), fibre.g.mul(0.7).add(0.5).mul(blot.mul(0.6).add(0.65)), paper)), vec3(0.2, 0.18, 0.15), fluff);
+            liveM.roughnessNode = max(fA.x, paper.mul(0.82)).add(step(xA.y, -0.5).mul(fibre.g.mul(0.3))); liveM.metalnessNode = step(xA.y, -0.5);
+            liveM.normalNode = reliefNormal(sin(ph).mul(0.0015).mul(ringed).add(fibre.g.mul(paper).mul(0.004)));
             liveM.aoNode = xA.x;
             liveM.receivedShadowNode = TSL.Fn(([shadow]) => shadow.mul(0.0));           // set into the front: the sun never comes here
             // a strip of light in the channel behind the surround: seen directly only down the channel, and everywhere
             // else as what it throws on the rubber and the cone
             const led = mix(col('#2fc8ff'), col('#66dcf6'), uGlow);
-            liveM.emissiveNode = led.mul(smoothstep(0.93, 0.97, fA.y).mul(uGlow.mul(1.5).add(1.5)).add(fA.y.mul(fA.y).mul(uGlow.mul(0.75).add(0.7)).mul(cA.g.mul(2.2).add(0.07))));
+            // (a strip is a row of separate lamps under a milky cover: brighter over each)
+            const lamps = mix(float(1), sin(ang.mul(mix(float(96), float(60), upper))).mul(0.45).add(0.85), smoothstep(1.6, 0.6, TSL.fwidth(ang.mul(96)).min(9)));
+            liveM.emissiveNode = led.mul(smoothstep(0.93, 0.97, fA.y).mul(lamps).mul(uGlow.mul(1.7).add(0.85)).add(fA.y.mul(fA.y).mul(uGlow.mul(0.8).add(0.4)).mul(cA.g.mul(4).add(0.05))));
         }
         add(new THREE.Mesh(solid(body), bodyM), stack);
         add(new THREE.Mesh(solid(live, ['col', 'fin', 'aux']), liveM), stack, false);
 
-        // ---- the rock: a wave-worn boulder with a level seat for the stack, and a few smaller ones beside it
+        // ---- the rock under it (skerry.js)
         const cyw = Math.cos(yaw), syw = Math.sin(yaw);
-        const bedAt = (x, z) => ground(sp.x + x * cyw + z * syw, sp.z - x * syw + z * cyw);
-        const h2 = (i, j) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-        const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fy * fy * fy * (fy * (fy * 6 - 15) + 10); return lerp(lerp(h2(i, j), h2(i + 1, j), u), lerp(h2(i, j + 1), h2(i + 1, j + 1), u), v) * 2 - 1; };
-        const fbm = (x, y, oct) => { let s = 0, a = 0.5; for (let o = 0; o < oct; o++) { s += a * vn(x, y); const t = x * 1.62 + y * 1.22 + 17.1; y = y * 1.62 - x * 1.22 - 9.3; x = t; a *= 0.5; } return s; };
-        // weathered rock parts along its joints: the surface is a patchwork of nearly flat faces, each set and tilted its
-        // own way, and the edges between them are worn round
-        const facet = (x, z, cell, seed) => {
-            const gx = x / cell, gz = z / cell, ix = Math.floor(gx), iz = Math.floor(gz);
-            let d1 = 1e9, d2 = 1e9, v1 = 0, v2 = 0;
-            for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
-                const cx = ix + i, cz = iz + j, dx = gx - (cx + 0.15 + 0.7 * h2(cx + seed, cz)), dz = gz - (cz + 0.15 + 0.7 * h2(cx, cz + seed + 31)), d = Math.hypot(dx, dz);
-                const v = h2(cx + seed + 7, cz - 13) - 0.5 + dx * (h2(cx - 5, cz + seed + 3) - 0.5) * 1.5 + dz * (h2(cx + 11, cz - seed - 9) - 0.5) * 1.5;
-                if (d < d1) { d2 = d1; v2 = v1; d1 = d; v1 = v; } else if (d < d2) { d2 = d; v2 = v; }
-            }
-            return lerp((v1 + v2) / 2, v1, ss(0, 0.22, d2 - d1));
-        };
-        const stone = bag(), ROCK = { c: [1, 1, 1], f: [0, 0, 0, 1] };
-        // a boulder as a dome over an outline that wanders: `top(x, z)` is how high it stands, and its skirt goes down into the bed
-        const boulder = (cx, cz, rx, rz, NR, NS, seed, top) => {
-            const c0 = vert(stone, cx, top(cx, cz), cz, 0, 1, 0, ROCK.c, ROCK.f);
-            for (let j = 1; j <= NR; j++) {
-                const u = Math.pow(j / NR, 0.8), base = Math.pow(Math.max(0, 1 - Math.pow(u, 4.2)), 0.62);
-                for (let i = 0; i < NS; i++) {
-                    const a = (i / NS) * TAU, R = (1 + 0.1 * Math.sin(2 * a + seed) + 0.07 * Math.sin(3 * a + seed * 2.3) + 0.04 * Math.sin(5 * a + seed * 4.1)) / Math.hypot(Math.cos(a) / rx, Math.sin(a) / rz);
-                    const x = cx + Math.cos(a) * R * u, z = cz + Math.sin(a) * R * u;
-                    vert(stone, x, lerp(bedAt(x, z) - 0.5, top(x, z), base), z, 0, 1, 0, ROCK.c, ROCK.f);
-                }
-            }
-            for (let i = 0; i < NS; i++) tri(stone, c0, c0 + 1 + i, c0 + 1 + ((i + 1) % NS));
-            for (let j = 1; j < NR; j++) for (let i = 0; i < NS; i++) { const a = c0 + 1 + (j - 1) * NS + i, e = c0 + 1 + (j - 1) * NS + ((i + 1) % NS); tri(stone, a, a + NS, e); tri(stone, e, a + NS, e + NS); }
-        };
-        const SEATW = (SUB.w / 2) * SC, SEATD = (SUB.d / 2) * SC;
-        boulder(0, 0, 5.2, 4.5, HI ? 46 : MID ? 32 : 24, HI ? 120 : MID ? 80 : 56, 0.7, (x, z) => {
-            const rough = 0.4 * facet(x, z, 1.9, 3) + 0.14 * facet(x + 40, z - 17, 0.8, 11) + 0.2 * fbm(x * 0.3 + 3.7, z * 0.3 - 1.2, 3);
-            const hump = 0.6 * Math.exp(-(((x + 3.3) / 1.5) ** 2 + ((z + 1.4) / 1.8) ** 2)) + 0.28 * Math.exp(-(((x - 3.5) / 1.2) ** 2 + ((z + 2.2) / 1.2) ** 2)) - 0.25 * Math.exp(-(((x - 1.5) / 2.2) ** 2 + ((z - 3.4) / 1.2) ** 2));
-            // level where the stack stands
-            const seat = 1 - ss(0, 1.3, Math.hypot(Math.max(0, Math.abs(x) - SEATW - 0.25), Math.max(0, Math.abs(z) - SEATD - 0.25)));
-            return lerp(TOP + 0.05 + rough + hump, TOP, seat);
-        });
-        for (const [cx, cz, rx, rz, h, seed] of [[-6.0, 2.3, 1.7, 1.25, 0.5, 2], [5.1, 3.6, 1.1, 0.85, 0.22, 5], [6.3, -1.7, 1.4, 1.0, 0.56, 8]])
-            boulder(cx, cz, rx, rz, HI ? 16 : 10, HI ? 40 : MID ? 28 : 20, seed, (x, z) => h * (1 + 0.5 * facet(x, z, 1.0, seed * 5)) + 0.1 * fbm(x * 0.7 + seed, z * 0.7 - seed, 3) + 0.12 * (x - cx) * Math.cos(seed) + 0.12 * (z - cz) * Math.sin(seed));
-        const rockM = new THREE.MeshStandardNodeMaterial();
-        {
-            const pg = positionGeometry, ng = normalGeometry;                    // (the rock only turns about the vertical: its heights are the world's)
-            const w = pow(abs(ng), vec3(4.0)), ws = w.x.add(w.y).add(w.z);
-            // the island's stone at two sizes: joints a stride apart, and the grain between them
-            const tri3 = (s) => { const tY = texture(rockTex, pg.xz.mul(s)), tX = texture(rockTex, pg.zy.mul(s)), tZ = texture(rockTex, pg.xy.mul(s)); return { h: tY.b.mul(w.y).add(tX.b.mul(w.x)).add(tZ.b.mul(w.z)).div(ws), m: tY.a.mul(w.y).add(tX.a.mul(w.x)).add(tZ.a.mul(w.z)).div(ws), n: vec3(tY.r.sub(0.5), 0, tY.g.sub(0.5)).mul(w.y).add(vec3(0, tX.g.sub(0.5), tX.r.sub(0.5)).mul(w.x)).add(vec3(tZ.r.sub(0.5), tZ.g.sub(0.5), 0).mul(w.z)).div(ws) }; };
-            const wide = tri3(1 / 7.3), fine = tri3(1 / 1.9);
-            const slow = texture(noiseTex, pg.xz.mul(0.06)), fleck = texture(noiseTex, pg.xz.mul(0.9).add(pg.y.mul(0.5)));
-            const bare = mix(col('#6e675d'), col('#b3aa9a'), wide.h.mul(0.55).add(fine.h.mul(0.45))).mul(mix(0.82, 1.14, wide.m)).mul(mix(0.88, 1.1, slow.r));
-            // lichen in patches on what faces the sky and stays dry
-            const lichen = smoothstep(0.5, 0.7, slow.g.mul(0.55).add(fleck.g.mul(0.45))).mul(smoothstep(0.45, 0.8, ng.y)).mul(smoothstep(0.32, 0.6, pg.y));
-            // wet as far up as the rings wash it, and green at the line the water keeps
-            const line = slow.b.sub(0.5).mul(0.22).add(fleck.r.sub(0.5).mul(0.08)).add(0.2);
-            const wet = smoothstep(line.sub(0.05), line.add(0.08), pg.y).oneMinus();
-            const tide = smoothstep(line.add(0.06), line.add(0.12), pg.y).mul(smoothstep(line.add(0.16), line.add(0.34), pg.y).oneMinus()).mul(fleck.b.mul(0.6).add(0.4));
-            const algae = smoothstep(-0.7, -0.05, pg.y).mul(smoothstep(line.sub(0.16), line.sub(0.02), pg.y).oneMinus());
-            // the stack keeps the sky, and the sun, off the rock under it
-            const d = abs(pg.xz).sub(vec2(SEATW, SEATD)), sd = length(max(d, 0.0)).add(min(max(d.x, d.y), 0.0));
-            rockM.colorNode = mix(mix(bare, col('#8f8f60'), lichen.mul(0.35)).mul(tide.mul(0.22).add(1.0)), col('#39431f'), algae.mul(0.6)).mul(mix(float(1), float(0.4), wet)).mul(smoothstep(-1.1, 0.0, pg.y).mul(0.6).add(0.4)).mul(smoothstep(-0.12, 0.3, sd).mul(0.55).add(0.45));
-            rockM.roughnessNode = mix(float(0.9), float(0.2), wet).sub(fine.h.mul(0.08));
-            rockM.aoNode = smoothstep(-0.3, 1.0, sd).mul(0.8).add(0.2);
-            rockM.normalNode = TSL.transformNormalToView(normalize(TSL.normalLocal.add(wide.n.mul(0.4)).add(fine.n.mul(mix(float(0.4), float(0.15), wet)))));
-        }
-        // (they stand in open water: nothing grows there to be kept off them, and one box round all four of them
-        // would lay its shade on the lagoon's bed across the gaps between them)
-        add(new THREE.Mesh(solid(smooth(stone), []), rockM), g).userData.footprint = false;
+        // (it stands in open water: nothing grows there to be kept off it)
+        add(createSkerry({ kit, surf, rockTex, noiseTex, top: TOP, seat: [(SUB.w / 2) * SC, (SUB.d / 2) * SC], bed: (x, z) => ground(sp.x + x * cyw + z * syw, sp.z - x * syw + z * cyw), fine: quality.post }), g).userData.footprint = false;
 
         // ---- drops: every bar the bass slaps the water against the rock in a handful of places and throws a fan of
         // drops from each, and the snare a few more. Where a drop is, is worked out from the count alone: thrown, it
@@ -1167,7 +1128,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             const vy = mix(1.6, 5.2, h3.mul(h3).mul(0.5).add(h3.mul(0.5))).mul(mix(1.0, 0.6, weak)), vr = mix(0.15, 1.5, h4), vt = h2.sub(0.5).mul(1.3), life = age.div(vy.mul(2 / 9.81)), on = step(life, 1.0);
             const vel = vec3(cs.mul(vr).sub(sn.mul(vt)), vy.sub(age.mul(9.81)), sn.mul(vr).add(cs.mul(vt)));
             const far = h2.mul(h4).mul(0.1).add(1.0);
-            const p = vec3(cs.mul(4.5).mul(far).add(vel.x.mul(age)), vy.mul(age).sub(age.mul(age).mul(4.905)).add(0.03), sn.mul(3.9).mul(far).add(vel.z.mul(age)));
+            const p = vec3(cs.mul(3.5).mul(far).add(vel.x.mul(age)), vy.mul(age).sub(age.mul(age).mul(4.905)).add(0.03), sn.mul(3.7).mul(far).add(vel.z.mul(age)));
             const mv = TSL.modelViewMatrix.mul(TSL.vec4(p, 1.0)), vv = TSL.modelViewMatrix.mul(TSL.vec4(vel, 0.0)).xy;
             const big = TSL.fract(a.w.mul(7.9)), sz = mix(0.024, 0.07, big.mul(big)).mul(life.mul(-0.3).add(1.0));
             const px = mv.z.negate().mul(2.8).div(TSL.cameraProjectionMatrix.element(1).y.mul(TSL.screenSize.y));      // a pixel and a half, in metres, that far off
