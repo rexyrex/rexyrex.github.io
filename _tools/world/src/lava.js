@@ -141,14 +141,14 @@ export function createLava({ island, terrain, quality, surf, noiseTex, uActivity
         const wisp = texture(noiseTex, positionWorld.xz.mul(0.011).add(vec2(time.mul(0.006), lift.mul(0.02)))).r;
         // (seen edge-on a sheet would show as a line: it fades as the eye comes level with it)
         const edgeOn = smoothstep(0.03, 0.2, abs(normalize(cameraPosition.sub(positionWorld)).y));
-        gm.colorNode = vec3(1.0, 0.145, 0.013).mul(smoothstep(1.0, 0.1, r).pow(1.6)).mul(wisp.mul(1.1).add(0.3)).mul(exp(lift.mul(-0.07))).mul(edgeOn).mul(uActivity.mul(0.5).add(0.5)).mul(0.022);
+        gm.colorNode = vec3(1.0, 0.145, 0.013).mul(smoothstep(1.0, 0.1, r).pow(1.6)).mul(wisp.mul(1.1).add(0.3)).mul(exp(lift.mul(-0.07))).mul(edgeOn).mul(uActivity.mul(0.3).add(0.55)).mul(0.015);
         gm.fog = false;
         const sheet = new THREE.CircleGeometry(74, 40); sheet.rotateX(-Math.PI / 2);
-        for (const h of [1.5, 5, 10, 17, 26]) { const s = new THREE.Mesh(sheet, gm); s.position.set(X, y + h, Z); s.renderOrder = 19; s.frustumCulled = false; group.add(s); }
+        for (const h of [1.5, 4, 7.5, 12, 18]) { const s = new THREE.Mesh(sheet, gm); s.position.set(X, y + h, Z); s.renderOrder = 19; s.frustumCulled = false; group.add(s); }
     }
     if (fine) group.add(createSparks({ count: quality.post >= 2 ? 700 : 260, origin: [X, y + 0.4, Z], radius: 44, height: 58, life: 8, size: 0.13, spread: 5.5, drift: [9, 3.5], gain: 7, amount: uActivity.mul(0.8).add(0.2), seed: 11 }));
     // by day it lights the foot of the walls and no more
     const lamp = new THREE.PointLight(0xff6a1e, 0, 66, 2); lamp.position.set(X, y + 4, Z); group.add(lamp);
-    const update = (t) => { lamp.intensity = (5200 + 600 * Math.sin(t * 0.6)) * (0.45 + 0.55 * uActivity.value); };
+    const update = (t) => { lamp.intensity = (5200 + 600 * Math.sin(t * 0.6)) * (0.6 + 0.4 * uActivity.value); };
     return { group, update, at: { x: X, y, z: Z } };
 }

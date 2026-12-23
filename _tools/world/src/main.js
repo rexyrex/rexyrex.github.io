@@ -236,7 +236,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
         motes.update(camera); setPixel(camera, renderer);
         scenes.update(clockT, frozen ? 0 : dt, camera);
         footprints.refresh();
-        if (props.lava) terrain.uLava.value.set(props.lava.y, 1.5 * (0.45 + 0.55 * props.uActivity.value));
+        if (props.lava) terrain.uLava.value.set(props.lava.y, 1.4 * (0.6 + 0.4 * props.uActivity.value));
         fauna.update(clockT, frozen ? 0 : dt, camera);
         props.update(clockT, frozen ? 0 : dt, camera);
         sun.target.position.copy(camera.position);
