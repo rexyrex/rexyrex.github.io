@@ -57,7 +57,14 @@ async function carve(L, w, h, R, tiles, names) {
         };
         let was = 0, is = 0; for (let y = y0; y < y1; y += 5) for (let x = x0; x < x1; x += 5) { const o = (y * w + x) * 4; if (L[o + 3] > 127) { const g = lin[L[o + 1]]; was += g; is += g * at(x, y); } }
         const k = is > 0 ? Math.min(3, was / is) * 4096 : 4096;
-        for (let y = y0; y < y1; y++) { for (let x = x0; x < x1; x++) { const o = (y * w + x) * 4, q = at(x, y) * k; L[o] = out[Math.min(4096, lin[L[o]] * q * red) | 0]; L[o + 1] = out[Math.min(4096, lin[L[o + 1]] * q) | 0]; L[o + 2] = out[Math.min(4096, lin[L[o + 2]] * q * blue) | 0]; } if ((y & 127) === 127) await breathe(); }
+        // (The scan's own shade is a picture of half the size, and how thick the leaves stand changes over a dozen pixels:
+        // once for every four of them is as good as for each, and takes a third of the time.)
+        const row = new Float32Array(x1 + 2);
+        for (let y = y0; y < y1; y++) {
+            if (y === y0 || !(y & 1)) for (let x = x0 & ~1; x < x1; x += 2) row[x] = row[x + 1] = at(x + 0.5, (y & ~1) + 0.5) * k;
+            for (let x = x0, o = (y * w + x0) * 4; x < x1; x++, o += 4) { const q = row[x], a = lin[L[o]] * q * red, b = lin[L[o + 1]] * q, c2 = lin[L[o + 2]] * q * blue; L[o] = out[a > 4096 ? 4096 : a | 0]; L[o + 1] = out[b > 4096 ? 4096 : b | 0]; L[o + 2] = out[c2 > 4096 ? 4096 : c2 | 0]; }
+            if ((y & 127) === 127) await breathe();
+        }
     }
 }
 
