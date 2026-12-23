@@ -6,13 +6,14 @@ import * as THREE from 'three/webgpu';
 import { texture, uv, uniform, vec2, vec3, float, normalize, sqrt, max, mix, length, cross, reflect, normalView, normalWorld, normalWorldGeometry, normalViewGeometry, normalGeometry, positionWorld, positionView, positionViewDirection, cameraViewMatrix, diffuseColor, tangentView, bitangentView, clamp, dFdx, dFdy, dot, min, pow } from 'three/tsl';
 import { smoothstep } from './tsl.js';
 import { movesOnBones } from './motion.js';
+import { getFile } from './fetch.js';
 
 const VERSION = 7;
 const KINDS = ['rex', 'hadro', 'trike', 'sauropod'];
 
 const inTime = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('late')), ms))]);
-const bytes = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); };
-const picture = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
+const bytes = async (url) => { const r = await getFile(url); if (!r.ok) throw new Error(r.status); return new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); };
+const picture = async (url) => { const r = await getFile(url); if (!r.ok) throw new Error(r.status); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
 
 // base: where the files are; fine: whole size, or half (phones). Resolves to { rex: { head, data, maps }, … }, without the ones that failed.
 export async function loadBodies({ base, fine = true, ms = 25000 } = {}) {

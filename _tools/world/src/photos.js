@@ -3,6 +3,8 @@
 // They are an improvement, never a requirement: a file that is missing, slow
 // or undecodable leaves that part of the world painted the way it always was.
 
+import { getImage } from './fetch.js';
+
 const VERSION = 2;
 const fetchImage = (url, ms) => new Promise((resolve) => {
     if (typeof Image === 'undefined') { resolve(null); return; }
@@ -10,9 +12,8 @@ const fetchImage = (url, ms) => new Promise((resolve) => {
     const end = (v) => { if (!done) { done = true; resolve(v); } };
     img.decoding = 'async';
     img.onload = () => { (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => end(img)); };
-    img.onerror = () => end(null);
     setTimeout(() => end(null), ms);
-    img.src = url;
+    getImage(img, url, () => end(null));
 });
 const pixels = (img, sx, sy, sw, sh, w, h) => {
     const c = document.createElement('canvas'); c.width = w; c.height = h;

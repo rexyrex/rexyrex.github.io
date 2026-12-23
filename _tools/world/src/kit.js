@@ -4,6 +4,7 @@
 // As with the photographs (photos.js) they are an improvement and never a requirement: when one is missing or
 // slow there is no kit at all, and every maker of things falls back on the painted noise it is handed anyway.
 import * as THREE from 'three/webgpu';
+import { getFile, getImage } from './fetch.js';
 import { texture, vec2, vec3, vec4, int, mix, abs, normalize, dot, saturate, cameraViewMatrix } from 'three/tsl';
 
 const VERSION = 1;
@@ -14,8 +15,7 @@ const MEAN = [[0.142, 0.136, 0.089], [0.215, 0.135, 0.078], [0.09, 0.074, 0.044]
 const fetchImage = (url, ms) => new Promise((resolve, reject) => {
     const img = new Image(); img.decoding = 'async';
     img.onload = () => { (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => resolve(img)); };
-    img.onerror = () => reject(new Error(url)); setTimeout(() => reject(new Error(url)), ms);
-    img.src = url;
+    setTimeout(() => reject(new Error(url)), ms); getImage(img, url, () => reject(new Error(url)));
 });
 const canvasOf = () => { const c = document.createElement('canvas'); return c.getContext('2d', { willReadFrequently: true }); };
 const cut = (x, img, sx, sy, w, h) => { x.canvas.width = w; x.canvas.height = h; x.drawImage(img, sx, sy, w, h, 0, 0, w, h); return x.getImageData(0, 0, w, h).data; };
@@ -55,7 +55,7 @@ export async function loadKit({ base = '/assets/island/props/', size = 768 } = {
         const [tc, tn, sc, sn, bin, land] = await Promise.all([
             fetchImage(`${base}tiles-${S}.webp${q}`, 20000), fetchImage(`${base}tiles-${S}-n.webp${q}`, 20000),
             fetchImage(`${base}scans-${lod}.webp${q}`, 20000), fetchImage(`${base}scans-${lod}-n.webp${q}`, 20000),
-            fetch(`${base}scans-${lod}.bin${q}`).then((r) => { if (!r.ok) throw new Error('scans'); return r.arrayBuffer(); }),
+            getFile(`${base}scans-${lod}.bin${q}`).then((r) => { if (!r.ok) throw new Error('scans'); return r.arrayBuffer(); }),
             fetchImage(`${base}around.webp${q}`, 20000).catch(() => null),
         ]);
         if (tc.naturalWidth !== S || tn.naturalWidth !== S * 3 || tc.naturalHeight !== S * L || tn.naturalHeight !== S * L || sc.naturalWidth !== T || sn.naturalWidth !== T * 3) return null;

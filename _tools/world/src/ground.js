@@ -8,6 +8,7 @@ import {
     Fn, texture, vec2, vec3, vec4, float, floor, fract, sin, cos, dot, pow, max, step, mix, int, abs, dFdx, dFdy, interleavedGradientNoise, screenCoordinate, specularColor, specularColorBlended, specularF90,
 } from 'three/tsl';
 import { grainSeed, smoothstep } from './tsl.js';
+import { getImage } from './fetch.js';
 
 // keep in step with LAYERS in assets/ground.py
 export const LAYER = { litter: 0, soil: 1, grass: 2, gravel: 3, sand: 4, mud: 5, pebbles: 6, rock: 7, strata: 8, basalt: 9 };
@@ -19,9 +20,8 @@ export const fetchImage = (url, ms) => new Promise((resolve) => {
     const end = (v) => { if (!done) { done = true; resolve(v); } };
     img.decoding = 'async';
     img.onload = () => { (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => end(img)); };
-    img.onerror = () => end(null);
     setTimeout(() => end(null), ms);
-    img.src = url;
+    getImage(img, url, () => end(null));
 });
 
 export const arrayTexture = (data, s, layers, srgb, aniso) => {

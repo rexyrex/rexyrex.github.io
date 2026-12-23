@@ -3,6 +3,7 @@
 // They are an improvement, never a requirement: if anything is missing, slow or undecodable the result is null
 // and flora.js grows the plants it can draw by itself.
 import * as THREE from 'three/webgpu';
+import { getFile } from './fetch.js';
 
 const VERSION = 3, SHAPES = 5;
 const breathe = () => new Promise((r) => setTimeout(r, 0));
@@ -213,7 +214,7 @@ export async function loadPlants({ base = '/assets/island/plants/', size = 1, an
     if (!size || typeof document === 'undefined' || typeof DecompressionStream === 'undefined') return null;
     // one dropped connection should not cost the visitor the whole forest: whatever fails is asked for once more
     const again = (get) => get().catch(() => new Promise((r) => { setTimeout(r, 400); }).then(get));
-    const file = () => fetch(`${base}plants.bin?v=${SHAPES}`).then((r) => { if (!r.ok) throw new Error('no plants'); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); });
+    const file = () => getFile(`${base}plants.bin?v=${SHAPES}`).then((r) => { if (!r.ok) throw new Error('no plants'); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); });
     const [raw, tex] = await late(Promise.all([again(file), again(() => textures(base, size < 1 ? '-s' : '', aniso))]), 25000);
     const { plants, tiles, names } = shapes(raw, size < 1 ? 2 : 1), { data, width, height } = tex.leaves.image; await carve(data, width, height, tex.relief.image.data, tiles, names); await shrink(tex.leaves, tiles);
     // (a needle's own slope as well: averaged, a spray is a sheet of card, and all of it shines or none)

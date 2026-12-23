@@ -20,6 +20,7 @@ import { VOLCANO, STACKS } from './island.js';
 import { SEDIMENT, bedAt } from './beds.js';
 import { mulberry32, clamp as cl, lerp, fbm2, perlin2, smoothstep as sstep } from './noise.js';
 import { LAYER, fetchImage, arrayTexture, matte } from './ground.js';
+import { getFile } from './fetch.js';
 
 const VERSION = 1, WIDTH = 1024;
 // keep in step with SHAPES in assets/ground_rocks.py
@@ -75,7 +76,7 @@ async function loadSet(base, set, tint, size, file, round) {
     try {
         const [colorImg, dataImg, bin] = await Promise.all([
             fetchImage(`${base}${set}-color-${tint}.webp${q}`, 30000), fetchImage(`${base}${set}-data-${size}.webp${q}`, 30000),
-            fetch(`${base}${file}${q}`).then((r) => (r.ok ? r.arrayBuffer() : null)),
+            getFile(`${base}${file}${q}`).then((r) => (r.ok ? r.arrayBuffer() : null)),
         ]);
         if (!colorImg || !dataImg || !bin) return null;
         const head = new Uint16Array(bin, 0, 2), shapes = head[0], levels = head[1], counts = new Uint16Array(bin, 4, shapes * levels * 2);
