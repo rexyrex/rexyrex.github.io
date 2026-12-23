@@ -10,7 +10,7 @@
 // Model space: +x is forward (nose), +y up, +z the animal's left. Metres.
 import * as THREE from 'three/webgpu';
 import {
-    Fn, texture, vec2, vec3, float, mix, max, abs, normalize, dot, cross, sin, cos, sqrt, atan, step, length, dFdx, dFdy,
+    Fn, texture, uniform, vec2, vec3, float, mix, max, abs, normalize, dot, cross, sin, cos, sqrt, atan, step, length, dFdx, dFdy,
     positionGeometry, normalGeometry, positionView, normalView, positionWorld, normalWorld, normalWorldGeometry, attribute, uv,
 } from 'three/tsl';
 import { smoothstep } from './tsl.js';
@@ -865,7 +865,7 @@ class Animal {
         const d = species.def;
         const bm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
         const r = length(uv().sub(0.5).mul(2.0));
-        bm.colorNode = vec3(0.0); bm.opacityNode = smoothstep(1.0, 0.1, r).mul(0.2);
+        bm.colorNode = vec3(0.0); this.deep = uniform(0.2); bm.opacityNode = smoothstep(1.0, 0.1, r).mul(this.deep);
         const bg = new THREE.PlaneGeometry(d.len * 0.5 * scale, d.len * 0.17 * scale); bg.rotateX(-Math.PI / 2);
         this.blob = new THREE.Mesh(bg, bm); this.blob.renderOrder = 5;
     }
@@ -1125,6 +1125,8 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
                 m.a.mesh.visible = vis; m.a.blob.visible = vis; if (!vis) continue;
                 const d = m.off + t * m.sp;
                 m.a.gone = d; way(h, m.lat, d, W3); m.a.place(island, W3[0], W3[1], W3[2]); m.a.animate(t, dt); m.a.fineness(camera);
+                // (out where no shadow map reaches, the pool of shade is all the shadow it has: darker there, and on the side away from the sun)
+                const off = sstep(quality.shadowFar * 0.8, quality.shadowFar * 1.1, Math.hypot(cx - W3[0], camera.position.y - m.a.mesh.position.y, cz - W3[1])), b = m.a.blob.position; m.a.deep.value = 0.2 + 0.45 * off; if (off > 0 && toSun) { const k = off * m.a.species.def.hip * m.a.scale / Math.hypot(toSun[0], toSun[1]); b.x -= toSun[0] * k; b.z -= toSun[1] * k; b.y += 1.2 * off; }
             }
         }
         for (const a of waders) { a.reach = 0.5 + 0.5 * Math.sin(t * 0.21 + a.seed * 20); a.animate(t, dt); a.fineness(camera); }

@@ -63,7 +63,7 @@ function unpack({ head, data }) {
 // land to send back up (fauna.js reads both off the scene once it stands).
 export const air = { sky: uniform(new THREE.Color(0.3, 0.42, 0.62)), land: uniform(new THREE.Color(0.2, 0.19, 0.12)) };
 const map = (img, srgb, aniso) => { const t = new THREE.Texture(img); t.format = srgb ? THREE.RGBAFormat : THREE.RedFormat; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; t.needsUpdate = true; return t; };
-function skin(maps, quality, shadowBias) {
+function skin(maps, quality, shadowBias, tone = 1) {
     const aniso = quality.light ? quality.light.aniso : 4, colour = map(maps.colour, true, aniso), relief = map(maps.relief, false, aniso), surface = map(maps.surface, false, aniso);
     const mat = new THREE.MeshStandardNodeMaterial(), st = uv(), bias = quality.taa ? -0.7 : -0.25;
     // (two pictures one above the other in each of the grey files: the relief's two slopes; roughness, and how much sky a spot sees)
@@ -73,7 +73,7 @@ function skin(maps, quality, shadowBias) {
     const wet = smoothstep(0.46, 0.14, positionWorld.y.add(rough.mul(0.35)));
     // (the brow and the lid keep the sky off the upper half of the eye: lit all over, the ball is a bead)
     const lidded = mix(1, smoothstep(0.62, -0.10, normalWorldGeometry.y).mul(0.55).add(0.45), smoothstep(0.115, 0.065, rough));
-    mat.colorNode = texture(colour, st).bias(bias).rgb.mul(wet.mul(-0.55).add(1)).mul(lidded);
+    mat.colorNode = texture(colour, st).bias(bias).rgb.mul(wet.mul(-0.55).add(1)).mul(lidded.mul(tone));
     mat.metalnessNode = float(0);
     // the one thing on the animal that is as smooth as this is the ball of the eye
     const eye = smoothstep(0.115, 0.065, rough).toVar();
@@ -132,7 +132,7 @@ function skin(maps, quality, shadowBias) {
 // `def`: what fauna.js keeps for the kind (its length, the height of its hip…)
 export function buildBody(body, def, key, quality, shadowBias) {
     const t0 = performance.now(), u = unpack(body), index = new Map(u.bones.map((b, i) => [b.name, i]));
-    return { def, key, sculpted: true, bones: u.bones, index, attrs: u.attrs, indices: u.index, range: u.range, material: skin(body.maps, quality, shadowBias), shade: new THREE.MeshBasicNodeMaterial(), tris: u.range[0][1] / 3, verts: u.attrs.position.count, ms: Math.round(performance.now() - t0) };
+    return { def, key, sculpted: true, bones: u.bones, index, attrs: u.attrs, indices: u.index, range: u.range, material: skin(body.maps, quality, shadowBias, key === 'sauropod' ? 0.72 : 1), shade: new THREE.MeshBasicNodeMaterial(), tris: u.range[0][1] / 3, verts: u.attrs.position.count, ms: Math.round(performance.now() - t0) };
 }
 // one animal's own view of the shared points: which fineness is drawn is its own affair
 export function geometryOf(sp, lod) {
