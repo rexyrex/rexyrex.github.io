@@ -209,7 +209,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         tree: { to: K === 1 ? [47, 114] : K >= 0.8 ? [36, 98] : [24, 92], far: true, cast: [0, 1, 2], lens: true, round: [0.3, 0.34], edge: EDGE, deep: [0.12, 1.5, 0.22], depth: [0.3, 0.6, 0.5, 1.7] },
         stand: { to: K === 1 ? [34, 105] : K >= 0.8 ? [27, 90] : [19, 80], far: true, cast: [0, 1, 2], lens: true, round: [0.15, 0.25], deep: [0.1, 1.0, 0.18], depth: [0.35, 0.5, 0.6, 1.2], edge: [0.06, 0.2] },       // palms and tree ferns
         bush: { to: [20, 58, 190], cast: [0, 1], lens: false, round: [0.3, 0.4, 0.55], edge: [0.1, 0.4], deep: [0.04, 0.7, 0.12], depth: [0.4, 0.5, 0.6, 1.3] },
-        plant: { to: [14, 38, 95], cast: [0], lens: false, round: [0.25, 0.35, 0.5], edge: [0.04, 0.16] },
+        plant: { to: [14, 38, 95], cast: [0], lens: false, round: [0.25, 0.35, 0.5], edge: [0.08, 0.3] },
         herb: { to: [8, 20, 52], cast: [0], lens: false, round: [0.3, 0.4, 0.55], edge: [0.08, 0.3] },
         mat: { to: [9, 24, 48], cast: [], lens: false, round: [0, 0, 0], flat: true },
         log: { to: [44, 150], cast: [0], lens: false, round: [0, 0, 0] },
