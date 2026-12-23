@@ -394,8 +394,8 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         above = mix(above, K('#573e33'), smoothstep(0.1, 0.5, chordV).mul(fall(1.0, 0.7, chordV)).mul(0.6));
         above = mix(above, K('#2a1f1b'), smoothstep(0.5, 0.75, grain.r).mul(0.5));                          // clouded, the way hide is
         above = mix(above, K('#211c1a'), tipDark.mul(0.7));
-        above = mix(above, K('#261f1b'), max(fall(0.2, 0.0, chordV), smoothstep(0.9, 1.0, chordV)).mul(0.7));
-        above = mix(above, K('#2d221e'), fore.mul(0.6));
+        above = mix(above, K('#261f1b'), max(fall(0.2, 0.0, chordV).mul(0.45), smoothstep(0.95, 1.0, chordV)).mul(0.6));
+        above = mix(above, K('#33261f'), fore.mul(0.35));
         // below: paler, the colour of the flank it joins
         let below = mix(K('#6a5446'), K('#5c483c'), tint);
         below = mix(below, K('#33251f'), tipDark.mul(0.7));
@@ -403,9 +403,9 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         below = mix(below, K('#6b5443'), fall(0.16, 0.0, chordV).mul(0.4));
         let skin = mix(above, below, under).mul(mottle);
         skin = skin.mul(mix(1.0, ridge.mul(0.14).add(0.93), see));
-        skin = skin.mul(float(1).sub(vein.mul(mix(0.2, 0.5, under)))).mul(bundle.mul(under).mul(-0.25).add(1.0));
+        skin = skin.mul(float(1).sub(vein.mul(mix(0.48, 0.60, under)))).mul(bundle.mul(under).mul(-0.25).add(1.0));
         // (the crater's animals live over its smoke: soot settles in the folds behind the arm and along the fibres, in clouds)
-        if (glow) skin = mix(skin, vec3(dot(skin, vec3(0.3, 0.5, 0.2))).mul(vec3(1.0, 0.93, 0.87)), 0.62).mul(mix(0.5, 1.2, saturate(grain.r.mul(0.9).add(grainLay.mul(0.5)).sub(0.15))));
+        if (glow) skin = mix(skin, vec3(dot(skin, vec3(0.3, 0.5, 0.2))).mul(vec3(1.0, 0.93, 0.87)), 0.16).mul(vec3(1.06, 0.88, 0.76)).mul(mix(0.30, 0.86, saturate(grain.r.mul(0.9).add(grainLay.mul(0.5)).sub(0.15))));
         // what comes through it: thin skin lets the light through gold, thick skin a little of it and red; the
         // fibres, the vessels and the pigment of the tip hold it back
         let through = mix(vec3(0.150, 0.068, 0.028), vec3(0.016, 0.0034, 0.0015), pow(saturate(thick.add(mix(0.34, -0.10, grainLay)).add(fall(0.5, 0.1, chordV).mul(0.2))), 0.7));
@@ -413,7 +413,7 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         through = through.mul(mix(vec3(1.0), vec3(0.34, 0.07, 0.03), vein)).mul(mix(1.0, 0.35, tipDark)).mul(mix(0.8, 1.12, grain.g));
         // (soot stops most of it, and lies in clouds: the light finds the thin places between the fibres, and the fibres and
         // vessels stand dark against it)
-        if (glow) through = through.mul(vec3(0.62, 0.66, 0.74)).mul(mix(0.12, 1.0, pow(saturate(grain.g.mul(0.75).add(grain.r.mul(0.45)).add(grainLay.mul(0.35)).sub(0.32)), 1.5))).mul(mix(0.35, 1.0, smoothstep(0.12, 0.55, chordV)));
+        if (glow) through = through.mul(vec3(1.05, 0.82, 0.70)).mul(mix(0.34, 1.0, saturate(grain.g.mul(0.75).add(grain.r.mul(0.45)).add(grainLay.mul(0.35)).sub(0.32)))).mul(mix(0.35, 1.0, smoothstep(0.12, 0.55, chordV)));
         through = through.mul(mMem).add(K('#7a3a22').mul(mCrest).mul(smoothstep(0.25, 0.8, u)).mul(0.07)).mul(ax.w);
 
         let c = body;
@@ -475,7 +475,7 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
             const glance = pow(float(1).sub(saturate(dot(normalWorld, eye))), 4.0).mul(0.5).add(0.03);
             const mirror = saturate(bounce.y.negate().mul(1.5)).mul(glance);
             // (the lake is not one colour: its cracks are yellow-white, its crust red, and its smoke sends the day back down)
-            shine = shine.add(vec3(mix(gc.r, 1, 0.12), mix(gc.g, 0.62, 0.42), mix(gc.b, 0.42, 0.42)).mul(reach).mul((glow.strength || 1) * 0.80).mul(c.mul(facing).add(through.mul(farFacing).mul(1.15)).add(mirror)));
+            shine = shine.add(vec3(mix(gc.r, 1, 0.12), mix(gc.g, 0.62, 0.42), mix(gc.b, 0.42, 0.42)).mul(reach).mul((glow.strength || 1) * 0.92).mul(c.mul(facing).add(through.mul(farFacing).mul(1.9)).add(mirror)));
         }
         m.emissiveNode = shine;
         material = m;
