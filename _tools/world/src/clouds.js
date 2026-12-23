@@ -52,8 +52,8 @@ export function bakeCloudField(sunDir, seed = 20, cover = 0.14) {
         for (let t = 0; t < n; t++) {
             const an = rnd() * TWO_PI, d = t === 0 ? 0 : Math.sqrt(rnd()) * 0.88, s = d * R, dx = Math.cos(an) * s * long, dz = Math.sin(an) * s * 0.8;
             // (a cloud is a crowd of heads, each at its own age: the tallest stands anywhere but in the middle, and some have already sunk;
-            // none is much taller than it is wide, or it would be a sugar loaf)
-            const r = R * (0.3 + 0.27 * rnd()) * (1.1 - 0.35 * d), y = Math.min(r * 1.45 + 20, H * (1 - 0.6 * d * d) * (0.34 + 0.7 * Math.pow(rnd(), 0.7)) * (t === 0 ? 0.72 : 1));
+            // none is much taller than it is wide, and a small one not even that, or it would be a sugar loaf)
+            const r = R * (0.3 + 0.27 * rnd()) * (1.1 - 0.35 * d), y = Math.min(r * (0.8 + 0.65 * big) + 20, H * (1 - 0.6 * d * d) * (0.34 + 0.7 * Math.pow(rnd(), 0.7)) * (t === 0 ? 0.72 : 1));
             // (followed further out than any billow can swell a cloud: cut short, the billow would end in a wall)
             // (a head narrower than a few cells of this map would be a pyramid)
             if (r > 62) splat(x + dx * WIND[0] - dz * WIND[1], z + dx * WIND[1] + dz * WIND[0], r, y, r + 420, g);
