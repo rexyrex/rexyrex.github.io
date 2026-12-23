@@ -201,7 +201,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
         atmosphere.dome.position.copy(camera.position);
         atmosphere.dome.scale.setScalar(camera.far * 0.9);
         terrain.update(camera);
-        water.update(camera);
+        water.update(camera, renderer);
         flora.update(camera);
         footprints.update(camera); cover.update(camera);
         motes.update(camera); setPixel(camera, renderer);
@@ -242,7 +242,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     const pose = (i) => {
         director.jumpTo(i); director.update(0, clockT); camera.updateMatrixWorld();
         atmosphere.dome.position.copy(camera.position); atmosphere.dome.scale.setScalar(camera.far * 0.9);
-        terrain.update(camera); water.update(camera); flora.update(camera); footprints.update(camera); cover.update(camera); motes.update(camera); scenes.update(clockT, 0, camera); fauna.update(clockT, 0, camera); props.update(clockT, 0, camera);
+        terrain.update(camera); water.update(camera, renderer); flora.update(camera); footprints.update(camera); cover.update(camera); motes.update(camera); scenes.update(clockT, 0, camera); fauna.update(clockT, 0, camera); props.update(clockT, 0, camera);
     };
     if (post && post.compile && !flags.syncwarm) {
         // First everything at once, hidden or not, in view or not: anything left out here would be

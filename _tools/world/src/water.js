@@ -1,194 +1,267 @@
 // One sheet of water at sea level serves the ocean, the lake and the river.
-// It is shaded by hand: the sky reflected by Fresnel, the sun's glitter, and
-// below the surface the real seabed, bent by the ripples and tinted by how
-// much water the light crossed to reach it.
+//
+// Its shape comes from the wave sheets (waves.js). Whatever of it is large enough on screen is drawn as shape;
+// whatever is smaller than a pixel is not thrown away but kept as a number, how much the slopes still vary in
+// there, and everything the surface does is worked out for that spread of slopes: how far the sun's glitter is
+// smeared, which part of the sky a rough sea mirrors, how much it mirrors at all. That one number is why the
+// same water is a mess of sparks at your feet and a sheet of dull silver at the horizon.
+//
+// Below the surface is the real seabed, bent by the ripples and dimmed by the water the light has crossed;
+// where it is too deep to see, what comes back is what clean water scatters: very little, and blue. The lake
+// and the river are fresh water off a forest: stained like weak tea, so they go gold, olive, then dark.
 import * as THREE from 'three/webgpu';
 import {
-    Fn, uniform, texture, vec2, vec3, vec4, float, mix, max, min, abs, clamp, normalize, dot, pow, sqrt, exp, reflect, length, sin,
-    positionWorld, positionView, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, cameraNear, cameraFar, screenUV, screenCoordinate, viewportTexture, viewportDepthTexture,
-    saturate, getScreenPosition, perspectiveDepthToViewZ, interleavedGradientNoise, Loop, If, Break,
+    Fn, uniform, texture, vec2, vec3, vec4, float, mix, max, min, abs, clamp, normalize, dot, pow, sqrt, exp, log2, reflect, length, sin, floor, fract, select,
+    positionLocal, positionWorld, positionView, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, cameraNear, cameraFar, modelViewProjection, screenUV, viewportTexture, viewportDepthTexture,
+    saturate, perspectiveDepthToViewZ, Loop, If, Break, varying,
 } from 'three/tsl';
-import { smoothstep, time } from './tsl.js';
+import { smoothstep, time, grain } from './tsl.js';
+import { createWaves, SIZES, PER_OCTAVE } from './waves.js';
+import { createFoam } from './foam.js';
 
-const C = (hex) => { const c = new THREE.Color(hex); return vec3(c.r, c.g, c.b); };
+const PI = Math.PI, WIND = [0.93, 0.367];
+const SURF = { period: 6.8, length: 17 };              // seconds between breakers, metres between them over the shallows
+const EDGE = 60000;                                    // how far out the sea is drawn
 
-export function createWater({ waterTex, terrain, atmosphere, quality, sunlight }) {
+export function createWater({ terrain, atmosphere, quality, sunlight }) {
+    const Q = quality.sea, fine = quality.post >= 2;
+    const waves = createWaves({ quality, wind: WIND }), foam = createFoam(quality.texSize);
     // What is already drawn, and how far away it is, as the water finds them. One capture of each, read as
     // often as needed: asked for afresh at every use, each use would copy the whole frame again.
     const drawn = new THREE.FramebufferTexture(); drawn.minFilter = drawn.magFilter = THREE.LinearFilter;
     const pictureNode = viewportTexture(screenUV, null, drawn), depthNode = viewportDepthTexture();
-    const picture = (at) => pictureNode.sample(at), sceneDepth = (at) => depthNode.sample(at);
-    const { uSunDir, uSunColor, skyLookup } = atmosphere;
-    const P = positionWorld;
-    const xz = P.xz;
-    const V = normalize(cameraPosition.sub(P));
-    const dist = length(cameraPosition.sub(P));
+    const picture = (at) => pictureNode.sample(at);
+    const viewZ = (at) => perspectiveDepthToViewZ(depthNode.sample(at).r, cameraNear, cameraFar);
+    const { uSunDir, uSunColor, skyLookup, skyMirror } = atmosphere;
+    const wind = vec2(...WIND), t = time;
 
-    // open sea vs sheltered water: the lake and river lie well inside the coast
-    const open = smoothstep(600.0, 790.0, length(xz.mul(vec2(0.93, 1.04))));
-    const bed = terrain.gridHeight(xz);
-    const depth = max(bed.negate(), 0.0).toVar('wDepth');
+    // open sea or sheltered water: the lake and river lie well inside the coast
+    const openAt = (xz) => smoothstep(600.0, 790.0, length(xz.mul(vec2(0.93, 1.04))));
+
+    // ---- the waves: each sheet read once or twice, the second time turned and stretched, so that its
+    // repeats never line up. Returns slope (xy), height (z), bunching (w).
+    const read = (c, xz, deg, stretch, lod) => {
+        const co = Math.cos((deg * PI) / 180), sn = Math.sin((deg * PI) / 180);
+        const at = vec2(xz.x.mul(co).sub(xz.y.mul(sn)), xz.x.mul(sn).add(xz.y.mul(co))).div(SIZES[c] * stretch).add(deg * 0.013), s = lod ? texture(waves.tex[c], at).level(lod) : texture(waves.tex[c], at);
+        return vec4(s.x.mul(co).add(s.y.mul(sn)), s.y.mul(co).sub(s.x.mul(sn)), s.z.mul(stretch), s.w);
+    };
+    const pair = (c, xz, deg, stretch, lod) => (Q.twice ? read(c, xz, 0, 1, lod).mul(0.8).add(read(c, xz, deg, stretch, lod).mul(0.6)) : read(c, xz, 0, 1, lod));
+
+    // ---- the surf. Every wave that comes ashore slows as the bed rises, so its crest swings round to lie along the
+    // beach; how deep the water is stands in for how far off the beach is. A crest is a whole number of `phase`.
+    const surfAt = (xz, bed) => {
+        const deep = bed.negate(), off = select(deep.lessThan(3), deep.div(0.05), deep.sub(3).div(0.11).add(60)).toConst();         // metres from the waterline
+        const slow = texture(foam.tex, xz.div(610)).level(0).b.toConst(), quick = texture(foam.tex, xz.div(171).add(0.37)).level(0).b.toConst();
+        const lag = slow.mul(2.7).add(quick.mul(0.55)).toConst(), beat = t.div(SURF.period);
+        const phase = off.div(SURF.length).add(beat).add(lag).toConst(), id = floor(phase).toConst(), f = fract(phase).toConst();
+        // no breaker runs the whole length of a beach: each is strong here and weak there
+        const strong = smoothstep(0.3, 0.62, texture(foam.tex, xz.div(233).add(vec2(id.mul(0.377), id.mul(0.193)))).level(0).b).toConst();
+        const where = smoothstep(strong.mul(34).add(26), strong.mul(22).add(12), off).mul(smoothstep(-4.0, 3.0, off)).toConst();
+        // the last of it runs up the sand and slides back
+        const g = fract(beat.add(lag)).toConst(), run = smoothstep(0.0, 0.2, g).mul(smoothstep(0.98, 0.3, g));
+        return { off, f, strong, where, run, lag };
+    };
+    const boreAt = (s, f) => exp(f.mul(-6.5)).mul(smoothstep(0.0, 0.05, f)).mul(s.where).mul(s.strong.mul(0.42).add(0.1));
+
+    // how high the water stands at a place. `cell`: how far apart the points are that ask
+    const heightAt = (xz, bed, cell) => {
+        const open = openAt(xz).toConst(), deep = bed.negate();
+        const lod = (c) => max(log2(cell.mul(2.2).div(SIZES[c] / waves.S)), 0);
+        const swell = pair(0, xz, 37, 1.7, lod(0)).z.mul(smoothstep(0.8, 9.0, deep).mul(0.92).add(0.08)), chop = read(1, xz, 0, 1, lod(1)).z.mul(smoothstep(0.3, 3.0, deep));
+        const s = surfAt(xz, bed), shore = boreAt(s, s.f).mul(smoothstep(5.0, 1.5, cell)).add(s.run.mul(0.17).mul(smoothstep(16.0, 2.0, s.off)));
+        return swell.add(chop).add(shore).mul(open);
+    };
+
+    // ---- what is drawn: rings round the eye, close together near it, all the way out past the horizon
+    const geo = (() => {
+        const rings = [0];
+        if (Q.grid) for (let r = 0.7; r < 2600; r *= Q.grid[0]) rings.push(r); else rings.push(300, 2600);
+        for (let r = 3200; r < EDGE; r *= 1.5) rings.push(r); rings.push(EDGE);
+        const M = Q.grid ? Q.grid[1] : 40, pos = [], idx = [];
+        rings.forEach((r, i) => { for (let j = 0; j < M; j++) { const a = ((j + (i & 1) * 0.5) / M) * PI * 2; pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); } });
+        for (let i = 0; i + 1 < rings.length; i++) for (let j = 0; j < M; j++) {
+            const a = i * M + j, b = i * M + ((j + 1) % M), c = a + M, d = b + M;
+            if (i & 1) { if (i) idx.push(a, b, d); idx.push(a, d, c); } else { if (i) idx.push(a, b, c); idx.push(b, d, c); }
+        }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+        return g;
+    })();
+    const uMid = uniform(new THREE.Vector2());
+    const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: true });
+    if (Q.grid) mat.positionNode = Fn(() => {
+        const p = positionLocal, xz = p.xz.add(uMid).toConst(), bed = terrain.gridHeight(xz).toConst(), cell = max(length(p.xz).mul(Math.max(Q.grid[0] - 1, (2 * PI) / Q.grid[1])), 0.3).toConst();
+        // (inland there is nothing to work out)
+        const y = float(0).toVar();
+        If(bed.lessThan(1.5).and(cell.lessThan(60)), () => { y.assign(heightAt(xz, bed, cell)); });
+        return vec3(p.x, y, p.z);
+    })();
+    // (what lies beyond the far plane is squeezed onto it, not cut off: from the clouds the sea goes on to the haze)
+    mat.vertexNode = Fn(() => { const p = modelViewProjection.toVar(); p.z.assign(min(p.z, p.w.mul(0.999999))); return p; })();
+
+    // ---- shading
+    const P = positionWorld, xz = P.xz;
+    const toEye = cameraPosition.sub(P), dist = length(toEye), V = normalize(toEye);
 
     // rings spreading from the speaker in the lagoon: where it is (x, z) and how hard it plays
     const uRipple = uniform(new THREE.Vector4(0, 0, 0, 0));
-    const rv = xz.sub(uRipple.xy), rr = length(rv).add(1e-3);
-    const rph = rr.mul(2.1).sub(time.mul(5.6));
-    const renv = smoothstep(2.6, 5.0, rr).mul(exp(rr.mul(-1 / 24))).mul(uRipple.z).mul(float(1).sub(open));
-    const rslope = sin(rph).mul(0.8).add(sin(rph.mul(0.41).add(1.3)).mul(0.3)).mul(renv);
-    const rdir = rv.div(rr);
+    const uPixel = uniform(0.0006);                    // how wide one pixel is at a metre
+    const irrSky = vec3(...atmosphere.env.skyIrradiance);
 
-    const wind = vec2(1.0, 0.28);
-    const t = time;
-    const s1 = texture(waterTex, xz.mul(1 / 6.3).add(wind.mul(t.mul(0.075))));
-    const s2 = texture(waterTex, xz.mul(1 / 19.0).add(vec2(-0.3, 1.0).mul(t.mul(0.03))));
-    const s3 = texture(waterTex, xz.mul(1 / 71.0).add(wind.mul(t.mul(0.007))));
-    const s4 = texture(waterTex, xz.mul(1 / 1.9).add(vec2(0.7, -0.6).mul(t.mul(0.11))));
-
-    // The moving surface: the wave sheet (light.js) read at four sizes, each a real train of waves that
-    // travels and changes, where a scrolled picture of ripples only slides.
-    const W = sunlight.waveTex;
-    // (each reading is turned a different way, or every train would run the same way and the sea would be
-    // corrugated to the horizon; the slope that comes back is turned to match)
-    const wave = (deg, size, off) => { const c = Math.cos((deg * Math.PI) / 180), sn = Math.sin((deg * Math.PI) / 180); const t = texture(W, vec2(xz.x.mul(c).sub(xz.y.mul(sn)), xz.x.mul(sn).add(xz.y.mul(c))).mul(1 / size).add(off)); return { t, slope: vec2(t.b.mul(c).add(t.a.mul(sn)), t.a.mul(c).sub(t.b.mul(sn))) }; };
-    // (the long waves are also read through a slow wander, so no crest runs ruler-straight to the horizon)
-    const wander = texture(waterTex, xz.mul(1 / 610.0)).rg.sub(0.5);
-    const w1 = wave(0, 11.0, 0.0), w2 = wave(-68, 4.3, 0.21), w3 = wave(27, 43.0, wander.mul(0.34).add(0.6)), w4 = wave(115, 1.45, 0.4), w5 = wave(-141, 170.0, wander.yx.mul(0.2).add(0.33)), w6 = wave(81, 97.0, wander.mul(-0.26).add(0.15));
-    const normal = Fn(() => {
-        // ripples lose their steepness with distance; what is left is the swell
-        const near = smoothstep(120.0, 5.0, dist), mid = smoothstep(1100.0, 30.0, dist), far = smoothstep(6000.0, 200.0, dist);
-        const calm = mix(0.3, 1.0, open);
-        const shallow = smoothstep(0.0, 1.2, depth);
-        const n = w1.slope.mul(0.6).mul(mid)
-            .add(w2.slope.mul(0.5).mul(mid))
-            .add(w3.slope.mul(0.3).mul(far))
-            .add(w6.slope.mul(0.26).mul(far).mul(open))
-            .add(w5.slope.mul(0.34).mul(open))                   // the swell: only the open sea has it
-            .add(w4.slope.mul(0.34).mul(near))
-            .add(s2.rg.mul(2).sub(1).mul(0.2).mul(mid));
-        const k = calm.mul(mix(0.4, 1.0, shallow)).mul(0.36).mul(mix(1.0, mix(0.3, 1.0, open), smoothstep(50.0, 300.0, cameraPosition.y)));
-        return normalize(vec3(n.x.mul(k).add(rdir.x.mul(rslope)), 1.0, n.y.mul(k).add(rdir.y.mul(rslope))));
-    })().toVar('wN');
-
-    // Reflections of the land: follow the mirrored view ray across the screen until it passes
-    // behind something already drawn, and take that pixel. What the screen cannot show
-    // (anything out of frame) falls back to the sky.
-    const mirror = Fn(() => {
-        // Far off, a pixel covers more ripples than it can show, and a mirror tilted by whichever one it
-        // happened to land on is a different mirror on every row: the far shore came back as stacked bars.
-        // What a great many small ripples do together is very nearly what flat water does, so that is
-        // what the distance is given.
-        const calmed = normalize(mix(normal, vec3(0.0, 1.0, 0.0), smoothstep(22.0, 150.0, positionView.z.negate()).mul(0.86)));
-        const Nv = normalize(calmed.transformDirection(cameraViewMatrix));
-        const Rv = reflect(normalize(positionView), Nv);
-        const hit = vec3(0.0).toVar();
-        const N = quality.post >= 3 ? 26 : 18, grow = quality.post >= 3 ? 1.3 : 1.42;
-        const t = float(1.2).toVar(), lo = float(0.0).toVar(), found = float(0.0).toVar();
-        const zAt = (tt) => { const p = positionView.add(Rv.mul(tt)); const suv = getScreenPosition(p, cameraProjectionMatrix); return perspectiveDepthToViewZ(sceneDepth(suv).r, cameraNear, cameraFar).sub(p.z); };
-        Loop(N, () => {
-            const p = positionView.add(Rv.mul(t));
-            const suv = getScreenPosition(p, cameraProjectionMatrix);
-            If(suv.x.lessThan(0.0).or(suv.x.greaterThan(1.0)).or(suv.y.lessThan(0.0)).or(suv.y.greaterThan(1.0)).or(p.z.greaterThan(-0.2)), () => { Break(); });
-            const sz = perspectiveDepthToViewZ(sceneDepth(suv).r, cameraNear, cameraFar);
-            const behind = sz.sub(p.z);
-            // behind something by less than its likely thickness: a hit. Behind it by more: the ray has
-            // passed behind a thing nearer the camera (an animal's head, a trunk) and carries on to what is beyond
-            If(behind.greaterThan(0.0).and(behind.lessThan(t.mul(0.3).add(1.2))).and(sz.greaterThan(cameraFar.mul(-0.9))), () => { found.assign(1.0); Break(); });
-            lo.assign(t);
-            t.mulAssign(grow);
+    // Reflections of what is on screen: the mirrored ray is laid across the picture and followed in even steps until
+    // it passes behind something. Each frame starts it a little differently, so the steps never show.
+    // Returns where it struck (xy) and how sure that is (z).
+    const mirror = (N, shake) => {
+        const Nv = normalize(N.transformDirection(cameraViewMatrix)).toConst(), p0 = positionView.toConst(), Rv = reflect(normalize(p0), Nv).toConst();
+        const reach = min(select(Rv.z.greaterThan(1e-4), p0.z.negate().sub(0.6).div(max(Rv.z, 1e-4)), 1e6), dist.mul(3).add(260)).toConst(), p1 = p0.add(Rv.mul(reach)).toConst();
+        const a = cameraProjectionMatrix.mul(vec4(p0, 1)).toConst(), b = cameraProjectionMatrix.mul(vec4(p1, 1)).toConst();
+        const flat = (q) => { const c = q.xy.div(q.w).mul(0.5).add(0.5); return vec2(c.x, c.y.oneMinus()); };
+        const s0 = flat(a).toConst(), s1 = flat(b).toConst(), d = s1.sub(s0).toConst(), i0 = float(1).div(p0.z).toConst(), i1 = float(1).div(p1.z).toConst();
+        // no further than the edge of the picture
+        const wall = (o, v) => select(abs(v).lessThan(1e-6), 1e6, select(v.greaterThan(0), float(1).sub(o), o.negate()).div(v)), last = min(min(wall(s0.x, d.x), wall(s0.y, d.y)), 1).toConst();
+        const zOn = (u) => float(1).div(mix(i0, i1, u));
+        const lo = float(0).toVar(), hi = float(0).toVar(), zl = float(p0.z).toVar(), found = float(0).toVar();
+        Loop(Q.mirror, ({ i }) => {
+            const u = last.mul(pow(float(i).add(shake).add(0.15).div(Q.mirror), 1.4)).toConst(), z = zOn(u).toConst(), sz = viewZ(s0.add(d.mul(u))).toConst(), behind = sz.sub(z).toConst();
+            // (behind something, but not so far behind that the ray has simply passed beyond it)
+            If(behind.greaterThan(0).and(behind.lessThan(abs(z.sub(zl)).mul(1.4).add(z.mul(-0.012)).add(0.5))), () => { hi.assign(u); found.assign(1); Break(); });
+            lo.assign(u); zl.assign(z);
         });
-        // close in on the surface between the last miss and the hit, so the reflection has clean edges
+        const out = vec3(0).toVar();
         If(found.greaterThan(0.5), () => {
-            const hi = float(t).toVar();
-            Loop(5, () => { const mid = lo.add(hi).mul(0.5); If(zAt(mid).greaterThan(0.0), () => { hi.assign(mid); }).Else(() => { lo.assign(mid); }); });
-            const suv = getScreenPosition(positionView.add(Rv.mul(hi)), cameraProjectionMatrix);
-            const edge = smoothstep(0.0, 0.07, suv.x).mul(smoothstep(1.0, 0.93, suv.x)).mul(smoothstep(0.0, 0.07, suv.y));
-            // at a true crossing the ray is now on the surface; if it is still well behind, it only slid past an edge
-            const thick = hi.mul(0.3).add(1.2);
-            // and the pixel it lands on must be something solid: never the sky just above a tree line
-            const landed = perspectiveDepthToViewZ(sceneDepth(suv).r, cameraNear, cameraFar).greaterThan(cameraFar.mul(-0.9));
-            const onSurface = smoothstep(thick.mul(0.35), thick, zAt(hi)).oneMinus().mul(landed.select(1.0, 0.0));
-            hit.assign(vec3(suv, edge.mul(onSurface)));
+            Loop(5, () => { const m = lo.add(hi).mul(0.5).toConst(); If(viewZ(s0.add(d.mul(m))).greaterThan(zOn(m)), () => { hi.assign(m); }).Else(() => { lo.assign(m); }); });
+            const at = s0.add(d.mul(hi)).toConst(), sz = viewZ(at).toConst(), edge = smoothstep(0.0, 0.05, at.x).mul(smoothstep(1.0, 0.95, at.x)).mul(smoothstep(0.0, 0.05, at.y));
+            const near = smoothstep(zOn(hi).mul(-0.03).add(1.2), zOn(hi).mul(-0.012).add(0.3), abs(sz.sub(zOn(hi))));
+            out.assign(vec3(at, edge.mul(near).mul(select(sz.greaterThan(cameraFar.mul(-0.9)), 1, 0))));
         });
-        // from high up there is too little on screen to reflect: fade to the sky alone
-        return vec3(hit.xy, hit.z.mul(smoothstep(260.0, 90.0, cameraPosition.y)));
-    });
+        return out;
+    };
 
     const color = Fn(() => {
-        const ndv = saturate(dot(normal, V));
-        const fres = float(0.02).add(float(0.98).mul(pow(float(1).sub(ndv), 5.0)));
+        const open = openAt(xz).toConst(), bed = terrain.gridHeight(xz).toConst(), depth = max(P.y.sub(bed), 0).toConst();
+        const across = dist.mul(uPixel).toConst(), foot = max(across, across.div(max(V.y, 0.02)).div(quality.light.aniso)).toConst();   // metres a pixel covers
 
-        // what lies under the surface: the rendered seabed, displaced by the ripples
-        const bend0 = normal.xz.mul(0.04).mul(smoothstep(0.0, 1.5, depth)).div(max(dist.mul(0.06), 1.0));
+        // wind does not lie evenly on water: it comes down in patches that ruffle it and leave slicks between
+        const gustA = texture(foam.tex, xz.div(1730).sub(wind.mul(t.mul(0.0011)))).b, gustB = texture(foam.tex, xz.div(390).sub(wind.mul(t.mul(0.004))).add(0.31)).b;
+        const gust = gustA.mul(0.62).add(gustB.mul(0.38)).toConst(), blow = mix(smoothstep(0.4, 0.72, gust).mul(0.5).add(0.07), smoothstep(0.2, 0.72, gust).mul(0.85).add(0.42), open).toConst();
+        const kA = open.mul(smoothstep(0.6, 9.0, depth).mul(0.9).add(0.1)).toConst(), kB = mix(blow.mul(0.26), blow.mul(0.35).add(0.68), open).mul(smoothstep(0.05, 2.0, depth).mul(0.65).add(0.35)).toConst(), kC = blow.mul(mix(0.8, 1.0, open)).toConst();
+        const A = pair(0, xz, 37, 1.7).toConst(), B = pair(1, xz, -51, 1.31).toConst(), D = pair(2, xz, 23, 1.6).toConst();
+        const bunch = A.w.mul(kA).add(B.w.mul(kB)).toConst();
+        // (a crest is narrower than a trough: where the surface is bunched up it is also steeper)
+        const slope = A.xy.mul(kA).add(B.xy.mul(kB)).add(D.xy.mul(kC)).mul(clamp(bunch.mul(0.9), -0.3, 0.5).add(1)).toVar();
+
+        const s = surfAt(xz, bed);
+        const surf = s.where.mul(open).toConst(), bore = boreAt(s, s.f).toConst();
+        if (fine) If(surf.greaterThan(0.01).and(dist.lessThan(420)), () => {
+            const e = float(1.5), up = vec2(terrain.gridHeight(xz.add(vec2(e, 0))).sub(bed), terrain.gridHeight(xz.add(vec2(0, e))).sub(bed)), g = up.div(max(length(up), 1e-4));
+            const ahead = boreAt(s, fract(s.f.add(0.6 / SURF.length)));
+            slope.subAssign(g.mul(clamp(ahead.sub(bore).div(0.6), -0.7, 0.35)).mul(open).mul(smoothstep(420.0, 160.0, dist)));
+        });
+
+        const rv = xz.sub(uRipple.xy), rr = length(rv).add(1e-3).toConst();
+        If(rr.lessThan(130).and(uRipple.z.greaterThan(0)), () => {
+            const ph = rr.mul(2.1).sub(t.mul(5.6)), env = smoothstep(2.6, 5.0, rr).mul(exp(rr.mul(-1 / 24))).mul(uRipple.z).mul(open.oneMinus());
+            slope.subAssign(rv.div(rr).mul(sin(ph).mul(0.8).add(sin(ph.mul(0.41).add(1.3)).mul(0.3)).mul(env)));
+        });
+
+        // what is too small to see as shape: so much for each doubling from a finger's width up to a pixel
+        const lost = clamp(log2(foot.mul(2.4).div(0.017)), 0.35, 10.5).mul(PER_OCTAVE).mul(mix(blow.mul(blow).mul(0.5), blow.mul(blow).mul(0.45).add(0.5), open)).toConst();
+        const rough = sqrt(lost).toConst();
+        const N = normalize(vec3(slope.x.negate(), 1, slope.y.negate())).toConst();
+
+        // ---- what the surface mirrors. Seen low across the water only the faces turned toward the eye are seen at all,
+        // so on the average the mirror leans this way, and shows sky from well above the horizon
+        const low = float(1).div(max(V.y, 0.01)).mul(length(V.xz)).toConst(), x = rough.mul(low).toConst(), lean = rough.mul(x).div(sqrt(x.mul(x).div(1.57).add(1))).toConst();
+        const toward = V.xz.div(max(length(V.xz), 1e-4)).toConst();
+        const face = normalize(vec3(slope.negate().add(toward.mul(lean)), 1).xzy).toConst();
+        const ndv = max(dot(face, V), 0.0).toConst();
+        const fres = pow(ndv.oneMinus(), exp(rough.mul(-2.69)).mul(5)).div(pow(rough, 1.5).mul(22.7).add(1)).mul(0.98).add(0.02).toConst();
+        const R = reflect(V.negate(), face).toConst(), up = normalize(vec3(R.x, abs(R.y).add(0.01), R.z)).toConst();
+        const sky = skyMirror(up, log2(rough.mul(quality.clouds.mapW / 12).add(1))).toVar();
+        // (round the lake the horizon is trees, on screen or off it)
+        const banks = vec3(0.030, 0.042, 0.018).mul(irrSky.add(uSunColor.mul(0.25))).mul(0.32);
+        sky.assign(mix(sky, banks, open.oneMinus().mul(smoothstep(0.26, 0.07, up.y)).mul(0.94)));
+        if (Q.mirror) If(cameraPosition.y.lessThan(260).and(dist.lessThan(1400)).and(fres.greaterThan(0.025)), () => {
+            // (what is left of the roughness is dealt out one facet a frame: over a few frames the image is drawn out
+            // toward the eye, as reflections in ruffled water are)
+            const g = quality.taa ? grain().toConst() : float(0.5), g2 = fract(g.mul(17.31).add(0.27));
+            const one = normalize(vec3(slope.negate().add(toward.mul(lean.add(g.add(g2).sub(1).mul(rough).mul(1.9)))), 1).xzy);
+            const m = mirror(one, fract(g.mul(7.7))).toConst();
+            sky.assign(mix(sky, min(picture(m.xy).rgb, vec3(12)), m.z.mul(smoothstep(260.0, 120.0, cameraPosition.y))));
+        });
+
+        // ---- the sun in it: how many facets are turned just so
+        const shade = terrain.sunVisAt(xz).mul(atmosphere.cloudShadow(P)).toConst();
+        const H = normalize(V.add(uSunDir)).toConst(), want = H.xz.negate().div(H.y).sub(slope).toConst();
+        const down = dot(want, wind), side = dot(want, vec2(-WIND[1], WIND[0])), vd = lost.mul(1.16).add(0.0006), vs = lost.mul(0.84).add(0.0006);
+        const facets = exp(down.mul(down).div(vd).add(side.mul(side).div(vs)).mul(-0.5)).div(sqrt(vd.mul(vs)).mul(2 * PI));
+        const fh = pow(float(1).sub(saturate(dot(V, H))), 5).mul(0.98).add(0.02);
+        const glint = uSunColor.mul(min(facets.mul(fh).div(pow(H.y, 4).mul(4).mul(max(V.y, x.mul(0).add(rough.mul(0.8)).add(0.02)))), 9)).mul(shade);
+
+        // ---- what lies under it: the seabed as drawn, displaced by the ripples
+        const bend0 = N.xz.mul(0.045).mul(smoothstep(0.0, 1.5, depth)).div(max(dist.mul(0.06), 1.0));
         // (a ripple may only bend in what lies under the water: if the bent ray lands on something standing in
         // front of the surface, a leg or a rock, it is not bent at all)
-        const zBent = perspectiveDepthToViewZ(sceneDepth(screenUV.add(bend0)).r, cameraNear, cameraFar);
-        const bend = bend0.mul(zBent.lessThan(positionView.z).select(1.0, 0.0));
+        const bend = bend0.mul(select(viewZ(screenUV.add(bend0)).lessThan(positionView.z), 1.0, 0.0)).toConst();
         // (the colours part company a little on the way through, as in any lens)
-        const under = quality.post >= 2 ? vec3(picture(screenUV.add(bend.mul(1.25))).r, picture(screenUV.add(bend)).g, picture(screenUV.add(bend.mul(0.8))).b) : picture(screenUV.add(bend)).rgb;
+        const under = (fine ? vec3(picture(screenUV.add(bend.mul(1.25))).r, picture(screenUV.add(bend)).g, picture(screenUV.add(bend.mul(0.8))).b) : picture(screenUV.add(bend)).rgb).toVar();
         // How much water the light crossed, measured: from the surface to whatever is drawn behind it at the
         // pixel the colour came from, and down to it from above. An animal's leg a hand under the surface is
-        // seen through a hand of water, however deep the lake is there.
-        const behind = max(positionView.z.sub(perspectiveDepthToViewZ(sceneDepth(screenUV.add(bend)).r, cameraNear, cameraFar)), 0.0).mul(dist.div(max(positionView.z.negate(), 0.01)));
-        const path = behind.mul(V.y.add(1.0));
-        const absorb = exp(vec3(0.42, 0.075, 0.05).mul(path).negate());
-        const amb = skyLookup(vec3(0.0, 1.0, 0.0)).mul(1.6).add(uSunColor.mul(max(uSunDir.y, 0.0)).mul(0.32));
-        const body = mix(C('#0c3a40'), C('#083a6a'), open).mul(amb).mul(mix(1.0, 0.72, smoothstep(2.0, 30.0, depth))).mul(mix(1.0, 1.35, open));
-        // fine silt near river mouths and the lake shore makes shallow water milky green
-        const murk = float(1).sub(exp(min(depth, behind.mul(max(V.y, 0.22))).mul(mix(0.34, 0.2, open)).negate()));
-        const below = under.mul(absorb).add(body.mul(float(1).sub(absorb.g))).toVar();
-        below.assign(mix(below, body.mul(1.25), murk.mul(0.35)));
+        // seen through a hand of water, however deep the lake is there. (Far out there is nothing drawn, and
+        // from high up the depth buffer is too coarse to measure a metre of water; there the map of the bed is asked.)
+        const gap = max(positionView.z.sub(viewZ(screenUV.add(bend))), 0.0).mul(dist.div(max(positionView.z.negate(), 0.01))).mul(V.y).toConst(), film = mix(gap, depth, max(smoothstep(250.0, 600.0, dist), smoothstep(14.0, 24.0, depth))).toConst();
+        const path = film.mul(float(1).div(sqrt(float(1).sub(V.y.mul(V.y).oneMinus().div(1.77)))).add(1.13)).toConst();
+        const daylight = irrSky.add(uSunColor.mul(uSunDir.y).mul(shade)).toConst();
+        const soak = mix(vec3(0.40, 0.33, 0.66), vec3(0.33, 0.066, 0.042), open), scatter = mix(vec3(0.0105, 0.0135, 0.0065), vec3(0.0044, 0.0195, 0.0385), open).toVar();
+        // (the surf keeps sand and air in the water over the shallows: there it is pale)
+        const stir = smoothstep(90.0, 6.0, s.off).mul(open).toConst();
+        scatter.addAssign(vec3(0.030, 0.040, 0.032).mul(stir));
+        const clear = exp(soak.mul(path).negate()).mul(exp(path.mul(stir).mul(-0.12))).toConst();
+        const inner = daylight.mul(scatter).div(PI).mul(1.35);
+        const below = under.mul(clear).add(inner.mul(clear.oneMinus())).toVar();
+        // a crest with the sun behind it lets some of it through: the green of a wave's shoulder
+        const behind = pow(saturate(dot(V, normalize(vec3(uSunDir.x.negate(), 0.18, uSunDir.z.negate())))), 3).mul(saturate(bunch.mul(1.7).add(0.18).add(bore.mul(1.6))));
+        below.addAssign(uSunColor.mul(shade).mul(mix(vec3(0.010, 0.016, 0.004), vec3(0.006, 0.050, 0.040), open)).mul(behind).mul(open.mul(0.8).add(0.2)));
 
-        // sky in the surface
-        const R = reflect(V.negate(), normal);
-        const Rs = normalize(vec3(R.x, max(R.y, 0.0).add(0.015), R.z));
-        const sky = skyLookup(Rs).toVar();
-        const amb0 = skyLookup(vec3(0.0, 1.0, 0.0));
-        sky.assign(mix(sky, C('#2c3a22').mul(amb0).mul(2.2), float(1).sub(open).mul(smoothstep(0.2, 0.04, Rs.y)).mul(0.92)));
-        if (quality.post >= 2) { const m = mirror(); sky.assign(mix(sky, min(picture(m.xy).rgb, sky.mul(3.0).add(0.2)), m.z.mul(0.9).mul(smoothstep(0.012, 0.05, ndv)))); }
+        const col = mix(below, sky, fres).add(glint).toVar();
 
-        // sun glitter: wide at a distance where many facets average together
-        const H = normalize(V.add(uSunDir));
-        const rough = mix(0.04, 0.2, smoothstep(30.0, 1800.0, dist)).mul(mix(0.55, 1.0, open));
-        const a2 = rough.mul(rough);
-        const ndh = saturate(dot(normal, H));
-        const dnm = ndh.mul(ndh).mul(a2.sub(1.0)).add(1.0);
-        const D = a2.div(dnm.mul(dnm).mul(3.14159));
-        const shadow = terrain.sunVisAt(xz);
-        // every facet that happens to face the sun flashes: the caustic net, read small, picks which ones
-        const sparkle = w4.t.r.mul(1.6).add(w2.t.g.mul(0.9)).mul(smoothstep(260.0, 8.0, dist)).add(0.55);
-        const glint = uSunColor.mul(min(D, 40.0)).mul(fres.mul(0.9).add(0.02)).mul(saturate(dot(normal, uSunDir)).add(0.05)).mul(shadow).mul(0.5).mul(mix(0.12, 1.0, open)).mul(sparkle);
-        // and a crest tilted toward the sun lets a little of it through from behind: the green of a wave's shoulder
-        const lean = saturate(dot(normal.xz, normalize(uSunDir.xz)).negate().mul(3.2).add(0.12));
-        const through = C('#1c8a72').mul(uSunColor).mul(lean).mul(shadow).mul(smoothstep(0.3, 2.5, depth)).mul(float(1).sub(fres)).mul(0.016).mul(smoothstep(0.02, 0.3, V.y).oneMinus().mul(0.7).add(0.3));
-
-        const col = mix(below, sky, fres).add(glint).add(through).toVar();
-
-        // foam: a lace at the waterline that breathes with the swell, and a few whitecaps offshore
-        const surge = sin(t.mul(0.55).add(xz.x.mul(0.05)).add(xz.y.mul(0.031))).mul(0.5).add(0.5);
-        const lace = smoothstep(0.62, 0.0, depth.sub(surge.mul(0.22))).mul(smoothstep(0.3, 0.62, s1.a.mul(0.6).add(s4.a.mul(0.4)).add(surge.mul(0.12))));
-        const caps = smoothstep(0.83, 0.93, s2.b.mul(0.55).add(s1.a.mul(0.45))).mul(open).mul(smoothstep(4.0, 12.0, depth)).mul(0.5);
-        const foam = saturate(lace.mul(mix(0.06, 1.0, open)).add(caps));
-        const foamCol = amb.mul(0.85).add(uSunColor.mul(max(uSunDir.y, 0.0)).mul(0.28).mul(shadow));
-        col.assign(mix(col, foamCol, foam.mul(0.9)));
+        // ---- foam
+        const web = texture(foam.tex, xz.div(11.5).add(wind.mul(t.mul(-0.006)))).toConst(), wide = texture(foam.tex, xz.div(83).add(vec2(0.21, 0.4))).toConst();
+        const along = vec2(dot(xz, wind), dot(xz, vec2(-WIND[1], WIND[0]))), streak = texture(foam.tex, along.div(vec2(190, 64)).sub(vec2(t.mul(0.0016), 0))).a.toConst();
+        const lace = mix(web.r.mul(0.72).add(web.g.mul(0.12)).add(wide.r.mul(0.16)), wide.r.mul(0.6).add(web.r.mul(0.4)), smoothstep(0.25, 1.4, foot)).toConst();
+        const fill = (much) => smoothstep(much.oneMinus().sub(0.13), much.oneMinus().add(0.13), lace);
+        // breakers: solid white where the crest has just gone over, a web torn wider and wider behind it
+        const fresh = exp(s.f.mul(-8.5)).mul(smoothstep(0.0, 0.03, s.f)).mul(1.25), old = exp(s.f.mul(-1.5)).mul(0.56);
+        const breakers = surf.mul(s.strong.mul(0.8).add(0.2)).mul(max(fresh, old));
+        // the thin edge that runs up the sand, and the wash round anything that stands in the sea
+        const wash = smoothstep(0.6, 0.03, film).mul(open).mul(smoothstep(18.0, 3.0, s.off).mul(0.16).add(0.36)).mul(sin(t.mul(0.92).add(s.lag.mul(6.3))).mul(0.16).add(0.84));
+        // whitecaps: where a crest bunches up past what water will bear, in the windier patches, and the streaks they leave
+        const cap = smoothstep(0.3, 0.62, bunch.add(blow.mul(0.12))).mul(0.95).add(smoothstep(0.62, 0.86, streak).mul(0.2).mul(blow)).mul(open).mul(smoothstep(2.0, 7.0, depth));
+        const white = saturate(fill(saturate(max(max(breakers, wash), cap)))).toConst();
+        const milk = daylight.mul(vec3(0.70, 0.72, 0.72)).div(PI).mul(web.g.mul(0.22).add(0.84));
+        // (foam a moment old lies under a skin of water: a pale cloud round the white)
+        col.assign(mix(col, milk.mul(vec3(0.42, 0.62, 0.62)), saturate(breakers).mul(0.3)));
+        col.assign(mix(col, milk, white.mul(0.94)));
 
         // no hard line where water meets land
-        const edge = smoothstep(0.0, 0.16, depth);
-        return vec4(mix(under, col, edge), 1.0);
+        return vec4(mix(under, col, smoothstep(0.0, 0.07, film.add(depth.mul(0.12)))), 1.0);
     })();
 
     // (it is drawn last and covers what is under it completely, so it can leave its depth behind: the lens
     // and the haze then see the surface, not the seabed)
-    const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: true });
     mat.colorNode = color;
     mat.fog = true;
 
-    const R = 9000;
-    const geo = new THREE.PlaneGeometry(2 * R, 2 * R, 1, 1);
-    geo.rotateX(-Math.PI / 2);
     const mesh = new THREE.Mesh(geo, mat);
     mesh.frustumCulled = false;
     mesh.renderOrder = 10;
     mesh.name = 'water';
-    const update = (camera) => { mesh.position.set(camera.position.x, 0, camera.position.z); };
+    const size = new THREE.Vector2();
+    const update = (camera, renderer) => {
+        mesh.position.set(camera.position.x, 0, camera.position.z); uMid.value.set(camera.position.x, camera.position.z);
+        if (!renderer) return;
+        renderer.getDrawingBufferSize(size); uPixel.value = (2 * Math.tan((camera.fov * PI) / 360)) / Math.max(1, size.y);
+        foam.bake(renderer); waves.update(renderer);
+    };
     return { mesh, update, material: mat, uRipple };
 }
