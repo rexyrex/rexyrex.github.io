@@ -193,6 +193,8 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     // must not leave a broken picture over the page: flag it, stop, and let the page fall back.
     const fail = (e) => { if (perf.failed) return; perf.failed = String((e && (e.message || e.reason)) || e); perf.struggling = true; try { renderer.setAnimationLoop(null); } catch (x) { /* already stopped */ } };
     if (renderer.backend && renderer.backend.device && renderer.backend.device.addEventListener) renderer.backend.device.addEventListener('uncapturederror', (ev) => fail(ev.error));
+    // (the car crosses the picture faster than it can be told from its surroundings by colour alone: see temporal.js)
+    if (post && post.temporal && scenes.car.group) post.temporal.follow(scenes.car.group, scenes.car.mid, scenes.car.half);
     const gathers = !!(post && post.temporal), LEAST = gathers ? Math.min(0.5, 0.3 / q.taa) : 0.5;
     let accT = 0, accN = 0, slow = 0, room = 1;
     const tune = (dt) => {

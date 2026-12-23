@@ -255,7 +255,8 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
     }
 
     // ==== the roadster: flies the trail, low past the lens ============================
-    const car = { pos: new THREE.Vector3(), near: false };
+    // (`mid` and `half`: the box round it, in its own space)
+    const car = { pos: new THREE.Vector3(), near: false, mid: new THREE.Vector3(0, 0.62, 0), half: new THREE.Vector3(2.12, 0.66, 1.06) };
     {
         const pl = P('tesla'), SCALE = 1.5;
         const g = new THREE.Group(); g.scale.setScalar(SCALE); group.add(g); car.group = g;
