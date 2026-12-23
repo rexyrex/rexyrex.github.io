@@ -266,9 +266,9 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         const paw = float(0).toVar();
         If(open.lessThan(0.997).and(cameraPosition.y.greaterThan(14)), () => {
             const turned = vec2(dot(xz, wind), dot(xz, vec2(-WIND[1], WIND[0])));
-            const lie = texture(foam.tex, turned.div(vec2(170, 78)).sub(vec2(t.mul(0.015), 0))).b.mul(0.62).add(texture(foam.tex, turned.div(vec2(47, 29)).add(vec2(0.4, t.mul(-0.03)))).b.mul(0.38));
+            const lie = texture(foam.tex, turned.div(vec2(310, 120)).sub(vec2(t.mul(0.015), 0))).b.mul(0.62).add(texture(foam.tex, turned.div(vec2(83, 37)).add(vec2(0.4, t.mul(-0.03)))).b.mul(0.38));
             const high = open.oneMinus().mul(smoothstep(14.0, 70.0, cameraPosition.y)).toConst();
-            paw.assign(smoothstep(0.425, 0.53, lie).mul(0.96).add(0.04).mul(high));
+            paw.assign(smoothstep(0.36, 0.6, lie).mul(high));
             // (and between them the wood keeps the wind off: there it is a mirror)
             blow.assign(blow.mul(high.mul(-0.7).add(1)).add(paw.mul(0.7)));
         });
@@ -419,7 +419,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         const face = normalize(face0.add(V.mul(level(mix(0.0012, 0.022, open)).sub(d0)))).toConst();
         const fres = pow(ndv.oneMinus(), exp(rough.mul(-2.69)).mul(5)).div(pow(rough, 1.5).mul(22.7).add(1)).mul(0.98).add(0.02).toVar();
         // (a ruffled patch turns half of its facets away from the eye, and those mirror several times as much)
-        fres.assign(fres.mul(paw.mul(-0.7).add(1).mul(open.oneMinus()).mul(smoothstep(14.0, 70.0, cameraPosition.y)).mul(0.7).add(1)).add(paw.mul(0.1)));
+        fres.assign(fres.mul(paw.mul(-0.7).add(1).mul(open.oneMinus()).mul(smoothstep(14.0, 70.0, cameraPosition.y)).mul(1.5).add(1)).add(paw.mul(0.13)));
         const R = reflect(V.negate(), face).toConst(), up = normalize(vec3(R.x, abs(R.y).add(0.01), R.z)).toConst();
         const heaven = skyMirror(up, log2(rough.mul(quality.clouds.mapW / 5).add(1))).toConst(), sky = vec3(heaven).toVar();
         // (round the lake the horizon is trees, on screen or off it)
@@ -521,10 +521,10 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         If(open.lessThan(0.997), () => {
             const above = smoothstep(0.22, 0.6, V.y).toConst(), silt = daylight.mul(vec3(0.185, 0.160, 0.088)).mul(texture(foam.tex, xz.div(41)).b.mul(0.9).add(0.55)).div(PI);
             // (nor is any shadow in it black: the light in the water beside it fills it)
-            const lies = max(under.mul(mix(1.0, mix(0.24, 0.42, above), smoothstep(0.04, 0.55, film))), silt.mul(smoothstep(0.03, 0.3, film).mul(mix(0.42, 0.13, above))));
-            under.assign(mix(mix(lies, silt.mul(mix(0.5, 0.22, above)), smoothstep(0.3, 1.0, min(film, depth))), under, open));
+            const lies = max(under.mul(mix(1.0, mix(0.24, 0.62, above), smoothstep(0.04, 0.55, film))), silt.mul(smoothstep(0.03, 0.3, film).mul(mix(0.42, 0.5, above))));
+            under.assign(mix(mix(lies, silt.mul(mix(0.5, 0.42, above)), smoothstep(0.3, 1.0, min(film, depth))), under, open));
         });
-        const over = smoothstep(0.2, 0.45, V.y).toConst(), soak = mix(vec3(0.36, 0.29, 0.52).mul(over.mul(1.1).add(1)), vec3(0.33, 0.066, 0.042), open), scatter = mix(vec3(0.0150, 0.0245, 0.0165).mul(over.mul(-0.5).add(1)), vec3(0.0058, 0.0200, 0.0345), open).toVar();
+        const over = smoothstep(0.2, 0.45, V.y).toConst(), soak = mix(mix(vec3(0.36, 0.29, 0.52), vec3(0.34, 0.15, 0.23), over), vec3(0.33, 0.066, 0.042), open), scatter = mix(mix(vec3(0.0150, 0.0245, 0.0165), vec3(0.0062, 0.0215, 0.0190), over), vec3(0.0058, 0.0200, 0.0345), open).toVar();
         // (the surf keeps sand and air in the water over the shallows: there it is pale)
         const stir = smoothstep(90.0, 6.0, s.off).mul(open).toConst();
         scatter.addAssign(vec3(0.030, 0.040, 0.032).mul(stir));
