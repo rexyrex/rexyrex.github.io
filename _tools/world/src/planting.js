@@ -92,7 +92,16 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
     });
     const stood = (t) => { trees.push(t); if (nearCam(t[0], t[2], 180)) close.push(t); for (const [p, seen] of round) { const bx = t[0] - p.cam[0], bz = t[2] - p.cam[2], e = Math.hypot(bx, bz); if (e < 120) seen.push([t, bx, bz, e]); } };
     // From the wood to the beach the trees grow fewer and lower: salt, wind and sand.
-    const salted = (x, z, h) => sstep(575, 655, Math.hypot(x * 0.93, z * 1.04) + 45 * fbm2(x / 60 + 5, z / 60 - 21, 2)) * sstep(20, 7, h);
+    // (And where a wood stops at the sand all at once, because the ground does, its last trees do too: from the height of the
+    // map a whole one ends as if cut with a knife.)
+    const salted = (x, z, h) => {
+        const r = Math.hypot(x * 0.93, z * 1.04), low = sstep(20, 7, h); if (r < 500 || low <= 0) return 0; const rough = fbm2(x / 60 + 5, z / 60 - 21, 2);
+        const reach = 30 + 34 * rough, least = Math.min(island.vegAt(x + reach, z), island.vegAt(x - reach, z), island.vegAt(x, z + reach), island.vegAt(x, z - reach));
+        return Math.max(sstep(575, 655, r + 45 * rough), sstep(0.4, 0.1, least)) * low;
+    };
+    // Nor is a wood equally thick all over: here the crowns touch, a hundred metres on they stand apart with scrub between
+    // them. (Not near a stop, where what stands is placed for the picture.)
+    const loose = (x, z) => (nearCam(x, z, 230) ? 0 : sstep(0.06, 0.32, fbm2(x / 135 + 41, z / 135 - 3, 3)));
     // the shade at the foot of whatever stands where a visitor looks: it is drawn into the ground with the stones' own
     const shade = (x, z, r) => { if (footprints) footprints.add(x, z, r, true, false); };
 
@@ -126,7 +135,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
             if (h < 1.5 || framed(x, z) || onStack(x, z) || blocked(x, z, 2.5) || inVista(x, z) || nearCam(x, z, 24) || nearRex(x, z, 11) || behindRex(x, z) || antlers(x, z) || island.strataAt(x, z) > 0.45) continue;
             // (one tree by itself on a bare ridge hangs in the sky: on high ground they stand together or not at all)
             if (h > 60 && (veg < 0.3 || island.volcanicAt(x, z) > 0.3)) continue;
-            const site = wood(x, z, h, veg), bank = shoreOf(x, z, h), salt = site.shape === 'palm' ? 0 : salted(x, z, h); if (r4 * 7.3 % 1 < 0.5 * salt) continue; const away = !nearCam(x, z, 120), torn = away ? gapAt(x, z) : 0; let name, hue;
+            const site = wood(x, z, h, veg), bank = shoreOf(x, z, h), salt = salted(x, z, h) * (site.shape === 'palm' ? 0.6 : 1); if (r4 * 7.3 % 1 < Math.max(0.62 * salt, 0.55 * loose(x, z))) continue; const away = !nearCam(x, z, 120), torn = away ? gapAt(x, z) : 0; let name, hue;
             if (bank > 0.3 && fbm2(x / 17 + 31, z / 17 + 5, 2) > 0.12) continue; if (torn > r3 * 0.999 && r2 > 0.05) continue;
             if ((nearCam(x, z, 52) && site.shape !== 'palm')) { name = r3 < 0.6 ? FERN[Math.floor(r2 * 1.999)] : PALM[Math.floor(r2 * 2.999)]; hue = 0.8; }
             else [name, hue] = species(site, r2, r3);
@@ -160,7 +169,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
             const x = (i + rnd() * 1.3) * step, z = (j + rnd() * 1.3) * step, r1 = rnd(), r2 = rnd(), r3 = rnd(), r4 = rnd(); if (Math.abs(x) > half - 20 || Math.abs(z) > half - 20) continue;
             const veg = island.vegAt(x, z), patch = stand(x, z); if (veg < 0.3 || r1 > veg * sstep(0.3, 0.6, patch) * 0.85 || !far(x, z)) continue;
             const h = island.heightAt(x, z); if (h < 2 || h > 75 || blocked(x, z, 3) || inVista(x, z) || island.strataAt(x, z) > 0.4 || island.slopeAt(x, z) > 0.55 || beachy(x, z, h)) continue;
-            const site = wood(x, z, h, veg), old = r4 > 0.985 - 0.035 * site.age, torn = gapAt(x, z); if (torn > r1 * 7 % 1 || crag(x, z) || (shoreOf(x, z, h) > 0.3 && fbm2(x / 17 + 31, z / 17 + 5, 2) > 0.12)) continue; let [name, hue] = species(site, r2, r3); const salt = salted(x, z, h); if (r4 * 7.3 % 1 < 0.75 * salt) continue;
+            const site = wood(x, z, h, veg), old = r4 > 0.985 - 0.035 * site.age, torn = gapAt(x, z); if (torn > r1 * 7 % 1 || crag(x, z) || (shoreOf(x, z, h) > 0.3 && fbm2(x / 17 + 31, z / 17 + 5, 2) > 0.12)) continue; let [name, hue] = species(site, r2, r3); const salt = salted(x, z, h); if (r4 * 7.3 % 1 < Math.max(0.85 * salt, 0.8 * loose(x, z))) continue;
             // (an old broad crown is thirty metres across: near a stop it would be a picture larger than it was taken)
             if (old) name = r3 < 0.45 ? 'giant' : r3 < 0.6 || nearCam(x, z, 260) ? 'spruce0' : r3 < 0.8 ? 'ash' : 'laurel'; else if (name === 'giant') name = 'spruce1';
             const s = old ? lerp(0.95, 1.22, r2) * (name === 'laurel' ? 1.7 : name === 'ash' ? 1.35 : 1) : lerp(0.32, 0.5 + 0.28 * site.age, r2 * 5 % 1) * (1 - 0.3 * salt);
@@ -174,7 +183,17 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
         const step = 4.6 / Math.sqrt(Math.max(0.45, density)), rnd = mulberry32(515), n = Math.floor(1700 / step);
         for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
             const x = (i + rnd()) * step, z = (j + rnd()) * step, r1 = rnd(), r2 = rnd(), r3 = rnd(); if (Math.abs(x) > half - 20 || Math.abs(z) > half - 20) continue;
-            const veg = island.vegAt(x, z); if (veg < 0.1) continue;
+            const veg = island.vegAt(x, z);
+            // (a few of them stand out on the sand in front of a wood that ends there, more the nearer it is)
+            if (veg < 0.24 && r1 < 0.16 && Math.hypot(x * 0.93, z * 1.04) > 600 && beachy(x, z, island.heightAt(x, z))) {
+                const h = island.heightAt(x, z), most = (d) => Math.max(island.vegAt(x + d, z), island.vegAt(x - d, z), island.vegAt(x, z + d), island.vegAt(x, z - d));
+                if (h > 1.7 && r1 < (most(12) > 0.35 ? 0.16 : most(28) > 0.35 ? 0.06 : 0) && !nearCam(x, z, 150) && !stops.some((p) => Math.hypot(x - p.site.x, z - p.site.z) < 90) && !offshore(x, z) && !blocked(x, z, 2) && island.strataAt(x, z) < 0.3 && island.slopeAt(x, z) < 0.3) {
+                    const name = r2 < 0.45 ? 'shore1' : r2 < 0.7 ? 'gnarl' : 'laurel', s = lerp(0.3, 0.62, r3);
+                    if (sunlight && SHAPE[name]) sunlight.addTree(x, z, SHAPE[name], H(name) * s, Rad(name) * s * 1.05); add(name, x, h - 0.12, z, s, r1 * 977 % 6.283, green(name, 0.6, x, z), 0.95 * tone(name), leaning(x, z, r3));
+                }
+                continue;
+            }
+            if (veg < 0.1 || (r1 * 61 % 1 < 0.6 && !nearCam(x, z, 150) && r1 * 61 % 1 < 0.6 * salted(x, z, island.heightAt(x, z)))) continue;
             const patch = stand(x, z), edge = sstep(0.1, 0.3, veg) * (1 - sstep(0.45, 0.85, veg)) + sstep(0.28, 0.42, patch) * (1 - sstep(0.5, 0.66, patch)), wood = veg * sstep(0.3, 0.7, patch);
             if (r1 > 0.78 * edge + 0.34 * wood || framed(x, z)) continue;
             const h = island.heightAt(x, z); if (h < 1.0 || island.slopeAt(x, z) > 0.5 || island.strataAt(x, z) > 0.5 || island.volcanicAt(x, z) > 0.6 || island.trailAt(x, z) > 0.4) continue;
