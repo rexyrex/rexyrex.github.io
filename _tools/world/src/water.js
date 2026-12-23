@@ -82,7 +82,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         const lag = slow.mul(2.7).add(quick.mul(0.55)).toConst(), beat = t.div(SURF.period);
         const phase = (torn ? off.div(SURF.length).add(beat).add(lag).add(torn) : off.div(SURF.length).add(beat).add(lag)).toConst(), id = floor(phase).toConst(), f = fract(phase).toConst();
         // no breaker runs the whole length of a beach: each is strong here and weak there
-        const strong = smoothstep(0.2, 0.6, texture(foam.tex, xz.div(233).add(vec2(id.mul(0.377), id.mul(0.193)))).level(0).b).toConst();
+        const strong = smoothstep(0.16, 0.52, texture(foam.tex, xz.div(233).add(vec2(id.mul(0.377), id.mul(0.193)))).level(0).b).toConst();
         const where = smoothstep(strong.mul(34).add(26), strong.mul(22).add(12), off).mul(smoothstep(-4.0, 3.0, off)).toConst();
         // the last of it runs up the sand and slides back
         const g = fract(beat.add(lag)).toConst(), run = smoothstep(0.0, 0.2, g).mul(smoothstep(0.98, 0.3, g));
@@ -392,11 +392,11 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         // But the picture was taken without water, and looks straight on where water would bend the look down, to forty degrees and
         // more. Flat across the sea it sees the hills of the bed one behind the other, each with an outline, and through the
         // surface those would stand like sheets of coloured glass. So there the bed is not looked at but worked out, from the map: how
-        // deep it lies below this very spot, and what grows on it. Only what is no part of the bed, a leg, a rock, is still seen.
+        // deep it lies below this very spot, and what grows on it. Only what is no part of the bed and comes near the surface, a leg, a rock, is still seen.
         const known = float(0).toVar(), daylight = irrSky.add(uSunColor.mul(uSunDir.y).mul(shade)).toConst();
         If(open.greaterThan(0.003).and(V.y.lessThan(0.8)), () => {
             known.assign(open.mul(smoothstep(0.8, 0.55, V.y)).mul(max(smoothstep(0.25, 1.1, depth), smoothstep(25.0, 80.0, dist).mul(smoothstep(0.03, 0.4, depth)))));
-            If(dist.lessThan(400), () => { const at = P.sub(V.mul(sight)); known.mulAssign(max(smoothstep(1.1, 0.5, at.y.sub(terrain.gridHeight(at.xz))), smoothstep(250.0, 400.0, dist))); });
+            If(dist.lessThan(400), () => { const at = P.sub(V.mul(sight)); known.mulAssign(max(smoothstep(0.5, 1.1, at.y.sub(terrain.gridHeight(at.xz))).mul(smoothstep(-2.2, -0.8, at.y)).oneMinus(), smoothstep(250.0, 400.0, dist))); });
             If(known.greaterThan(0).and(depth.lessThan(30)), () => {
                 const sn = V.xz.mul(1 / 1.33).toConst(), on = xz.sub(sn.div(sqrt(float(1).sub(dot(sn, sn)))).mul(min(depth, 12))).toConst();
                 const lod = (size) => clamp(log2(dist.mul(0.15 / size)), 0.0, 7.0), look = (at, size) => texture(noiseTex, at.div(size)).level(lod(size));
@@ -448,7 +448,10 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             const lace = mix(web.r.mul(0.72).add(web.g.mul(0.12)).add(wide.r.mul(0.16)), wide.r.mul(0.6).add(web.r.mul(0.4)), smoothstep(0.25, 1.4, foot)).toConst();
             const fill = (much) => smoothstep(much.oneMinus().sub(0.13), much.oneMinus().add(0.13), lace);
             // breakers: solid white where the crest has just gone over, a web torn wider and wider behind it
-            const fresh = exp(s.f.mul(-8.5)).mul(smoothstep(0.0, 0.03, s.f)).mul(1.25), old = exp(s.f.mul(-2.1)).mul(0.53);
+            // (how far behind the crest a place lies is told by the depth: over a flat, where that hardly changes, the white of one
+            // breaker would cover half a beach. There it is kept to the few metres it has elsewhere.)
+            const level = clamp(steep.mul(22), 0.16, 1).toConst(), back = s.f.div(level).toConst();
+            const fresh = exp(back.mul(-6.2)).mul(smoothstep(0.0, 0.03, s.f)).mul(1.3), old = exp(back.mul(-2.1)).mul(0.55);
             const breakers = surf.mul(s.strong.mul(0.72).add(0.28)).mul(max(fresh, old));
             // The thin edge that runs up the sand, and the wash round anything that stands in the sea. From far off that edge
             // is narrower than the map of the ground can draw it: there the ground is asked a few metres to one side or the
@@ -463,7 +466,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
                     brim.assign(mix(film, max(P.y.sub(terrain.gridHeight(xz.add(rag))), 0).add(film.mul(0.25)), far));
                     more.addAssign(min(far.mul(across.mul(1.5).add(0.8).add(min(steep, 2.0).mul(1.6))).mul(alive), 2.7));
                 });
-                wash.assign(smoothstep(more.mul(0.7), 0.03, brim).mul(0.34).add(smoothstep(more.mul(2.4), 0.2, brim).mul(0.17).mul(far.mul(0.7).add(1))).mul(mix(1.0, alive, far)).mul(open).mul(smoothstep(18.0, 3.0, s.off).mul(0.2).add(1)).mul(sin(t.mul(0.92).add(s.lag.mul(6.3))).mul(0.16).add(0.84)));
+                wash.assign(smoothstep(more.mul(0.7), 0.03, brim).mul(0.34).add(smoothstep(more.mul(2.4), 0.2, brim).mul(0.17).mul(far.mul(0.7).add(1))).mul(mix(1.0, alive, far)).mul(open).mul(smoothstep(18.0, 3.0, s.off).mul(0.2).add(1)).mul(sin(t.mul(0.92).add(s.lag.mul(6.3))).mul(0.16).add(0.84)).mul(level.mul(0.5).add(0.5)));
             });
             // the front of the sheet that runs up the sand pushes a thin line of froth before it, and leaves it there as it slides back
             // (seen from close by only: farther off it would draw an outline round every reef that comes near the surface)
