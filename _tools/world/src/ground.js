@@ -5,9 +5,9 @@
 // requirement: if they do not come, `loadGround` gives null and the ground is painted (painted.js).
 import * as THREE from 'three/webgpu';
 import {
-    Fn, texture, vec2, vec3, vec4, float, floor, fract, sin, cos, dot, pow, max, step, mix, int, abs, dFdx, dFdy, interleavedGradientNoise, screenCoordinate,
+    Fn, texture, vec2, vec3, vec4, float, floor, fract, sin, cos, dot, pow, max, step, mix, int, abs, dFdx, dFdy, interleavedGradientNoise, screenCoordinate, specularColor, specularColorBlended, specularF90,
 } from 'three/tsl';
-import { grainSeed } from './tsl.js';
+import { grainSeed, smoothstep } from './tsl.js';
 
 // keep in step with LAYERS in assets/ground.py
 export const LAYER = { litter: 0, soil: 1, grass: 2, gravel: 3, sand: 4, mud: 5, pebbles: 6, rock: 7, strata: 8, basalt: 9 };
@@ -86,3 +86,13 @@ export const patch = Fn(([at, r, spin]) => {
 // reads one layer at `uv`, whose own derivatives are given: the shifted coordinates jump from pixel to pixel
 export const turn = (d, p) => vec2(d.x.mul(p.z).sub(d.y.mul(p.w)), d.x.mul(p.w).add(d.y.mul(p.z)));
 export const readLayer = (tex, layer, p, dx, dy) => texture(tex, p.xy).depth(layer).grad(turn(dx, p), turn(dy, p));
+
+// Turf, litter, gravel and broken stone do not shine at a low angle as a smooth sheet of the same roughness would: what one
+// sees from there is the near side of every blade and stone, and the gaps between them. (With the sheet's shine a far bank
+// is as pale as putty, and a wood's floor is the blue of the sky.) `rough`: the material's roughness; what is smoother keeps its shine.
+export const matte = (mat, rough) => {
+    mat.setupSpecular = () => {
+        const k = smoothstep(0.95, 0.55, rough).toConst(), f0 = vec3(0.04).mul(k.mul(0.8).add(0.2)).toConst();
+        specularColor.assign(f0); specularColorBlended.assign(f0); specularF90.assign(k.mul(0.94).add(0.06));
+    };
+};

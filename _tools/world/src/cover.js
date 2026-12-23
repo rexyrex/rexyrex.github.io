@@ -209,8 +209,9 @@ function clumps({ grove, group, amount, island, quality, terrain, noiseTex, foot
     // (How steeply one may look down on a tuft that is a picture before it gives way. On the phones most of the turf
     // is such pictures, at half the size: they stay longer, and are read a size sharper, or the blades run into lumps.)
     const LOOK = amount >= 0.6 ? 0.46 : 0.64, FINER = amount >= 0.6 ? 0 : 1.3;
-    // (a cloth is taken up as the lens climbs away from it: how much of it is still down, seen from this high)
-    const down = (B, h) => smoothstep(B * 0.62, B * 0.42, uEye.y.sub(h));
+    // (a cloth is taken up as the lens climbs away from it: how much of it is still down, seen from this high. From
+    // higher than the highest place anyone stands a tuft is a pixel, and the ground is painted with its own)
+    const gone = (B) => Math.min(B * 0.62, 26), down = (B, h) => smoothstep(gone(B), gone(B) * 0.66, uEye.y.sub(h));
 
     const material = (B, uMid, inner, uKind, uWide, uDry, card, tallest) => {
         const m = new LeafMaterial({ side: THREE.DoubleSide });
@@ -225,7 +226,8 @@ function clumps({ grove, group, amount, island, quality, terrain, noiseTex, foot
         const sand = float(1).sub(smoothstep(2.6, 5.8, h.add(texture(noiseTex, w.mul(1 / 190)).level(0).r.sub(0.5).mul(2.2)))).mul(float(1).sub(strata.mul(0.6))).mul(coast);
         // (out on the stacks the salt wind keeps it as short and dry as on sand: no fern hangs over an edge there)
         const salt = smoothstep(722.0, 752.0, length(w.mul(vec2(0.93, 1.04)))).mul(smoothstep(8.0, 12.0, h)), arid = max(max(strata, sand), salt);
-        const g = sward({ veg, strata, volcanic, trail, slope, h, sand, wide, small }), foot = footprints.at(w, true);
+        // (a patch thins out over a metre or more, blade by blade: the ground under it has its edge further in)
+        const g = sward({ veg, strata, volcanic, trail, slope, h, sand, wide, small, blur: float(0.072) }), foot = footprints.at(w, true);
         // it grows long beside a stone, where nothing treads and the rain runs off
         const lee = smoothstep(0.12, 0.6, foot.g).mul(float(1).sub(g.lush.mul(0.6)));
         // thick within a patch, thinning over its last half metre; between the patches a tuft here and there
@@ -245,16 +247,22 @@ function clumps({ grove, group, amount, island, quality, terrain, noiseTex, foot
         const alive = step(s.z, grow).mul(step(0.004, on)), at = varying(vec4(on, dot(positionGeometry, qrot(frame, vec3(1, 0, 0))), positionGeometry.y.div(tallest), s.w)), vOn = at.x;
         // a clump at the edge of its patch is a small one
         const size = mix(lo, hi, fract(s.w.mul(17.3)).mul(0.55).add(saturate(grow.sub(s.z).mul(1.6)).mul(0.45))).mul(wet.mul(0.5).add(lee.mul(LEE)).mul(float(1).sub(flat)).add(1)).mul(mix(1.0, 0.62, salt));
+        // No meadow is of one height or one green. It stands knee-high here and is grazed short there; and in drifts, and
+        // here and there on its own, a clump has gone to seed and dried, from the tips down.
+        const hue = fract(s.y.mul(37).add(s.z.mul(3))), drift = smoothstep(0.38, 0.62, wide.g.mul(0.55).add(small.a.mul(0.45))), many = mix(0.1, 0.5, drift);
+        const sere = max(smoothstep(many, many.mul(0.55), fract(hue.mul(7.3).add(s.x.mul(3.1)))), max(smoothstep(0.05, 0.6, strata).mul(0.85), g.fringe.mul(0.75))).mul(uDry);
+        const rise = mix(1.0, mix(0.6, 1.3, smoothstep(0.34, 0.66, fine.r.mul(0.45).add(small.g.mul(0.55)))).mul(sere.mul(0.22).add(1.0)), uDry);
         const yaw = s.w.mul(61.7).add(s.z.mul(23)), c = cos(yaw), n = sin(yaw), rot = (v) => vec3(v.x.mul(c).add(v.z.mul(n)), v.y, v.z.mul(c).sub(v.x.mul(n)));
         const stand = (when) => Fn(() => {
-            const p = rot(positionGeometry.mul(vec3(uWide, 1, uWide)).mul(size)), gust = texture(noiseTex, w.mul(1 / 120).add(windDir.mul(time.mul(0.025)))).level(0).r;
+            const p = rot(positionGeometry.mul(vec3(uWide, rise, uWide)).mul(size)), gust = texture(noiseTex, w.mul(1 / 120).add(windDir.mul(time.mul(0.025)))).level(0).r;
             const wave = sin(dot(w, windDir).mul(0.42).sub(when.mul(1.5)).add(s.y.mul(2.4))).mul(0.5).add(0.5), blow = gust.mul(1.3).add(0.1).mul(wave.mul(0.75).add(0.25)).mul(p.y.max(0)).mul(p.y.max(0)).mul(0.55).mul(float(1).sub(flat));
             // (it stands upright, on ground that slopes)
             const lift = nx.mul(p.x).add(nz.mul(p.z)).div(ny).negate();
             return vec3(w.x.add(p.x).add(windDir.x.mul(blow)), h.add(p.y).add(lift).sub(mix(0.025, -0.012, flat)), w.y.add(p.z).add(windDir.y.mul(blow))).mul(alive).add(vec3(w.x, h, w.y).mul(float(1).sub(alive)));
         })();
         m.positionNode = stand(time); if (quality.taa) tellStep(m, stand(timeWas), m.positionNode);
-        const hue = fract(s.y.mul(37).add(s.z.mul(3))), tint = varying(mix(mix(vec3(0.84, 1.03, 1.0), vec3(1.16, 1.08, 0.88), saturate(hue.mul(0.55).add(small.g.mul(0.7)).sub(wet.mul(0.5)))), vec3(1.5, 1.16, 1.7), max(smoothstep(0.05, 0.6, strata).mul(0.85), g.fringe.mul(0.55).add(smoothstep(0.93, 1.0, hue).mul(0.6))).mul(uDry)).mul(fract(s.x.mul(91)).mul(0.3).add(0.9)));
+        const fresh = mix(vec3(0.92, 1.0, 1.05), vec3(1.24, 1.03, 0.92), saturate(hue.mul(0.55).add(small.g.mul(0.7)).sub(wet.mul(0.5)))), tip = positionGeometry.y.div(tallest).max(0).mul(0.45).add(sere.mul(0.75)).min(1);
+        const tint = varying(mix(fresh, vec3(2.0, 1.22, 1.75), tip.mul(max(sere, 0.3)).mul(uDry)).mul(fract(s.x.mul(91)).mul(0.36).add(0.84)));
         // Lit as a field and not as a hundred thousand facets: mostly the sky above it, a little its own lean
         const seen = grove.dress(m, { N: varying(rot(qrot(frame, vec3(0, 0, 1)))), T: varying(rot(qrot(frame, vec3(1, 0, 0)))), C: varying(vec3(nx, ny, nz).add(rot(attribute('crown', 'vec4').xyz).mul(0.35))), a: varying(vec4(card ? aux.x.mul(0.42).add(0.56) : aux.x.mul(0.78).add(0.22), aux.yzw)), tint, dust: varying(max(smoothstep(0.05, 0.45, strata).mul(0.8), smoothstep(0.1, 0.7, max(sand, salt)).mul(0.62))), round: card ? 0.85 : 0.55, gloss: 0.5, finer: card ? FINER : 0, wash: mix(vec3(1), vec3(0.6, 0.64, 0.66), flat).mul(card ? vec3(0.8, 0.92, 0.95) : vec3(1)) });
         // Some way off the blades in a picture of a tuft run together, and what is left is a lump with one light on it.
@@ -289,7 +297,7 @@ function clumps({ grove, group, amount, island, quality, terrain, noiseTex, foot
         const e = camera.position, up = e.y - Math.max(0, island.heightAt(e.x, e.z)); uEye.value.copy(e); camera.getWorldDirection(fwd); const fl = Math.hypot(fwd.x, fwd.z) || 1;
         pm.copy(camera.matrixWorld).invert().premultiply(camera.projectionMatrix); fr.setFromProjectionMatrix(pm, camera.coordinateSystem);
         for (const c of cloths) {
-            const B = c.B, mx = e.x + (fwd.x / fl) * B * 0.34, mz = e.z + (fwd.z / fl) * B * 0.34, on = up < B * 0.62; c.uMid.value.set(mx, mz);
+            const B = c.B, mx = e.x + (fwd.x / fl) * B * 0.34, mz = e.z + (fwd.z / fl) * B * 0.34, on = up < gone(B); c.uMid.value.set(mx, mz);
             if (!on) { for (const k of c.list) k.mesh.visible = false; continue; }
             // (a square that the cloth's edge runs through lies partly at one side of it and partly at the other)
             const half = B / SIDE / 2; let same = true, some = 0;

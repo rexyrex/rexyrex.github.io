@@ -13,7 +13,7 @@ import * as THREE from 'three/webgpu';
 import { attribute, varying } from 'three/tsl';
 import { WORLD, VOLCANO, STACKS, LOG_RIB } from './island.js';
 import { clamp, lerp, smoothstep, fbm2, hash2, perlin2 } from './noise.js';
-import { blockAt, layerAt, blockSize, slabSize, swell, jog, SLAB, HUGE, BROAD, MASS, inland, LEAN, SWAY } from './joints.js';
+import { blockAt, layerAt, blockSize, slabSize, swell, jog, SLAB, HUGE, BROAD, MASS, inland, thrown, LEAN, SWAY } from './joints.js';
 import { SEDIMENT, LAVA, BEND, bedAt } from './beds.js';
 import { lavaBed, columnSize, columnTop, isColumned, dykeAt } from './volcano.js';
 import { sampleWrap } from './textures.js';
@@ -46,7 +46,7 @@ function sediment(x, z, bend, back, noise) {
         if (i !== last) {
             const bed = SEDIMENT[i], thick = Math.min((SEDIMENT[i + 1] ? SEDIMENT[i + 1][0] : bed[0] + 4) - bed[0], 12), firm = smoothstep(0.35, 0.6, bed[1]);
             last = i; mid = bed[0] + thick * 0.5; sheer = lerp(0.35, 1, firm) * back;
-            out = lerp(-1.35, 0.55 + 0.6 * bed[1], firm) + block(x, z, blockSize(thick, i), i * 5.1, 40 + i, lerp(0.5, 1.6, firm), 0.16 * firm, 0.8 * firm) * (1 - 0.85 * smoothstep(MASS[2], MASS[3], noise(x / MASS[0] + i * MASS[1], z / MASS[0])));
+            out = lerp(-1.35, 0.55 + 0.6 * bed[1], firm) + block(x, z, blockSize(thick, i), i * 5.1, 40 + i, lerp(0.5, 2.3, firm), 0.27 * firm, 1.1 * firm) * (1 - 0.6 * smoothstep(MASS[2], MASS[3], noise(x / MASS[0] + i * MASS[1], z / MASS[0])));
         }
         proud = out;
         return out + (yb - mid) * sheer + big;
@@ -78,7 +78,9 @@ function flow(x, z, bend, back) {
 // (`grow`: the mountain is built of the same slabs, several times as large. Bricked up in the sizes of a sea cliff
 // it was a sea cliff's size)
 function slabs(x, z, sway, back, grow, noise) {
-    const big = 1.3 * fbm2(x / 27 + 1, z / 27, 2) + (grow === HUGE ? 0 : grow > 1 ? master(x, z, 19, 3, 4.4) : master(x, z, 10.5, 3, 2.6)) + 0.4, lean = x * LEAN[0] + z * LEAN[1] + sway, S = SLAB * grow, X = x / grow, Z = z / grow;
+    // (a pier between two faults stands out or back as one, and along a fault the rock is crushed and has gone)
+    const fault = grow > 1 ? thrown(x - VOLCANO.x, z - VOLCANO.z) : null, pier = fault ? 1.5 * fault[1] - 2.4 * (1 - smoothstep(0, 3.2, fault[2])) : 0;
+    const big = 1.3 * fbm2(x / 27 + 1, z / 27, 2) + (grow === HUGE ? 0 : grow > 1 ? master(x, z, 19, 3, 4.4) : master(x, z, 10.5, 3, 2.6)) + 0.4 + pier, lean = x * LEAN[0] + z * LEAN[1] + sway + (fault ? fault[0] : 0), S = SLAB * grow, X = x / grow, Z = z / grow;
     let last = 1e9, set = 0, foot = 0, head = 0, size = 1, mid = 0, loose = 1;
     return (y) => {
         const Y = (y + lean) / grow, u = Y / SLAB, w = swell(u, X, Z), l = layerAt(w), i = l[0] & 63;
@@ -183,7 +185,7 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
         if (lookedAt(x, z)) d = 60;
         return Math.max(5, Math.round((d < 14 && scale === 1 ? 44 : d < 45 ? 31 : d < 100 ? 22 : d < 210 ? 13 : d < 400 ? 9 : 5) / scale));
     };
-    const worn = [], tiles = new Map(), ledges = [];         // (spots on the treads of the near cliffs, where what has fallen can lie)
+    const worn = [], tiles = new Map(), tops = new Map(), ledges = [];         // (spots on the treads of the near cliffs, where what has fallen can lie)
     let tris = 0, over = [], row = [];                          // (the chunks of the row before, and of this one, as they came out)
 
     const chunk = (x0, z0, ci) => {
@@ -301,14 +303,41 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
             }
             if (any) for (let c = 0; c < SS; c++) if (gone[c]) fall(base + c, c, y);
         }
+        // And on the stack that is looked at no post is left standing by itself, thick as it may be: whatever is parted from
+        // the rest at one level, and is no bigger than a few steps across, went with the stone that stood beside it.
+        if (lookedAt(x0 + SIDE / 2, z0 + SIDE / 2)) {
+            const mark = new Int32Array(SS), heap = [];
+            for (let y = ny - 1; y > 0; y--) {
+                const base = y * SS; mark.fill(0); let n = 0;
+                for (let c0 = 0; c0 < SS; c0++) {
+                    if (mark[c0] || f[base + c0] >= 0) continue;
+                    n++; mark[c0] = n; heap.length = 0; heap.push(c0); let edge = false, all = true;
+                    for (let h = 0; h < heap.length; h++) {
+                        const c = heap[h], i = c % S, j = (c - i) / S; if (i === 0 || j === 0 || i === S - 1 || j === S - 1) { edge = true; continue; }
+                        if (done[c] || !firm[c]) all = false;
+                        for (const q of [-1, 1, -S, S]) if (!mark[c + q] && f[base + c + q] < 0) { mark[c + q] = n; heap.push(c + q); }
+                    }
+                    if (!edge && all && heap.length * v * v < 34) for (const c of heap) fall(base + c, c, y);
+                }
+            }
+        }
         // (On the stack, how high the stone still stands where some of it has gone: what grows there is set on that.)
         if (lookedAt(x0 + SIDE / 2, z0 + SIDE / 2)) for (let j = Math.ceil((z0 + HALF) / cell); j * cell - HALF < z0 + SIDE; j++) for (let i = Math.ceil((x0 + HALF) / cell); i * cell - HALF < x0 + SIDE; i++) {
             const o = j * N + i, c = Math.round((j * cell - HALF - zo) / v) * S + Math.round((i * cell - HALF - xo) / v); if (!firm[c]) continue;
             let y = ny - 2; while (y >= 0 && f[c + y * SS] >= 0) y--;
             const h = Math.max(drawn[o], y < 0 ? -1e9 : y0 + (y + ty[c + y * SS]) * v); if (h < H[o] - 0.4) worn.push(o, h);
         }
+        // (And near whoever stands somewhere, how high the stone stands now in every column: what lies about is asked of this.)
+        if (v < 1.3) {
+            const top = new Float32Array(SS);
+            for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+                const c = j * S + i; let y = ny - 2; while (y >= 0 && f[c + y * SS] >= 0) y--;
+                top[c] = Math.max(lin(drawn, xo + i * v, zo + j * v), y < 0 ? -1e9 : y0 + (y + ty[c + y * SS]) * v);
+            }
+            tops.set(Math.round((x0 + HALF) / SIDE) * 1000 + Math.round((z0 + HALF) / SIDE), { top, S, v, xo, zo });
+        }
         // surface nets: one point in every cube the surface passes through, a face across every edge it cuts
-        const idx = new Int32Array(D * D * (ny - 1)).fill(-1), pos = [], nor = [], out = [], ind = [];
+        const idx = new Int32Array(D * D * (ny - 1)).fill(-1), pos = [], nor = [], out = [], ind = [], lies = [];
         // (only as far down and up as the skin goes between the four columns round a cube)
         const foot = (c) => Math.max(0, Math.min(from[c], from[c + 1], from[c + S], from[c + S + 1])), head = (c) => Math.min(ny - 2, Math.max(to[c], to[c + 1], to[c + S], to[c + S + 1]));
         for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) for (let y = foot(j * S + i), top = head(j * S + i); y <= top; y++) {
@@ -345,7 +374,7 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
             pos.push(wx, y0 + (y + py) * v, wz);
             const cc = j * S + i, dHere = (op[o] + op[o + 1] + op[o + S] + op[o + S + 1] + op[o + SS] + op[o + SS + 1] + op[o + SS + S] + op[o + SS + S + 1]) / 8;
             nor.push(nx * 127, nyy * 127, nz * 127, 127 * clamp(0.78 + dHere * 0.2, 0.25, 1));
-            if (nyy > 0.97 && k1 === 0 && v < 1.3 && hash2(pos.length, 1, 17) < 0.22 * v * v && lin(steep, wx, wz) > 0.4) ledges.push(wx, y0 + (y + py) * v, wz);
+            if (nyy > 0.97 && k1 === 0 && v < 1.3 && hash2(pos.length, 1, 17) < 0.22 * v * v && lin(steep, wx, wz) > 0.4) lies.push(pos.length / 3 - 1);
             const ol = Math.hypot(ux[cc], uz[cc]) || 1; out.push(ux[cc] / ol * 127, uz[cc] / ol * 127, 127 * clamp(lin(K, wx, wz), 0, 1), 0);
         }
         const q4 = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (flip) ind.push(a, b, c, b, d, c); else ind.push(a, c, b, b, c, d); };
@@ -371,7 +400,7 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
                 let i = inner.get(a); if (i !== undefined) return i;
                 i = pos.length / 3; inner.set(a, i);
                 for (let k = 0; k < 3; k++) pos.push(pos[a * 3 + k] - nor[a * 4 + k] / 127 * fold);
-                for (let k = 0; k < 4; k++) { nor.push(nor[a * 4 + k]); out.push(out[a * 4 + k]); }
+                for (let k = 0; k < 4; k++) { nor.push(nor[a * 4 + k]); out.push(k < 3 ? out[a * 4 + k] : 127); }
                 return i;
             };
             for (const key of lone.keys()) { const a = Math.floor(key / V), b = key % V; if (!near(a) || !near(b)) continue; const c = deep(a), d = deep(b); ind.push(b, a, c, b, c, d); }
@@ -389,6 +418,8 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
         let kept = 0;
         for (let i = 0; i < ind.length; i += 3) { const r = find(ind[i]); if (many[r] < 90 && !open[r]) continue; ind[kept++] = ind[i]; ind[kept++] = ind[i + 1]; ind[kept++] = ind[i + 2]; }
         ind.length = kept; if (!kept) return;
+        // (what lies on a ledge lies on one that is still there)
+        for (const i of lies) { const r = find(i); if (many[r] >= 90 || open[r]) ledges.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); }
         tris += ind.length / 3;
         const key = Math.floor((x0 + HALF) / (SIDE * TILE) + 0.01) + 64 * Math.floor((z0 + HALF) / (SIDE * TILE) + 0.01);
         let t = tiles.get(key); if (!t) { t = { pos: [], nor: [], out: [], ind: [] }; tiles.set(key, t); }
@@ -410,18 +441,25 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(t.pos), 3));
         g.setAttribute('stone', new THREE.BufferAttribute(new Int8Array(t.nor), 4, true));       // the skin's normal, and how open the spot is
-        g.setAttribute('outward', new THREE.BufferAttribute(new Int8Array(t.out), 4, true));     // which way the whole face looks (x, z), and how much of it is carved
+        g.setAttribute('outward', new THREE.BufferAttribute(new Int8Array(t.out), 4, true));     // which way the whole face looks (x, z), how much of it is carved, and whether it is folded in
         g.setIndex(new THREE.BufferAttribute(new Uint32Array(t.ind), 1));
         g.computeBoundingSphere();
         geometries.push(g);
     }
     for (let n = 0; n < worn.length; n += 2) H[worn[n]] = worn[n + 1];
     island.ledges = ledges;
+    // How high what is left of the ground stands at a place: the height map's word, but where a cliff was carved from close by the
+    // stone's own (the lowest and the highest of the four columns round the place).
+    island.leftAt = (x, z) => {
+        const t = tops.get(Math.floor((x + HALF) / SIDE) * 1000 + Math.floor((z + HALF) / SIDE)); if (!t) return null;
+        const i = Math.max(0, Math.min(t.S - 2, Math.floor((x - t.xo) / t.v))), j = Math.max(0, Math.min(t.S - 2, Math.floor((z - t.zo) / t.v))), c = j * t.S + i;
+        const four = [t.top[c], t.top[c + 1], t.top[c + t.S], t.top[c + t.S + 1]]; return [Math.min(...four), Math.max(...four)];
+    };
     return { drawn, geometries, tris };
 }
 
 // what surface.js needs to know of a carved face
 export const cliffLook = () => {
     const s = varying(attribute('stone', 'vec4')), o = varying(attribute('outward', 'vec4'));
-    return { normal: s.xyz, out: o.xy, cavity: s.w, carved: o.z };
+    return { normal: s.xyz, out: o.xy, cavity: s.w, carved: o.z, fold: o.w };
 };

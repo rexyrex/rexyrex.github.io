@@ -2,12 +2,13 @@
 // few textures of noise. The smallest tier draws it, and so does any other when the scans in ground.js did
 // not arrive.
 import {
-    Fn, If, texture, vec2, vec3, vec4, float, floor, fract, mix, max, abs, normalize, pow, sqrt, positionWorld, cameraPosition, cameraViewMatrix, length, sin, atan,
+    Fn, If, texture, vec2, vec3, vec4, float, floor, fract, mix, max, abs, normalize, pow, sqrt, positionWorld, cameraPosition, cameraViewMatrix, length, sin, atan, exp, dot, clamp,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { smoothstep } from './tsl.js';
 import { VOLCANO } from './island.js';
 import { sward } from './sward.js';
+import { matte } from './ground.js';
 import { SEDIMENT, LAVA, BEND } from './beds.js';
 import { bedArray, bedOf } from './bedsN.js';
 import { lavaBedN } from './volcanoN.js';
@@ -228,17 +229,17 @@ export function paintedSurface({ mat, rockTex, groundTex, noiseTex, infoA, infoB
         return normalize(n);
     })();
 
-    mat.colorNode = albedo;
-    mat.roughnessNode = roughness;
+    mat.roughnessNode = roughness; matte(mat, roughness);
     mat.metalnessNode = float(0);
     mat.normalNode = normalWorld.transformDirection(cameraViewMatrix);
     mat.aoNode = footprints ? aoMacro.mul(float(1).sub(contact.mul(0.5))) : aoMacro;
     mat.envMapIntensity = 1;
-    // where a lake of lava stands against the crater's wall the rock is hot: a band of dull red just above the
-    // surface, brightest in its cracks (x: the lake's level, y: how hot; set by whoever owns the lake)
+    // Where a lake of lava stands against the crater's wall the rock is black with what has splashed on it, and lit close
+    // over the melt, where it looks at it (x: the lake's level, y: how hot; set by whoever owns the lake).
     {
-        const over = h.sub(uLava.x);
-        const hot = smoothstep(5.5, 0.0, over).mul(smoothstep(-1.5, 0.4, over)).mul(smoothstep(66.0, 52.0, vDist)).mul(volcanic);
-        mat.emissiveNode = vec3(1.0, 0.17, 0.02).mul(hot.mul(hot)).mul(mix(1.0, 0.2, smoothstep(0.2, 0.6, rockH))).mul(uLava.y);
+        const over = h.sub(uLava.x), pitted = smoothstep(74.0, 66.0, vDist).mul(volcanic), away = vec2(VOLCANO.x, VOLCANO.z).sub(xz);
+        const looks = clamp(dot(normalWorld.xz, normalize(away)).mul(0.75).sub(normalWorld.y.mul(0.55)).add(0.25), 0.0, 1.0);
+        mat.colorNode = albedo.mul(mix(vec3(1.0), vec3(0.34, 0.33, 0.35), smoothstep(11.0, 2.0, over.add(rockH.sub(0.5).mul(6.0))).mul(pitted)));
+        mat.emissiveNode = vec3(1.0, 0.2, 0.03).mul(exp(max(over, 0.0).div(-1.8))).mul(smoothstep(-1.5, 0.4, over)).mul(looks).mul(pitted).mul(mix(1.0, 0.2, smoothstep(0.2, 0.6, rockH))).mul(uLava.y).mul(0.8);
     }
 }

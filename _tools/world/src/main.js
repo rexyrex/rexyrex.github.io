@@ -147,7 +147,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     const scenes = createScenes({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, kit, water, apps, skyLights: [sun, hemi], lava: props.lava, footprints });
     scene.add(scenes.group);
     // (before the plants, which leave the large ones room)
-    const rocks = rockScans && !flags.bare ? createRocks({ island, places, quality: q, terrain, noiseTex, scans: rockScans, ground, footprints, keepClear: props.clear.concat(scenes.clear) }) : null;
+    const rocks = rockScans && !flags.bare ? createRocks({ island, places, quality: q, terrain, noiseTex, scans: rockScans, ground, footprints, sunDir, keepClear: props.clear.concat(scenes.clear) }) : null;
     if (rocks) scene.add(rocks.group);
     await say('Planting the forest', 0.78);
     const scans = await plantsP;

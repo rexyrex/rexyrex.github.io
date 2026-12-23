@@ -13,18 +13,40 @@
 import * as THREE from 'three/webgpu';
 import {
     Fn, attribute, positionLocal, normalLocal, varying, uniform, texture, textureLoad, vec2, vec3, vec4, mat4, ivec2, int, float, floor, mix, max, min,
-    normalize, length, dot, cross, step, abs, select, positionWorld, cameraViewMatrix, dFdx, dFdy,
+    normalize, length, dot, cross, step, abs, fract, sin, cos, sqrt, select, positionWorld, cameraViewMatrix, dFdx, dFdy, uniformArray,
 } from 'three/tsl';
 import { smoothstep, grain } from './tsl.js';
 import { VOLCANO } from './island.js';
 import { mulberry32, clamp as cl, lerp, fbm2, smoothstep as sstep } from './noise.js';
-import { LAYER, fetchImage, arrayTexture } from './ground.js';
+import { LAYER, fetchImage, arrayTexture, matte } from './ground.js';
 
 const VERSION = 1, WIDTH = 1024;
 // keep in step with SHAPES in assets/ground_rocks.py
 const SHAPE = { block: 0, slab: 1, wedge: 2, tooth: 3, hump: 4, split: 5, knob: 6, flag: 7, cobble: 8, stone: 9 };
 const FRESH = [SHAPE.block, SHAPE.slab, SHAPE.wedge, SHAPE.tooth, SHAPE.split, SHAPE.stone, SHAPE.flag];      // broken not long ago
 const WORN = [SHAPE.hump, SHAPE.knob, SHAPE.cobble, SHAPE.hump, SHAPE.flag, SHAPE.cobble];                    // rolled by water, or old
+
+// A scan of a block is a block, with corners, and a boulder that has lain about for ten thousand years has none. So every
+// rock loses its shoulders, the squarest shapes most, and has a side or two broken off, each its own: no two of a shape are
+// alike, and none is a box. (Written twice, for the shader that draws it and for the sums that say how it lies.)
+const ROUND = { block: 0.95, slab: 0.6, wedge: 0.5, tooth: 0.35, hump: 0.2, split: 0.8, knob: 0.15, flag: 0.85, cobble: 0.1, stone: 0.3 };
+const BREAKS = [[7.13, 31.7, 0.62], [13.9, 57.1, 0.7]];           // two throws of the dice that say which way it broke, and how deep it goes
+const wear = (v, e, k, luck) => {
+    const r = Math.hypot(v.x / e[0], v.y / e[1], v.z / e[2]); v.multiplyScalar(1 / (1 + k * Math.max(0, r - 0.9)));
+    for (const [a, b, deep] of BREAKS) {
+        const t = (luck * a % 1) * 6.2832, y = (luck * b % 1) * 0.9 + 0.05, f = Math.sqrt(1 - y * y), nx = Math.cos(t) * f, nz = Math.sin(t) * f;
+        const off = Math.max(0, v.x * nx + v.y * y + v.z * nz - deep * Math.hypot(e[0] * nx, e[1] * y, e[2] * nz)); v.x -= nx * off; v.y -= y * off; v.z -= nz * off;
+    }
+    return v;
+};
+const wearN = (p, e, k, luck) => {
+    const q = p.div(float(1).add(k.mul(max(length(p.div(e)).sub(0.9), 0)))).toVar(), cut = vec4(0, 1, 0, 0).toVar();
+    for (const [a, b, deep] of BREAKS) {
+        const t = fract(luck.mul(a)).mul(6.2832).toConst(), y = fract(luck.mul(b)).mul(0.9).add(0.05).toConst(), f = sqrt(float(1).sub(y.mul(y))).toConst(), n = vec3(cos(t).mul(f), y, sin(t).mul(f)).toConst();
+        const off = max(dot(q, n).sub(length(e.mul(n)).mul(deep)), 0).toConst(); q.subAssign(n.mul(off)); cut.assign(mix(cut, vec4(n, 1), step(1e-4, off)));
+    }
+    return { q, cut };
+};
 
 // on the crater's near edge: [metres along it, metres back from where the ground is lost from sight, size]
 const RIM = [[-6.6, 0.1, 1.1], [-4.9, 0.1, 1.3], [-3.7, 0.6, 0.45], [-2.9, 0, 0.95], [-2.0, 0.5, 0.4], [-0.9, -0.1, 1.15], [-0.1, 0.3, 0.5], [1.6, 0.1, 0.55], [2.3, 0, 1.25], [3.2, 0.5, 0.5], [4.3, 0.1, 1.0], [5.7, 0.1, 0.8], [0.75, 0, 0.75]];
@@ -69,7 +91,8 @@ export async function loadRocks({ base = '/assets/island/ground/', size = 512 } 
             }
             // the coarsest level's corners, to find how a rock lies once it is turned
             const c = raw[s * levels + levels - 1], pts = []; for (let k = 0; k < c.i.length; k += 5) pts.push(c.i[k] / 20000, (c.i[k + 1] - mid) / 20000, c.i[k + 2] / 20000);
-            box.push({ pts, height: (hi - lo) / 20000 });
+            const half = [0, 1, 2].map((a) => { let q = 1e-3; for (let i = a; i < pts.length; i += 3) q = Math.max(q, Math.abs(pts[i])); return q; });
+            box.push({ pts, half, round: Object.values(ROUND)[s], height: (hi - lo) / 20000 });
         }
         const shapeTex = new THREE.DataTexture(d, WIDTH, rows, THREE.RGBAFormat, THREE.FloatType);
         shapeTex.minFilter = shapeTex.magFilter = THREE.NearestFilter; shapeTex.generateMipmaps = false; shapeTex.needsUpdate = true;
@@ -88,13 +111,17 @@ export async function loadRocks({ base = '/assets/island/ground/', size = 512 } 
     } catch (e) { return null; }
 }
 
-export function createRocks({ island, places, quality, terrain, noiseTex, scans, ground = null, footprints = null, keepClear = [] }) {
+export function createRocks({ island, places, quality, terrain, noiseTex, scans, ground = null, footprints = null, keepClear = [], sunDir = null }) {
     const group = new THREE.Group(); group.name = 'rocks';
-    const FULL = quality.post >= 2;
+    const FULL = quality.post >= 2, sun = sunDir ? [sunDir.x / Math.hypot(sunDir.x, sunDir.z), sunDir.z / Math.hypot(sunDir.x, sunDir.z)] : [0, 0];
 
     // ---- where they lie ----------------------------------------------------------------------------------
     const rocks = [], clear = [];                // 16 numbers a rock, as the instances are laid out below
-    const rnd = mulberry32(9071), lake = island.heightAt(VOLCANO.x, VOLCANO.z) + 1.7;
+    // (Chance is dealt afresh for every patch of ground and every kind of stone: with one long run of it for the whole island a
+    // gully cut on the mountain would rearrange the stones at the other end.)
+    let draw = mulberry32(9071);
+    const rnd = () => draw(), deal = (a, b = 0) => { draw = mulberry32((9071 + a * 73856093 + b * 19349663) | 0); };
+    const lake = island.heightAt(VOLCANO.x, VOLCANO.z) + 1.7;
     const Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), NRM = new THREE.Vector3();
     const coastAt = (x, z) => Math.hypot(x * 0.93, z * 1.04) > 600;
     const stops = places.filter((p) => !p.aerial);
@@ -113,7 +140,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     const broken = (lo, hi) => Math.min(hi, lo * Math.pow(1 - rnd() * 0.9999, -1 / 1.75));
 
     // (`at`: how high it lies, where that is not the ground's own height: on a ledge of a carved cliff)
-    const put = (x, z, s, set, { sink = 0.3, tumble = 0.35, at = null, anywhere = false, seen = false } = {}) => {
+    const put = (x, z, s, set, { sink = 0.3, tumble = 0.35, at = null, anywhere = false, seen = false, melt = false } = {}) => {
         const h = at === null ? island.heightAt(x, z) : at;
         if (h < -2.5 || !(anywhere || seen || free(x, z, s))) return false;
         const strata = island.strataAt(x, z), vol = island.volcanicAt(x, z), veg = island.vegAt(x, z), coast = coastAt(x, z);
@@ -123,26 +150,33 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         const e = Math.max(0.4, s * 0.7), hx = island.heightAt(x + e, z) - island.heightAt(x - e, z), hz = island.heightAt(x, z + e) - island.heightAt(x, z - e);
         if (at === null) NRM.set(-hx / (2 * e), 1, -hz / (2 * e)).normalize(); else NRM.set(0, 1, 0);
         Q.setFromUnitVectors(UP, NRM); E.set((rnd() - 0.5) * 2 * tumble, rnd() * 6.283, (rnd() - 0.5) * 2 * tumble); Q.multiply(Q2.setFromEuler(E));
-        let lo = 1e9, hi = -1e9;
-        for (let i = 0; i < b.pts.length; i += 3) { V.set(b.pts[i], b.pts[i + 1], b.pts[i + 2]).applyQuaternion(Q); if (V.y < lo) lo = V.y; if (V.y > hi) hi = V.y; }
+        // (in the crater none lies where the lake would have it)
+        const v = rnd(), w = rnd(), bright = lerp(0.72, 1.25, rnd()), inPit = vol > 0.42 && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 74;
+        if (inPit && h < lake + 5 && !melt) return false;
+        let lo = 1e9, hi = -1e9; const luck = rnd();
+        for (let i = 0; i < b.pts.length; i += 3) { wear(V.set(b.pts[i], b.pts[i + 1], b.pts[i + 2]), b.half, b.round, luck).applyQuaternion(Q); if (V.y < lo) lo = V.y; if (V.y > hi) hi = V.y; }
         // (on a slope it stands on the lowest ground it touches)
         let g = h; if (at === null) for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g = Math.min(g, island.heightAt(x + a * s * 0.6, z + c * s * 0.6));
         if (anywhere && at === null) g = lerp(h - 0.12 * s, g, 0.6);
+        // (Where a cliff was carved the ground it was dealt a place on may have broken away: then it has gone too.)
+        // (If it broke off a step lower down the stone lies on the step.)
+        const left = at === null && island.leftAt ? island.leftAt(x, z) : null;
+        if (left && left[0] < h - 0.15 - 0.2 * s) { if (left[1] - left[0] > 0.5 + 0.4 * s) return true; g += left[0] - h; }
         const y = g - (lo + (hi - lo) * sink) * s;
         // what stone it is
-        const v = rnd(), w = rnd(), bright = lerp(0.72, 1.25, rnd());
         let c = [lerp(0.15, 0.2, v), lerp(0.14, 0.172, v), lerp(0.122, 0.138, v)];
         if (coast && h < 7) c = v < 0.3 ? [0.1, 0.098, 0.096] : v < 0.75 ? [0.2, 0.18, 0.152] : [0.27, 0.225, 0.175];
         if (strata > 0.2) c = v < 0.55 ? [0.3, 0.2, 0.112] : v < 0.85 ? [0.23, 0.132, 0.072] : [0.27, 0.205, 0.135];
         if (vol > 0.42) c = v < 0.72 ? [0.062, 0.057, 0.055] : v < 0.9 ? [0.1, 0.09, 0.083] : [0.12, 0.062, 0.043];
         // (in the pit they are pieces of its walls, and as dusty)
-        if (vol > 0.42 && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 74) c = [lerp(0.13, 0.22, v), lerp(0.1, 0.165, v), lerp(0.08, 0.125, v)];
-        // (further down they are as black as the wall they came off, and none lies where the lake would have it)
-        if (vol > 0.42 && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 74 && h < lake + 32) { if (h < lake + 5) return false; c = c.map((q) => q * 0.42); }
-        const pit = vol > 0.42 && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 74, dry = cl(Math.max(strata, coast && h < 7 ? 0.8 : pit ? 0.55 : 0), 0, 1);
+        if (inPit) c = [lerp(0.13, 0.22, v), lerp(0.1, 0.165, v), lerp(0.08, 0.125, v)];
+        // (further down they are as black as the wall they came off)
+        if (inPit && h < lake + 32) c = c.map((q) => q * 0.42);
+        if (melt) c = [0.062, 0.054, 0.05];
+        const dry = cl(Math.max(strata, coast && h < 7 ? 0.8 : melt ? 0 : inPit ? 0.55 : 0), 0, 1);
         const moss = cl((veg * 1.3 + island.wetAt(x, z) * 0.35 - 0.12) * (1 - strata) * (1 - vol) * (coast && h < 6 ? 0 : 1) * lerp(0.35, 1.25, w), 0, 1);
-        rocks.push(x, y, z, s, Q.x, Q.y, Q.z, Q.w, shape, c[0] * bright, c[1] * bright, c[2] * bright, moss, dry, rnd(), coast ? 1.25 : 0.28);
-        if (footprints && s > 0.12 && stops.some((p) => Math.hypot(x - p.cam[0], z - p.cam[2]) < 64)) footprints.add(x, z, s * 0.74, s > 0.9, true, 1);
+        rocks.push(x, y, z, s, Q.x, Q.y, Q.z, Q.w, shape, c[0] * bright, c[1] * bright, c[2] * bright, moss, dry, luck, coast ? 1.25 : 0.28);
+        if (footprints && s > 0.12 && stops.some((p) => Math.hypot(x - p.cam[0], z - p.cam[2]) < 64)) { footprints.add(x, z, s * 0.74, false, true); if (s > 0.3) footprints.add(x - sun[0] * s * 0.5, z - sun[1] * s * 0.5, s * 0.62, s > 0.9, false, 1); }   // (its shade lies on the side away from the sun)
         if (s > 0.55) for (const p of stops) if (Math.hypot(x - p.focus.x, z - p.focus.z) < (p.zone || 0) + 12) { clear.push([x, z, s * 0.8]); break; }
         return true;
     };
@@ -174,6 +208,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
 
     const STEP = 8.5, R = 1080, many = quality.flora < 0.3 ? 0.5 : quality.flora < 0.5 ? 0.7 : 1;
     for (let gz = -R; gz < R; gz += STEP) for (let gx = -R; gx < R; gx += STEP) {
+        deal(Math.round((gx + R) / STEP) + 1, Math.round((gz + R) / STEP) + 1);
         const x = gx + rnd() * STEP, z = gz + rnd() * STEP, luck = rnd(), h = island.heightAt(x, z);
         if (h < -1.2) continue;
         const slope = island.slopeAt(x, z), strata = island.strataAt(x, z), vol = island.volcanicAt(x, z);
@@ -193,26 +228,32 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         }
     }
     // what has come loose from a cliff and got no further than the next ledge
+    deal(2001);
     { const L = island.ledges || []; for (let i = 0; i < L.length; i += 3) if (rnd() < 0.5) put(L[i] + (rnd() - 0.5) * 0.6, L[i + 2] + (rnd() - 0.5) * 0.6, broken(0.16, 0.9), FRESH, { at: L[i + 1], sink: 0.25, tumble: 0.5 }); }
     // The step between the two shelves of the canyon's stop is where a bed of stone comes out of the ground: it
     // has broken up where it lies
+    deal(2002);
     for (const [x, z, s] of LEDGE) { put(x, z, s, [SHAPE.block, SHAPE.slab, SHAPE.split], { anywhere: true, sink: 0.34, tumble: 0.25 }); for (let k = 0; k < 9; k++) put(x + 0.4 + rnd() * 2.6, z + (rnd() - 0.5) * 3.4, broken(0.12, 0.6), FRESH, { anywhere: true, sink: 0.3, tumble: 0.7 }); }
     for (const [x, z, s] of HOLLOW) {
         put(x, z, s, [SHAPE.block, SHAPE.slab, SHAPE.split], { anywhere: true, sink: 0.3, tumble: 0.4 });
         for (let k = 0; k < 14; k++) { const a = rnd() * 6.283, r = s * (0.8 + 2.6 * rnd() * rnd()); put(x + Math.cos(a) * r, z + Math.sin(a) * r, broken(0.07, 0.34), FRESH, { anywhere: true, sink: 0.35, tumble: 0.8 }); }
     }
     // The crater's rim, to both sides of whoever stands on it: the edge is always breaking off
+    deal(2003);
     for (const p of stops) if (p.id === 'games') {
         const a0 = Math.atan2(p.cam[2] - p.site.z, p.cam[0] - p.site.x), at = (a, r) => island.heightAt(p.site.x + Math.cos(a) * r, p.site.z + Math.sin(a) * r);
         for (let k = -22; k <= 22; k += quality.flora < 0.5 ? 1.5 : 0.6) {
             if (quality.flora < 0.5 && Math.abs(k) < 5) continue;          // (the ones placed by hand stand there)
             // (from the shelf inwards to where it begins to fall away)
             const a = a0 + (k + rnd()) * 0.034, shelf = at(a, 56); let r = 55; while (r > 44 && at(a, r) > shelf - 1.5) r -= 0.5;
-            const q = r - 0.4 + 3.4 * rnd(); put(p.site.x + Math.cos(a) * q, p.site.z + Math.sin(a) * q, broken(0.2, 1.0), FRESH, { anywhere: true, sink: quality.flora < 0.5 ? 0.55 : 0.3, tumble: 0.5 });
+            // (and back from there to where the edge has not broken off yet)
+            let q = r - 0.4 + 3.4 * rnd(); for (let k2 = 0; k2 < 14; k2++) { const X = p.site.x + Math.cos(a) * q, Z = p.site.z + Math.sin(a) * q, l = island.leftAt && island.leftAt(X, Z); if (!l || l[0] > island.heightAt(X, Z) - 0.3) break; q += 0.4; }
+            put(p.site.x + Math.cos(a) * q, p.site.z + Math.sin(a) * q, broken(0.2, 1.0), FRESH, { anywhere: true, sink: quality.flora < 0.5 ? 0.55 : 0.3, tumble: 0.5 });
         }
     }
     // along an edge somebody stands at, what is about to go over
     for (const p of stops) for (let i = 0; i < 260 * many * many; i++) {
+        deal(2100 + stops.indexOf(p), i);
         const a = rnd() * 6.283, r = 4 + 28 * Math.sqrt(rnd()), x = p.cam[0] + Math.cos(a) * r, z = p.cam[2] + Math.sin(a) * r, h = island.heightAt(x, z);
         if (h < 6 || island.slopeAt(x, z) > 0.44) continue;
         let drop = 0; for (let k = 0; k < 6; k++) drop = Math.max(drop, h - island.heightAt(x + Math.cos(k * 1.047) * 5, z + Math.sin(k * 1.047) * 5));
@@ -222,6 +263,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     for (const p of stops) {
         const n = Math.round(4200 * many);
         for (let i = 0; i < n; i++) {
+            deal(2200 + stops.indexOf(p), i);
             const a = rnd() * 6.283, r = 2.5 + 26 * Math.sqrt(rnd()) * lerp(0.35, 1, rnd()), x = p.cam[0] + p.fwd[0] * 9 + Math.cos(a) * r, z = p.cam[2] + p.fwd[1] * 9 + Math.sin(a) * r;
             const h = island.heightAt(x, z), slope = island.slopeAt(x, z); if (h < -0.4 || slope > 0.3) continue;
             const strata = island.strataAt(x, z), vol = island.volcanicAt(x, z), coast = coastAt(x, z) && h < 6, bank = island.wetAt(x, z) * sstep(1.4, 0.4, h);
@@ -233,9 +275,36 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     }
 
     // (and at the foot of each large one on the crater's near edge, what has crumbled off it)
+    deal(2004);
     for (const [cx, cz, a, r, s] of rim) for (let k = 0; k < 7; k++) {
         const b = a + (rnd() - 0.5) * 2.6 * s / r, q = r + s * (0.55 + 0.7 * rnd());
-        put(cx + Math.cos(b) * q, cz + Math.sin(b) * q, broken(0.08, 0.34) * Math.min(1, 0.5 + s * 0.5), FRESH, { anywhere: true, sink: 0.4, tumble: 0.8 });
+        put(cx + Math.cos(b) * q, cz + Math.sin(b) * q, broken(0.08, 0.34) * Math.min(1, 0.5 + s * 0.5), FRESH, { anywhere: true, sink: 0.56, tumble: 0.6 });
+    }
+
+    // On the slopes of the canyon across from its stop, what the walls above have let go of
+    for (const p of stops) if (p.id === 'log') for (let k = 0; k < 420 * many; k++) {
+        deal(2005, k);
+        const t = 34 + 110 * rnd(), a = (rnd() - 0.35) * 1.3, c = Math.cos(a), q = Math.sin(a), x = p.cam[0] + (p.fwd[0] * c - p.fwd[1] * q) * t, z = p.cam[2] + (p.fwd[1] * c + p.fwd[0] * q) * t;
+        if (island.strataAt(x, z) < 0.4 || island.heightAt(x, z) < 6 || island.slopeAt(x, z) < 0.04 || fbm2(x / 19 + 3, z / 19, 2) < -0.1) continue;
+        cluster(x, z, broken(0.55, 2.6), 2, FRESH, { seen: true, sink: 0.34, tumble: 0.6 });
+    }
+    // (and where the brow of the shelf breaks off, a piece of it)
+    deal(2006);
+    put(326.7, 495.6, 1.25, [SHAPE.block], { at: 42.9, anywhere: true, sink: 0.35, tumble: 0.2 });
+    // And round the lake, where it meets the wall, what has fallen in and not sunk: a shelf of black rubble, wide in the bays and
+    // gone where the wall stands sheer out of the melt.
+    {
+        // (the lake's level, found as lava.js finds it)
+        let level = -1e9; for (let a = 0; a < 6.283; a += 0.3) for (const r of [0, 10, 20, 30, 36]) level = Math.max(level, island.heightAt(VOLCANO.x + Math.cos(a) * r, VOLCANO.z + Math.sin(a) * r));
+        level += 1.7;
+        const shore = (a) => { let r = 30; while (r < 66 && island.heightAt(VOLCANO.x + Math.cos(a) * r, VOLCANO.z + Math.sin(a) * r) < level) r += 0.25; return r; };
+        for (let k = 0; k < 520 * many; k++) {
+            deal(2007, k);
+            const a = rnd() * 6.283, heaped = fbm2(Math.cos(a) * 3.1 + 5, Math.sin(a) * 3.1, 3), out = rnd(), s = broken(0.42, 2.4) * (1 - 0.4 * out);
+            if (heaped < -0.2 + 0.3 * rnd()) continue;
+            const r = shore(a) - 1.4 - out * out * (3 + 9 * Math.max(0, heaped));
+            put(VOLCANO.x + Math.cos(a) * r, VOLCANO.z + Math.sin(a) * r, s, FRESH, { at: level + 0.1, anywhere: true, melt: true, sink: 0.45, tumble: 0.6 });
+        }
     }
 
     // ---- how they are drawn ------------------------------------------------------------------------------
@@ -246,9 +315,11 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     const iA = attribute('iA', 'vec4'), iB = attribute('iB', 'vec4'), iC = attribute('iC', 'vec4'), iD = attribute('iD', 'vec4');
     const turn = (v, q) => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2.0));
 
+    const built = uniformArray(scans.box.map((b) => new THREE.Vector4(...b.half, b.round)));
+
     const makeMaterial = (l) => {
         const mat = new THREE.MeshStandardNodeMaterial();
-        const vUV = varying(vec2(0), 'vRockUV'), vGround = varying(float(0), 'vRockGround');
+        const vUV = varying(vec2(0), 'vRockUV'), vGround = varying(float(0), 'vRockGround'), vCut = varying(vec4(0), 'vRockCut');
         const far = length(iA.xyz.sub(uEye)).div(iA.w);
         // (as with the plants: the coarser level is there in full before the finer one dissolves in front of it)
         const kIn = l > 0 ? varying(smoothstep(TO[l - 1] * 0.92, TO[l - 1], far)) : null, kOut = varying(float(1).sub(smoothstep(TO[l] * (l === 2 ? 0.7 : 1), TO[l] * 1.08, far)));
@@ -257,7 +328,9 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
             const t = textureLoad(scans.shapeTex, ivec2(i.mod(WIDTH), i.div(WIDTH))).toConst();
             const u = floor(t.w.div(4096)).toConst();
             vUV.assign(vec2(u, t.w.sub(u.mul(4096))).add(0.5).div(4096));
-            const p = turn(t.xyz, iB).toConst(), w = p.mul(iA.w).add(iA.xyz).toConst();
+            const b = built.element(int(iC.x.add(0.5))).toConst(), worn = wearN(t.xyz, b.xyz, b.w, iD.z);
+            vCut.assign(worn.cut);
+            const p = turn(worn.q, iB).toConst(), w = p.mul(iA.w).add(iA.xyz).toConst();
             normalLocal.assign(normalize(p));
             vGround.assign(terrain.gridHeight(w.xz));
             return mix(iA.xyz, w, step(0.0005, kIn ? kIn.mul(kOut) : kOut));
@@ -269,7 +342,8 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
             const q = varying(iB), kind = varying(iC), state = varying(iD), size = varying(iA.w);
             const layer = int(kind.x.add(0.5)), bias = quality.taa ? 0.62 : 1, dx = dFdx(vUV).mul(bias), dy = dFdy(vUV).mul(bias);
             const c = texture(scans.color, vUV).depth(layer).grad(dx, dy).rgb.toConst(), d = texture(scans.data, vUV).depth(layer).grad(dx, dy).toConst();
-            const n = normalize(turn(d.xyz.mul(2).sub(1), q)).toVar(), P = positionWorld;
+            // (where a side has broken off it faces the way the break does, and is as rough as one)
+            const own = d.xyz.mul(2).sub(1).toConst(), n = normalize(turn(mix(own, normalize(own.mul(0.6).add(vCut.xyz)), smoothstep(0.4, 0.9, vCut.w)), q)).toVar(), P = positionWorld;
             // (0.35 is what each picture comes to on the whole. The bare breaks of one or two are nearly three times that, and
             // on pale stone would be whiter than any rock is.)
             const over = max(dot(c, vec3(0.3, 0.6, 0.1)).div(0.35).sub(1), 0).toConst();
@@ -303,7 +377,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
             col.assign(mix(col, vec3(0.03, 0.036, 0.016), smoothstep(0.1, -0.25, P.y).mul(0.6)));
             return mat4(vec4(col, rough), vec4(n, ao), vec4(0), vec4(0));
         })().toVar('gRock');
-        mat.colorNode = look.element(0).rgb; mat.roughnessNode = look.element(0).a; mat.metalnessNode = float(0);
+        mat.colorNode = look.element(0).rgb; mat.roughnessNode = look.element(0).a; mat.metalnessNode = float(0); matte(mat, look.element(0).a);
         mat.normalNode = look.element(1).xyz.transformDirection(cameraViewMatrix); mat.aoNode = look.element(1).w;
         return mat;
     };

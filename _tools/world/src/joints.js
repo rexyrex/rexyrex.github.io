@@ -4,7 +4,7 @@
 // wall, and the only places where one piece of the scan meets another are the joints themselves.
 //
 // The same sum is written twice, for the processor and for the shader. They must stay the same.
-import { Fn, vec2, vec4, float, uint, floor, fract, select, min, sin } from 'three/tsl';
+import { Fn, vec2, vec4, float, uint, floor, fract, select, min, sin, cos, atan, length } from 'three/tsl';
 import { hash2 } from './noise.js';
 
 // The blocks are the cells round a scatter of points, one point to a square: gives how far off the nearest and
@@ -95,3 +95,22 @@ export const unjogN = (q, i) => { let p = q; for (let k = 0; k < 3; k++) p = q.s
 // a few great masses, some middling, and clusters of small ones
 export const slabSize = (thick, i) => (1.2 + 0.42 * Math.min(thick, 9)) * (0.62 + 2.3 * hash2(i, 11, 4) ** 3);
 export const slabSizeN = (thick, i) => min(thick, 9.0).mul(0.42).add(1.2).mul(hashed(i, float(11), float(4)).pow(3).mul(2.3).add(0.62));
+
+// No bed runs from one end of the mountain's walls to the other, or they would be masonry. Every thirty metres or so
+// round the mountain a fault goes up through it, and what stands between two of them has been lifted or dropped,
+// and tipped, on its own. (dx, dz: from the mountain's middle) -> [how far the beds are thrown here, how far the
+// whole pier between its faults stands out (-1..1), how far off the nearest fault is], in metres.
+const TAU = 6.283185307, SECTORS = 41, THROW = 9, TIP = 0.5;
+const _f = [0, 0, 0];
+export function thrown(dx, dz) {
+    const d = Math.hypot(dx, dz), a = Math.atan2(dz, dx) * SECTORS / TAU + 0.34 * Math.sin(d / 37 + 1) + 0.15 * Math.sin(d / 14);
+    const k = a + 0.3 * Math.sin(2.2 * a + 0.5), i = Math.floor(k), f = k - i, wide = d * TAU / SECTORS / (1 + 0.66 * Math.cos(2.2 * a + 0.5));
+    _f[0] = (hash2(i, 5, 31) - 0.5) * THROW + (f - 0.5) * Math.min(wide, 60) * (hash2(i, 6, 31) - 0.5) * 2 * TIP;
+    _f[1] = hash2(i, 7, 31) * 2 - 1; _f[2] = Math.min(f, 1 - f) * wide;
+    return _f;
+}
+export const thrownN = Fn(([at]) => {
+    const d = length(at).toConst(), a = atan(at.y, at.x).mul(SECTORS / TAU).add(sin(d.div(37.0).add(1.0)).mul(0.34)).add(sin(d.div(14.0)).mul(0.15)).toConst();
+    const k = a.add(sin(a.mul(2.2).add(0.5)).mul(0.3)).toConst(), i = floor(k).toConst(), f = k.sub(i).toConst(), wide = d.mul(TAU / SECTORS).div(cos(a.mul(2.2).add(0.5)).mul(0.66).add(1.0)).toConst();
+    return vec2(hashed(i, float(5), float(31)).sub(0.5).mul(THROW).add(f.sub(0.5).mul(min(wide, 60.0)).mul(hashed(i, float(6), float(31)).sub(0.5)).mul(2 * TIP)), min(f, float(1).sub(f)).mul(wide));
+});
