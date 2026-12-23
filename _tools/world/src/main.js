@@ -22,7 +22,7 @@ import { createScenes } from './scenes.js';
 import { createDirector } from './director.js';
 import { createPost } from './post.js';
 import { loadPhotos } from './photos.js';
-import { createSunlight } from './light.js';
+import { createSunlight, softShadow, spreadShadows } from './light.js';
 import { createCover } from './cover.js';
 import { createMotes, setPixel } from './fx.js';
 import { time as islandClock } from './tsl.js';
@@ -31,7 +31,7 @@ const nextFrame = () => new Promise((r) => (typeof requestAnimationFrame === 'fu
 
 export async function createWorld({ canvas, tier = 'high', forceWebGL = false, onProgress = () => {}, apps = [], flags = {}, onStop = () => {}, assets = '/assets/island/tex/' } = {}) {
     // (`flags.q` overrides single fields of the tier, for measuring what each one costs)
-    const q = { ...(TIERS[tier] || TIERS.high), ...(flags.q || {}) };
+    const q = { ...(TIERS[tier] || TIERS.high), ...(flags.q || {}), ...(flags.look ? { look: flags.look } : {}) };
     const say = async (label, p) => { onProgress(label, p); await nextFrame(); };
 
     await say('Waking the renderer', 0.02);
@@ -113,6 +113,8 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     sun.shadow.camera.near = 1; sun.shadow.camera.far = 3000;
     const csm = new CSMShadowNode(sun, { cascades: q.cascades, maxFar: q.shadowFar, mode: 'practical', lightMargin: 600 });
     csm.fade = true;
+    if (q.shadowTaps) sun.shadow.filterNode = softShadow(q.shadowTaps);
+    let csmFov = 0, csmAspect = 0;
     sun.shadow.shadowNode = csm;
     scene.add(sun); scene.add(sun.target);
 
@@ -213,6 +215,8 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
         sun.target.position.copy(camera.position);
         sun.position.copy(camera.position).addScaledVector(sunDir, 1500);
         sunlight.update(renderer, camera);
+        // the cascades are cut to fit what the lens sees: they are cut again when it changes
+        if (csm.mainFrustum && (Math.abs(camera.fov - csmFov) > 1.5 || camera.aspect !== csmAspect)) { csmFov = camera.fov; csmAspect = camera.aspect; csm.updateFrustums(); if (q.shadowTaps) spreadShadows(csm, 0.09); }
         if (!draw) return;
         if (post) {
             // how much of what the lens sees lies in the long shadow of a hill: here, and where it is pointed

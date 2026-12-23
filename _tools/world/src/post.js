@@ -19,6 +19,7 @@ import {
 } from 'three/tsl';
 import { smoothstep, time, grain, grainSeed } from './tsl.js';
 import { Temporal } from './temporal.js';
+import { film } from './film.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 
@@ -178,28 +179,15 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
         hdr = image.add(glow.rgb.mul(quality.post >= 2 ? 0.025 : 0.022));
     }
 
-    // grade in scene-linear light, then the film curve
-    const graded = Fn(() => {
-        const c = vec3(hdr).mul(uExposure).mul(uWarm).toVar();
-        const l = dot(c, LUMA);
-        // richer where the light is good, a little cooler in shade and warmer in the sun
-        c.assign(mix(vec3(l), c, 1.12));
-        // open the shadows: the film curve below has a long dark toe, and a forest floor must not drown in it
-        c.mulAssign(mix(1.45, 1.0, smoothstep(0.0, 0.9, l)));
-        const tone = smoothstep(0.0, 1.4, l);
-        c.mulAssign(mix(vec3(0.93, 0.99, 1.09), vec3(1.04, 1.0, 0.95), tone));
-        return max(c, vec3(0.0));
-    })();
-    const mapped = renderOutput(vec4(graded, 1), renderer.toneMapping, renderer.outputColorSpace);
+    // ---- grade and film
+    const look = quality.look || [1.6, 1.3, 1.25];          // exposure, contrast, colour
     const final = Fn(() => {
-        const c = vec3(mapped.rgb).toVar();
+        const c = vec3(hdr).mul(uWarm).toVar();
+        c.assign(film(c, uExposure.mul(look[0]), float(look[1]), float(look[2])));
+        // the lens gathers a little less light in its corners
         const q = screenUV.sub(0.5).mul(vec2(1.0, 0.82));
-        c.mulAssign(float(1).sub(smoothstep(0.42, 1.0, length(q)).mul(0.2)));
-        // an S-curve on the brightness alone, so contrast does not shift the colours
-        const l0 = dot(c, LUMA), l1 = mix(l0, l0.mul(l0).mul(float(3).sub(l0.mul(2))), 0.12);
-        c.mulAssign(l1.div(max(l0, 1e-4)));
-        // the brightest things lose a little colour, as on film
-        c.assign(mix(c, vec3(l1), smoothstep(0.62, 1.0, l1).mul(0.12)));
+        c.mulAssign(float(1).sub(smoothstep(0.4, 1.0, length(q)).mul(0.24)));
+        c.assign(vec3(renderOutput(vec4(c, 1), THREE.NoToneMapping, renderer.outputColorSpace).rgb));
         // triangular dither: no bands in the sky or the haze
         const n = interleavedGradientNoise(screenCoordinate.xy.add(fract(time.mul(13.0)).mul(97.0))).add(interleavedGradientNoise(screenCoordinate.xy.add(37.0))).sub(1.0);
         c.addAssign(n.mul(1.6 / 255));

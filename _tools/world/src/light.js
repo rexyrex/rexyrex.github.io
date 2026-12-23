@@ -13,14 +13,32 @@
 // fleck it makes on the ground are the same piece of light.
 import * as THREE from 'three/webgpu';
 import {
-    Fn, If, uniform, texture, vec2, vec3, vec4, float, mix, max, min, abs, clamp, log2, saturate, sin, cos, sqrt, pow, length, uv, cameraPosition,
+    Fn, If, uniform, texture, vec2, vec3, vec4, float, mix, max, min, abs, clamp, log2, saturate, sin, cos, sqrt, pow, length, uv, cameraPosition, reference, renderGroup,
 } from 'three/tsl';
-import { smoothstep, time } from './tsl.js';
+import { smoothstep, time, grain } from './tsl.js';
 
 const TAU = 6.283185307179586;
 
 // Wave trains of the sheet: whole numbers of crests across it, so it tiles. Mostly down the wind (+x).
 const TRAINS = [[1, 0], [1, 1], [2, -1], [3, 1], [2, 3], [4, -2], [5, 2], [6, -1], [4, 5], [7, 3], [9, -4], [11, 2], [8, -9], [13, 6]];
+
+// How the sun's shadow maps are read. The sun is half a degree wide, so a shadow is sharp where a thing touches
+// the ground and soft where it falls from the top of a tree. Each pixel asks a few points of a small disc, turned
+// by another angle every frame; gathered over time (temporal.js) that is a smooth edge. `radius` is kept in
+// texels by `spreadShadows`, so the softness is the same width on the ground in every cascade.
+export const softShadow = (taps) => Fn(({ depthTexture, shadowCoord, shadow, depthLayer }) => {
+    const radius = reference('radius', 'float', shadow).setGroup(renderGroup), size = reference('mapSize', 'vec2', shadow).setGroup(renderGroup);
+    const turn = grain().mul(TAU), r = radius.div(size);
+    let sum = float(0);
+    for (let k = 0; k < taps; k++) {
+        const a = turn.add(k * 2.399963), d = Math.sqrt((k + 0.5) / taps);
+        let at = texture(depthTexture, shadowCoord.xy.add(vec2(cos(a), sin(a)).mul(r).mul(d)));
+        if (depthTexture.isArrayTexture) at = at.depth(depthLayer);
+        sum = sum.add(at.compare(shadowCoord.z));
+    }
+    return sum.div(taps);
+});
+export const spreadShadows = (csm, metres) => { for (const l of csm.lights) { const c = l.shadow.camera, w = c.right - c.left; if (w > 0) l.shadow.radius = Math.max(0.7, (metres * l.shadow.mapSize.x) / w); } };
 
 export function createSunlight({ atmosphere, terrain, island, noiseTex, quality, world = 2560 }) {
     const { uSunDir, uSunColor } = atmosphere;
