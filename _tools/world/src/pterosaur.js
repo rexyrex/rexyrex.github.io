@@ -342,8 +342,11 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
 
         // ---- arm and leg: skin over bone, pale where it faces down
         const bony = smoothstep(1.3, 2.0, abs(P.z));                              // the arm is furred like the back as far as the wrist; the finger is bare skin on bone
-        const limb = mix(mix(K('#6f5f4c'), K('#2f2822'), smoothstep(-0.5, 0.35, w)), mix(K('#8d7a63'), K('#54463a'), smoothstep(-0.4, 0.55, w)), bony).mul(mix(0.62, 1.22, fine.r)).mul(mix(0.80, 1.14, grain.b))
+        let limb = mix(mix(K('#6f5f4c'), K('#2f2822'), smoothstep(-0.5, 0.35, w)), mix(K('#8d7a63'), K('#54463a'), smoothstep(-0.4, 0.55, w)), bony).mul(mix(0.62, 1.22, fine.r)).mul(mix(0.80, 1.14, grain.b))
             .mul(mix(1.0, 0.62, fall(0.16, 0.04, abs(w.add(sin(abs(P.z).mul(5.0)).mul(0.25)).sub(0.1))).mul(fall(1.5, 1.2, abs(P.z)))));             // (a furrow winds along it between one muscle and the next)
+
+        // (over the crater the bare finger is as sooty as the skin it carries: pale, it reads as a border drawn round the wing)
+        if (glow) limb = limb.mul(mix(vec3(1.0, 0.96, 0.92), vec3(0.42, 0.36, 0.32), smoothstep(0.7, 2.2, abs(P.z))));
 
         // ---- membrane
         const chordV = saturate(w), gF = wb.z, span = saturate(abs(P.z).div(TIP));
@@ -381,8 +384,8 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
             const b = line(trunk(uB).sub(pow(tB, 0.8).mul(0.26)), mix(float(wide * 0.42), float(wide * 0.1), tB)).mul(smoothstep(0.0, 0.03, tB)).mul(fall(1.0, 0.75, tB));
             return max(main, max(a, b));
         };
-        let vein = vessels(0.74, 0.015, 1.0);
-        if (rich) vein = max(vein, vessels(0.29, 0.0045, 2.3).mul(smoothstep(0.18, 0.4, chordV)).mul(0.7));
+        let vein = vessels(0.74, 0.021, 1.0);
+        if (rich) vein = max(vein, vessels(0.29, 0.0065, 2.3).mul(smoothstep(0.18, 0.4, chordV)).mul(0.8));
         vein = vein.mul(smoothstep(0.02, 0.09, chordV)).mul(float(1).sub(fore));
         // how thick the skin is: muscle and tendon behind the arm, flesh near the body, a cord in the hem
         const thick = max(max(fall(0.3, 0.02, chordV).add(fall(0.9, 0.3, chordV).mul(0.22)), fall(0.9, 0.2, gF).mul(0.85)), max(smoothstep(0.92, 1.0, chordV).mul(0.8), fore.mul(mix(0.82, 1.0, fall(-0.8, -1.0, w)))));
@@ -413,7 +416,7 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         through = through.mul(mix(vec3(1.0), vec3(0.34, 0.07, 0.03), vein)).mul(mix(1.0, 0.35, tipDark)).mul(mix(0.8, 1.12, grain.g));
         // (soot stops most of it, and lies in clouds: the light finds the thin places between the fibres, and the fibres and
         // vessels stand dark against it)
-        if (glow) through = through.mul(vec3(1.05, 0.82, 0.70)).mul(mix(0.34, 1.0, saturate(grain.g.mul(0.75).add(grain.r.mul(0.45)).add(grainLay.mul(0.35)).sub(0.32)))).mul(mix(0.35, 1.0, smoothstep(0.12, 0.55, chordV)));
+        if (glow) through = through.mul(vec3(0.86, 0.84, 0.86)).mul(mix(0.34, 1.0, saturate(grain.g.mul(0.75).add(grain.r.mul(0.45)).add(grainLay.mul(0.35)).sub(0.32)))).mul(mix(0.28, 1.0, smoothstep(0.10, 0.60, chordV)));
         through = through.mul(mMem).add(K('#7a3a22').mul(mCrest).mul(smoothstep(0.25, 0.8, u)).mul(0.07)).mul(ax.w);
 
         let c = body;
