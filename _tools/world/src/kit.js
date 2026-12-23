@@ -52,10 +52,11 @@ export async function loadKit({ base = '/assets/island/props/', size = 768 } = {
     if (!size || typeof document === 'undefined') return null;
     const q = '?v=' + VERSION, lod = size >= 768 ? 2 : 1, S = lod === 2 ? 768 : 384, T = lod === 2 ? 1024 : 512, L = MEAN.length;
     try {
-        const [tc, tn, sc, sn, bin] = await Promise.all([
+        const [tc, tn, sc, sn, bin, land] = await Promise.all([
             fetchImage(`${base}tiles-${S}.webp${q}`, 20000), fetchImage(`${base}tiles-${S}-n.webp${q}`, 20000),
             fetchImage(`${base}scans-${lod}.webp${q}`, 20000), fetchImage(`${base}scans-${lod}-n.webp${q}`, 20000),
             fetch(`${base}scans-${lod}.bin${q}`).then((r) => { if (!r.ok) throw new Error('scans'); return r.arrayBuffer(); }),
+            fetchImage(`${base}around.webp${q}`, 20000).catch(() => null),
         ]);
         if (tc.naturalWidth !== S || tn.naturalWidth !== S * 3 || tc.naturalHeight !== S * L || tn.naturalHeight !== S * L || sc.naturalWidth !== T || sn.naturalWidth !== T * 3) return null;
         const x = canvasOf(), n4 = S * S * 4, cd = new Uint8Array(n4 * L), nd = new Uint8Array(n4 * L);
@@ -79,8 +80,11 @@ export async function loadKit({ base = '/assets/island/props/', size = 768 } = {
             const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2)); g.setIndex(new THREE.BufferAttribute(ix, 1));
             g.computeVertexNormals(); return g;
         };
+        // (the land round the roadster's bend, in every direction: see around.js)
+        let around = null;
+        if (land && land.naturalWidth) { const w = land.naturalWidth, h = land.naturalHeight; around = finish(new THREE.DataTexture(new Uint8Array(cut(x, land, 0, 0, w, h).buffer), w, h), true, true); around.wrapT = THREE.ClampToEdgeWrapping; }
         const kit = {
-            lod, tilesC, tilesN,
+            lod, tilesC, tilesN, around,
             rock: { geometry: mesh('rock'), ...square(0, T, 3) }, sawn: square(T, T, 2), log: { geometry: mesh('log'), ...square(T * 2, T / 2, 3) },
             // how high a surface stands at (u, v), 0 to 1: for making its larger bumps real
             height(layer, u, v) { const i = Math.floor((u - Math.floor(u)) * S) % S, j = Math.floor((v - Math.floor(v)) * S) % S; return cd[(layer * S * S + j * S + i) * 4 + 3] / 255; },

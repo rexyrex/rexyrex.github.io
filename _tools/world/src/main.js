@@ -90,14 +90,14 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     scene.add(atmosphere.dome);
     scene.fogNode = atmosphere.fogNode;
     scene.environment = atmosphere.env.tex;
-    scene.environmentIntensity = 1.36;
+    scene.environmentIntensity = q.gi ? 1.74 : 1.55;      // (without the search for bounced light and creases the shade is flatter to begin with: less of it)
     // What reaches ground the sun does not: blue from the whole sky above, warm green-brown
     // bounced off the land below. Without it a shadow is a hole.
     let hemi;
     {
         const si = atmosphere.env.skyIrradiance, ti = atmosphere.env.irradiance;
         const sky = new THREE.Color(si[0], si[1], si[2]), bounce = new THREE.Color(ti[0] * 0.2, ti[1] * 0.19, ti[2] * 0.12);
-        hemi = new THREE.HemisphereLight(sky, bounce, 1.66);
+        hemi = new THREE.HemisphereLight(sky, bounce, q.gi ? 2.4 : 2.05);
         scene.add(hemi);
         // And what comes back off the sea and the sunlit land on the far side: low, warm, weak, from opposite
         // the sun. It casts no shadow; it is there so that a flank turned away from the sun still has a shape.

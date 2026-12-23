@@ -245,7 +245,7 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
     }
 
     // ---- grade and film
-    const look = quality.look || [2.0, 1.32, 1.18];          // exposure, contrast, colour
+    const look = quality.look || [2.0, 1.29, 1.18];          // exposure, contrast, colour
     const final = Fn(() => {
         const c = vec3(hdr).mul(uWarm).toVar();
         c.assign(film(c, uExposure.mul(look[0]), float(look[1]), float(look[2])));

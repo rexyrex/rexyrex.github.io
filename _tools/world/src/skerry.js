@@ -1,15 +1,17 @@
 // The rock in the lagoon that the speakers stand on. Where the scans are at hand it is a real one (a sea rock,
-// its top worn level for the stack) with two smaller stones off the same rock beside it; without them it is a
+// its top worn level for the stack), with blocks that have broken off it lying against its foot and two more by themselves; without them it is a
 // boulder worked out as a dome over an outline that wanders. Either way it is dry and pale on top, dark and
 // smooth as far up as the rings wash it, green where the water always stands, and it keeps the light off itself
 // under the stack.
 //
 // Everything is in the stack's own space: the origin in the middle under it, on the water's surface (y = 0).
 import * as THREE from 'three/webgpu';
-import { texture, attribute, uv, vec2, vec3, mix, abs, max, min, length, pow, positionGeometry, normalGeometry, transformNormalToView, normalize, float, cross } from 'three/tsl';
+import { texture, attribute, uv, vec2, vec3, mix, abs, max, min, length, pow, saturate, positionGeometry, normalGeometry, transformNormalToView, normalize, float, cross } from 'three/tsl';
 import { smoothstep } from './tsl.js';
 import { MOSS, ROCK, LICHEN, over, pattern } from './kit.js';
+import { block } from './stone.js';
 
+import { mulberry32 } from './noise.js';
 const lerp = (a, b, t) => a + (b - a) * t;
 const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const TAU = Math.PI * 2;
@@ -30,16 +32,36 @@ export function createSkerry({ kit, surf, rockTex, noiseTex, swing = 0, top: TOP
             if (seen < area * 0.008) wall[a] = wall[b] = wall[c] = 1;
         }
         const P = new THREE.Vector3(), N = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler();
-        // [x, z, how high its seat stands, its size across and up, turned by]: the small ones lie tipped over, so that
-        // nobody takes them for the same rock
-        for (const [x, z, y, k, ky, ex, ey, ez] of [[0.3, -0.2, TOP, 3.1, 2.4, 0, 0.12, 0], [-7.0, 1.6, 0.45, 1.6, 1.5, 0.2, 2.2, 0.16], [7.0, -2.4, 0.4, 1.35, 1.3, -0.2, 4.4, 0.16], [-5.6, 4.6, 0.1, 0.8, 0.9, 0.24, 0.9, -0.2]]) {
-            const at = p.length / 3, W = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), k > 3 ? 0 : swing), C0 = new THREE.Vector3(x, 0, z).applyQuaternion(W); Q.setFromEuler(E.set(ex, ey, ez)).premultiply(W);
+        // [x, z, how high its seat stands, its size across and up, turned by]
+        for (const [x, z, y, k, ky, ex, ey, ez] of [[0.3, -0.2, TOP, 3.1, 2.4, 0, 0.12, 0]]) {
+            const at = p.length / 3, C0 = new THREE.Vector3(x, 0, z); Q.setFromEuler(E.set(ex, ey, ez));
             for (let i = 0; i < gp.count; i++) {
                 P.set(gp.getX(i) * k, (gp.getY(i) - SEAT) * ky, gp.getZ(i) * k).applyQuaternion(Q); N.set(gn.getX(i) / k, gn.getY(i) / ky, gn.getZ(i) / k).normalize().applyQuaternion(Q);
                 n[vert(P.x + C0.x, P.y + y, P.z + C0.z, gu.getX(i), gu.getY(i), Q.toArray()) * 3] = N.x; n[p.length - 2] = N.y; n[p.length - 1] = N.z; plain.push(wall[i]);
             }
             for (let i = 0; i < g.index.count; i++) idx.push(at + g.index.getX(i));
         }
+        // What has broken off it: blocks with fresh, flat faces and sharp corners. They lie against its foot, where the scan has
+        // nothing but a straight wall, and two or three by themselves further out. [x, z, how high it stands out, width, height,
+        // depth, tipped by]; the ones at the foot are put where the wall meets the water, at the angle given
+        const reach = (a) => { let r = 2; for (let i = 0; i < p.length; i += 3) { if (Math.abs(p[i + 1]) > 0.5) continue; const x = p[i], z = p[i + 2], l = Math.hypot(x, z); if (Math.abs(Math.atan2(Math.sin(Math.atan2(z, x) - a), Math.cos(Math.atan2(z, x) - a))) < 0.16 && l > r) r = l; } return r; };
+        const rnd = mulberry32(4711), lies = [], W = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), swing);
+        for (let i = 0, a = 0.2; i < 13; i++) { a += lerp(0.3, 0.66, rnd()); const s = lerp(0.55, 1.5, rnd() ** 1.4), r = reach(a) + lerp(-0.42, 0.12, rnd()) * s; lies.push([Math.cos(a) * r, Math.sin(a) * r, lerp(0.1, 0.62, rnd()) * Math.min(1, s), s * lerp(0.9, 1.5, rnd()), s * lerp(0.75, 1.1, rnd()), s, lerp(-0.35, 0.35, rnd()), 1.57 - a + lerp(-0.5, 0.5, rnd()), lerp(-0.3, 0.3, rnd()), 0]); }
+        lies.push([-7.0, 1.6, 0.5, 3.0, 1.5, 1.9, 0.2, 2.2, 0.3, 1], [-5.9, 2.7, 0.2, 1.2, 0.9, 0.9, -0.2, 0.7, 0.24, 1], [7.0, -2.4, 0.56, 3.0, 1.5, 1.8, -0.2, 0.5, 0.3, 1], [8.6, -1.4, 0.24, 1.7, 1.1, 1.3, -0.25, 2.7, 0.34, 1], [-5.6, 4.6, 0.16, 1.1, 0.8, 0.9, 0.24, 0.9, -0.2, 1]);
+        lies.forEach(([x, z, up, w, h, d, ex, ey, ez, far], i) => {
+            const b = block({ w, h, d, seg: fine > 1 ? [12, 8, 10] : fine ? [8, 5, 6] : [6, 4, 5], seed: 900 + i * 13, round: 0.004, chips: 18, bite: 0.72, rough: 0.035 * Math.min(1, d), grain: 0.42 });
+            Q.setFromEuler(E.set(ex, ey, ez)); const C0 = new THREE.Vector3(x, 0, z); if (far) { Q.premultiply(W); C0.applyQuaternion(W); }
+            let top = -9; const V = []; for (let j = 0; j < b.count; j++) { P.fromArray(b.p, j * 3); P.y -= h / 2; P.applyQuaternion(Q); if (P.y > top) top = P.y; V.push(P.x, P.y, P.z); }
+            // (a break has edges: a corner belongs to several faces, and has a normal of its own for each that turns away far enough)
+            const F = [], of = Array.from({ length: b.count }, () => []), had = new Map();
+            for (let f = 0; f < b.idx.length; f += 3) { const [a, c, e] = [b.idx[f] * 3, b.idx[f + 1] * 3, b.idx[f + 2] * 3]; A.fromArray(V, a); B.fromArray(V, c).sub(A); C.fromArray(V, e).sub(A); F.push(B.clone().cross(C)); for (let c2 = 0; c2 < 3; c2++) of[b.idx[f + c2]].push(f / 3); }
+            for (let f = 0; f < b.idx.length; f++) {
+                const j = b.idx[f], own = F[f / 3 | 0], l = own.length() || 1; N.set(0, 0, 0); for (const o of of[j]) if (F[o].dot(own) > 0.86 * l * F[o].length()) N.add(F[o]); if (N.lengthSq() < 1e-14) N.set(0, 1, 0); N.normalize();
+                const key = j + '|' + N.toArray().map((v) => Math.round(v * 40)); let v = had.get(key);
+                if (v === undefined) { v = vert(C0.x + V[j * 3], V[j * 3 + 1] - top + up, C0.z + V[j * 3 + 2]); had.set(key, v); n[v * 3] = N.x; n[v * 3 + 1] = N.y; n[v * 3 + 2] = N.z; plain.push(1 + b.wear[j * 2] * 0.9); }
+                idx.push(v);
+            }
+        });
     } else {
         const h2 = (i, j) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
         // weathered rock parts along its joints: the surface is a patchwork of nearly flat faces, each set and tilted
@@ -83,10 +105,10 @@ export function createSkerry({ kit, surf, rockTex, noiseTex, swing = 0, top: TOP
     if (kit) {
         // the scan's own picture is as coarse as a finger: closer than that, the grain of the same kind of rock on top
         const t = attribute('turn', 'vec4'), o = texture(kit.rock.n, uv()).rgb.mul(2).sub(1), grain = surf.around(ROCK, pg, normalGeometry, 0.8);
-        const k = smoothstep(0.02, 0.5, attribute('plain', 'float'));
-        N = normalize(mix(o.add(cross(t.xyz, cross(t.xyz, o).add(o.mul(t.w))).mul(2)), normalGeometry, k).add(grain.bend.mul(k.mul(0.7).add(0.35))));
+        const raw = attribute('plain', 'float'), k = smoothstep(0.02, 0.5, raw), edge = saturate(raw.sub(1)), crack = surf.around(ROCK, pg.mul(vec3(1, 0.7, 1)).add(3.1), normalGeometry, 2.6);
+        N = normalize(mix(o.add(cross(t.xyz, cross(t.xyz, o).add(o.mul(t.w))).mul(2)), normalGeometry, k).add(grain.bend.mul(k.mul(0.7).add(0.35))).add(crack.bend.mul(k.mul(0.75))));
         const rgb = texture(kit.rock.c, uv()).rgb, grey = rgb.dot(vec3(0.3, 0.55, 0.15)), g = pattern(grain.rgb, ROCK).dot(vec3(0.333));
-        bare = { rgb: mix(mix(rgb, vec3(1.06, 1, 0.92).mul(grey), 0.6).mul(g.mul(0.4).add(0.6)).mul(1.15), vec3(0.17, 0.158, 0.14).mul(g), k), h: grain.h, bend: vec3(0) };
+        bare = { rgb: mix(mix(rgb, vec3(1.06, 1, 0.92).mul(grey), 0.6).mul(g.mul(0.4).add(0.6)).mul(1.15), vec3(0.125, 0.115, 0.1).mul(g.mul(0.6).add(pattern(crack.rgb, ROCK).dot(vec3(0.333)).mul(0.5))).mul(edge.mul(0.7).add(0.92)).mul(smoothstep(0.2, 0.42, crack.h).mul(0.5).add(0.5)), k), h: grain.h, bend: vec3(0) };
     } else {
         const w = pow(abs(normalGeometry), vec3(4.0)), ws = w.x.add(w.y).add(w.z);
         const three = (s) => { const y = texture(rockTex, pg.xz.mul(s)), x = texture(rockTex, pg.zy.mul(s)), z = texture(rockTex, pg.xy.mul(s)); return { h: y.b.mul(w.y).add(x.b.mul(w.x)).add(z.b.mul(w.z)).div(ws), n: vec3(y.r.sub(0.5), 0, y.g.sub(0.5)).mul(w.y).add(vec3(0, x.g.sub(0.5), x.r.sub(0.5)).mul(w.x)).add(vec3(z.r.sub(0.5), z.g.sub(0.5), 0).mul(w.z)).div(ws) }; };
@@ -96,18 +118,18 @@ export function createSkerry({ kit, surf, rockTex, noiseTex, swing = 0, top: TOP
     }
     // the line the washing water keeps, uneven as the rock is
     const line = slow.b.sub(0.5).mul(0.22).add(fleck.r.sub(0.5).mul(0.1)).add(0.2), y = pg.y;
-    const wet = smoothstep(line.add(0.07), line.sub(0.05), y), under = smoothstep(line.sub(0.05), line.sub(0.25), y);
+    const wet = smoothstep(line.add(0.045), line.add(0.01), y), under = smoothstep(line.sub(0.05), line.sub(0.25), y);
     // above it a band bleached with salt; lichen on what faces the sky and stays dry; weed below
     const salt = smoothstep(line.add(0.05), line.add(0.11), y).mul(smoothstep(line.add(0.34), line.add(0.14), y)).mul(fleck.b.mul(0.6).add(0.4));
     const crust = surf.above(LICHEN, pg.xz, 0.9), weed = surf.around(MOSS, pg, normalGeometry, 1.1);
     const dry = smoothstep(0.35, 0.62, y).mul(smoothstep(0.4, 0.75, N.y)).mul(smoothstep(0.44, 0.62, slow.g.mul(0.55).add(fleck.g.mul(0.45))));
     let s = over(bare, crust, dry.mul(0.75)); s = over(s, weed, under.mul(smoothstep(0.42, 0.62, fleck.g.mul(0.6).add(slow.r.mul(0.5)))).mul(0.7).mul(smoothstep(-0.75, -0.3, y)));
     const d = abs(pg.xz).sub(vec2(SW, SD)), sd = length(max(d, 0)).add(min(max(d.x, d.y), 0));       // (the stack keeps the sky, and the sun, off the rock under it)
-    m.colorNode = s.rgb.mul(salt.mul(0.5).add(1)).mul(mix(1, 0.42, wet.mul(under.mul(-0.75).add(1)))).mul(smoothstep(-0.12, 0.3, sd).mul(0.6).add(0.4))
+    m.colorNode = s.rgb.mul(salt.mul(0.28).add(1)).mul(mix(1, 0.3, wet.mul(under.mul(-0.75).add(1)))).mul(smoothstep(-0.12, 0.3, sd).mul(0.6).add(0.4))
         // (under water it is silted over, as pale as the bed it runs out into: seen from the air it has no black outline)
         .mul(mix(vec3(1), vec3(1.25, 1.2, 1.0), under));
     // (it gleams only where it is wet and in the air: under water the water does the shining)
-    m.roughnessNode = mix(mix(float(0.92), s.h.mul(-0.18).add(0.42), wet), 0.95, under);
+    m.roughnessNode = mix(mix(float(0.92), s.h.mul(-0.18).add(0.56), wet), 0.95, under);
     m.aoNode = smoothstep(-0.3, 1, sd).mul(0.8).add(0.2);
     m.normalNode = transformNormalToView(mix(N, normalGeometry, wet.mul(0.35)).normalize());
     return new THREE.Mesh(geo, m);

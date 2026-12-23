@@ -6,7 +6,7 @@
 // and where each is at a moment is a function of the clock (on both sides: see `where`).
 import * as THREE from 'three/webgpu';
 import {
-    Fn, attribute, vec2, vec3, float, mix, max, min, atan, reflect, normalize, dot, cross, sin, cos, pow, exp, length, saturate, texture, positionGeometry, normalGeometry, normalLocal, cameraPosition, cameraProjectionMatrix, screenSize, positionWorld, varying, output, vec4, uniform,
+    Fn, attribute, vec2, vec3, float, mix, max, min, abs, sign, atan, reflect, normalize, dot, cross, sin, cos, pow, exp, length, saturate, texture, positionGeometry, normalGeometry, normalLocal, cameraPosition, cameraProjectionMatrix, screenSize, positionWorld, varying, output, vec4, uniform,
 } from 'three/tsl';
 import { smoothstep, time, grain } from './tsl.js';
 import { mulberry32, lerp } from './noise.js';
@@ -34,9 +34,9 @@ export function createBalloons({ island, places, quality, atmosphere, noiseTex }
     const pl = places.find((q) => q.id === 'balloons'), fx0 = pl.look[0] - pl.cam[0], fz0 = pl.look[2] - pl.cam[2], fl = Math.hypot(fx0, fz0), fx = fx0 / fl, fz = fz0 / fl;
     for (let i = 0; i < n; i++) {
         // spread through what the camera at this stop sees: out over the water, near and far, high and low
-        const t = lerp(30, 185, Math.pow((i + rnd()) / n, 0.9)), lat = (rnd() - 0.5) * 0.92 * t, r = lerp(1.05, 1.95, rnd());
+        const t = lerp(30, 185, Math.pow((i + rnd()) / n, 0.9)), lat = (rnd() - 0.5) * 0.92 * t, r = lerp(0.85, 2.05, rnd());
         const x = pl.cam[0] + fx * t - fz * lat, z = pl.cam[2] + fz * t + fx * lat, y = Math.max(Math.max(0, ground(x, z)) + 9, pl.cam[1] + t * lerp(-0.36, 0.2, rnd())), seed = rnd();
-        A.set([x, y, z, r], i * 4); B.set([seed, lerp(0.88, 1.2, rnd()), rnd() * 6.283, 1], i * 4);
+        A.set([x, y, z, r], i * 4); B.set([seed, lerp(0.84, 1.3, rnd()), rnd() * 6.283, 1], i * 4);
         const c = TINTS[i % 3 ? Math.floor(rnd() * TINTS.length) : Math.floor(rnd() * 3)], k = lerp(0.85, 1.1, rnd()); T.set(c.map((v) => Math.min(0.97, v * k)), i * 3);
         list.push({ base: new THREE.Vector3(x, y, z), mesh: { position: new THREE.Vector3(x, y, z) }, r, seed, alive: true });
     }
@@ -45,15 +45,29 @@ export function createBalloons({ island, places, quality, atmosphere, noiseTex }
         let k = 0, best = 0; list.forEach((q, i) => { const w = q.r / Math.hypot(q.base.x - pl.cam[0], q.base.y - pl.cam[1], q.base.z - pl.cam[2]); if (w > best) { best = w; k = i; } });
         const q = list[k], t = (q.base.x - pl.cam[0]) * fx + (q.base.z - pl.cam[2]) * fz; q.base.x += fz * 0.29 * t; q.base.z -= fx * 0.29 * t; q.base.y += 0.13 * t; A.set([q.base.x, q.base.y, q.base.z], k * 4);
     }
+    // (none is cut by a rock's edge: seen from the lookout each hangs clear of the stacks with room to drift, or is moved aside until it does)
+    {
+        const [ex, ey, ez] = pl.cam, hidden = (x, y, z, r) => {
+            for (const [a, h] of [[-r - 2.2, 0], [r + 2.2, 0], [0, 0], [0, -r * 1.6 - 0.8]]) {
+                const X = x - fz * a, Z = z + fx * a, Y = y + h, l = Math.hypot(X - ex, Z - ez);
+                for (let s = 14; s < l + r + 1; s += 1.5) { const u = s / l; if (ground(ex + (X - ex) * u, ez + (Z - ez) * u) > ey + (Y - ey) * Math.min(u, 1)) return true; }
+            }
+            return false;
+        };
+        list.forEach((q, i) => {
+            const { x, y, z } = q.base; if (!hidden(x, y, z, q.r)) return;
+            for (let k = 1; k < 34; k++) for (const e of i % 2 ? [1, -1] : [-1, 1]) { const X = x - fz * k * 1.3 * e, Z = z + fx * k * 1.3 * e; if (!hidden(X, y, Z, q.r)) { q.base.x = X; q.base.z = Z; A.set([X, y, Z], i * 4); return; } }
+        });
+    }
     const aB = new THREE.InstancedBufferAttribute(B, 4);
     const own = (geo) => { geo.setAttribute('bA', new THREE.InstancedBufferAttribute(A, 4)); geo.setAttribute('bB', aB); geo.setAttribute('bT', new THREE.InstancedBufferAttribute(T, 3)); geo.instanceCount = n; geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(pl.cam[0] + fx * 100, pl.cam[1], pl.cam[2] + fz * 100), 150); return geo; };
     const a = attribute('bA', 'vec4'), b = attribute('bB', 'vec4'), tint = varying(attribute('bT', 'vec3'));
     // where one is: it bobs and drifts, and leans the way it is going
     // (told twice, for this moment and for the frame before: with that the picture that is gathered over time follows each of them)
     const was = uniform(0), driftAt = (time) => vec3(sin(time.mul(0.16).add(b.x.mul(9))).mul(1.4), sin(time.mul(0.29).add(b.x.mul(20))).mul(0.75), 0), here = a.xyz.add(driftAt(time));
-    const tiltAt = (time) => vec2(cos(time.mul(0.16).add(b.x.mul(9))).mul(0.13).add(sin(b.x.mul(131)).mul(0.13)), sin(time.mul(0.37).add(b.x.mul(33))).mul(0.1).add(sin(b.x.mul(217)).mul(0.12))), tilt = tiltAt(time);
+    const tiltAt = (time) => vec2(cos(time.mul(0.16).add(b.x.mul(9))).mul(0.13).add(pow(abs(sin(b.x.mul(131))), 1.6).mul(sign(sin(b.x.mul(131)))).mul(0.36)), sin(time.mul(0.37).add(b.x.mul(33))).mul(0.1).add(sin(b.x.mul(217)).mul(0.2))), tilt = tiltAt(time);
     // how full it was blown: a slack one hangs in a long neck, a tight one is round down to the knot
-    const full = sin(b.x.mul(77)).mul(0.5).add(0.5), waist = smoothstep(0.1, -0.85, positionGeometry.y).mul(smoothstep(-1.42, -1.0, positionGeometry.y)).mul(full.sub(0.6).mul(0.34)).add(1);
+    const full = sin(b.x.mul(77)).mul(0.5).add(0.5), waist = smoothstep(0.1, -0.85, positionGeometry.y).mul(smoothstep(-1.42, -1.0, positionGeometry.y)).mul(full.sub(0.55).mul(0.5)).add(1).mul(smoothstep(-0.1, 0.95, positionGeometry.y).mul(sin(b.x.mul(91)).mul(0.13)).add(1));
     const lean = (v, tilt) => normalize(vec3(v.x.add(v.y.mul(tilt.x)), v.y.sub(v.x.mul(tilt.x)).sub(v.z.mul(tilt.y)), v.z.add(v.y.mul(tilt.y)))).mul(length(v));
     const spin = (v) => vec3(v.x.mul(cos(b.z)).sub(v.z.mul(sin(b.z))), v.y, v.x.mul(sin(b.z)).add(v.z.mul(cos(b.z))));
 
