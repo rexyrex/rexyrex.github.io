@@ -187,11 +187,12 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             const met = float(0).toVar(), leaf = float(0).toVar();
             // (Nothing on the shore is higher than some thirty metres. What stands farther off than that is seen under this angle is no part of the image, and
             // all the looks are spent on what may be; each frame they fall a little differently, so that no trunk stands between two of them for good.)
-            const LOOKS = fine ? 9 : 5, reach = min(float(30).div(max(rise, 0.02)), 280).toConst(), start = quality.taa ? fract(grain().mul(3.71).add(0.19)).toConst() : float(0.5);
+            // (Where frames are not gathered the few looks stay where they are, and would leave loose scraps of wood on the water: there each is wide and soft.)
+            const edge = float(soft).add(quality.taa ? 0.02 : 0.2).toConst(), LOOKS = fine ? 9 : 5, reach = min(float(30).div(max(rise, 0.02)), 280).toConst(), start = quality.taa ? fract(grain().mul(3.71).add(0.19)).toConst() : float(0.5);
             for (let k = 0; k < LOOKS; k++) {
                 const d = reach.mul(start.add(k).div(LOOKS)).add(2).toConst(), p = from.add(h.mul(d)).toConst(), g = terrain.gridHeight(p).toConst(), n = texture(foam.tex, p.div(61)).level(1).toConst();
                 const stands = smoothstep(0.9, 2.0, g).mul(smoothstep(110.0, 70.0, g)).mul(smoothstep(0.2, 0.62, n.b).mul(13).add(n.r.mul(6)).add(6));
-                const hit = smoothstep(float(soft).add(0.02), float(soft).add(0.02).negate(), rise.sub(g.max(0).add(stands).div(d))).toConst();
+                const hit = smoothstep(edge, edge.negate(), rise.sub(g.max(0).add(stands).div(d))).toConst();
                 leaf.assign(mix(leaf, n.r.mul(0.7).add(n.b.mul(0.5)), hit)); met.assign(max(met, hit));
             }
             any.assign(mix(any, met, own)); over.assign(mix(over, leaf.mul(0.9), own));
