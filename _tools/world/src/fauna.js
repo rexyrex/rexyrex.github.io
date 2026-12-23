@@ -1040,7 +1040,7 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
     const rex = spawn('rex', bodies.rex ? 1.14 : 1, { gait: 'idle', home: null });
     let rexPlace = -1;
     // the share of the light that the ground at each stop throws back, by colour
-    const GROUND = { top: [0.105, 0.105, 0.045], typing: [0.115, 0.11, 0.05], balloons: [0.12, 0.115, 0.06], apps: [0.115, 0.11, 0.05], mac: [0.13, 0.12, 0.06], tesla: [0.13, 0.12, 0.06], music: [0.17, 0.19, 0.18], log: [0.40, 0.28, 0.17], contact: [0.42, 0.33, 0.21] };
+    const GROUND = { top: [0.105, 0.105, 0.045], typing: [0.115, 0.11, 0.05], balloons: [0.12, 0.115, 0.06], apps: [0.115, 0.11, 0.05], mac: [0.13, 0.12, 0.06], tesla: [0.13, 0.12, 0.06], music: [0.23, 0.29, 0.32], log: [0.40, 0.28, 0.17], contact: [0.42, 0.33, 0.21] };
     // (The simple one, that the smallest machines get, has no feet that are put down and stay. It presses the ground all the
     // same, wherever the joints of its toes happen to be: `soles` says so in the words of gait.js. And its toes tip with the slope, or uphill
     // they would be buried in it.)
