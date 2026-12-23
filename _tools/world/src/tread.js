@@ -6,7 +6,7 @@ import { uniform, vec2, float, clamp, dot, length, max, min, mix, step } from 't
 import { smoothstep } from './tsl.js';
 
 // The three toes, from the ball of the foot: which way, how long with the claw, how thick (as they are sculpted, see rex.hpp).
-export const TOES = [[0.885, -0.466, 0.86, 0.086], [1, 0.02, 1.10, 0.095], [0.815, 0.580, 0.88, 0.084]];
+export const TOES = [[0.912, -0.410, 0.95, 0.083], [1, 0.02, 1.20, 0.092], [0.815, 0.580, 0.97, 0.081]];
 // how far a point beside the foot (ahead, outward, in the animal's own metres) is from the edge of its sole; within it, negative
 export const fromSole = (q, ball = 0.165) => { let d = length(q.add(vec2(0.04, 0))).sub(ball); for (const [x, z, l, r] of TOES) { const w = vec2(x, z), t = clamp(dot(q, w).div(l), 0.0, 1.0); d = min(d, length(q.sub(w.mul(t.mul(l)))).sub(mix(float(r), float(r * 0.3), smoothstep(0.72, 1.0, t)))); } return d; };
 

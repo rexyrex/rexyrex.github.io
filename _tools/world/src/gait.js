@@ -5,6 +5,7 @@
 // Everything that can be is a function of the clock, so that a picture taken at a given moment is always the same one.
 import * as THREE from 'three/webgpu';
 import { clamp as cl, lerp, smoothstep as sstep } from './noise.js';
+import { muzzle, between } from './shove.js';
 
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _a = new THREE.Vector3(), _ax = new THREE.Vector3(), _m = new THREE.Matrix4();
 const hash = (k, s) => { const v = Math.sin(k * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -101,30 +102,33 @@ export function rexSetup(a) {
     // (a hand ends at the point of its lower claw, and that is what the desk is set under: with the middle of the hand for its end the claws stand in the metal)
     for (const b of a.species.bones) if (/^hand[LR]$/.test(b.name)) b.tip = [b.x + 0.30, b.y - 0.335, b.z];
     a.feet = new Feet(a, ['L', 'R'].map((s) => ({ side: s, hip: 'thigh' + s, knee: 'shin' + s, ankle: 'foot' + s, ball: 'toe' + s, home: s === 'L' ? [0.74, 0.47] : [0.26, 0.47] })));
-    a.tail = new Tail(a, 6, 0.55, 0.13); a.was = 0; a.rate = 0; a.sweep = 0; a.sweptAt = null;
+    a.tail = new Tail(a, 6, 0.55, 0.13); a.was = 0; a.rate = 0; a.sweep = 0; a.sweptAt = null; a.snout = null; a.touch = new THREE.Vector3(); a.gap = 9; a.drive = 0;
 }
-const N3 = ['neck', 'neck2', 'neck3'], TAIL_BEND = [0, 0.20, 0.20, 0.19, 0.16, 0.14, 0.11];          // (what share of its bend each length of the tail takes)
+const N3 = ['neck', 'neck2', 'neck3'], TAIL_BEND = [0, 0.20, 0.20, 0.19, 0.16, 0.14, 0.11], TAIL_SAG = [0, 0.48, 0.34, 0.18, 0, 0, 0], TAIL_LIFT = [0, 0, 0, 0.20, 0.27, 0.28, 0.25], TAIL_CURL = [0, 0, 0, 0.08, 0.26, 0.33, 0.33];          // (what share of its bend each length of the tail takes)
 // How it carries itself at each stop (by the stop's id), on top of everything else it does. yaw: which way it looks (left
 // is more); neck: how far the neck is lowered, with the muzzle kept level; nod: the head alone, up; tip: the head on one
 // side; jaw: how far it hangs open; growl: how much the jaw trembles, in long breaths; side: metres of weight over the
 // right leg, whose thigh swells under it; twist: the hips turned from the feet; low: metres it sinks into its knees; pitch: the back tipped up at the
-// front; tail: to which side it is bent; feet: the left foot and the right one ahead of where they would stand (one well before
+// front; tail: to which side it is bent; arc: the line of the tail, which hangs a little behind the hips, lifts again towards its
+// end, and there bends on to the same side or (below nought) back to the other; feet: the left foot and the right one ahead of where they would stand (one well before
 // the other, and that one before which leaves both to be seen from where the visitor looks: the other way round they stand
 // one behind the other, and tonnes of animal on a single post).
 export const MOOD = {
-    top: { yaw: 0.50, neck: 0.34, nod: 0.02, tip: -0.10, jaw: 0.17, growl: 1, side: -0.14, twist: 0.07, low: 0.06, pitch: -0.03, tail: 1.3, feet: [-0.42, 0.40] },
-    typing: { yaw: -0.42, neck: 0.02, nod: 0.02, tip: 0.10, jaw: 0.13, growl: 0.6, side: 0.13, twist: -0.05, low: 0.12, pitch: -0.06, tail: -1.2, feet: [0.54, -0.58] },
-    balloons: { yaw: -0.10, neck: -0.10, nod: 0.18, tip: 0.10, jaw: 0.24, growl: 0.4, side: 0.07, twist: 0.05, low: 0, pitch: 0.05, tail: -1, feet: [0, 0.12] },
-    apps: { yaw: -0.40, neck: -0.16, nod: 0.02, tip: 0.06, jaw: 0.10, growl: 1, side: 0.12, twist: 0.05, low: 0.08, pitch: 0.05, tail: 1.2, feet: [-0.44, 0.30], back: 0.22 },
-    tesla: { yaw: -0.16, neck: 0.30, nod: 0.06, tip: 0.08, jaw: 0.13, growl: 0.5, side: -0.13, twist: 0.12, low: 0.13, pitch: -0.02, tail: -1.1, feet: [0.42, -0.60] },
-    music: { yaw: 0.05, neck: 0.12, nod: 0, tip: 0.10, jaw: 0.07, growl: 0, side: 0.09, twist: -0.06, low: 0.02, pitch: 0, tail: 1.2, feet: [-0.10, 0.22] },
-    log: { yaw: 0.30, neck: 0.10, nod: 0.04, tip: -0.12, jaw: 0.15, growl: 0.8, side: 0.13, twist: 0.05, low: 0.09, pitch: 0.02, tail: 1.1, feet: [0.42, -0.46] },
-    contact: { yaw: 0.40, neck: 0.16, nod: -0.04, tip: 0.16, jaw: 0.13, growl: 1, side: 0.13, twist: 0.08, low: 0.05, pitch: 0.01, tail: -1.2, feet: [-0.34, 0.24] },
+    top: { yaw: 0.50, neck: 0.34, nod: 0.02, tip: -0.10, jaw: 0.17, growl: 1, side: -0.14, twist: 0.07, low: 0.06, pitch: -0.03, tail: 1.3, arc: [0.20, 0.44, 0.34], feet: [-0.42, 0.40] },
+    typing: { yaw: -0.42, neck: 0.02, nod: 0.02, tip: 0.10, jaw: 0.13, growl: 0.6, side: 0.13, twist: -0.05, low: 0.12, pitch: -0.06, tail: -1.2, arc: [0.14, 0.30, -0.40], feet: [0.54, -0.58] },
+    balloons: { yaw: -0.10, neck: -0.10, nod: 0.18, tip: 0.10, jaw: 0.24, growl: 0.4, side: 0.07, twist: 0.05, low: 0, pitch: 0.05, tail: -1, arc: [0.12, 0.52, 0.25], feet: [0, 0.12] },
+    apps: { yaw: -0.40, neck: -0.16, nod: 0.02, tip: 0.06, jaw: 0.10, growl: 1, side: 0.12, twist: 0.05, low: 0.08, pitch: 0.05, tail: 1.2, arc: [0.16, 0.34, -0.30], feet: [-0.44, 0.30], back: 0.22 },
+    tesla: { yaw: -0.16, neck: 0.30, nod: 0.06, tip: 0.08, jaw: 0.13, growl: 0.5, side: -0.13, twist: 0.12, low: 0.13, pitch: -0.02, tail: -1.1, arc: [0.24, 0.34, 0.42], feet: [0.42, -0.60] },
+    music: { yaw: 0.05, neck: 0.12, nod: 0, tip: 0.10, jaw: 0.07, growl: 0, side: 0.09, twist: -0.06, low: 0.02, pitch: 0, tail: 1.2, arc: [0.10, 0.56, -0.28], feet: [-0.10, 0.22] },
+    log: { yaw: 0.30, neck: 0.10, nod: 0.04, tip: -0.12, jaw: 0.15, growl: 0.8, side: 0.13, twist: 0.05, low: 0.09, pitch: 0.02, tail: 1.1, arc: [0.22, 0.38, -0.38], feet: [0.42, -0.46] },
+    contact: { yaw: 0.40, neck: 0.16, nod: -0.04, tip: 0.16, jaw: 0.13, growl: 1, side: 0.13, twist: 0.08, low: 0.05, pitch: 0.01, tail: -1.2, arc: [0.18, 0.48, 0.32], feet: [-0.34, 0.24] },
 };
-const CALM = { back: 0, yaw: 0, neck: 0, nod: 0, tip: 0, jaw: 0.04, growl: 0, side: 0, twist: 0, low: 0, pitch: 0, tail: 0, feet: [0, 0] };
+const CALM = { arc: [0.10, 0.30, 0.20], back: 0, yaw: 0, neck: 0, nod: 0, tip: 0, jaw: 0.04, growl: 0, side: 0, twist: 0, low: 0, pitch: 0, tail: 0, feet: [0, 0] };
 // where each foot would stand at time t, before it is put there
 export function rexStance(a, t) { const act = a.act || {}, k = act.typing, M = k ? CALM : MOOD[act.mood] || CALM, s = a.seed; for (const f of a.feet.f) { const e = Math.floor(t / 17 + (f.sd > 0 ? 0 : 0.5)); f.dx = k ? 0.22 * f.sd : M.feet[f.sd < 0 ? 0 : 1] + 0.14 * (hash(e, s + f.sd) - 0.5); f.dz = f.sd * (k ? 0.04 : 0.11 + 0.08 * (hash(e, s + 3 + f.sd) - 0.5)); } }
-// act (scenes.js and fauna.js write it): typing and lunge 0…1, step (how fast it is turning on the spot), gaze [left, up], beat 0…1
+// act (scenes.js and fauna.js write it): typing and lunge 0…1, step (how fast it is turning on the spot), gaze [left, up], beat 0…1;
+// for a shove also face (the stone, see shove.js), near (how far from it the muzzle is to be) and, once it has touched, follow (how
+// much further it has pushed since)
 export function rexMove(a, t, dt) {
     const B = a.bone, act = a.act || {}, s = a.seed, k = act.typing || 0, L = act.lunge || 0, step = Math.min(1, act.step || 0), quiet = (1 - k) * (1 - L);
     if (dt > 0) { a.rate += (wrap(a.heading - a.was) / dt - a.rate) * Math.min(1, dt * 10); a.was = a.heading; } else a.was = a.heading;
@@ -153,18 +157,26 @@ export function rexMove(a, t, dt) {
     // and never bent so far that it stops being one long taper.
     let sweep = (M.tail || (s > 0.5 ? 0.5 : -0.5)) * 0.09; if (a.eye) { const ex = a.eye.x - a.mesh.position.x, ez = a.eye.z - a.mesh.position.z, l = Math.hypot(ex, ez) || 1, sh = Math.sin(a.heading), ch = Math.cos(a.heading), along = (-ex * sh + ez * ch) / l, across = (ex * ch + ez * sh) / l; sweep = cl(sweep - 0.58 * along * across / (Math.abs(across) + 0.2), -0.42, 0.42); }
     if (a.sweptAt !== a.stop) { a.sweptAt = a.stop; a.sweep = sweep; } else a.sweep += (sweep - a.sweep) * Math.min(1, dt * 0.7);
-    for (let i = 1; i <= 6; i++) B['tail' + i].rotation.set(0, a.tail.yaw(i) + (0.022 + 0.008 * i) * Math.sin(t * 0.62 - i * 0.75 + s * 3) + 0.03 * slow + a.sweep * TAIL_BEND[i], (i < 4 ? -0.018 : 0.012) + 0.010 * Math.sin(t * 0.41 - i * 0.6 + s) - (i === 1 ? r.rotation.z * 0.6 : 0));
+    for (let i = 1; i <= 6; i++) B['tail' + i].rotation.set(0, a.tail.yaw(i) + (0.022 + 0.008 * i) * Math.sin(t * 0.62 - i * 0.75 + s * 3) + 0.03 * slow + a.sweep * TAIL_BEND[i] + M.arc[2] * TAIL_CURL[i] * a.sweep / 0.42, M.arc[0] * TAIL_SAG[i] - M.arc[1] * TAIL_LIFT[i] + 0.010 * Math.sin(t * 0.41 - i * 0.6 + s) - (i === 1 ? r.rotation.z * 0.6 : 0));
     for (const [sd, o] of [['L', 0], ['R', 2.1]]) { B['arm' + sd].rotation.set(0, 0, 0.10 + 0.07 * Math.sin(t * 0.7 + s + o)); B['fore' + sd].rotation.set(0, 0, 0.06 + 0.09 * Math.sin(t * 0.55 + s * 2 + o)); B['hand' + sd].rotation.set(0, 0, -0.10 + 0.14 * Math.sin(t * 0.83 + s + o)); }
 
     // ---- set pieces (scenes.js asks for these)
-    if (L > 0.001) {                                                   // it tucks its chin in and shoves with the top of its snout, the whole weight behind it
-        r.rotation.z -= 0.19 * L; r.position.x += 0.34 * L; r.position.y -= 0.12 * L; r.rotation.y *= 1 - L;
-        B.neck.rotation.z = lerp(B.neck.rotation.z, -0.10, L); B.neck2.rotation.z = lerp(B.neck2.rotation.z, -0.14, L); B.neck3.rotation.z = lerp(B.neck3.rotation.z, -0.20, L); B.head.rotation.z = lerp(B.head.rotation.z, -0.42, L); for (const n of N3) B[n].rotation.y *= 1 - L; B.head.rotation.y *= 1 - L; B.head.rotation.x *= 1 - L;
-        jaw = lerp(jaw, 0.06, L); B.tail1.rotation.z += 0.13 * L; B.tail2.rotation.z += 0.07 * L;
-    }
+    if (L > 0.001) {                                                   // it lowers its head to the height of the plate, chin in, and shoves with the front of its snout, the whole weight behind it
+        r.rotation.z -= 0.17 * L; r.position.y -= 0.16 * L; r.rotation.y *= 1 - L;
+        B.neck.rotation.z = lerp(B.neck.rotation.z, -0.30, L); B.neck2.rotation.z = lerp(B.neck2.rotation.z, -0.27, L); B.neck3.rotation.z = lerp(B.neck3.rotation.z, -0.06, L); B.head.rotation.z = lerp(B.head.rotation.z, 0.22, L); for (const n of N3) B[n].rotation.y *= 1 - L; B.head.rotation.y *= 1 - L; B.head.rotation.x *= 1 - L;
+        jaw = lerp(jaw, 0.17, L); B.tail1.rotation.z += 0.13 * L; B.tail2.rotation.z += 0.07 * L;
+        // the body goes as far as brings the muzzle to where it is wanted, and never a finger's breadth into the rock
+        if (act.face) {
+            if (!a.snout) a.snout = muzzle(a, 'head', 'jaw');
+            const room = between(act.face, a.snout, a.touch) - 0.015; let go;
+            // (once it is nearer than it should be it gives way at once, not by degrees: on the way down the head comes past the top of the stone)
+            if (act.follow === null) { go = Math.min(room, 1.5) - act.near; go = a.drive = go * (go < 0 ? Math.min(1, L * 5) : L); } else go = L * (a.drive + act.follow);
+            go = cl(Math.min(go, room), -0.75, 0.80); a.gap = room - go; r.position.x += go / a.scale; a.touch.x += go * act.face.fx; a.touch.z += go * act.face.fz;
+        }
+    } else a.gap = 9;
     if (k > 0.001) {                                                   // reared up at a desk, tapping, its head on one side to see the screen
         r.rotation.z += 0.25 * k; r.position.y += 0.04 * k; r.position.x += 0.10 * k; B.tail1.rotation.z -= 0.13 * k; B.tail2.rotation.z -= 0.14 * k; B.tail3.rotation.z -= 0.02 * k; B.tail4.rotation.z += 0.08 * k;
-        const g = 0.05 * glance(t, 3.7, s + 5, 0.12); B.chest.rotation.z -= 0.05 * k; B.neck.rotation.set(0, lerp(B.neck.rotation.y, -0.50 + 0.02 * slow, k), lerp(B.neck.rotation.z, 0.21, k)); B.neck2.rotation.set(0.05 * k, lerp(B.neck2.rotation.y, -0.20 + 0.02 * slow2, k), lerp(B.neck2.rotation.z, 0.02, k)); B.neck3.rotation.set(0.08 * k, lerp(B.neck3.rotation.y, 0.20, k), lerp(B.neck3.rotation.z, -0.22, k)); B.head.rotation.set(0.16 * k, lerp(B.head.rotation.y, 0.52 + g, k), lerp(B.head.rotation.z, -0.57 + 0.4 * g, k));
+        const g = 0.05 * glance(t, 3.7, s + 5, 0.12); B.chest.rotation.z -= 0.05 * k; B.neck.rotation.set(0, lerp(B.neck.rotation.y, -0.42 + 0.02 * slow, k), lerp(B.neck.rotation.z, 0.21, k)); B.neck2.rotation.set(0.05 * k, lerp(B.neck2.rotation.y, -0.24 + 0.02 * slow2, k), lerp(B.neck2.rotation.z, 0.02, k)); B.neck3.rotation.set(0.08 * k, lerp(B.neck3.rotation.y, 0.08, k), lerp(B.neck3.rotation.z, -0.22, k)); B.head.rotation.set(0.16 * k, lerp(B.head.rotation.y, 0.54 + g, k), lerp(B.head.rotation.z, -0.57 + 0.4 * g, k));
         const tap = (o) => Math.pow(Math.max(0, Math.sin(t * 11 + o)), 2), tl = tap(0), tr = tap(2.4 + Math.sin(t * 1.7));
         for (const [sd, p] of [['L', tl], ['R', tr]]) { B['arm' + sd].rotation.z = lerp(B['arm' + sd].rotation.z, 0.62 + 0.05 * p, k); B['fore' + sd].rotation.z = lerp(B['fore' + sd].rotation.z, 0.12 + 0.10 * p, k); B['hand' + sd].rotation.z = lerp(B['hand' + sd].rotation.z, -0.62 - 0.26 * p, k); B['hand' + sd].rotation.y = (sd === 'L' ? -0.5 : 0.5) * k; B['arm' + sd].rotation.x = (sd === 'L' ? -0.34 : 0.34) * k; }            // (the elbows out and the hands turned in, so that from the lens arm, hand and both fingers are seen apart)
         jaw = lerp(jaw, 0.170 + 0.02 * g, k);

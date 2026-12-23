@@ -22,6 +22,7 @@ import { surfaces } from './kit.js';
 import { createSkerry } from './skerry.js';
 import { createBanks, boxEdge } from './soil.js';
 import { createMegaliths, BURY } from './megaliths.js';
+import { Face } from './shove.js';
 
 const col = (h) => { const c = new THREE.Color(h); return vec3(c.r, c.g, c.b); };
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -136,6 +137,9 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
 
         const cut = createMegaliths({ count: n, surf, noiseTex, iconTex, cols: COLS, rows: ROWS, quality, atmosphere, site: { x: s.x, y: ground(s.x, s.z), z: s.z } });
         group.add(cut.mesh);
+        // (where the rex puts its muzzle to a stone it keeps the sky off it: a soft pool of shade that comes and goes with the head)
+        const uTouch = uniform(new THREE.Vector4(0, -99, 0, 0));
+        cut.mesh.material.colorNode = cut.mesh.material.colorNode.mul(smoothstep(0.62, 0.05, length(positionWorld.sub(uTouch.xyz))).mul(uTouch.w).oneMinus());
         const banks = createBanks({ terrain, surf, noiseTex, tone: 0.3, moss: 0.2, wood: true }), drift = mulberry32(77);
         // a horseshoe that opens toward the lens, so the icons on the far stones face it
         const R = 6.05, gap = 0.72, toCam = Math.atan2(pl.cam[2] - s.z, pl.cam[0] - s.x);
@@ -162,12 +166,14 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         clear.push([s.x, s.z, R + 0.6]);
         const dust = sprites({ count: 96, life: 1.7, accel: [0, 0.5, 0], size0: 0.6, size1: 2.8, tint: '#b6a487', opacity: 0.34 });
         const standing = (i) => i >= 0 && i < n && stones[i].state === 0;
-        const push = (i) => { const st = stones[i]; if (st.state !== 0) return; st.state = 1; st.w = 1.5; };
+        const push = (i) => { const st = stones[i]; if (st.state !== 0) return; st.state = 1; st.w = 0.55; };
         const thud = (st) => { for (let k = 0; k < 12; k++) { const d = lerp(1.2, 3.0, rnd()), l = (rnd() - 0.5) * 1.6; dust.spawn(st.x + st.ox * d - st.oz * l, st.y + BURY + 0.2, st.z + st.oz * d + st.ox * l, st.ox * lerp(0.4, 1.6, rnd()) - st.oz * l * 0.5, lerp(0.3, 1.0, rnd()), st.oz * lerp(0.4, 1.6, rnd()) + st.ox * l * 0.5, lerp(0.7, 1.2, rnd())); } };
         const order = stones.map((q) => q.i); for (let i = order.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; const t = order[i]; order[i] = order[j]; order[j] = t; }
-        // (the ones it is seen from the side at come first, the ones it has to turn its back for come last. A wide page
-        // has its panel on the right, so there it begins on the left; an upright one has room for its head on the right)
-        { const left = typeof innerWidth === 'number' && innerWidth < innerHeight ? -1 : 1, key = (i) => { const q = stones[i], a = Math.atan2(q.z - s.z, q.x - s.x) - toCam; return (Math.abs(Math.cos(a)) * 3 | 0) * 2 + (Math.sin(a) * left > 0 ? 0 : 1); }; order.sort((a, b) => key(a) - key(b)); }
+        // (the ones it is seen from the side at come first, the ones it has to turn its back for come last. A stone that stands nearer
+        // the lens than the animal does would hide the head that pushes it: those it leaves alone unless they are asked for. A wide
+        // page has its panel on the right, so there it begins on the left; an upright one has room for its head on the right)
+        { const left = typeof innerWidth === 'number' && innerWidth < innerHeight ? -1 : 1, key = (i) => { const q = stones[i], a = Math.atan2(q.z - s.z, q.x - s.x) - toCam; return (Math.abs(Math.cos(a) + 0.35) * 4 | 0) * 2 + (Math.sin(a) * left > 0 ? 0 : 1); }, open = order.filter((i) => Math.cos(Math.atan2(stones[i].z - s.z, stones[i].x - s.x) - toCam) < 0.12); if (open.length) order.splice(0, n, ...open); order.sort((a, b) => key(a) - key(b)); }
+        const COIL = 0.52, faces = stones.map(() => null);                                   // (their triangles, picked out when one is first wanted)
         const run = (t, dt) => {
             for (const st of stones) {
                 let moved = false;
@@ -181,15 +187,15 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             }
             // the rex: picks a stone, turns to it, puts its head down and shoves
             const rex = fauna && fauna.rex, h = henge;
-            if (!rex || fauna.rexPlace !== pl.index || !rex.act) { h.phase = 'idle'; h.until = 0; h.hit = false; return; }
+            if (!rex || fauna.rexPlace !== pl.index || !rex.act) { h.phase = 'idle'; h.until = 0; h.hit = false; uTouch.value.w = 0; return; }
             const act = rex.act;
             if (h.phase === 'idle') {
-                act.step += (0 - act.step) * Math.min(1, dt * 8); act.lunge = Math.max(0, act.lunge - dt * 1.5);
+                act.step += (0 - act.step) * Math.min(1, dt * 8); act.lunge = Math.max(0, act.lunge - dt * 1.5); if (act.lunge === 0) act.face = null;
                 if (!h.until) h.until = t + 1.1;
                 const eager = standing(h.wanted);
                 if (t >= h.until || eager) {
                     let pick = eager ? h.wanted : -1;
-                    for (let k = 0; k < n && pick < 0; k++) { const c = order[(h.next + k) % n]; if (standing(c)) { pick = c; h.next = (h.next + k + 1) % n; } }
+                    for (let k = 0; k < order.length && pick < 0; k++) { const c = order[(h.next + k) % order.length]; if (standing(c)) { pick = c; h.next = (h.next + k + 1) % order.length; } }
                     if (pick >= 0) { h.target = pick; h.phase = 'turn'; } else h.until = t + 0.5;
                 }
             } else if (h.phase === 'turn') {
@@ -197,17 +203,21 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
                 const d = wrap(Math.atan2(st.x - rex.x, -(st.z - rex.z)) - rex.heading);
                 rex.turnTo(rex.heading + Math.sign(d) * Math.min(Math.abs(d), 1.75 * dt));
                 act.step += ((Math.abs(d) > 0.05 ? 1 : 0) - act.step) * Math.min(1, dt * 8);
-                if (Math.abs(d) < 0.02) { h.phase = 'lunge'; h.t0 = t; h.hit = false; }
-            } else if (h.phase === 'lunge') {
-                const u = (t - h.t0) / 0.36;
-                act.step *= Math.pow(0.002, dt);
-                act.lunge = u < 1 ? u * u : 1;
-                if (u >= 0.8 && !h.hit) { h.hit = true; push(h.target); }
-                if (u >= 1.4) { h.phase = 'back'; h.t0 = t; }
+                if (Math.abs(d) < 0.02) { h.phase = 'lower'; h.t0 = t; h.hit = false; act.face = faces[h.target] || (faces[h.target] = new Face(cut.mesh.geometry, h.target)); act.face.aim(poseOf(st, st.alpha), rex.x, rex.z, rex.heading); act.near = COIL; act.follow = null; }
+            } else if (h.phase === 'lower') {      // the head comes down in front of the stone, and the weight goes back on the hips
+                const u = (t - h.t0) / 0.85; act.step *= Math.pow(0.002, dt); act.lunge = ss(0, 1, u);
+                if (u >= 1.1) { h.phase = 'lunge'; h.t0 = t; }
+            } else if (h.phase === 'lunge') {      // and forward, faster and faster, until the muzzle is on the rock: in that moment it begins to tip
+                const u = Math.min(1, (t - h.t0) / 0.46); act.step *= Math.pow(0.002, dt); act.lunge = 1;
+                if (!h.hit) { act.near = COIL * (1 - u * u); if (u >= 1) { h.hit = true; act.near = 0; push(h.target); h.t0 = t; } }
+                else { const v = t - h.t0; act.follow = 0.46 * (1 - Math.exp(-v / 0.24)); if (v >= 0.62) { h.phase = 'back'; h.t0 = t; } }
             } else {
-                const u = (t - h.t0) / 0.95; act.lunge = 1 - ss(0, 1, u);
-                if (u >= 1) { act.lunge = 0; h.phase = 'idle'; h.until = t + 0.8 + rnd() * 1.5; }
+                const u = (t - h.t0) / 1.15; act.lunge = 1 - ss(0.12, 1, u); act.follow = 0.43 - 0.75 * ss(0, 0.7, u);
+                if (u >= 1) { act.lunge = 0; act.face = null; h.phase = 'idle'; h.until = t + 0.8 + rnd() * 1.5; }
             }
+            // (the stone as it lies now, for the muzzle to be held off; and the shade of the one on the other)
+            if (act.face) act.face.pose(poseOf(stones[h.target], stones[h.target].alpha));
+            uTouch.value.set(rex.touch.x, rex.touch.y, rex.touch.z, act.face ? 0.62 * act.lunge * ss(0.5, 0.03, rex.gap) : 0);
         };
         sets.push({ x: s.x, z: s.z, range: 420, run });
         henge.hover = (id) => { h2(id); };
@@ -1348,17 +1358,19 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         // (lit by the sky alone, plus the lake's glow worked out for them: the lamp that lights the crater's walls is a
         // single point, and would burn out anything that flew close to it)
         const flock = createFlock(NB, { shadows: quality.fauna >= 1, noiseTex, moving: !!quality.taa, detail: quality.fauna >= 1 ? 1.25 : 0.8, lights: skyLights, glow: lava ? { x: lava.x, y: lava.y, z: lava.z, radius: 62, strength: 4 } : null }); group.add(flock.mesh);
-        const KETTLE = [[19, 9.5, 0.4], [26, 3.5, 2.6], [31, 14, 4.6]];      // radius, height, where on the circle it starts
+        // (they keep below the lens and lean gently into their turns: level with it, or on one wing tip, a pterosaur is seen along the
+        // edge of its wings, and that is a paddle)
+        const KETTLE = [[19, 5.5, 0.4], [26, 1.5, 2.6], [31, 8, 4.6]];      // radius, height, where on the circle it starts
         // where each one is at a given moment (right, forward, up of the lake's middle): all of it a
         // function of time, so a still can be replayed
         // `wide` is 1 on a wide screen, where the page's panel takes the left of the view and the kettle stands
-        // off to the right, and 0 on an upright one, where it draws in to stay inside a narrow frame
+        // off to the right, and 0 on an upright one, where it draws in and stands further off to stay inside a narrow frame
         const path = (i, t, out, wide = 1) => {
             let r, f, u;
             if (i < 3) { const k = KETTLE[i], a = (7.2 / k[0]) * t + k[2]; r = k[0] * Math.cos(a) + 2; f = k[0] * 0.72 * Math.sin(a) + 4; u = k[1] + 2.4 * Math.sin(0.23 * t + i * 2.1); }
             else if (i === 3) { const a = 0.4 * t + 2.2; r = 30 * Math.cos(a) + 1; f = 20 * Math.sin(a) + 2; u = 1.5 - 7.5 * Math.cos(a - 0.5) + 2.5 * Math.sin(2 * a); }            // the stoop: low over the lava on the near side
             else { const q = t - (i - 4) * 1.25; r = 22 * Math.sin(0.5 * q); f = 15 * Math.sin(1.0 * q + 0.6) + 4; u = 6 * Math.sin(0.75 * q + 1.0) + 1; }                       // tag, through a figure of eight
-            r = r * lerp(0.5, 1, wide) + 11 * wide; f = f * lerp(0.8, 1, wide) - 9 * (1 - wide);
+            r = r * lerp(0.36, 0.72, wide) + 6 * wide; f = f * lerp(0.8, 0.9, wide) + 3;
             out[0] = C[0] + rx * r + fx * f; out[1] = C[1] + u; out[2] = C[2] + rz * r + fz * f;
             return out;
         };
@@ -1376,7 +1388,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
                     const vx = (a1[0] - a0[0]) / D, vy = (a1[1] - a0[1]) / D, vz = (a1[2] - a0[2]) / D, sp = Math.hypot(vx, vz) || 1;
                     const yaw = Math.atan2(-vz, vx);
                     const rate = wrap(Math.atan2(-(a2[2] - a1[2]), a2[0] - a1[0]) - yaw) / D;
-                    const bank = cl(-Math.atan(sp * rate / 9.8) * 0.9, -1.1, 1.1);
+                    const bank = cl(-Math.atan(sp * rate / 9.8) * 0.75, -0.62, 0.62);
                     const pitch = Math.atan2(vy, sp) * 0.9;
                     // they flap to climb and to keep up, and hold their wings out the rest of the time
                     const climb = cl(0.1 + vy * 0.24, 0, 1), now_and_then = Math.pow(Math.max(0, Math.sin(t * 0.37 + i * 2.3)), 6) * 0.7;
