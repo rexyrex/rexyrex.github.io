@@ -279,7 +279,7 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
             if (r) {
                 const st = island.strataAt(x, z), vo = island.volcanicAt(x, z), bend = bendAt(x, z), back = 1 / Math.max(0.7, gl);
                 carve = vo > 0.42 && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 78 ? flow(x, z, bend, back) : st > 0.4 ? sediment(x, z, bend, back, massAt) : slabs(x, z, bend * (SWAY / BEND), back, vo > 0.42 ? HUGE : inland(x, z) ? BROAD : 1, massAt);
-                if (vo <= 0.42 && st <= 0.4) { rate = Math.min(back, 0.6) + (v < 1 ? 0.8 : 0.4); stay[c] = 3; }
+                if (vo <= 0.42 && st <= 0.4) { rate = Math.min(back, 0.6) + (lookedAt(x, z) ? 0.15 : v < 1 ? 0.8 : 0.4); stay[c] = 3; }   // (the great stack is seen against the sea, where a block back out at full depth right above each groove makes a row of teeth)
             }
             // (a ridge is not eaten away from both its sides at once, or there would be windows in it)
             const gn = Math.hypot(dx, dz) || 1, back0 = r ? Math.min(hAt(i - dx / gn * 5 / v, j - dz / gn * 5 / v), hAt(i - dx / gn * 9 / v, j - dz / gn * 9 / v)) - here : 0, whole = REACH * 0.85 * smoothstep(-5, 0.5, back0);
