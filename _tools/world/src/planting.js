@@ -306,14 +306,16 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
         });
         // Where a stop's camera looks down over plain grass, nothing leads the eye across it. So some things stand in it that are
         // more than grass, each with a shade of its own under it: [where, how wide, of what].
-        for (const [cx, cz, wide, of] of { top: [[-515.6, 317.4, 1.6, 'low'], [-512.2, 316.2, 1.1, 'hay'], [-511.6, 322.0, 1.2, 'hay'], [-508.2, 324.4, 1.4, 'low'], [-507.4, 314.6, 1.4, 'hay']], tesla: [[-11.6, 188.6, 1.5, 'high'], [-2.6, 191.4, 1.9, 'high'], [6.4, 166.8, 2.3, 'high'], [17.5, 174.6, 2.0, 'high'], [-8.2, 181.2, 1.3, 'hay']], music: [[380.9, 249.6, 1.1, 'low'], [384.9, 246.2, 1.3, 'high'], [381.2, 243.6, 1.2, 'hay'], [386.2, 249.8, 0.9, 'hay'], [378.0, 246.0, 1.5, 'high']] }[pl.id] || []) {
+        // (dealt from a pack of their own: whatever is changed here, what comes after stays as it was)
+        const lot = mulberry32(4711);
+        for (const [cx, cz, wide, of] of { top: [[-515.6, 317.4, 1.6, 'low'], [-512.2, 316.2, 1.1, 'hay'], [-511.6, 322.0, 1.2, 'hay'], [-508.2, 324.4, 1.4, 'low'], [-507.4, 314.6, 1.4, 'hay']], typing: [[-337.2, -70.8, 0.9, 'low'], [-343.4, -77.4, 0.6, 'low'], [-341.2, -79.6, 0.9, 'hay']], tesla: [[-11.6, 188.6, 1.5, 'high'], [-2.6, 191.4, 1.9, 'high'], [6.4, 166.8, 2.3, 'high'], [17.5, 174.6, 2.0, 'high'], [-8.2, 181.2, 1.3, 'hay']], music: [[380.9, 249.6, 1.1, 'low'], [384.9, 246.2, 1.3, 'high'], [381.2, 243.6, 1.2, 'hay'], [386.2, 249.8, 0.9, 'hay'], [378.0, 246.0, 1.5, 'high']] }[pl.id] || []) {
             const n = Math.round(6 + wide * 4), far = Math.hypot(cx - pl.cam[0], cz - pl.cam[2]) > 24;
             if (nearRex(cx, cz, 3.6) || island.heightAt(cx, cz) < 0.4) continue; shade(cx, cz, wide * 0.8);
             for (let k = 0; k < n; k++) {
-                const a = k * 2.39996, d = wide * Math.sqrt((k + 0.3) / n), x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, r = rnd(), out = 1 - 0.45 * d / wide; if (pl.id !== 'tesla' && blocked(x, z, 0)) continue;          // (the car hovers: what is low may grow under it)
+                const a = k * 2.39996, d = wide * Math.sqrt((k + 0.3) / n), x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, r = lot(), out = 1 - 0.45 * d / wide; if (pl.id !== 'tesla' && blocked(x, z, 0)) continue;          // (the car hovers: what is low may grow under it)
                 // (of few kinds: each is a call of its own)
                 const name = far || pl.id === 'tesla' ? (k < 2 ? 'bush2' : r < 0.6 ? 'bracken0' : 'bush1') : of === 'hay' ? (r < 0.8 ? 'grass3' : 'sedge0') : of === 'high' && k < 2 ? 'cycad0' : r < 0.7 ? 'bracken' + (k % 2) : 'sword0';
-                add(name, x, island.heightAt(x, z) - 0.03, z, (of === 'hay' ? lerp(1.6, 2.4, rnd()) : of === 'high' ? lerp(0.8, 1.3, rnd()) : lerp(1.3, 1.9, rnd())) * out, rnd() * 6.283, of === 'hay' ? 1.35 + 0.5 * rnd() : 0.2 + 0.6 * rnd(), lerp(0.85, 1.1, rnd()), rnd());
+                add(name, x, island.heightAt(x, z) - 0.03, z, (of === 'hay' ? lerp(1.6, 2.4, lot()) : of === 'high' ? lerp(0.8, 1.3, lot()) : lerp(1.3, 1.9, lot())) * out, lot() * 6.283, of === 'hay' ? 1.35 + 0.5 * lot() : 0.2 + 0.6 * lot(), lerp(0.85, 1.1, lot()), lot());
             }
         }
         ring(16, ZR, (x, z) => {
