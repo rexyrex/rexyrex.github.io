@@ -14,6 +14,7 @@ import { smoothstep, time, grain } from './tsl.js';
 import { mulberry32, hash2, clamp as cl, lerp, smoothstep as sstep, fbm2, perlin2 } from './noise.js';
 import { WORLD } from './island.js';
 import { createGrove } from './grove.js';
+import { tick } from './breeze.js';
 import { plantGrove } from './planting.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -945,7 +946,7 @@ export function createFlora({ island, places, quality, atmosphere, terrain, nois
 
     const update = (camera) => {
         const cx = camera.position.x, cz = camera.position.z, cy = camera.position.y;
-        uEye.value.copy(camera.position);
+        uEye.value.copy(camera.position); tick();
         if (grove) grove.update(camera);
         for (const b of batches) {
             // the nearest any plant of the batch can be, measured the way the shader measures it: a batch

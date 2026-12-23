@@ -22,8 +22,9 @@ const DEEP = 0.085;         // the deepest a cut goes
 function letterField(cell) {
     const W = COLS * cell, H = ROWS * cell, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const c = cv.getContext('2d', { willReadFrequently: true }); c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = `700 ${Math.round(cell * 0.86)}px "IBM Plex Mono", ui-monospace, Menlo, monospace`;
-    for (let i = 0; i < 26; i++) c.fillText(LETTERS[i], (i % COLS + 0.5) * cell, (Math.floor(i / COLS) + 0.53) * cell);
+    c.font = `700 ${Math.round(cell * 0.86)}px "IBM Plex Mono", ui-monospace, Menlo, monospace`; c.strokeStyle = '#fff'; c.lineWidth = cell * 0.018; c.lineJoin = 'round';
+    // (a chisel needs room: every stroke is a little wider than in print, the thin ones most)
+    for (let i = 0; i < 26; i++) { const x = (i % COLS + 0.5) * cell, y = (Math.floor(i / COLS) + 0.53) * cell; c.fillText(LETTERS[i], x, y); c.strokeText(LETTERS[i], x, y); }
     const px = c.getImageData(0, 0, W, H).data, n = W * H, INF = 1e8, out = new Float32Array(n), inn = new Float32Array(n);
     for (let i = 0; i < n; i++) { const a = px[i * 4] / 255; if (a >= 1) { out[i] = 0; inn[i] = INF; } else if (a <= 0) { out[i] = INF; inn[i] = 0; } else { const d = 0.5 - a; out[i] = d > 0 ? d * d : 0; inn[i] = d < 0 ? d * d : 0; } }
     const L = Math.max(W, H), f = new Float64Array(L), z = new Float64Array(L + 1), v = new Int32Array(L);
@@ -114,8 +115,8 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
     // Moss: in cushions, on the sides the sun does not reach and in the hollows, on one stone much and on the next none.
     // Nothing of it goes by height alone, or every stone would wear the same tide mark
     const cushion = texture(noiseTex, at.xz.mul(0.71).add(at.yy.mul(vec2(0.53, 0.29)))).r;
-    const mossy = smoothstep(0.52, 0.66, cushion.mul(0.62).add(shade.mul(0.42)).add(wear.y.mul(0.25)).add(damp.sub(0.5).mul(0.3)).add(smoothstep(0.5, 0.0, off).mul(0.1)).sub(wear.x.mul(0.2)).sub(top.mul(0.16)));
-    const mossS = surf.around(MOSS, at, n0, 2.2);
+    const mossS = surf.around(MOSS, at, n0, 2.2), tuft = texture(noiseTex, at.xz.mul(2.1)).g;
+    const mossy = smoothstep(0.46, 0.76, cushion.mul(0.62).add(mossS.h.sub(0.5).mul(0.34)).add(shade.mul(0.42)).add(wear.y.mul(0.25)).add(damp.sub(0.5).mul(0.3)).add(smoothstep(0.5, 0.0, off).mul(0.1)).sub(wear.x.mul(0.2)).sub(top.mul(0.16)));
     look = over(look, { ...mossS, rgb: mossS.rgb.mul(mix(vec3(0.42, 0.42, 0.6), vec3(0.86, 0.92, 1.1), mid.g)) }, mossy);
     // the foot: splashed with earth by the rain, higher on one side than on the other, and dark where it goes into the ground
     const earth = surf.around(EARTH, at, n0, 0.8), splash = mid.g.mul(0.34).add(big.g.mul(0.3)).sub(0.2).add(damp.mul(0.1));
@@ -123,10 +124,13 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
     look = { ...look, rgb: look.rgb.mul(smoothstep(-0.02, 0.2, off.add(mid.r.sub(0.5).mul(0.1))).mul(0.68).add(0.32)) };
     // in the cut: raw stone, darker toward the bottom where dirt has settled and little of the sky is seen
     const raw = pattern(rockA.rgb, ROCK).mul(vec3(0.2, 0.17, 0.135)).mul(tone);
-    const skyIn = mix(1.0, 0.3, smoothstep(0.0, DEEP * 0.8, dep));
+    const skyIn = mix(1.0, 0.5, smoothstep(0.0, DEEP * 0.8, dep));
+    // (wind has blown dust into it, and here and there moss has found the damp at the bottom)
+    const settled = smoothstep(0.02, 0.07, dep), grown = settled.mul(smoothstep(0.5, 0.62, cushion.mul(0.55).add(tuft.mul(0.35)).add(damp.mul(0.16))));
+    const floorRgb = mix(mix(raw.mul(0.32), earth.rgb.mul(mix(0.22, 0.46, tuft)), 0.6), mossS.rgb.mul(vec3(0.5, 0.52, 0.7)), grown);
     // and round its mouth a lip, where the chisel broke the skin of the stone: pale, clean, and catching the light
     const lip = smoothstep(-0.05, -0.012, inside(kp.xz).add(crumble)).mul(inCut.oneMinus()).mul(top);
-    m.colorNode = mix(look.rgb.mul(lip.mul(0.55).add(1)), raw.mul(mix(0.8, 0.1, smoothstep(0.008, 0.04, dep))), inCut).mul(skyIn);
+    m.colorNode = mix(look.rgb.mul(lip.mul(0.55).add(1)), mix(raw.mul(mix(1.25, 0.5, smoothstep(0.006, 0.05, dep))), floorRgb, settled), inCut).mul(skyIn);
     m.roughnessNode = float(0.9);
     const nCut = normalize(n0.add(T.mul(lean.x).add(B.mul(lean.y)).mul(1.0)));
     m.normalNode = toView(bent(nCut, look.bend, mix(0.9, 0.35, inCut)));
@@ -136,7 +140,7 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
     // the wall, and what reaches the top of the stone falls off with the distance and takes on the stone's own grain
     const G = vec3(0.16, 0.86, 0.1), out = max(inside(kp.xz).negate(), 0), rawTone = pattern(rockA.rgb, ROCK).mul(0.3).add(0.06);
     const line = smoothstep(0.03, 0.066, dep), breath = lit.mul(lit.mul(0.35).add(0.65));
-    m.emissiveNode = mix(vec3(0.2, 0.95, 0.12), vec3(0.75, 1.0, 0.55), line.mul(line)).mul(line.pow(3).mul(15.0)).add(G.mul(rawTone).mul(smoothstep(0.0, 0.05, dep).mul(11.0).add(3.0)).mul(inCut)).add(G.mul(look.rgb).mul(exp(out.mul(-13.0)).mul(5.0).add(exp(out.mul(-4.0)).mul(0.9))).mul(top).mul(inCut.oneMinus())).mul(breath);
+    m.emissiveNode = mix(vec3(0.2, 0.95, 0.12), vec3(0.75, 1.0, 0.55), line.mul(line)).mul(line.pow(3).mul(15.0)).add(G.mul(rawTone).mul(smoothstep(0.0, 0.05, dep).mul(13.0).add(6.0)).mul(inCut)).add(G.mul(look.rgb).mul(exp(out.mul(-13.0)).mul(9.0).add(exp(out.mul(-3.4)).mul(2.4))).mul(top).mul(inCut.oneMinus())).mul(breath);
     thins(m, 200, 320);
     const mesh = new THREE.Mesh(stones.geometry(), m); mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'keys'; mesh.userData.footprint = false; group.add(mesh);
 

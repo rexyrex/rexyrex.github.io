@@ -216,6 +216,80 @@ def youngfir(name, H, reach, tiers, n1, n2, seed):
     PLANTS[name] = dict(h=H, r=float(np.percentile(np.hypot(mid[:, 0], mid[:, 2]), 97)), c=c, e=e, bark=0, lods=lods)
 youngfir('young0', 6.1, 1.75, 15, 58, 20, 61); youngfir('young1', 3.9, 1.35, 11, 46, 16, 62)
 
+# ---- conifers grown and not scanned. The three scanned firs are of an age and of a shape, and a wood of nothing else is
+# a plantation; what makes an old one is the difference: giants with broken heads that stand out over all the others,
+# spruces clothed to the ground, dead poles, and on the wind's edge pines that lean and carry their green in flat shelves.
+# Every bough is a line that leaves the stem at some slope and sags; sprays sit along it to both sides, and hang.
+def grown(name, H, seed, boughs, lean=(0.0, 0.0), girth=0.012, n1=300, n2=80, bark=0, tip=True, spray=1.2, hang=0.35, r0=None, loose=0.12):
+    r = np.random.default_rng(seed); pos, q, s, k = [], [], [], []; stem = lambda y: np.array([lean[0] * (y / H) ** 1.7 * H, y, lean[1] * (y / H) ** 1.7 * H])
+    def add_(at, out, up, L):
+        y = unit(out); z = unit(np.cross(np.cross(y, up), y)); pos.append(at); q.append(np.stack([np.cross(y, z), y, z], 1)); s.append(L); k.append(SP[len(s) % len(SP)])
+    lines = []
+    for y, a, l, rise, sag, full in boughs(r):
+        side = np.array([-np.sin(a), 0, np.cos(a)]); go = np.array([np.cos(a), 0, np.sin(a)]); bend = r.normal(0, 0.12); path = lambda t: stem(y) + go * l * t + side * bend * l * t * t + np.array([0, (rise * t - sag * t * t + 0.35 * sag * t ** 3) * l, 0]); lines.append(([path(t) for t in np.linspace(0, 0.94, 5)], (0.006 + 0.0095 * l ** 0.9) * (1 if full else 3.2), l))
+        if not full: continue
+        n = int(max(2, round(full * l / (spray * 0.36))))
+        for j in range(n):
+            # (none against the stem: no light gets there, and one sees in between the boughs to the wood)
+            t = 0.2 + 0.8 * ((j + r.uniform(0.2, 0.8)) / n) ** 0.8; e = 1 if j % 2 else -1; along = unit(path(min(t + 0.05, 1.05)) - path(t - 0.05)); big = spray * r.uniform(0.7, 1.15) * (1.0 - 0.25 * t) * min(1, 0.55 + 0.18 * l)
+            add_(path(t), along * 0.75 + side * e * r.uniform(0.45, 0.95) + np.array([0, -hang * r.uniform(0.3, 1.2), 0]), np.array([0, 1, 0]) + side * e * r.uniform(-0.25, 0.5) + r.normal(0, loose, 3), big)
+        add_(path(0.92), unit(path(1.0) - path(0.85)) + np.array([0, -hang * 0.25, 0]), np.array([0, 1, 0]) + side * r.normal(0, 0.3), spray * min(1, 0.5 + 0.15 * l))
+    if tip:
+        # (one thin leader, and the last boughs lie close to it: a tuft at the very top is a ball on a stick)
+        for j in range(3): a = j * 2.1; add_(stem(H * (0.955 if j else 0.965)), np.array([np.cos(a) * 0.16 * j, 1, np.sin(a) * 0.16 * j]), np.array([np.cos(a), 0, np.sin(a)]), 0.75 if j == 0 else 0.6)
+    has = len(pos) > 0; lods = []; R0 = girth * H if r0 is None else r0
+    if has:
+        sp = dict(pos=np.array(pos), q=quat(np.array(q)), s=np.array(s) / 1.85, k=np.array(k)); mid = sp['pos'] + np.array([rot(a, np.array([0, 0.5 * BOX[b], 0])) for a, b in zip(sp['q'], k)]) * sp['s'][:, None]; area = (sp['s'] * SIZE['spray_0']) ** 2; ao = openness(mid, area, 1.0); c, e = crown(mid, 1)
+    else: c, e = np.array([0, H * 0.5, 0]), np.array([1.5, H * 0.5, 1.5])
+    lines.sort(key=lambda b: -b[2]); top = 0.985 if tip else 1.0
+    for l in range(3):
+        m = (16, 7, 4)[l]; y = np.r_[-0.05, np.linspace(0, 1, m - 1) ** 1.5 * top] * H; u = np.clip(y / H, 0, 1); rad = R0 * ((1 - u) ** 0.85 * 0.9 + (0.03 if tip else 0.3)) + R0 * 0.75 * np.exp(-np.clip(y, 0, None) / (1.3 * R0 + 0.3)); wood = [tube(np.array([stem(max(v, 0)) + [0, min(v, 0), 0] for v in y]), rad, (11, 6, 4)[l], 1.3)]
+        for pts, rr, L in lines[:(400, 70, 12)[l]]: p = np.array(pts)[[[0, 1, 2, 4], [0, 2, 4], [0, 4]][l]]; wood.append(tube(p, rr * np.linspace(1, 0.22, len(p)) * (1, 1.1, 1.3)[l], 3, 1.3))
+        near = (lambda P: np.array([ao[((mid - p) ** 2).sum(1).argmin()] if ((mid - p) ** 2).sum(1).min() < (0.07 * H) ** 2 else 0.85 for p in P])) if has else (lambda P: np.full(len(P), 0.95)); w = wooden(merge(wood), c, e, H, near)
+        if not has: lods.append(dict(wood=w)); continue
+        if l == 0: idx = np.arange(len(mid)); g = np.ones(len(mid))
+        else: idx, cnt = fewer(mid, (0, n1, n2)[l], l); g = np.maximum(1, np.minimum(np.sqrt(cnt * 0.75), (0, 2.4, 4.4)[l]))
+        lods.append(dict(cards=cards(heavier({a: sp[a][idx] for a in sp}, mid[idx], g, l), ao[idx], c, e, H), rows=(2, 1, 1)[l], wood=w))
+    far = mid if has else np.concatenate([np.array(p) for p, _, _ in lines]); PLANTS[name] = dict(h=H, r=float(np.percentile(np.hypot(far[:, 0], far[:, 2]), 97)), c=c, e=e, bark=bark, lods=lods)
+# clothed to the ground, every shelf a little lower at its end than where it leaves the stem
+def spruce(H, reach, tiers, foot=0.04, ragged=0.16):
+    def f(r):
+        for t in range(tiers):
+            u = (t + r.uniform(-0.35, 0.35)) / tiers; u = min(max(u, 0), 1); y = H * (foot + (0.975 - foot) * u ** 0.92); n = 6 if u < 0.7 else 5; a0 = t * 2.4 + r.uniform(0, 0.8)
+            for j in range(n):
+                if r.random() < 0.07: continue
+                yield y + r.normal(0, 0.012) * H, a0 + (j + r.normal(0, 0.18)) / n * 6.283, (reach * (1 - u) ** 0.8 * (0.86 + 0.14 * min(1, u * 6)) + 0.45) * r.uniform(1 - 2 * ragged, 1 + ragged), 0.42 * u - 0.1 + r.normal(0, 0.05), 0.42 - 0.3 * u, 1.0
+    return f
+# old: bare for a third of its height, then limbs of every length, whole sides of it gone, and a head that has broken and grown on
+def giant(H, reach, seed):
+    s = np.random.default_rng(seed); gone = [(s.uniform(0.38, 0.85), s.uniform(0, 6.28)) for _ in range(5)]
+    def f(r):
+        for j in range(165):
+            u = 0.36 + 0.61 * r.uniform(0, 1) ** 0.85; a = j * 2.39996 + r.normal(0, 0.35)
+            if any(abs(u - g) < 0.07 and np.cos(a - b) > 0.1 for g, b in gone): continue
+            wide = np.interp(u, [0.34, 0.5, 0.72, 0.88, 0.97], [0.55, 0.95, 1.0, 0.72, 0.4]); yield H * u, a, reach * wide * r.uniform(0.45, 1.15) + 0.4, 0.6 * (u - 0.45) + r.normal(0.05, 0.12), 0.3, 1.25
+        for j in range(4): yield H * r.uniform(0.18, 0.33), r.uniform(0, 6.28), r.uniform(0.8, 1.9), -0.15, 0.3, 0.7
+    return f
+# few limbs, long and rising, and the green in shelves at the ends of them, combed over to the side the wind goes
+def shore(H, reach, seed, to):
+    def f(r):
+        for j in range(19):
+            u = 0.42 + 0.56 * (j + r.uniform(0, 0.6)) / 19; a = j * 2.39996 + r.normal(0, 0.3); lee = 1 + 0.45 * np.cos(a - to); l = reach * lee * np.interp(u, [0.42, 0.6, 0.98], [0.75, 1.0, 0.62]) * r.uniform(0.7, 1.1)
+            yield H * u, a, l, 0.3 + r.normal(0, 0.08), 0.3, 0.9
+            for e in (-1, 1): yield H * u + 0.1 * l, a + e * r.uniform(0.25, 0.5), l * r.uniform(0.62, 0.95), 0.28, 0.24, 1.5
+    return f
+def dead(H):
+    def f(r):
+        for j in range(34):
+            u = 0.22 + 0.76 * r.uniform(0, 1) ** 0.8; yield H * u, j * 2.4 + r.normal(0, 0.5), (0.5 + 3.6 * r.uniform(0, 1) ** 1.8) * (1.15 - 0.75 * u), 0.05 + r.normal(0, 0.2), r.uniform(0.0, 0.6), 0
+    return f
+grown('spruce0', 31.0, 71, spruce(31.0, 5.0, 40), spray=1.6, hang=0.45, girth=0.012, n1=360, n2=90)
+grown('spruce1', 19.0, 72, spruce(19.0, 3.9, 27, ragged=0.2), spray=1.4, hang=0.4, girth=0.012, lean=(0.02, -0.015), n1=200, n2=60)
+grown('giant', 43.0, 73, giant(43.0, 6.6, 5), spray=1.6, hang=0.75, girth=0.0125, lean=(0.03, 0.02), n1=380, n2=100, loose=0.42)
+grown('shore0', 12.5, 74, shore(12.5, 4.9, 6, 0.0), spray=1.2, hang=0.12, loose=0.4, girth=0.016, lean=(0.24, 0.05), n1=200, n2=60)
+grown('snag', 21.0, 76, dead(21.0), tip=False, girth=0.0125, bark=0, lean=(0.02, 0.01))
+grown('shore1', 16.5, 75, shore(16.5, 5.4, 8, 0.4), spray=1.3, hang=0.12, loose=0.4, girth=0.0135, lean=(0.13, -0.05), n1=200, n2=60)
+
 # ---- bushes: boughs out of one root, leaning every way. The skirt of the forest's edge.
 def bush(name, pics, n, R, H, size, seed, spread_=1.0):
     r = np.random.default_rng(seed); pos, q, s, k = [], [], [], []
@@ -399,8 +473,11 @@ for n in SPR:
 tot = 0
 for name, P in PLANTS.items():
     ex = max(np.abs(q['pos'] if 'pos' in q else q['p']).max() for l in P['lods'] for q in (l.get('cards'), l.get('leaf'), l.get('wood')) if q is not None) * 1.001; H = dict(h=round(P['h'], 3), r=round(P['r'], 3), c=[round(float(v), 3) for v in P['c']], e=[round(float(v), 3) for v in P['e']], bark=P['bark'], x=float(ex), lods=[]); line = []
-    for L in P['lods']:
+    # (what has many sprays is drawn with all of them, on fewer triangles, further off: see `mid` in plants.js)
+    many = P['lods'][0].get('cards') is not None and len(P['lods'][0]['cards']['s']) > 60
+    for l, L in enumerate(P['lods']):
         o = {}; tris = 0
+        if many and l == 1: L = dict(L, cards=None)
         if L.get('cards'):
             c = L['cards']; m = len(c['s']); o['cards'] = dict(n=m, rows=L['rows'], p=put(c['pos'] / ex * 32767, np.int16), q=put(i8(c['q']), np.int8), s=put(np.clip(c['s'] / c['s'].max() * 65535, 0, 65535), np.uint16), sm=float(c['s'].max()), k=put(c['k'], np.uint8), a=put(np.stack([u8(c['ao']), u8(c['sway'])], 1), np.uint8)); tris += m * 4 * L['rows']
         if L.get('leaf'):

@@ -2,13 +2,19 @@
 // few textures of noise. The smallest tier draws it, and so does any other when the scans in ground.js did
 // not arrive.
 import {
-    Fn, texture, vec2, vec3, float, floor, fract, mix, max, abs, normalize, pow, sqrt, positionWorld, cameraPosition, cameraViewMatrix, length, sin, atan,
+    Fn, If, texture, vec2, vec3, vec4, float, floor, fract, mix, max, abs, normalize, pow, sqrt, positionWorld, cameraPosition, cameraViewMatrix, length, sin, atan,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { smoothstep } from './tsl.js';
 import { VOLCANO } from './island.js';
+import { sward } from './sward.js';
+import { SEDIMENT, LAVA, BEND } from './beds.js';
+import { bedArray, bedOf } from './bedsN.js';
+import { lavaBedN } from './volcanoN.js';
 
 const C = (hex) => { const c = new THREE.Color(hex); return vec3(c.r, c.g, c.b); };
+
+const SEDIMENTS = bedArray(SEDIMENT), LAVAS = bedArray(LAVA);
 
 export function paintedSurface({ mat, rockTex, groundTex, noiseTex, infoA, infoB, infoUV, quality, footprints, uLava, normal = null }) {
     // ---- surface
@@ -29,7 +35,8 @@ export function paintedSurface({ mat, rockTex, groundTex, noiseTex, infoA, infoB
     const contact = footprints ? footprints.at(xz).g.mul(smoothstep(120.0, 60.0, dist)) : null;
     const nBroadAll = texture(noiseTex, xz.mul(1 / 190));
     const nBroad = nBroadAll.r;
-    const nMid = texture(noiseTex, xz.mul(1 / 31)).g;
+    const nMidAll = texture(noiseTex, xz.mul(1 / 31)), nMid = nMidAll.g;
+    const nSmall = texture(noiseTex, xz.mul(1 / 7.7));
 
     // triplanar weights from the large-scale normal
     const tw = Fn(() => { const w = pow(abs(n0), vec3(5.0)); return w.div(w.x.add(w.y).add(w.z)); })().toVar('tw');
@@ -65,22 +72,30 @@ export function paintedSurface({ mat, rockTex, groundTex, noiseTex, infoA, infoB
     const forest = smoothstep(0.34, 0.7, veg.add(nMid.sub(0.5).mul(0.18)));
     const cover = smoothstep(0.03, 0.22, veg.add(nMid.sub(0.5).mul(0.2))).mul(float(1).sub(strata.mul(0.75).mul(smoothstep(0.35, 0.6, nBroad).oneMinus().mul(0.6).add(0.4))));
 
-    // strata: beds of uneven thickness that follow height and bend a little; each bed's lower
-    // edge is shaded like the ledge it weathers into
-    const strataColor = Fn(() => {
-        const y = h.add(nBroad.mul(6.0)).add(rockH.mul(1.2));
-        const u = y.div(11.0).add(sin(y.div(31.0)).mul(0.55));
-        const band = fract(u);
-        const beds = mix(mix(C('#a08a70'), C('#8a7260'), smoothstep(0.14, 0.32, band)), mix(C('#ae9d86'), C('#7e6b5c'), smoothstep(0.62, 0.84, band)), smoothstep(0.38, 0.56, band));
-        const lam = sin(y.mul(3.7)).mul(0.5).add(0.5).mul(sin(y.mul(9.1).add(1.7)).mul(0.5).add(0.5));
-        const ledge = smoothstep(0.0, 0.05, band).mul(smoothstep(0.26, 0.2, band).mul(0.25).add(0.75));
-        return beds.mul(mix(0.82, 1.06, lam)).mul(mix(0.55, 1.0, ledge)).mul(mix(0.8, 1.1, nMid));
-    });
+    const vOff = xz.sub(vec2(VOLCANO.x, VOLCANO.z)), vDist = length(vOff);
+    // the crater inside its rim: lava in beds, where the mountain's outside is what ran down it
+    const pit = smoothstep(86.0, 76.0, vDist).mul(smoothstep(0.25, 0.5, volcanic));
+
+    // The beds the bare rock is built of, the same ones the cliffs are carved from and painted with elsewhere. Each has a
+    // tone of its own and is dark at its foot, where the one below has weathered back under it.
+    // -> its colour, and how its edge is turned: up to the light along its top, away from it at its foot
+    const beds = Fn(() => {
+        const out = vec4(0).toVar();
+        If(max(strata, pit).greaterThan(0.02), () => {
+            const wave = rockH.sub(0.5).mul(0.7), bent = h.add(nBroad.sub(0.5).mul(BEND)).toConst(), at = vec3(0).toVar(), rgb = vec3(0).toVar();
+            If(pit.greaterThan(0.5), () => { const y = lavaBedN(vOff, bent).add(wave).toConst(), b = bedOf(LAVAS, y); at.assign(vec3(y.sub(b.a.x), b.a.y.sub(y), b.a.z)); rgb.assign(b.rgb); })
+                .Else(() => { const y = bent.add(wave).toConst(), b = bedOf(SEDIMENTS, y); at.assign(vec3(y.sub(b.a.x), b.a.y.sub(y), b.a.z)); rgb.assign(b.rgb); });
+            // (a soft bed lies back in the shade of the hard one over it)
+            const shade = mix(0.62, 1.0, smoothstep(0.0, 0.55, at.x)).mul(mix(0.74, 1.06, at.z)).mul(mix(0.86, 1.08, rockH));
+            out.assign(vec4(rgb.mul(shade), smoothstep(0.7, 0.0, at.y).sub(smoothstep(0.5, 0.0, at.x)).mul(at.z)));
+        });
+        return out;
+    })().toVar('beds');
+    const strataColor = () => beds.rgb.mul(mix(0.84, 1.1, nMid)).mul(mix(0.9, 1.06, sin(h.add(rockH).mul(9.1)).mul(0.5).add(0.5)));
 
     // the volcano's skin: old flows run down it as dark channels between paler ash, and the
     // rock near the rim has baked red
     const vAng = atan(P.z.sub(VOLCANO.z), P.x.sub(VOLCANO.x)).div(6.2832);
-    const vDist = length(xz.sub(vec2(VOLCANO.x, VOLCANO.z)));
     const flows = texture(noiseTex, vec2(vAng.mul(7.0), vDist.mul(0.0011))).b;            // long down the slope, narrow across it
     const flows2 = texture(noiseTex, vec2(vAng.mul(19.0).add(0.3), vDist.mul(0.0032))).r;
     const volcanoRock = Fn(() => {
@@ -90,17 +105,23 @@ export function paintedSurface({ mat, rockTex, groundTex, noiseTex, infoA, infoB
         const k = mix(smoothstep(0.35, 0.7, rockH), smoothstep(0.3, 0.62, flows.mul(0.7).add(flows2.mul(0.3))), outside);
         const c = mix(ashC, flowC, k).toVar();
         c.assign(mix(c, C('#5a3428'), smoothstep(150.0, 60.0, vDist).mul(smoothstep(0.35, 0.7, flows2)).mul(0.7)));
-        return c.mul(mix(0.78, 1.1, grFar.b));
+        c.mulAssign(mix(0.78, 1.1, grFar.b));
+        // in the pit: its walls in their beds, split by joints that run down them, and on every shelf red and grey grit
+        const down = texture(noiseTex, vec2(vAng.mul(23.0), h.mul(0.006))).r;
+        const wall = beds.rgb.mul(mix(0.5, 1.2, smoothstep(0.3, 0.52, down))).mul(0.95);
+        // (black sand and cinders on the shelves further down)
+        const grit = mix(C('#4a4340'), C('#664a3d'), smoothstep(0.3, 0.7, nMid)).mul(mix(0.5, 1.0, smoothstep(45.0, 52.0, vDist))).mul(mix(0.72, 1.25, gr.b)).mul(mix(0.85, 1.12, rockH));
+        return mix(c, mix(grit, wall, smoothstep(0.24, 0.4, slope)), pit);
     });
 
     const albedo = Fn(() => {
         const soil = mix(C('#43352a'), C('#62503a'), nMid);
         const dust = mix(C('#9c8669'), C('#b7a283'), nMid);
         const bare = mix(mix(soil, volcanoRock(), smoothstep(0.25, 0.7, volcanic)), dust, strata).toVar();
-        const prairie = mix(C('#4c5527'), C('#7b733c'), nBroad.mul(0.55).add(nMid.mul(0.45)));
         // under the trees: leaf mould, darker where it stays damp, mossy in patches
         const under = mix(mix(C('#2b2a1c'), C('#4a3d27'), nMid), C('#2f4220'), smoothstep(0.45, 0.75, nBroad).mul(0.6));
-        const col = mix(bare, prairie, cover.mul(float(1).sub(volcanic.mul(0.7)))).toVar();
+        const col = bare.toVar();
+        col.assign(mix(col, mix(C('#5a4d2c'), C('#6b6534'), nBroad), cover.mul(float(1).sub(volcanic.mul(0.7))).mul(0.75)));
         col.assign(mix(col, under, forest.mul(0.92)));
         // patches of drier and damper ground, wide enough to see from the air
         col.mulAssign(mix(0.8, 1.12, nBroad.mul(0.6).add(grFar.b.mul(0.4))));
@@ -108,12 +129,22 @@ export function paintedSurface({ mat, rockTex, groundTex, noiseTex, infoA, infoB
         // grain: soil is crumbs, not clay
         col.mulAssign(mix(1.0, mix(0.8, 1.12, texture(groundTex, xz.mul(1 / 0.47)).b), smoothstep(40.0, 6.0, dist)));
         // mud by fresh water, sand by the sea
-        col.assign(mix(col, C('#4a4030'), wet.mul(smoothstep(4.0, 0.6, h)).mul(0.75).mul(float(1).sub(forest.mul(0.6)))));
+        col.assign(mix(col, C('#4a4030'), wet.mul(smoothstep(1.5, 0.3, h.add(nMid.sub(0.5).mul(1.2)))).mul(0.75).mul(float(1).sub(forest.mul(0.6)))));
         const sand = mix(C('#a8956f'), C('#c6b48e'), nMid.mul(0.5).add(grFar.b.mul(0.5))).mul(mix(0.9, 1.06, nBroad));
         col.assign(mix(col, sand, beachW));
         // the line the last tide left: darker, with weed
         col.assign(mix(col, C('#5d5440'), beachW.mul(smoothstep(0.12, 0.0, abs(h.sub(1.15).add(nMid.sub(0.5).mul(0.5))))).mul(0.55)));
-        col.assign(mix(col, C('#8f7f61'), trail.mul(0.85)));
+        col.assign(mix(col, C('#77654a'), trail.mul(0.85)));
+        // Few plants are planted where this ground is drawn: where turf grows it has to be the turf. So it is as green as
+        // grass seen from a little way off: yellower where it is dry, dark where the ground dips and between the tufts, and close
+        // by in strokes, read along and across.
+        const g = sward({ veg, strata, volcanic, trail, slope, h, sand: beachW, wide: nMidAll, small: nSmall, blur: mix(0.1, 0.24, smoothstep(30.0, 160.0, dist)) });
+        const blades = max(texture(noiseTex, xz.mul(vec2(1 / 0.27, 1 / 0.75))).r, texture(noiseTex, xz.mul(vec2(1 / 0.83, 1 / 0.31))).g);
+        const tufts = nSmall.g.mul(0.5).add(texture(noiseTex, xz.mul(1 / 2.7)).b.mul(0.5));
+        const turf = mix(mix(C('#3f5c1b'), C('#5f7d29'), nMidAll.r), C('#8a8f45'), smoothstep(0.5, 0.75, nBroadAll.g).mul(0.5))
+            .mul(mix(0.55, 1.25, smoothstep(0.32, 0.66, tufts))).mul(mix(float(1), mix(0.55, 1.28, smoothstep(0.42, 0.74, blades)), smoothstep(45.0, 6.0, dist))).mul(mix(0.6, 1.0, aoMacro));
+        col.assign(mix(col, C('#7d7042'), g.fringe.mul(g.soil).mul(0.55)));
+        col.assign(mix(col, turf, g.patch.mul(g.soil).mul(g.lush.mul(0.25).add(0.75)).mul(float(1).sub(forest.mul(0.55)))));
         // rock
         const stone = mix(C('#3d3935'), C('#77706a'), rockH.mul(0.75).add(rkFar.b.mul(0.25)));
         const rock = mix(mix(stone, volcanoRock(), smoothstep(0.2, 0.7, volcanic)), strataColor(), strata).toVar();
@@ -154,7 +185,7 @@ export function paintedSurface({ mat, rockTex, groundTex, noiseTex, infoA, infoB
 
     const roughness = Fn(() => {
         const damp = smoothstep(0.75, 0.0, h);
-        return mix(mix(float(0.93), float(0.8), rockW), 0.32, damp.mul(0.8));
+        return mix(mix(mix(float(0.93), float(0.8), rockW), 1.0, pit), 0.32, damp.mul(0.8));
     })();
 
     // detail normals fade with distance (they would only shimmer out there)
@@ -192,10 +223,8 @@ export function paintedSurface({ mat, rockTex, groundTex, noiseTex, infoA, infoB
         const lip = smoothstep(0.16, 0.0, bf).sub(smoothstep(0.84, 1.0, bf));
         const bedsHere = smoothstep(0.38, 0.62, texture(noiseTex, xz.mul(1 / 83)).g).mul(float(1).sub(smoothstep(0.1, 0.4, volcanic)));
         n.y.addAssign(lip.mul(0.8).mul(bedsHere).mul(rockW).mul(float(1).sub(tw.y)).mul(mix(0.5, 1.0, fade)));
-        // the mesas' coloured beds weather back at different rates: each is a step, lit on its tread and
-        // shaded under its lip (the same bands the colour is painted in)
-        const sy = h.add(nBroad.mul(6.0)).add(rockH.mul(1.2)), sb = fract(sy.div(11.0).add(sin(sy.div(31.0)).mul(0.55)));
-        n.y.addAssign(smoothstep(0.12, 0.0, sb).sub(smoothstep(0.88, 1.0, sb)).mul(0.85).mul(strata).mul(rockW).mul(float(1).sub(tw.y)));
+        // the coloured beds weather back at different rates: each is a step, lit on its tread and shaded under its lip
+        n.y.addAssign(beds.a.mul(0.85).mul(max(strata, pit)).mul(rockW).mul(float(1).sub(tw.y)));
         return normalize(n);
     })();
 

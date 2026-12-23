@@ -6,7 +6,7 @@
 // and where each is at a moment is a function of the clock (on both sides: see `where`).
 import * as THREE from 'three/webgpu';
 import {
-    Fn, attribute, vec2, vec3, float, mix, max, min, abs, atan, reflect, normalize, dot, cross, sin, cos, pow, exp, length, saturate, texture, positionGeometry, normalGeometry, normalLocal, cameraPosition, cameraProjectionMatrix, screenSize, positionWorld, varying,
+    Fn, attribute, vec2, vec3, float, mix, max, min, abs, atan, reflect, normalize, dot, cross, sin, cos, pow, exp, length, saturate, texture, positionGeometry, normalGeometry, normalLocal, cameraPosition, cameraProjectionMatrix, screenSize, positionWorld, varying, output, vec4,
 } from 'three/tsl';
 import { smoothstep, time, grain } from './tsl.js';
 import { mulberry32, lerp } from './noise.js';
@@ -73,11 +73,14 @@ export function createBalloons({ island, places, quality, atmosphere, noiseTex }
     // the gloss: what is above mirrored as it stands at this moment, clouds and all; below, the sea
     const R = reflect(v.negate(), nW), fres = pow(float(1).sub(nv), 5.0).mul(0.75).add(0.045);
     const sea = mix(vec3(0.02, 0.055, 0.07), vec3(0.05, 0.16, 0.17), saturate(R.y.negate())).mul(sky.add(sun.mul(0.06)));
-    const over = mix(sea, atmosphere.skyMirror(normalize(vec3(R.x, max(R.y, 0.02), R.z)), float(1)), smoothstep(-0.03, 0.03, R.y)), dry = smoothstep(-1.3, -1.0, y).mul(0.8).add(0.2);
+    // (toward the horizon the sea mirrors the low sky itself, and haze lies over both: there is no line between them)
+    const low = atmosphere.skyMirror(normalize(vec3(R.x, max(R.y, 0.02), R.z)), float(2)), over = mix(sea, low, smoothstep(-0.5, 0.06, R.y).pow(1.6)), dry = smoothstep(-1.3, -1.0, y).mul(0.8).add(0.2);
     m.colorNode = tint.mul(0.26).add(0.01);
     m.emissiveNode = through.mul(fill).mul(inside).add(tint.mul(sun).mul(wrap.mul(wrap)).mul(0.02)).add(over.mul(fres).mul(dry));
     m.roughnessNode = mix(float(0.14), float(0.5), smoothstep(-0.9, -1.35, y)); m.envMapIntensity = 0;
     thins(m, GONE * 0.62, GONE);
+    // (it drifts: at its rim only the last few frames may be gathered, or the steps of the old ones stay standing round it)
+    if (quality.taa) m.outputNode = vec4(output.rgb, smoothstep(0.1, 0.45, nv).mul(0.5).add(0.35));
     const mesh = new THREE.Mesh(own(g), m); mesh.castShadow = true; mesh.receiveShadow = false; mesh.name = 'balloons'; group.add(mesh);
 
     // ---- the strings: cotton, tied under the knot, hanging and trailing a little behind. Never thinner on the screen
@@ -89,7 +92,7 @@ export function createBalloons({ island, places, quality, atmosphere, noiseTex }
         // (it hangs, sways, and keeps the curl of the reel it came off: more of it toward the loose end)
         const loose = (t) => { const c = t.mul(t).mul(0.34).add(t.mul(0.1)), h = t.mul(6.5).sub(time.mul(0.9)).add(b.x.mul(60)); return vec3(sin(h).mul(c).add(sin(h.mul(2.7).add(1)).mul(c).mul(0.3)), 0, cos(h.mul(0.8).add(b.x.mul(20))).mul(c)); };
         const at = (t) => { const w = t.mul(t); return foot.add(vec3(tilt.x.negate().mul(L).mul(1.1).mul(w), L.mul(t).mul(t.mul(-0.12).add(1)).negate(), tilt.y.negate().mul(L).mul(1.1).mul(w).add(sin(b.x.mul(200)).mul(0.9).mul(w)))).add(loose(t)); };
-        const t = positionGeometry.y, c = at(t), dir = normalize(at(t.add(0.02)).sub(at(t.sub(0.02)))), eye = cameraPosition.sub(c), far = length(eye), px = far.mul(2).div(cameraProjectionMatrix.element(1).y.mul(screenSize.y)), half = float(0.0075), wide = max(half, px.mul(0.7));
+        const t = positionGeometry.y, c = at(t), dir = normalize(at(t.add(0.02)).sub(at(t.sub(0.02)))), eye = cameraPosition.sub(c), far = length(eye), px = far.mul(2).div(cameraProjectionMatrix.element(1).y.mul(screenSize.y)), half = float(0.0075), wide = max(half, px.mul(0.7)).mul(smoothstep(0.985, 0.995, t).mul(1.5).add(1));     // (a knot at the end)
         const s = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
         s.positionNode = c.add(normalize(cross(dir, eye)).mul(positionGeometry.x.mul(wide)).mul(b.w));
         // white cotton with the light behind it: darker than a bright sea, lighter than a rock in the shade
@@ -97,7 +100,9 @@ export function createBalloons({ island, places, quality, atmosphere, noiseTex }
         // A string that is thinner than a pixel ought to fade with distance; it is let off half of that, or none would
         // show. It fades by leaving pixels out, frame by frame others: drawn as something half transparent it would
         // come before the sea, which is laid over all such things, and against the water there would be no strings
-        if (quality.taa) s.maskNode = varying(pow(min(float(1), half.div(wide)), 0.45)).greaterThan(grain().mul(0.99));
+        if (quality.taa) s.maskNode = varying(pow(min(float(1), half.div(wide)), 0.3)).greaterThan(grain().mul(0.99));
+        // (its loose end swings: a long memory would wash it out, and the string would seem to stop in mid-air)
+        if (quality.taa) s.outputNode = vec4(output.rgb, mix(0.6, 0.3, varying(t)));
         thins(s, GONE * 0.45, GONE * 0.8);
         const strings = new THREE.Mesh(sg, s); strings.name = 'strings'; group.add(strings);
     }

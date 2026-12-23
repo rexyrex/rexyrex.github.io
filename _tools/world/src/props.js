@@ -14,11 +14,12 @@ import { createKeyboard } from './keyboard.js';
 import { createOutpost } from './outpost.js';
 import { createCamp } from './camp.js';
 
-export function createProps({ island, places, quality, atmosphere, terrain, noiseTex, rockTex, kit = null, skyLights = null }) {
+export function createProps({ island, places, quality, atmosphere, terrain, noiseTex, rockTex, kit = null, flame = null, skyLights = null }) {
     const group = new THREE.Group(); group.name = 'props';
     const surf = surfaces(kit, rockTex);
     const updates = [];
     const clear = [];       // [x, z, r] kept free of plants
+    const hot = [];         // columns of hot air, which bend what is seen through them (see post.js)
     const stands = [];      // [x, z, r] what the merged things take up on the ground: each is one mesh, and the box round one of those is no footprint
     let lavaAt = null;      // the middle of the lava lake, for whatever flies over it
 
@@ -63,14 +64,14 @@ export function createProps({ island, places, quality, atmosphere, terrain, nois
     const uFire = uniform(0.7);              // 0.25 embers .. 1 freshly fed
     {
         const s = SITES.contact, pl = places.find((p) => p.id === 'contact'), dx = s.x - pl.cam[0], dz = s.z - pl.cam[2], l = Math.hypot(dx, dz) || 1;
-        const camp = createCamp({ x: s.x, z: s.z, look: [dx / l, dz / l], atmosphere, ground, surf, kit, noiseTex, terrain, amount: uFire, quality });
-        group.add(camp.group); updates.push(camp.update); clear.push(...camp.clear); stands.push(...camp.stands);
+        const camp = createCamp({ x: s.x, z: s.z, look: [dx / l, dz / l], atmosphere, ground, surf, kit, flame, noiseTex, terrain, amount: uFire, quality });
+        group.add(camp.group); updates.push(camp.update); clear.push(...camp.clear); stands.push(...camp.stands); hot.push(camp.hot);
     }
 
     const update = (t, dt, camera) => { for (const f of updates) f(t, dt, camera); };
 
     return {
-        group, update, clear, stands, balloons, pressKey, pop, uActivity, uFire, lava: lavaAt,
+        group, update, clear, stands, hot, balloons, pressKey, pop, uActivity, uFire, lava: lavaAt,
         setActivity(v) { uActivity.value = v; }, setFire(v) { uFire.value = v; },
         balloonsLeft() { return balloons.filter((b) => b.alive).length; },
     };

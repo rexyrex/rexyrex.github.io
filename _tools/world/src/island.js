@@ -4,12 +4,14 @@
 // Axes: +x east, +z south, +y up, metres. Sea level is y = 0.
 import { clamp, lerp, smoothstep, smin, smax, fbm2, ridged2, perlin2, polyDist, hash2, mulberry32 } from './noise.js';
 import { SEDIMENT } from './beds.js';
+import { tongueAt, ravineAt, SCARS } from './volcano.js';
 
 export const WORLD = 2560;          // side of the square the heightmap covers
 export const SEA_FLOOR = -62;
 
 // ---- designed features --------------------------------------------------------
 export const VOLCANO = { x: 70, z: -380, rim: 66, top: 262, floor: 196 };
+const RIM_STAND = Math.atan2(0.24, 0.97);          // which way from its middle the stop's camera stands on the rim (places.js)
 export const LAKE = { x: 430, z: 120, r: 150 };
 export const RIDGE = [[150, -250], [215, -180], [262, -112], [300, -40]];
 export const RIVER = [[96, -118], [20, -70], [-46, 4], [-18, 78], [70, 128], [190, 138], [300, 118], [430, 120], [575, 150], [690, 172], [800, 196], [960, 230]];
@@ -69,6 +71,30 @@ const fromLedge = (x, z) => smoothstep(34, 70, Math.min(Math.hypot(x - 294, z - 
 const LOG_CREST = [[305, 487], [309, 477], [312, 472]];
 export const LOG_RIB = (x, z) => smoothstep(19, 12, Math.hypot(x - 309, z - 462)) * smoothstep(6, 9, Math.hypot(x - 322, z - 478)) * smoothstep(8, 13, Math.hypot(x - 294, z - 484));
 
+// How far from the lake's middle, as its shore goes: spits and bays, but for the piece of shore the lagoon's stop looks
+// out from, which stays where it was drawn.
+const byMusic = (x, z) => 1 - smoothstep(95, 170, Math.hypot(x - 384, z - 256));
+const lakeDist = (x, z) => {
+    const d = Math.hypot(x - LAKE.x, (z - LAKE.z) * 1.25) + 18 * fbm2(x / 95 + 7, z / 95, 3);
+    return d > 420 ? d : d + (1 - byMusic(x, z)) * (92 * fbm2(x / 118 + 2.4, z / 118 - 4, 2) + 15 * perlin2(x / 31, z / 31) + 14);
+};
+// The sea's bed. It shelves slowly here and falls away close to the shore there; off the wide shelves there are bars of
+// sand, banks of reef with channels between them, and pools. (`o`: metres from the shore)
+const seabed = (x, z, o) => {
+    const calm = 1 - 0.75 * smoothstep(210, 110, Math.hypot(x - 136, z - 800)), broad = fbm2(x / 260 + 11, z / 260 - 3, 3);
+    const w = lerp(1, lerp(0.5, 2.3, smoothstep(-0.32, 0.38, broad)), calm), q = o < 26 ? o : 26 + (o - 26) / w;
+    let h = -(0.05 * Math.min(q, 60) + 0.11 * Math.max(0, Math.min(q, 160) - 60) + (-SEA_FLOOR - 14) * smoothstep(120, 520, q));
+    if (o > 18 && o < 420 && h > -26) {
+        const open = smoothstep(18, 60, o) * calm;
+        h += open * 1.5 * smoothstep(0.1, 0.5, perlin2((x + z) / 90, (x - z) / 34 + 3 * perlin2(x / 120, z / 120))) * smoothstep(-9, -2, h);
+        const reef = smoothstep(0.02, 0.24, fbm2(x / 74 + 40, z / 74, 3)) * open * smoothstep(-22, -7, h);
+        if (reef > 0) { const cut = smoothstep(0.72, 0.9, ridged2(x / 52 + 6, z / 52, 2)), head = -1.5 - 1.6 * ridged2(x / 17, z / 17, 3) + 1.2 * perlin2(x / 6, z / 6); h = lerp(h, Math.max(h, head), reef * (1 - cut)); }
+        h -= open * 3.2 * smoothstep(0.25, 0.6, perlin2(x / 48 - 9, z / 48 + 2)) * (1 - reef);
+        h = Math.min(h, -0.9 * open - 0.4);
+    }
+    return h;
+};
+
 // The height of the island's large shapes at (x, z). Everything else in the
 // world reads the baked grid (heightAt), not this.
 export function shapeHeight(x, z) {
@@ -76,8 +102,7 @@ export function shapeHeight(x, z) {
     const s = shoreDist(x, z);
     let h;
     if (s < 0) {
-        const o = -s;
-        h = -(0.05 * Math.min(o, 60) + 0.11 * Math.max(0, Math.min(o, 160) - 60) + (SEA_FLOOR * -1 - 14) * smoothstep(120, 520, o));
+        h = seabed(x, z, -s);
     } else {
         // beaches of uneven width; here and there no beach at all, just rock rising from the water
         const bw = 12 + 46 * smoothstep(-0.2, 0.5, fbm2(x / 210 + 20, z / 210 - 7, 3));
@@ -103,14 +128,33 @@ export function shapeHeight(x, z) {
             const gully = 1 + (0.17 * ridged2(ca * 3.2 + 5, sa * 3.2 + d / 420, 3) + 0.05 * ridged2(ca * 8.3 + 1, sa * 8.3 + d / 230, 2) * smoothstep(90, 260, d) - 0.06) * flank
                 - 0.05 * (1 - flank) + 0.07 * fbm2(ca * 1.15 + 3, sa * 1.15 + 8, 2) * smoothstep(70, 230, d);
             let cone = (330 * Math.pow(clamp(1 - d / 470, 0, 1), 2.25) + 46 * Math.exp(-(d * d) / (250 * 250))) * gully;
-            cone = smin(cone, VOLCANO.top + 7 * fbm2(x / 30, z / 30, 2), 26);
-            // the pit: a wall in two steps with a bench between them, down to a level floor
-            const wob = 3.5 * perlin2(x / 9, z / 9);
-            cone -= (VOLCANO.top - VOLCANO.floor) * (0.52 * smoothstep(VOLCANO.rim, 57, d + wob) + 0.48 * smoothstep(50, 41, d + wob));
+            // (where the stop's camera stands on the rim, and round about it, the ground stays as it was set down on)
+            const da = Math.abs(a - RIM_STAND), own = (1 - smoothstep(0.85, 0.5, Math.min(da, 2 * Math.PI - da)) * smoothstep(150, 105, d)) * smoothstep(34, 44, d);
+            // The slope runs up to a sharp and broken edge, higher here and lower there: rounded off, the mountain
+            // is a hill with a hole in it.
+            const edge = own * smoothstep(42, 62, d), crown = edge * (13 * fbm2(ca * 1.5 + 9, sa * 1.5 + 2, 2) + 6 * fbm2(ca * 4.3 + 1, sa * 4.3, 2) + 3);
+            cone = smin(cone, VOLCANO.top + crown + 7 * fbm2(x / 30, z / 30, 2), lerp(26, 6, edge));
+            // water has cut ravines down its sides, and lava has run down between them
+            const far = own * smoothstep(60, 120, polyDist(x, z, RIDGE)[0]) * smoothstep(34, 80, polyDist(x, z, RIVER)[0]);
+            if (far > 0 && d > 60) {
+                const r = ravineAt(a, d); cone += far * (5 * r[1] - r[0]);
+                const t = tongueAt(a, d); cone += far * t[0] * (3.4 + 2.2 * smoothstep(0.35, 0.72, Math.abs(t[1])) + 0.9 * perlin2(x / 6, z / 6)) * smoothstep(74, 100, d);
+            }
+            // The pit: a wall down to a level floor, here in one sheer drop and there in two with a shelf between them.
+            // In places the wall has come down: there the rim stands further back and what fell leans against its foot.
+            let back = 0, fan = -1e9;
+            if (d < 130) for (const [at, w, deep, high] of SCARS) {
+                const e = Math.abs(a - at), g = own * Math.exp(-((Math.min(e, 2 * Math.PI - e) / w) ** 2)); if (g * deep > back) back = g * deep;
+                fan = Math.max(fan, VOLCANO.floor - 5 + high - 0.78 * Math.hypot(dx - Math.cos(at) * (45 + deep), dz - Math.sin(at) * (45 + deep)));
+            }
+            const wob = 3.5 * perlin2(x / 9, z / 9) - back, n1 = perlin2(ca * 2.1 + 4, sa * 2.1 + 7), n2 = perlin2(ca * 1.7 - 5, sa * 1.7 + 1);
+            const upper = 0.52 + own * 0.42 * clamp(n1 * 1.4, -0.75, 0.75), shelf = own * smoothstep(-0.15, 0.4, n2) * 7;
+            cone -= (VOLCANO.top - VOLCANO.floor) * (upper * smoothstep(VOLCANO.rim, 57 - shelf * 0.6, d + wob) + (1 - upper) * smoothstep(50 + shelf, 41, d + wob));
             // (the floor falls away toward the wall's foot, so that the lake reaches the wall all the way round)
-            cone -= 4.5 * smoothstep(36.5, 41, d) * smoothstep(47.5, 43.5, d);
+            cone -= 4.5 * smoothstep(36.5, 41, d) * smoothstep(47.5, 43.5, d + wob * own);
+            if (d < 90) cone = smax(cone, fan + 1.1 * perlin2(x / 5, z / 5), 2);
             // a notch in the south-west rim, where lava once left
-            const notch = Math.exp(-Math.pow((a - 2.25) / 0.33, 2)) * smoothstep(120, 55, d) * smoothstep(20, 50, d);
+            const notch = Math.exp(-Math.pow((a - 2.25) / lerp(0.33, 0.2, own), 2)) * smoothstep(120, 55, d) * smoothstep(20, 50, d);
             cone -= 24 * notch;
             h += cone * smoothstep(520, 300, d);
         }
@@ -118,8 +162,13 @@ export function shapeHeight(x, z) {
 
     // the spur the outpost stands on
     {
-        const d = polyDist(x, z, RIDGE)[0];
-        if (d < 260) h += 74 * Math.exp(-(d * d) / (62 * 62)) * (0.86 + 0.2 * fbm2(x / 60, z / 60, 3));
+        const [d, t] = polyDist(x, z, RIDGE);
+        if (d < 260) {
+            h += 74 * Math.exp(-(d * d) / (62 * 62)) * (0.86 + 0.2 * fbm2(x / 60, z / 60, 3));
+            // (its sides are cut by chutes, no two as far apart, each with what came down it lying in a cone at its foot)
+            const side = x + z * 1.1 > 172 + 18 * Math.sin(t * 5) ? 9.3 : 0, chute = smoothstep(0.5, 0.86, ridged2(t * 6.4 + side + 0.004 * d, 2.7 + side, 2));
+            h += chute * (4 * smoothstep(74, 100, d) * smoothstep(150, 110, d) - 17 * smoothstep(24, 50, d) * smoothstep(104, 78, d));
+        }
     }
 
     // overlook headland: a high shoulder that drops away to the north-east
@@ -152,7 +201,7 @@ export function shapeHeight(x, z) {
                 // (a pillar stands or has gone as a whole: cut off where the outline happens to run, what is left of it is a blade)
                 const qc = Math.hypot(x + c[3] * r * 0.44 - sx, z + c[4] * r * 0.44 - sz) / (r * 0.86), qe = 0.35 * q + 0.65 * Math.max(qc, q * 0.8);
                 // (the outer ones more of it: it narrows toward the top)
-                const lost = (0.06 + 0.42 * c[2] * c[2]) * smoothstep(0.12, 0.62, qc) + 0.2 * smoothstep(0.42, 0.85, qc);
+                const lost = (0.06 + 0.42 * c[2] * c[2]) * smoothstep(0.12, 0.62, qc) + 0.2 * smoothstep(0.42, 0.85, qc) + 0.34 * c[2] * smoothstep(0.4, 0.8, qc) * Math.max(0, -Math.sin(an));
                 const pillar = top * lean * (1 - lost) * smoothstep(1.0, 0.86, qe) + 2 * fbm2(x / 9 + sx, z / 9, 3) * smoothstep(1.0, 0.7, q);
                 // a low broken shelf at its foot, awash
                 // (which falls away into deep water well inside the reach of this stack, and not in a ring:
@@ -209,16 +258,21 @@ export function shapeHeight(x, z) {
     // lake, and the river that feeds and drains it. Both sit at sea level, so
     // the one water surface serves the sea, the river and the lake.
     {
-        const dl = Math.hypot(x - LAKE.x, (z - LAKE.z) * 1.25) + 18 * fbm2(x / 95 + 7, z / 95, 3);
-        const lake = -5.2 * smoothstep(LAKE.r, LAKE.r * 0.25, dl) - 0.9 + 3.2 * smoothstep(LAKE.r * 0.82, LAKE.r * 1.25, dl) + 0.05 * Math.max(0, dl - LAKE.r * 1.25);
+        // (its bank is a mud flat a stone's throw wide in one place, and in the next the trees' roots hang over the water)
+        const dl = lakeDist(x, z), own = byMusic(x, z), flat = lerp(smoothstep(-0.25, 0.3, fbm2(x / 63 - 8, z / 63, 2)), 1, own);
+        let lake = -5.2 * smoothstep(LAKE.r, LAKE.r * 0.25, dl) - 0.9 + 3.2 * smoothstep(LAKE.r * lerp(0.97, 0.82, flat), LAKE.r * lerp(1.06, 1.25, flat), dl) + 0.05 * Math.max(0, dl - LAKE.r * 1.25);
+        // (where the river comes in it has dropped what it carried: bars of mud, just awash)
+        const delta = (1 - own) * smoothstep(74, 30, Math.hypot(x - 322, (z - 112) * 1.2)); if (delta > 0) lake += delta * Math.max(0, 0.35 - lake) * smoothstep(-0.05, 0.28, perlin2(x / 21, z / 11));
         const pr = polyDist(x, z, RIVER);
         const dr = pr[0] + 9 * perlin2(x / 46, z / 46) + 3 * perlin2(x / 13, z / 13);
         const tr = Math.min(1, pr[1] / 0.42);                       // 0 at the spring, 1 by the lake
         const half = 0.6 + 9.5 * Math.pow(tr, 0.8) * (0.75 + 0.5 * (0.5 + 0.5 * perlin2(x / 60 + 5, z / 60)));
-        const bank = 5 + 8 * tr;
-        const bed = -(0.25 + 1.5 * tr) + (2.3 + 1.5 * tr) * smoothstep(half, half + bank, dr) + 0.024 * Math.pow(Math.max(0, dr - half - bank), 1.28);
-        // each only reshapes the ground near it, so hills further off keep their height
-        const wl = smoothstep(LAKE.r * 2.3, LAKE.r * 1.15, dl), wr = smoothstep(200, 70, dr);
+        // (a bar of silt on one side, a cut bank on the other)
+        const bank = 2.5 + 3 * tr + (4 + 13 * tr) * smoothstep(-0.15, 0.4, perlin2(x / 37 + 2, z / 37));
+        const bed = -(0.25 + 1.5 * tr) + (2.3 + 1.5 * tr) * smoothstep(half, half + bank, dr) + 0.024 * Math.pow(Math.max(0, dr - half - 5 - 8 * tr), 1.28);
+        // each only reshapes the ground near it, so hills further off keep their height (and the spring least of all,
+        // or it would take the foot of the mountain away)
+        const wl = smoothstep(LAKE.r * 2.3, LAKE.r * 1.15, dl), near = smoothstep(70, 250, Math.hypot(x - RIVER[0][0], z - RIVER[0][1])), wr = smoothstep(lerp(105, 200, near), lerp(26, 70, near), dr);
         if (wl > 0) h = lerp(h, smin(h, lake, 7), wl);
         if (wr > 0) h = lerp(h, smin(h, bed, 7), wr);
     }
@@ -280,7 +334,9 @@ export function createIsland(N = 1024) {
         const free = (x, z) => {
             const d = Math.hypot(x - VOLCANO.x, z - VOLCANO.z); let k = smoothstep(78, 104, d) * smoothstep(reach, 300, d);
             if (k > 0) for (const s of sites) k *= smoothstep(56, 100, Math.hypot(x - s.x, z - s.z));
-            return k > 0 ? k * smoothstep(50, 110, polyDist(x, z, RIVER)[0]) : 0;
+            // (and the lava is younger than most of the rain)
+            if (k > 0) k *= 1 - 0.85 * tongueAt(Math.atan2(z - VOLCANO.z, x - VOLCANO.x), d)[0];
+            return k > 0 ? k * smoothstep(34, 90, polyDist(x, z, RIVER)[0]) : 0;
         };
         const i0 = Math.floor((VOLCANO.x - reach + half) / cell), j0 = Math.floor((VOLCANO.z - reach + half) / cell), W = Math.ceil(2 * reach / cell);
         const mask = new Float32Array(W * W), H = new Float32Array(W * W);
@@ -367,11 +423,13 @@ export function createIsland(N = 1024) {
 
                 // moisture: lowlands, river and lake margins, sheltered ground
                 const dr = polyDist(x, z, RIVER)[0];
-                const dl = Math.hypot(x - LAKE.x, (z - LAKE.z) * 1.25) - LAKE.r;
+                const dl = lakeDist(x, z) - LAKE.r;
                 const wet = clamp(Math.max(smoothstep(110, 8, dr), smoothstep(90, 0, dl)) * smoothstep(-3, 0.4, h), 0, 1);
 
                 const dv = Math.hypot(x - VOLCANO.x, z - VOLCANO.z);
-                const volcanic = clamp(smoothstep(250, 120, dv) * (0.75 + 0.5 * fbm2(x / 60, z / 60, 3)) + smoothstep(110, 190, h) * 0.35, 0, 1);
+                let volcanic = clamp(smoothstep(250, 120, dv) * (0.75 + 0.5 * fbm2(x / 60, z / 60, 3)) + smoothstep(110, 190, h) * 0.35, 0, 1);
+                // (and as far down as lava has run or the ravines have spread their rubble)
+                if (dv < 380 && dv > 90) { const av = Math.atan2(z - VOLCANO.z, x - VOLCANO.x), own = smoothstep(60, 120, polyDist(x, z, RIDGE)[0]) * smoothstep(34, 80, dr); volcanic = Math.max(volcanic, own * tongueAt(av, dv)[0], own * smoothstep(0.15, 0.75, ravineAt(av, dv)[1] + 0.35 * fbm2(x / 13, z / 13, 2)) * 0.9); }
                 const dlog = Math.hypot(x - SITES.log.x, z - SITES.log.z);
                 const strata = smoothstep(275, 130, dlog);
                 const dt = polyDist(x, z, TRAIL)[0];

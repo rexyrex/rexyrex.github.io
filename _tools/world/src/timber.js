@@ -5,7 +5,7 @@
 import * as THREE from 'three/webgpu';
 import { attribute, texture, uniform, vec2, vec3, float, mix, max, abs, saturate, sin, fract, fwidth, positionWorld, normalWorld } from 'three/tsl';
 import { smoothstep, time } from './tsl.js';
-import { reliefNormal, ember } from './fx.js';
+import { reliefNormal } from './fx.js';
 import { bundle } from './stone.js';
 import { box, rod, place } from './shapes.js';
 import { WOOD, BARK, CRUST, MOSS, pattern } from './kit.js';
@@ -48,14 +48,16 @@ export function createTimber({ surf, noiseTex, rnd, heat = uniform(0), moss = 0.
             c = mix(c, bk.rgb.mul(1.1).mul(bk.h.mul(0.8).add(0.35)), bark.mul(more.y.oneMinus()));
             // burnt: scales, each a pillow with a split round it; ash on what is most burnt, and the heat in the splits
             const sq = vec2(at.x.mul(13), at.y.mul(9).add(id.mul(3))).add(texture(noiseTex, at.mul(0.9)).rg.mul(1.6)), f = abs(fract(sq).sub(0.5)), split = smoothstep(0.36, 0.49, max(f.x, f.y)), burnt = smoothstep(0.15, 0.6, char.add(fib.g.sub(0.5).mul(0.5)));
-            const ash = smoothstep(0.75, 1.05, char.add(cr.h.sub(0.5).mul(0.6)));
-            c = mix(c, mix(vec3(0.012, 0.011, 0.011), vec3(0.24, 0.225, 0.21), ash.mul(0.75)).mul(split.mul(0.6).oneMinus()), burnt);
+            const ash = smoothstep(0.58, 0.84, char.mul(0.55).add(cr.h.mul(0.3)).add(N.y.mul(0.2)).add(fib.r.sub(0.5).mul(0.5)));
+            c = mix(c, mix(vec3(0.011, 0.01, 0.01), vec3(0.62, 0.56, 0.48), ash.mul(0.85)).mul(split.mul(0.55).oneMinus()), burnt);
             const plain = tint.mul(old.g.mul(0.35).add(0.82)), m = new THREE.MeshStandardNodeMaterial();
             m.colorNode = mix(plain, c, wood);
             m.roughnessNode = mix(kind.y.add(old.g.sub(0.5).mul(0.2)), mix(float(0.88), float(0.6), burnt.mul(ash.oneMinus())), wood);
             m.metalnessNode = kind.z;
             const breath = sin(time.mul(1.7).add(id.mul(40)).add(at.y.mul(7))).mul(0.2).add(0.8);
-            m.emissiveNode = ember(split.mul(0.35).add(ash.mul(0.25)).mul(breath)).mul(smoothstep(0.72, 1, char)).mul(split.mul(1.5).add(cr.h.mul(0.25))).mul(heat).mul(breath).mul(wood).mul(3);
+            // (in daylight only the hottest of it shows, as a dull red here and there low down and between the scales)
+            const live = smoothstep(0.62, 0.8, texture(noiseTex, at.mul(vec2(1.3, 2.1)).add(off)).g.mul(0.75).add(char.mul(0.25))).mul(smoothstep(0.35, -0.3, N.y));
+            m.emissiveNode = vec3(1.0, 0.11, 0.012).mul(split.mul(0.8).add(0.2)).mul(smoothstep(0.7, 1, char)).mul(live).mul(heat).mul(breath).mul(wood).mul(1.3);
             m.normalNode = reliefNormal(mix(g.h.mul(0.006).add(fine.mul(0.0012)).sub(check.mul(0.005)), bk.h.mul(0.03), bark).sub(split.mul(burnt).mul(0.01)).mul(wood), close.mul(0.75).add(0.25));
             const mesh = new THREE.Mesh(b.geometry(), m); mesh.name = name; mesh.castShadow = mesh.receiveShadow = true; return mesh;
         },
