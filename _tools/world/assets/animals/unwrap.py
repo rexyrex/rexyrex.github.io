@@ -11,14 +11,25 @@ bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
 for e in bm.edges: e.seam = bool(len(e.link_faces) == 2 and isle[e.link_faces[0].index] != isle[e.link_faces[1].index])
 bm.to_mesh(me); bm.free(); me.uv_layers.new(name='uv')
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-bpy.ops.uv.unwrap(method='ANGLE_BASED', fill_holes=True, margin=0)
-try: bpy.ops.uv.unwrap(method='MINIMUM_STRETCH', fill_holes=True, iterations=250, no_flip=True, use_weights=False, margin=0)
-except Exception as e: print('minimum stretch:', e)
-bpy.ops.object.mode_set(mode='OBJECT')
 def get(): a = np.empty(len(me.loops) * 2, np.float32); me.uv_layers[0].data.foreach_get('uv', a); return a.reshape(-1, 3, 2)
-uv = get().astype(np.float64); order = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', order); assert (order.reshape(-1, 3) == I).all(), 'corners were turned'
-E1 = P[I[:, 1]] - P[I[:, 0]]; E2 = P[I[:, 2]] - P[I[:, 0]]; A3 = np.linalg.norm(np.cross(E1, E2), axis=1) / 2
 def area(uv): a = uv[:, 1] - uv[:, 0]; b = uv[:, 2] - uv[:, 0]; return (a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]) / 2
+# Now and then a method cannot solve a piece and leaves it shrunk to a point, or folded. So each piece takes the best of
+# what several ways of doing it make of it: the least stretched one that lies flat.
+A3 = np.linalg.norm(np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]), axis=1) / 2; ways = []
+def way(name, **k):
+    try: bpy.ops.uv.unwrap(margin=0, **k)
+    except Exception as e: print(name, e); return
+    bpy.ops.object.mode_set(mode='OBJECT'); ways.append((name, get().astype(np.float64))); bpy.ops.object.mode_set(mode='EDIT')
+def worth(uv, m):          # 0 perfect: how unevenly the piece is stretched, and how much of it is turned over
+    a = area(uv[m]); a = a * (np.sign(a.sum()) or 1); t = A3[m]
+    if np.abs(a).sum() < 1e-9 or not np.isfinite(a).all(): return 1e9
+    r = np.sqrt(np.maximum(1e-12, np.abs(a)) / np.maximum(1e-12, t)); r /= np.average(r, weights=t); return np.average(np.abs(np.log(np.maximum(r, 1e-6))), weights=t) + 4 * t[a < 0].sum() / t.sum()
+way('angle', method='ANGLE_BASED', fill_holes=True); way('stretch', method='MINIMUM_STRETCH', fill_holes=True, iterations=250, no_flip=True, use_weights=False)
+way('angle, holes left', method='ANGLE_BASED', fill_holes=False); way('stretch, holes left', method='MINIMUM_STRETCH', fill_holes=False, iterations=250, no_flip=True, use_weights=False); way('conformal', method='CONFORMAL', fill_holes=False)
+bpy.ops.object.mode_set(mode='OBJECT')
+uv = get().astype(np.float64); order = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', order); assert (order.reshape(-1, 3) == I).all(), 'corners were turned'
+for i in np.unique(isle):
+    m = isle == i; w = [(worth(u, m), k) for k, (_, u) in enumerate(ways)]; q, k = min(w); uv[m] = ways[k][1][m]; print('piece %d: %s (%.3f)' % (i, ways[k][0], q)); assert q < 1, 'piece %d could not be laid out' % i
 A2 = area(uv)
 for i in np.unique(isle):
     m = isle == i; s = np.sign(A2[m].sum()) or 1; k = np.sqrt((A3[m] * want[m] ** 2).sum() / max(1e-12, np.abs(A2[m]).sum())); uv[m] *= k; 
