@@ -338,7 +338,9 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
     const mapUV = (d) => vec2(atan(d.z, d.x.add(1e-6)).div(TWO_PI).add(0.5), sqrt(clamp(d.y, 0.0, 1.0)).mul(1 - 1 / H).add(0.5 / H));
     const makeMap = (skyOf) => {
         const target = () => { const r = new THREE.RenderTarget(W, H, { depthBuffer: false, type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping }); r.texture.name = 'sky map'; return r; };
-        const rts = [target(), target()], now = texture(rts[0].texture), was = texture(rts[1].texture), uBlend = uniform(1);
+        // (Where the dome fades from the last picture to this one both are on show, and neither may be drawn into: the strips of a third, half done, would be
+        // seen beside what they replace, with a seam straight up the sky between them. Elsewhere only the finished one is read, and two will do.)
+        const rts = Q.direct ? [target(), target()] : [target(), target(), target()], now = texture(rts[0].texture), was = texture(rts[1].texture), uBlend = uniform(1);
         const uEye = uniform(new THREE.Vector3(0, 60, 0)), uD = uniform(new THREE.Vector2()), uC = uniform(0);
         const mat = new THREE.NodeMaterial();
         mat.fragmentNode = Fn(() => {
@@ -354,13 +356,13 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
         const update = (renderer, eye) => {
             const S = first ? 1 : Q.strips;
             if (strip === 0) { uEye.value.copy(eye); uD.value.copy(uDrift.value); uC.value = uChurn.value; }
-            const back = rts[1 - front], w = Math.ceil(W / S), prev = renderer.getRenderTarget(), clear = renderer.autoClear;
+            const next = (front + 1) % rts.length, back = rts[next], w = Math.ceil(W / S), prev = renderer.getRenderTarget(), clear = renderer.autoClear;
             back.scissorTest = S > 1; back.scissor.set(strip * w, 0, Math.min(w, W - strip * w), H);
             // (the small copies the water reads are only made when the picture is whole)
             back.texture.generateMipmaps = strip === S - 1;
             renderer.autoClear = false; renderer.setRenderTarget(back); quad.render(renderer); renderer.setRenderTarget(prev); renderer.autoClear = clear;
             blend = Math.min(1, blend + 1 / S); uBlend.value = blend;
-            if (++strip >= S) { strip = 0; front = 1 - front; now.value = rts[front].texture; was.value = rts[1 - front].texture; blend = first ? 1 : 0; uBlend.value = blend; first = false; }
+            if (++strip >= S) { strip = 0; was.value = rts[front].texture; front = next; now.value = rts[front].texture; blend = first ? 1 : 0; uBlend.value = blend; first = false; }
         };
         // the nearest cloud in or next to a direction
         const nearest = (rd) => {
