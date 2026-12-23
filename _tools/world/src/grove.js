@@ -55,6 +55,9 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     const ca = cos(iB.x), sa = sin(iB.x);
     const rotY = (v) => vec3(v.x.mul(ca).add(v.z.mul(sa)), v.y, v.z.mul(ca).sub(v.x.mul(sa)));
 
+    // No two of a kind are built alike: one is a fifth slimmer than the next. (Taken from the number each plant is dealt.)
+    const stout = fract(iB.w.mul(7.31)).mul(0.42).add(0.8);
+
     // One weight hands over to the next by dissolving, pixel by pixel, never by changing size. The lighter one has
     // arrived in full before the heavier starts to go, so what dissolves does so in front of its own stand-in.
     const reach = (base) => length(base.xz.sub(uEye.xz)).add(max(uEye.y.sub(base.y).sub(60), 0).mul(0.8));
@@ -66,7 +69,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     // The trunk leans with the gust that is passing, its boughs rise and fall a little after it, and the ends of the
     // sprays tremble. Slow and small: nothing here moves further between two frames than the eye would follow.
     // (`when` is the clock to go by: this frame's, or the last one's, for the step in between)
-    const atRest = rotY(positionLocal.mul(iA.w)), gust = texture(noiseTex, iA.xz.mul(1 / 140).add(windDir.mul(time.mul(0.02)))).level(0).r.mul(1.5).add(0.15).mul(uWind);
+    const atRest = rotY(positionLocal.mul(vec3(stout, 1, stout)).mul(iA.w)), gust = texture(noiseTex, iA.xz.mul(1 / 140).add(windDir.mul(time.mul(0.02)))).level(0).r.mul(1.5).add(0.15).mul(uWind);
     const moved = (sway, tip, ph, when = time) => Fn(() => {
         const p = atRest, t = when.mul(0.75).add(iB.w.mul(6.283)), tall = min(p.y.mul(0.045), 1.5);
         const lean = sin(t).mul(0.45).add(0.6).mul(tall.mul(tall)).mul(gust).mul(0.3);
@@ -167,7 +170,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     }
     const KINDS = {};
     const kind = (cls, ...names) => { for (const n of names) if (plants[n]) KINDS[n] = { name: n, cls: CLASS[cls], plant: plants[n], list: [], lods: [], shade: [] }; };
-    kind('tree', 'fir0', 'fir1', 'fir2', 'ash', 'laurel', 'gnarl');
+    kind('tree', 'fir0', 'fir1', 'fir2', 'ash', 'laurel', 'gnarl', 'spruce0', 'spruce1', 'giant', 'shore0', 'shore1', 'snag');
     kind('stand', 'palm0', 'palm1', 'palm2', 'fern0', 'fern1');
     kind('bush', 'young0', 'young1', 'bush0', 'bush1', 'bush2', 'fern2', 'cycad0', 'cycad1');
     kind('plant', 'bracken0', 'bracken1', 'willow0', 'willow1', 'willow2', 'money0', 'money1', 'money2');
@@ -308,13 +311,13 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         // ---- and the board each is shown on: square to the camera, the nearest of its pictures on it
         const m = new PictureMaterial({ side: THREE.DoubleSide });
         const S0 = attribute('s0', 'vec4'), S1 = attribute('s1', 'vec4'), S2 = attribute('s2', 'vec4'), S3 = attribute('s3', 'vec4');       // R, H, from; each ring: x, y, w, h in the atlas (lo and hi follow from R and H)
-        const size = S0.xy.mul(iA.w), fadeFrom = S0.z, dist = reach(iA.xyz), kIn = varying(smoothstep(fadeFrom.mul(0.92), fadeFrom, dist));
+        const size = S0.xy.mul(iA.w).mul(vec2(stout, 1)), fadeFrom = S0.z, dist = reach(iA.xyz), kIn = varying(smoothstep(fadeFrom.mul(0.92), fadeFrom, dist));
         const mid = iA.xyz.add(vec3(0, size.y.mul(0.5), 0)), toEye = normalize(uEye.sub(mid)), el = asin(clamp(toEye.y, -1, 1));
         const boardR = normalize(vec3(toEye.z, 0, toEye.x.negate())), boardU = cross(toEye, boardR), q = positionLocal.xy;
         const half = size.x.max(1), vHalf = size.y.mul(cos(el)).mul(0.5).add(size.x.mul(abs(sin(el)))).add(0.3);
         const off = boardR.mul(q.x.mul(half)).add(boardU.mul(q.y.mul(vHalf)));
         m.positionNode = off.mul(step(0.0005, kIn)).add(mid);
-        const rel = off.add(vec3(0, size.y.mul(0.5), 0)).div(iA.w);          // where on the tree this corner is, its foot at nought
+        const rel = off.add(vec3(0, size.y.mul(0.5), 0)).div(vec3(stout, 1, stout).mul(iA.w));          // where on the tree this corner is, its foot at nought
         // (one picture hands over to the next within a very few degrees: two crowns shown through each other are neither)
         const yaw = atan(toEye.z, toEye.x).add(iB.x), turn = yaw.div(Math.PI * 2 / SIDES), i0 = floor(turn), fa = smoothstep(0.45, 0.55, varying(turn.sub(i0)));
         const e0 = select(el.lessThan(RINGS[1]), float(0), float(1)), fe = smoothstep(0.44, 0.56, varying(clamp(select(el.lessThan(RINGS[1]), el.sub(RINGS[0]).div(RINGS[1] - RINGS[0]), el.sub(RINGS[1]).div(RINGS[2] - RINGS[1])), 0, 1)));
