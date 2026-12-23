@@ -3,10 +3,10 @@
 // the other is its mirror image, made here. A file that is missing, slow or undecodable leaves that kind of animal the
 // way fauna.js can build it by itself.
 import * as THREE from 'three/webgpu';
-import { attribute, texture, uv, vec2, vec4, float, normalize, sqrt, max, normalView, normalWorld, normalWorldGeometry, positionWorld, tangentView, bitangentView, clamp, dFdx, dFdy, dot, min, output, uniformArray, varying } from 'three/tsl';
+import { attribute, texture, uv, vec2, vec4, float, normalize, sqrt, max, normalView, normalWorld, normalWorldGeometry, normalViewGeometry, positionWorld, tangentView, bitangentView, clamp, dFdx, dFdy, dot, min, output, uniformArray, varying } from 'three/tsl';
 import { smoothstep } from './tsl.js';
 
-const VERSION = 1;
+const VERSION = 2;
 const KINDS = ['rex', 'hadro', 'trike', 'sauropod'];
 
 const inTime = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('late')), ms))]);
@@ -65,7 +65,9 @@ function skin(maps, quality, shadowBias, stir) {
     // (two pictures one above the other in each of the grey files: the relief's two slopes; roughness, and how much sky a spot sees)
     const two = (tex) => { const s = vec2(st.x, st.y.mul(0.5)); return [texture(tex, s).bias(bias).r, texture(tex, s.add(vec2(0, 0.5))).bias(bias).r]; };
     const [sx, sy] = two(relief), [rough, open] = two(surface);
-    mat.colorNode = texture(colour, st).bias(bias).rgb;
+    // whatever stands in the water is wet to a hand's breadth or two above it: darker, and shining (the sea and the lagoon both lie at 0)
+    const wet = smoothstep(0.46, 0.14, positionWorld.y.add(rough.mul(0.35)));
+    mat.colorNode = texture(colour, st).bias(bias).rgb.mul(wet.mul(-0.55).add(1));
     mat.metalnessNode = float(0); mat.aoNode = open;
     const a = sx.mul(2).sub(1), b = sy.mul(2).sub(1);
     const n = normalize(tangentView.mul(a).add(bitangentView.mul(b)).add(normalView.mul(sqrt(max(a.mul(a).add(b.mul(b)).oneMinus(), 0.04))))).toVar();
@@ -74,11 +76,20 @@ function skin(maps, quality, shadowBias, stir) {
     // is a rougher surface, by as much as the slope changes from this pixel to the next. (Not the eye: it is wet and
     // smooth, and its one highlight is what makes it alive.)
     const nx = dFdx(n), ny = dFdy(n), spread = min(dot(nx, nx).add(dot(ny, ny)).mul(0.5), 0.2).mul(smoothstep(0.06, 0.14, rough)), r2 = clamp(rough, 0.04, 1).pow(2);
-    mat.roughnessNode = min(r2.mul(r2).add(spread), 1).pow(0.25);
+    mat.roughnessNode = min(r2.mul(r2).add(spread), 1).pow(0.25).mul(wet.mul(-0.5).add(1));
     // The sun's shadow is looked up a little way out along the normal, and three takes the normal the light sees: the one
     // with every scale on it. Each scale then read the shadow somewhere else, and a shadow's edge came out hatched. Step
     // back along the scaled normal and out along the smooth one instead.
     mat.receivedShadowPositionNode = positionWorld.add(normalWorldGeometry.sub(normalWorld).mul(shadowBias));
+    // The floor of a fold is out of the sun, but a fold is narrower than the shadow's own pixels: it lit up like a slit with a
+    // lamp behind it. How much sky a spot sees is known, so light that comes in at a slant is kept out of what sees little.
+    // (And where the body itself is turning away from the sun, single scales no longer catch it: that looked like a frayed patch.)
+    const model = mat.setupLightingModel.bind(mat);
+    mat.setupLightingModel = (builder) => {
+        const lm = model(builder), direct = lm.direct.bind(lm);
+        lm.direct = (input, b) => direct({ ...input, lightColor: input.lightColor.mul(clamp(dot(n, input.lightDirection).add(open.mul(open).mul(2.2)).sub(0.62), 0, 1)).mul(smoothstep(-0.04, 0.2, dot(normalViewGeometry, input.lightDirection))) }, b);
+        return lm;
+    };
     // How fast each part of the animal crosses the picture goes out in the colour's fourth channel, 1 for what stands
     // still: the picture is gathered over many frames (temporal.js), and a head that turns would trail its past behind it.
     if (stir) { const b = attribute('skinIndex', 'uvec4'), w = attribute('skinWeight', 'vec4'), at = (c) => stir.element(b[c]).mul(w[c]); mat.outputNode = vec4(output.rgb, varying(at('x').add(at('y')).add(at('z')).add(at('w'))).oneMinus()); }
