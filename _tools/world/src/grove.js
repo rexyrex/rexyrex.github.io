@@ -91,8 +91,8 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     // How a scanned leaf takes the light, whoever draws it: N, T and C are its own normal, the direction along its
     // picture and the way out of the crown; `wash` colours all of it, what is not leaf too. Returns whether this
     // pixel is leaf at all.
-    const dress = (m, { N, T, C, a, tint, round, gloss = 1, wash = vec3(1), foot = float(1), dust = null }) => {
-        const tx = texture(tex.leaves, uv()).bias(bias), rl = texture(tex.relief, uv()).bias(bias), B = cross(N, T);
+    const dress = (m, { N, T, C, a, tint, round, gloss = 1, wash = vec3(1), foot = float(1), dust = null, finer = 0 }) => {
+        const tx = texture(tex.leaves, uv()).bias(bias - finer), rl = texture(tex.relief, uv()).bias(bias), B = cross(N, T);
         const nx = rl.r.mul(2).sub(1), ny = rl.g.mul(2).sub(1), nz = sqrt(max(float(1).sub(nx.mul(nx)).sub(ny.mul(ny)), 0.05));
         const Nw = normalize(normalize(T.mul(nx).add(B.mul(ny)).add(N.mul(nz))).mul(faceDirection).mul(1 - round).add(normalize(C).mul(round)));
         m.normalNode = Nw.transformDirection(cameraViewMatrix);
