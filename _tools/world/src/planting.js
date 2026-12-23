@@ -46,7 +46,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
         if (site.wet > 0.3 && r < 0.42) return r < 0.27 ? [FERN[Math.floor(r3 * 1.999)], 0.55 + 0.4 * own] : [PALM[Math.floor(r3 * 2.999)], 0.8];
         if (site.wet > 0.3) { r = (r - 0.42) / 0.58; if (r > 0.88) return [r3 < 0.6 ? 'shore0' : 'shore1', 0.45]; }
         if (r3 * 31.3 % 1 < sstep(-0.32, 0.3, site.kind) * 0.86 + 0.08) {
-            if (r > 0.965) return ['snag', 0.5]; if (r > 0.965 - 0.075 * sstep(0.45, 0.8, site.age)) return ['giant', 0.3 + 0.3 * own];
+            if (r > 0.95) return ['snag', 0.5]; if (r > 0.95 - 0.075 * sstep(0.45, 0.8, site.age)) return ['giant', 0.3 + 0.3 * own];
             return r < 0.2 ? ['fir0', 0.3 + 0.5 * own] : r < 0.36 ? ['fir1', 0.35 + 0.5 * own] : r < 0.5 ? ['fir2', 0.4 + 0.5 * own] : r < 0.74 ? ['spruce0', 0.35 * own] : ['spruce1', 0.05 + 0.4 * own];
         }
         return r < 0.4 ? ['ash', 0.45 + 0.55 * own] : r < 0.74 ? ['laurel', 0.3 + 0.5 * own] : r < 0.93 ? ['gnarl', 0.4 + 0.5 * own] : [FERN[Math.floor(r3 * 1.999)], 0.7];
@@ -54,9 +54,9 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
     // The leaves of the broad crowns were photographed in June and the needles in winter: side by side the ones are lime and
     // the others khaki. They meet in the middle here, and on top of that every stand has a green of its own, so that from
     // the air a wood is a cloth of many pieces.
-    const green = (name, hue, x, z) => { const own = 0.3 * fbm2(x / 130 + 9, z / 130 - 31, 2); return /ash|laurel|gnarl/.test(name) ? cl(0.4 + 0.6 * hue + own, 0.3, 1) : /fir|giant|spruce|young/.test(name) ? cl(hue * 0.8 - 0.16 + own, 0, 1) : hue; };
+    const green = (name, hue, x, z) => { const own = 0.3 * fbm2(x / 130 + 9, z / 130 - 31, 2); return /ash|laurel|gnarl/.test(name) ? cl(0.4 + 0.6 * hue + own, 0.3, 1) : /fir|giant|spruce|young/.test(name) ? cl(hue * 0.95 - 0.2 + 1.3 * own, 0, 1) : hue; };
     // needles are darker than leaves, and a dead tree is silver
-    const tone = (name) => (name === 'snag' ? 1.2 : /spruce|giant/.test(name) ? 0.86 : /shore/.test(name) ? 0.9 : /palm/.test(name) ? 0.8 : /ash|laurel|gnarl/.test(name) ? 0.87 : 1);
+    const tone = (name) => (name === 'snag' ? 1.2 : /spruce|giant/.test(name) ? 0.78 : /fir/.test(name) ? 0.9 : /shore/.test(name) ? 0.9 : /palm/.test(name) ? 0.8 : /ash|laurel|gnarl/.test(name) ? 0.87 : 1);
     const beachy = (x, z, h) => h < 9 && Math.hypot(x * 0.93, z * 1.04) > 640;
     // (out on the stacks the salt wind keeps everything short, and dries it)
     const offshore = (x, z) => Math.hypot(x * 0.93, z * 1.04) > 728 && island.heightAt(x, z) > 7;
@@ -107,7 +107,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
     // between. All of a size they are moss on a model. (`r`: a throw of its own for each tree)
     const wild = (x, z) => sstep(150, 300, stops.reduce((m, p) => Math.min(m, Math.hypot(x - p.cam[0], z - p.cam[2])), 1e9));
     const spread = (x, z, site, r) => lerp(1, lerp(0.4, 1.12, Math.pow(r, 1.9)) * (1 + 0.3 * site.hollow), wild(x, z));
-    const damp = (x, z, site, r) => lerp(1, (1 - 0.2 * site.hollow) * lerp(0.78, 1.24, r), wild(x, z));
+    const damp = (x, z, site, r) => lerp(1, lerp(0.76, 1.24, r), nearCam(x, z, 60) ? 0 : 1) * (1 - 0.2 * site.hollow * wild(x, z));
     // Toward the top of a mountain a wood gets lower, and ends as stubble: a full-grown fir on the skyline of the volcano
     // makes a hill of it.
     const lofty = (x, z, h) => lerp(1, lerp(1, 0.34, sstep(40, 120, h)), sstep(36, 72, stops.reduce((m, p) => Math.min(m, Math.hypot(x - p.cam[0], z - p.cam[2])), 1e9)));
@@ -217,7 +217,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
 
     // ---- between the trunks, for whoever flies over: shrubs, ferns and saplings in drifts, thicker where the crowns let light in
     {
-        const step = 5.2 / Math.cbrt(density), rnd = mulberry32(2718), n = Math.floor(1700 / step);
+        const step = 4.5 / density ** 0.47, rnd = mulberry32(2718), n = Math.floor(1700 / step);
         // (one flies in a straight line from stop to stop: far off to the side a shrub is a pixel or two, and few will do)
         const aside = (x, z) => { let best = 1e9; for (let i = 1; i < places.length; i++) { const a = places[i - 1].cam, b = places[i].cam, dx = b[0] - a[0], dz = b[2] - a[2], t = cl(((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz || 1), 0, 1); best = Math.min(best, Math.hypot(x - a[0] - dx * t, z - a[2] - dz * t)); } return best; };
         for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
