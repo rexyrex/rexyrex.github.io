@@ -1222,7 +1222,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const NB = quality.fauna >= 1 ? 6 : 4, SC = 2.0;
         // (lit by the sky alone, plus the lake's glow worked out for them: the lamp that lights the crater's walls is a
         // single point, and would burn out anything that flew close to it)
-        const flock = createFlock(NB, { shadows: true, noiseTex, moving: !!quality.taa, detail: quality.fauna >= 1 ? 1.25 : 0.8, lights: skyLights, glow: lava ? { x: lava.x, y: lava.y, z: lava.z, radius: 62, strength: 4 } : null }); group.add(flock.mesh);
+        const flock = createFlock(NB, { shadows: quality.fauna >= 1, noiseTex, moving: !!quality.taa, detail: quality.fauna >= 1 ? 1.25 : 0.8, lights: skyLights, glow: lava ? { x: lava.x, y: lava.y, z: lava.z, radius: 62, strength: 4 } : null }); group.add(flock.mesh);
         const KETTLE = [[19, 9.5, 0.4], [26, 3.5, 2.6], [31, 14, 4.6]];      // radius, height, where on the circle it starts
         // where each one is at a given moment (right, forward, up of the lake's middle): all of it a
         // function of time, so a still can be replayed

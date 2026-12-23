@@ -30,6 +30,9 @@ const WORN = [SHAPE.hump, SHAPE.knob, SHAPE.cobble, SHAPE.hump, SHAPE.flag, SHAP
 const RIM = [[-6.6, 0.1, 1.1], [-4.9, 0.1, 1.3], [-3.7, 0.6, 0.45], [-2.9, 0, 0.95], [-2.0, 0.5, 0.4], [-0.9, -0.1, 1.15], [-0.1, 0.3, 0.5], [1.6, 0.1, 0.55], [2.3, 0, 1.25], [3.2, 0.5, 0.5], [4.3, 0.1, 1.0], [5.7, 0.1, 0.8], [0.75, 0, 0.75]];
 const LEDGE = [[306.4, 499, 0.9], [307.4, 495.8, 1.2], [306.6, 493.6, 0.7], [307.6, 491.2, 1.0], [306.8, 488.6, 1.3], [308, 486, 0.8]];
 
+// in the hollow below the canyon's stop, what has rolled down into it and stayed
+const HOLLOW = [[317.6, 489.2, 1.15], [313.4, 485.4, 0.7], [322.0, 485.4, 0.6], [311.2, 480.6, 0.55], [319.0, 479.0, 0.5]];
+
 export async function loadRocks({ base = '/assets/island/ground/', size = 512 } = {}) {
     if (!size || typeof document === 'undefined') return null;
     const q = '?v=' + VERSION;
@@ -91,7 +94,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
 
     // ---- where they lie ----------------------------------------------------------------------------------
     const rocks = [], clear = [];                // 16 numbers a rock, as the instances are laid out below
-    const rnd = mulberry32(9071);
+    const rnd = mulberry32(9071), lake = island.heightAt(VOLCANO.x, VOLCANO.z) + 1.7;
     const Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), NRM = new THREE.Vector3();
     const coastAt = (x, z) => Math.hypot(x * 0.93, z * 1.04) > 600;
     const stops = places.filter((p) => !p.aerial);
@@ -134,6 +137,8 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         if (vol > 0.42) c = v < 0.72 ? [0.062, 0.057, 0.055] : v < 0.9 ? [0.1, 0.09, 0.083] : [0.12, 0.062, 0.043];
         // (in the pit they are pieces of its walls, and as dusty)
         if (vol > 0.42 && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 74) c = [lerp(0.13, 0.22, v), lerp(0.1, 0.165, v), lerp(0.08, 0.125, v)];
+        // (further down they are as black as the wall they came off, and none lies where the lake would have it)
+        if (vol > 0.42 && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 74 && h < lake + 32) { if (h < lake + 5) return false; c = c.map((q) => q * 0.42); }
         const pit = vol > 0.42 && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 74, dry = cl(Math.max(strata, coast && h < 7 ? 0.8 : pit ? 0.55 : 0), 0, 1);
         const moss = cl((veg * 1.3 + island.wetAt(x, z) * 0.35 - 0.12) * (1 - strata) * (1 - vol) * (coast && h < 6 ? 0 : 1) * lerp(0.35, 1.25, w), 0, 1);
         rocks.push(x, y, z, s, Q.x, Q.y, Q.z, Q.w, shape, c[0] * bright, c[1] * bright, c[2] * bright, moss, dry, rnd(), coast ? 1.25 : 0.28);
@@ -154,12 +159,16 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     // Where the crater's edge is cut coarsely it is one smooth line. There a few large ones break it, most of each in the ground:
     // they are what is left standing of the shelf (and looked down on from close by, a stone that only touches it hovers).
     // (First of all, so that chance deals them the same shapes whatever else changes on the island.)
+    const rim = [];
     if (quality.flora < 0.5) for (const p of stops) if (p.id === 'games') {
         const a0 = Math.atan2(p.cam[2] - p.site.z, p.cam[0] - p.site.x), at = (a, r) => island.heightAt(p.site.x + Math.cos(a) * r, p.site.z + Math.sin(a) * r);
         for (const [along, out, s] of RIM) {
             const a = a0 + along / 50; let r = 0, top = -1e9;
             for (let q = 57; q > 44; q -= 0.25) { const e = (at(a, q) - p.cam[1]) / Math.hypot(p.site.x + Math.cos(a) * q - p.cam[0], p.site.z + Math.sin(a) * q - p.cam[2]); if (e > top) { top = e; r = q; } }
-            r += out; put(p.site.x + Math.cos(a) * r, p.site.z + Math.sin(a) * r, s, [SHAPE.block, SHAPE.slab, SHAPE.split], { at: at(a, r) - 0.1 * s, anywhere: true, sink: 0.55, tumble: 0.3 });
+            r += out;
+            // (the triangles cut the edge's corner off: a stone set on the edge itself would hang in the air)
+            put(p.site.x + Math.cos(a) * r, p.site.z + Math.sin(a) * r, s, [SHAPE.block, SHAPE.slab, SHAPE.split], { at: at(a, r) - 0.12 - 0.2 * s, anywhere: true, sink: 0.55, tumble: 0.3 });
+            rim.push([p.site.x, p.site.z, a, r, s]);
         }
     }
 
@@ -188,6 +197,10 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     // The step between the two shelves of the canyon's stop is where a bed of stone comes out of the ground: it
     // has broken up where it lies
     for (const [x, z, s] of LEDGE) { put(x, z, s, [SHAPE.block, SHAPE.slab, SHAPE.split], { anywhere: true, sink: 0.34, tumble: 0.25 }); for (let k = 0; k < 9; k++) put(x + 0.4 + rnd() * 2.6, z + (rnd() - 0.5) * 3.4, broken(0.12, 0.6), FRESH, { anywhere: true, sink: 0.3, tumble: 0.7 }); }
+    for (const [x, z, s] of HOLLOW) {
+        put(x, z, s, [SHAPE.block, SHAPE.slab, SHAPE.split], { anywhere: true, sink: 0.3, tumble: 0.4 });
+        for (let k = 0; k < 14; k++) { const a = rnd() * 6.283, r = s * (0.8 + 2.6 * rnd() * rnd()); put(x + Math.cos(a) * r, z + Math.sin(a) * r, broken(0.07, 0.34), FRESH, { anywhere: true, sink: 0.35, tumble: 0.8 }); }
+    }
     // The crater's rim, to both sides of whoever stands on it: the edge is always breaking off
     for (const p of stops) if (p.id === 'games') {
         const a0 = Math.atan2(p.cam[2] - p.site.z, p.cam[0] - p.site.x), at = (a, r) => island.heightAt(p.site.x + Math.cos(a) * r, p.site.z + Math.sin(a) * r);
@@ -217,6 +230,12 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
             if (rnd() > (0.2 + 0.38 * strata + 0.5 * vol + 0.6 * bank + (coast ? 0.2 : 0)) * (0.12 + 1.3 * patch)) continue;
             put(x, z, broken(0.035, 0.36), coast || bank > 0.3 ? WORN : FRESH.concat(WORN), { sink: 0.3, tumble: 1.2 });
         }
+    }
+
+    // (and at the foot of each large one on the crater's near edge, what has crumbled off it)
+    for (const [cx, cz, a, r, s] of rim) for (let k = 0; k < 7; k++) {
+        const b = a + (rnd() - 0.5) * 2.6 * s / r, q = r + s * (0.55 + 0.7 * rnd());
+        put(cx + Math.cos(b) * q, cz + Math.sin(b) * q, broken(0.08, 0.34) * Math.min(1, 0.5 + s * 0.5), FRESH, { anywhere: true, sink: 0.4, tumble: 0.8 });
     }
 
     // ---- how they are drawn ------------------------------------------------------------------------------

@@ -36,12 +36,14 @@ export const SEDIMENT = (() => {
     return out;
 })();
 
-// Basalt flows with a rubbly, oxidised crust between one and the next, and thin beds of ash.
-const FLOW = [0.05, 0.046, 0.046], PALE = [0.082, 0.075, 0.071], CRUST = [0.115, 0.055, 0.036], ASH = [0.12, 0.1, 0.083];
-export const LAVA = stack(150, 330, 31, (rnd, i) => {
-    const soft = i % 2 === 1, r = rnd(), k = rnd();
-    if (soft) { const c = blend(r < 0.6 ? CRUST : ASH, r < 0.6 ? FLOW : CRUST, k * 0.5); return [lerp(0.7, 2.4, rnd()), lerp(0, 0.25, rnd()), ...c]; }
-    return [lerp(4.5, 13, rnd()), lerp(0.7, 1, rnd()), ...blend(FLOW, PALE, k * 0.7)];
+// Basalt flows, thick ones and thin, some of them run together with no parting between; and between the others a
+// rubbly crust that has rusted, or what the mountain threw out: grey ash, buff, or yellow where the steam got at it.
+const FLOW = [0.05, 0.046, 0.046], PALE = [0.088, 0.08, 0.075], BROWN = [0.088, 0.066, 0.052];
+const BETWEEN = [[0.125, 0.055, 0.034], [0.15, 0.128, 0.104], [0.165, 0.118, 0.058], [0.095, 0.085, 0.078], [0.17, 0.075, 0.044]];
+export const LAVA = stack(140, 335, 47, (rnd, i) => {
+    const soft = i % 2 === 1, r = rnd(), k = rnd(), t = rnd();
+    if (soft) { const c = blend(BETWEEN[Math.floor(r * 5)], FLOW, k * 0.35); return [t < 0.26 ? lerp(2.6, 5.2, rnd()) : lerp(0.35, 1.7, rnd()), lerp(0, 0.25, rnd()), ...c]; }
+    return [2.4 + 14 * t * t, lerp(0.7, 1, rnd()), ...blend(FLOW, r < 0.4 ? BROWN : PALE, k)];
 });
 
 // how far the beds are bent up and down (metres), from the broadest noise; the shader does the same sum
