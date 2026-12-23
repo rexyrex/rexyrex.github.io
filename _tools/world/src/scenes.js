@@ -623,7 +623,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
                 // (a band above and below the elbow draws the cloth in, a ring joins the sleeve on, and there is a patch on it)
                 const u0 = [0, 1, 2].map((j) => el[j] - sh[j]), up_ = (k) => [0, 1, 2].map((j) => sh[j] + u0[j] * k);
                 chassis.tube([up_(0.1), up_(0.17)], 0.0725, HI ? 12 : 8, CUFF, [0.45, 0.4, 0]);
-                chassis.tube([up_(0.66), up_(0.74)], 0.0605, HI ? 10 : 8, lin('#a80f18'), [0.7, 0, 0]);
+                chassis.tube([up_(0.66), up_(0.74)], 0.0735, HI ? 10 : 8, lin('#a80f18'), [0.7, 0, 0]);
                 if (HI) chassis.tube([on(0.24), on(0.3)], 0.0575, 10, CUFF, [0.6, 0, 0]);
                 chassis.tube([on(0.92), on(1.0), on(1.12)], (t) => lerp(0.04, 0.036, t), 7, KID, [0.7, 0, 0]);
                 // four fingers over the rim and a thumb along it
@@ -691,7 +691,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             const a2 = min(dot(dx, dx).add(dot(dy, dy)).mul(1.2), 0.2).add(rough ** 4);
             const D = a2.div(NdH.mul(NdH).mul(a2.sub(1)).add(1).pow(2.0).mul(3.1416));
             const glint = min(sunLit.mul(D).mul(float(1).sub(saturate(dot(V, H))).pow(5.0).mul(1 - F0).add(F0)).mul(0.25).div(max(NdV, 0.3)).mul(smoothstep(0.0, 0.08, dot(N, atmosphere.uSunDir))), atmosphere.uSunColor.mul(most));
-            return { fres, shine: mix(c, vec3(light).mul(saturate(light.mul(1.25)).mul(0.75).add(0.15)).mul(vec3(1.05, 1.0, 0.98)), w.open.mul(0.72)).mul(fres).add(glint), mirror: c, base, glint };
+            return { fres, shine: mix(c, vec3(light).mul(saturate(light.mul(1.25)).mul(0.95).add(0.02)).mul(vec3(1.05, 0.86, 0.85)), w.open.mul(0.72)).mul(fres).add(glint), mirror: c, base, glint };
         };
         // ---- paint: a red metallic under that clear coat, and everything that is let into the skin (lamps, grilles,
         // shut lines, the tray underneath) drawn on it by where a point is
@@ -781,7 +781,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             // (oil, blown back in streaks from where the drive unit sits)
             tray = mix(tray, vec3(0.009, 0.008, 0.007), smoothstep(-0.75, -1.2, p.x).mul(smoothstep(0.5, 0.64, mudN.g.mul(0.7).add(mudF.mul(0.3)))).mul(0.8));
             c = mix(c, tray, floor);
-            paint.colorNode = c; paint.envMapIntensity = 0.45;                      // (the coat has a mirror of its own: this is what the flakes gather)
+            paint.colorNode = c; paint.envMapIntensity = 0.12;                      // (the coat has a mirror of its own: this is what the flakes gather)
             paint.roughnessNode = mix(mix(mix(float(0.31), float(0.2), max(lamp, lensR)), float(0.62), plastic), mix(mix(float(0.48), float(0.9), mud), float(0.9), tunnel), floor);
             paint.metalnessNode = mix(mix(mix(float(0.62), float(0.9), lamp), intake.mul(0.3), plastic), mix(mix(float(0.45), float(0.05), mud), float(0.0), tunnel), floor);
             paint.normalNode = reliefNormal(bolt.mul(0.004).sub(lines.mul(0.004)).sub(cup.sub(grip).mul(0.006)).mul(max(floor, coat)));
