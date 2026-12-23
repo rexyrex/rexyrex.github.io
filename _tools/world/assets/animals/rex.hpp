@@ -9,7 +9,7 @@ static const V JAW_AT{3.56f, 3.99f, 0}; static const float HEAD_TURN = -0.12f; s
 
 // the arm hangs from here on (all its measures, and its bones, are moved by this much), and the toes of the left foot
 static const V REX_ARM{0.10f, 0.02f, 0.055f};
-struct Toe { V d; float l, r; const char* b; }; static const Toe REX_TOES[3] = {{{0.900f, 0, -0.436f}, 0.77f, 0.092f, "toeAL"}, {{1, 0, 0}, 0.92f, 0.101f, "toeBL"}, {{0.870f, 0, 0.493f}, 0.76f, 0.090f, "toeCL"}};
+struct Toe { V d; float l, r; const char* b; }; static const Toe REX_TOES[3] = {{{0.885f, 0, -0.466f}, 0.72f, 0.090f, "toeAL"}, {{1, 0, 0.02f}, 0.94f, 0.100f, "toeBL"}, {{0.815f, 0, 0.580f}, 0.76f, 0.088f, "toeCL"}};
 
 static const V EYE{0.520f, 0.436f, 0.262f}, EYE_AX = unit({0.50f, 0.06f, 0.86f}); static const float EYE_R = 0.062f;     // the eyeball, in the skull's own space: it looks ahead as much as out
 
@@ -183,7 +183,7 @@ static vector<Part> rexParts(int far = 0) {
     T.at({0, 0, 0});
     struct Cl { V b, d; float L, r, bend; const char* bone; }; vector<Cl> C;
     for (const auto& t : REX_TOES) { const V u = unit(t.d); C.push_back({V{0.47f, 0.098f, 0.46f} + u * (t.l * 0.955f), {u.x, 0.02f, u.z}, t.l * 0.36f, t.r * 0.74f, -0.36f, t.b}); }
-    C.push_back({{0.200f, 0.27f, 0.312f}, {-0.05f, -1, -0.2f}, 0.13f, 0.032f, -0.1f, "footL"});
+    C.push_back({{0.323f, 0.435f, 0.330f}, {0.10f, -1, -0.12f}, 0.088f, 0.023f, -0.1f, "footL"});
     C.push_back({REX_ARM + V{2.720f, 2.022f, 0.448f}, {0.74f, -0.66f, -0.10f}, 0.150f, 0.027f, -0.45f, "handL"});
     C.push_back({REX_ARM + V{2.722f, 1.985f, 0.592f}, {0.70f, -0.70f, 0.14f}, 0.140f, 0.026f, -0.45f, "handL"});
     for (auto& c : C) { const bool hand = string(c.bone) == "handL"; out.push_back(horn(c.b, c.d, c.L, c.r, hand ? V{-0.45f, -0.12f, 0} : string(c.bone) == "footL" ? V{0.25f, 0, 0} : V{0, c.bend, 0}, cross(unit(c.d), V{0, 1, 0}), hand ? 0.62f : 0.80f, fewer(12, 4), fewer(14, 5), 0.62f, c.bone, CLAW)); }
@@ -258,7 +258,7 @@ static Sculpt rex() {
     // neck: an S, thick with muscle at its base and in its middle, and nearly as broad as the back of the skull where it meets
     // it, so that neck and head are one line from above and behind
     S.on("chest,neck,neck2,neck3");
-    S.loft({{1.70f, 3.08f, 0.62f, 0.55f, 0.42f}, {2.25f, 3.24f, 0.72f, 0.60f, 0.47f, 2.1f, 1.9f}, {2.68f, 3.48f, 0.655f, 0.60f, 0.445f, 2.1f, 1.9f}, {2.98f, 3.75f, 0.560f, 0.53f, 0.400f, 2.1f, 1.8f}, {3.24f, 3.98f, 0.430f, 0.40f, 0.330f, 2.f, 2.f}, {3.48f, 4.115f, 0.318f, 0.292f, 0.282f, 2.f, 2.f}, {3.72f, 4.195f, 0.243f, 0.243f, 0.258f, 2.f, 2.f}}, 0.22f);
+    S.loft({{1.70f, 3.08f, 0.62f, 0.55f, 0.42f}, {2.25f, 3.24f, 0.72f, 0.60f, 0.47f, 2.1f, 1.9f}, {2.68f, 3.48f, 0.655f, 0.60f, 0.445f, 2.1f, 1.9f}, {2.98f, 3.75f, 0.560f, 0.53f, 0.400f, 2.1f, 1.8f}, {3.24f, 3.98f, 0.395f, 0.375f, 0.295f, 2.f, 2.f}, {3.48f, 4.115f, 0.282f, 0.268f, 0.242f, 2.f, 2.f}, {3.72f, 4.195f, 0.228f, 0.228f, 0.232f, 2.f, 2.f}}, 0.22f);
     // the great muscles of the neck, one over the other, that part only where it bends
     S.tube({{1.75f, 3.55f, 0.18f}, {2.35f, 3.78f, 0.20f}, {2.80f, 4.02f, 0.200f}, {3.12f, 4.21f, 0.175f}, {3.40f, 4.35f, 0.150f}, {3.62f, 4.43f, 0.130f}}, {0.08f, 0.165f, 0.182f, 0.160f, 0.130f, 0.095f}, O{.k = 0.11f});
     S.tube({{2.15f, 3.22f, 0.42f}, {2.62f, 3.54f, 0.400f}, {3.00f, 3.85f, 0.320f}, {3.32f, 4.08f, 0.260f}, {3.58f, 4.20f, 0.235f}}, {0.12f, 0.170f, 0.148f, 0.120f, 0.085f}, O{.k = 0.10f});
@@ -330,7 +330,8 @@ static Sculpt rex() {
         for (int o = -1; o <= 1; o += 2) for (int q = 0; q < 2; q++) { const float u = q ? 0.745f : 0.450f, f = q ? 0.85f : 1.f; S.stroke({at(u, 0.150f * f, o * t.r * 0.80f * f), at(u, 0.050f, o * t.r * 0.95f * f)}, {0.034f}, {-0.0095f}); }            // the nip between two pads
         S.stroke({at(0.965f, 0.160f, t.r * 0.5f), at(0.985f, 0.178f, 0), at(0.965f, 0.160f, -t.r * 0.5f)}, {0.020f}, {0.007f});              // the cuff the claw grows out of
     }
-    S.on("footL"); S.tube({{0.27f, 0.46f, 0.39f}, {0.20f, 0.34f, 0.335f}, {0.20f, 0.25f, 0.305f}}, {0.052f, 0.044f, 0.034f}, O{.k = 0.04f});
+    // (the hind toe is small, sits high on the inside and lies close against the bone: hung out behind, it closed a ring with it)
+    S.on("footL"); S.tube({{0.335f, 0.56f, 0.385f}, {0.318f, 0.49f, 0.350f}, {0.322f, 0.425f, 0.332f}}, {0.042f, 0.037f, 0.028f}, O{.k = 0.045f});
 
     // ---- the arm: no longer than a man's leg, but thick as his waist at the top; two fingers
     { const V a = REX_ARM; const auto m = [&](std::initializer_list<V> v) { vector<V> o; for (auto& q : v) o.push_back(q + a); return o; };

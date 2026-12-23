@@ -7,7 +7,7 @@ import { texture, uv, uniform, vec2, vec3, float, normalize, sqrt, max, mix, len
 import { smoothstep } from './tsl.js';
 import { movesOnBones } from './motion.js';
 
-const VERSION = 3;
+const VERSION = 4;
 const KINDS = ['rex', 'hadro', 'trike', 'sauropod'];
 
 const inTime = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('late')), ms))]);
