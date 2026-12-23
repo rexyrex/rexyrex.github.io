@@ -12,6 +12,7 @@ import { createIsland, SITES, WORLD } from './island.js';
 import { makeRockTexture, makeGroundTexture, makeNoiseTexture, makeWaterTexture } from './textures.js';
 import { createAtmosphere } from './atmosphere.js';
 import { createTerrain, layRelief } from './terrain.js';
+import { carveCliffs } from './cliffs.js';
 import { createWater } from './water.js';
 import { definePlaces, STOPS } from './places.js';
 import { createFootprints } from './footprint.js';
@@ -104,7 +105,8 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     const footprints = createFootprints({ island, count: STOPS });
     layRelief(island, rockTex, groundTex);
     const places = definePlaces(island);
-    const terrain = createTerrain({ island, places, rockTex, groundTex, noiseTex, atmosphere, quality: q, sunDir, ground, footprints });
+    const cliffs = await carveCliffs({ island, noiseTex, places, quality: q, pause: () => say('Carving the cliffs', 0.7) });
+    const terrain = createTerrain({ island, cliffs, rockTex, groundTex, noiseTex, atmosphere, quality: q, sunDir, ground, footprints });
     scene.add(terrain.group);
 
     const sun = new THREE.DirectionalLight(0xffffff, 1);

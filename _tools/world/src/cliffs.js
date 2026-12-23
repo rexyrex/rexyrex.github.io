@@ -82,7 +82,8 @@ function slabs(x, z) {
     };
 }
 
-export function carveCliffs({ island, noiseTex, places, quality }) {
+// (`pause` is awaited now and then, so that a page that is loading goes on answering)
+export async function carveCliffs({ island, noiseTex, places, quality, pause = null }) {
     const N = island.N, cell = island.cell, H = island.height, scale = quality.cliffs;
     const drawn = Float32Array.from(H);
     if (!scale) return { drawn, geometries: [], tris: 0 };
@@ -225,7 +226,10 @@ export function carveCliffs({ island, noiseTex, places, quality }) {
         for (let i = 0; i < ind.length; i++) t.ind.push(ind[i] + base);
     };
     const across = Math.floor(WORLD / SIDE);
-    for (let j = 0; j < across; j++) for (let i = 0; i < across; i++) chunk(-HALF + i * SIDE, -HALF + j * SIDE);
+    for (let j = 0; j < across; j++) {
+        for (let i = 0; i < across; i++) chunk(-HALF + i * SIDE, -HALF + j * SIDE);
+        if (pause && j % 12 === 11) await pause();
+    }
 
     const geometries = [];
     for (const t of tiles.values()) {

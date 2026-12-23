@@ -208,6 +208,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             const pale = mix(vec3(0.17, 0.158, 0.142), vec3(0.235, 0.215, 0.185), nm.r);
             const bedC = mix(mix(pale, bs.rgb, isSed), mix(bl.rgb, vec3(0.082, 0.073, 0.068), smoothstep(70.0, 110.0, vDist)), isLava).toConst();
             rc.assign(rc.div(mean).mul(bedC));
+            const along = dot(xz, T).toConst();
             // The skin cannot be as sharp as the edge of a bed. So each bed gets its light here: a bank is brightest
             // along its worn upper edge, and what lies just under it is in its shade.
             const bed = mix(bs.a, bl.a, isLava).toConst(), bedded = max(isSed, isLava.mul(smoothstep(86.0, 72.0, vDist))).toConst();
@@ -217,13 +218,15 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             rc.mulAssign(float(1).sub(shade.mul(0.62))); ra.mulAssign(float(1).sub(shade.mul(0.45)));
             const edge = exp(max(under1.add(ragged), 0.0).div(sharp.add(0.2)).negate()).mul(firm).mul(bedded).toConst();
             rs.y.addAssign(edge.mul(0.8)); rc.mulAssign(edge.mul(0.16).add(1.0));
+            // the columns of a flow: each turned a little its own way, and black between
+            const post = along.div(1.55).add(nm.g.mul(2.0)).toConst(), which = fract(sin(floor(post).mul(127.1)).mul(43758.5)).toConst(), seam = min(fract(post), float(1).sub(fract(post)));
+            rs.x.addAssign(which.sub(0.5).mul(1.1).mul(upright)); rc.mulAssign(mix(1.0, which.mul(0.5).add(0.78).mul(smoothstep(-0.02, 0.11, seam.add(rh.sub(0.5).mul(0.06))).mul(0.7).add(0.3)), upright));
             // water running down a face leaves dark streaks, long and narrow
-            const along = dot(xz, T).toConst();
             const streak = noise(vec2(along, h.mul(0.09)), 17.0).r;
             rc.mulAssign(mix(mix(0.62, 0.86, isSed), mix(1.16, 1.06, isSed), smoothstep(0.25, 0.7, streak)));
             rc.mulAssign(mix(0.84, 1.12, nm.g));
             // near the vent the stone has baked red
-            rc.assign(mix(rc, rc.mul(vec3(1.7, 0.9, 0.66)), isLava.mul(smoothstep(170.0, 60.0, vDist)).mul(smoothstep(0.52, 0.7, nm.r.mul(0.5).add(ns.r.mul(0.5)))).mul(0.55)));
+            rc.assign(mix(rc, rc.mul(vec3(1.7, 0.9, 0.66)), isLava.mul(smoothstep(170.0, 60.0, vDist)).mul(smoothstep(0.52, 0.7, nm.r.mul(0.5).add(ns.r.mul(0.5)))).mul(0.3)));
             // lichen and moss where it is neither desert nor lava
             const green = float(1).sub(isSed).mul(float(1).sub(isLava)).toConst();
             rc.assign(mix(rc, vec3(0.105, 0.11, 0.045).mul(rh.add(0.5)), green.mul(smoothstep(0.56, 0.7, ns.r.mul(0.45).add(nm.b.mul(0.3)).add(n0.y.mul(0.35)))).mul(smoothstep(4.0, 9.0, h)).mul(0.75)));

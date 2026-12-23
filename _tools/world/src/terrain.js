@@ -13,7 +13,7 @@ import { smoothstep } from './tsl.js';
 import { WORLD } from './island.js';
 import { dataTexture, sampleWrap } from './textures.js';
 import { smoothstep as sstep } from './noise.js';
-import { carveCliffs, cliffLook } from './cliffs.js';
+import { cliffLook } from './cliffs.js';
 import { paintedSurface } from './painted.js';
 import { scannedSurface } from './surface.js';
 
@@ -33,14 +33,13 @@ export function layRelief(island, rockTex, groundTex) {
     };
 }
 
-export function createTerrain({ island, places, rockTex, groundTex, noiseTex, atmosphere, quality, sunDir, ground = null, footprints = null }) {
+export function createTerrain({ island, cliffs, rockTex, groundTex, noiseTex, atmosphere, quality, sunDir, ground = null, footprints = null }) {
     const N = island.N, half = WORLD / 2, cell = island.cell;
 
     // ---- textures from the baked island
     // The height grid and its coarser copies, side by side in one texture. Far rings
     // read a copy as coarse as they are, so a ridge does not flicker as rings shift.
     // (r: the ground as it is; g: as the rings draw it, let back a little wherever a carved cliff stands in front)
-    const cliffs = carveCliffs({ island, noiseTex, places, quality });
     const pyr = buildPyramid(island.height, cliffs.drawn, N, cell);
     const hTex = dataTexture(pyr.data, pyr.W, pyr.H, { format: THREE.RGFormat, type: THREE.FloatType, linear: false });
     const mipInfo = uniformArray(pyr.levels.map((l) => new THREE.Vector4(l.ox, l.oy, l.size, l.cell)));

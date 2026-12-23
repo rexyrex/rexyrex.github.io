@@ -96,6 +96,8 @@ export function shapeHeight(x, z) {
             // the pit: a wall in two steps with a bench between them, down to a level floor
             const wob = 3.5 * perlin2(x / 9, z / 9);
             cone -= (VOLCANO.top - VOLCANO.floor) * (0.52 * smoothstep(VOLCANO.rim, 57, d + wob) + 0.48 * smoothstep(50, 41, d + wob));
+            // (the floor falls away toward the wall's foot, so that the lake reaches the wall all the way round)
+            cone -= 4.5 * smoothstep(36.5, 41, d) * smoothstep(47.5, 43.5, d);
             // a notch in the south-west rim, where lava once left
             const notch = Math.exp(-Math.pow((a - 2.25) / 0.33, 2)) * smoothstep(120, 55, d) * smoothstep(20, 50, d);
             cone -= 24 * notch;
