@@ -70,7 +70,7 @@ export function createBalloons({ island, places, quality, atmosphere, noiseTex }
     // How much rubber the light crosses on its way out: more toward the rim, most at the neck and the crown. No
     // balloon is of one thickness: it is blown thin in patches, and drawn out in faint streaks from the crown down
     const own2 = vec2(about.mul(0.32).add(b.x.mul(7)), y.mul(0.16).add(b.x.mul(3))), blot = noiseTex ? texture(noiseTex, own2).r.mul(0.7).add(texture(noiseTex, own2.mul(vec2(5, 0.8))).g.mul(0.3)) : float(0.5);
-    const thick = mix(float(0.75), float(1.3), blot).mul(mix(float(2.3), float(0.42), smoothstep(-0.85, 0.95, y))).add(smoothstep(-0.5, -1.3, y).mul(3.4)).add(exp(y.sub(1.05).div(0.05).pow2().negate()).mul(0.7)), way = thick.div(nv.mul(0.9).add(0.1)).min(9);
+    const thick = mix(float(0.92), float(1.1), blot).mul(mix(float(2.3), float(0.42), smoothstep(-0.85, 0.95, y))).add(smoothstep(-0.5, -1.3, y).mul(3.4)).add(exp(y.sub(1.05).div(0.05).pow2().negate()).mul(0.7)), way = thick.div(nv.mul(0.9).add(0.1)).min(9);
     const through = pow(max(tint, 0.004), vec3(way.mul(0.62).add(0.35)));
     // The sun on the inside of the wall one is looking at, and what bounces about in there and fills the rest. And through that
     // wall one sees the far one: it is brightest of all where the sun comes in, and one looks at that through rubber twice
