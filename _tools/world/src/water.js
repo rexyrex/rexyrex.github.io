@@ -354,7 +354,8 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             const spread = min(rough.add(0.006).mul(2), up.y.mul(0.8)).mul(found.long.div(found.long.add(dist))).div(uPixel.mul(screenSize.y)).toConst(), seen = vec3(0).toVar(), TAPS = fine ? 5 : 3;
             const down = smoothstep(4.0, 25.0, found.long).toConst();
             for (let k = 0; k < TAPS; k++) seen.addAssign(min(picture(m.xy.add(vec2(0, spread.mul(mix(down, -1, g.add(k).div(TAPS)))))).rgb, vec3(12)));
-            sky.assign(mix(sky, bare(seen.div(TAPS)), m.z.add(m.w).mul(low)));
+            // (not at sea: there a pixel holds facets turned every way, and what they all see together is the blurred sky)
+            sky.assign(mix(sky, bare(seen.div(TAPS)), m.z.add(m.w.mul(open.oneMinus())).mul(low)));
         });
 
         // ---- the sun in it: how many facets are turned just so
@@ -419,7 +420,8 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         // silt lies in a haze of its own, that takes no shadow of a tree with an edge.)
         If(open.lessThan(0.997), () => {
             const above = smoothstep(0.22, 0.6, V.y).toConst(), silt = daylight.mul(vec3(0.185, 0.160, 0.088)).mul(texture(foam.tex, xz.div(41)).b.mul(0.9).add(0.55)).div(PI);
-            const lies = under.mul(mix(1.0, mix(0.24, 0.8, above), smoothstep(0.04, 0.55, film)));
+            // (nor is any shadow in it black: the light in the water beside it fills it)
+            const lies = max(under.mul(mix(1.0, mix(0.24, 0.8, above), smoothstep(0.04, 0.55, film))), silt.mul(smoothstep(0.03, 0.3, film).mul(0.42)));
             under.assign(mix(mix(lies, silt.mul(mix(0.5, 1.0, above)), smoothstep(0.3, 1.0, min(film, depth))), under, open));
         });
         const soak = mix(vec3(0.36, 0.29, 0.52), vec3(0.33, 0.066, 0.042), open), scatter = mix(vec3(0.0150, 0.0245, 0.0165), vec3(0.0058, 0.0200, 0.0345), open).toVar();
@@ -518,10 +520,10 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             if (n === WADE.animals || !a.feet || !a.mesh.visible) continue;
             const o = n * (WADE.points + 1); let wet = false;
             for (let i = 0; i < WADE.points; i++) at[o + 1 + i].set(a.x, a.z, 0, 0.1);
-            a.feet.f.forEach((f, i) => { if (f.y < -0.12) { wet = true; at[o + 1 + i].set(f.x, f.z, 0.21, 0.17 * a.scale); } });
+            a.feet.f.forEach((f, i) => { if (f.y < -0.12) { wet = true; at[o + 1 + i].set(f.x, f.z, 0.42, 0.17 * a.scale); } });
             if (!wet) continue;
             // (the muzzle, a little ahead of the joint its head turns on; it stirs the water as it comes down to it)
-            if (a.feet.f.length < WADE.points && a.bone.head) { nose.set(0.62, -0.12, 0).applyMatrix4(a.bone.head.matrixWorld); at[o + WADE.points].set(nose.x, nose.z, 0.24 * THREE.MathUtils.smoothstep(-nose.y, -0.5, -0.12), 0.1); }
+            if (a.feet.f.length < WADE.points && a.bone.head) { nose.set(0.62, -0.12, 0).applyMatrix4(a.bone.head.matrixWorld); at[o + WADE.points].set(nose.x, nose.z, 0.32 * THREE.MathUtils.smoothstep(-nose.y, -0.5, -0.12), 0.1); }
             at[o].set(a.x, a.z, 6.5, (a.seed || 0) * 40); n++;
         }
         uWading.value = n;
