@@ -107,6 +107,11 @@ APPS = [
          keys='second thought pause apps screen time focus blocker mindful breathe digital detox habit doomscroll',
          tint=('#8fd9c2', '#1f7a63'),
          shots=[('choice.webp', 660, 1434)], policy='/apps/second_thought/privacy-policy/'),
+    dict(id='redline_garage', name='Redline Garage: Engine Sounds', lang='en', stores=[P, A], game=True,
+         line='An engine sound simulator with no recordings in it: rev, tune and race 18 engines.',
+         keys='redline garage engine sounds simulator rev revving car motorcycle v8 v10 v12 rotary turbo exhaust tuning drag strip racing tachometer',
+         tint=('#ff7a2e', '#b23f00'),
+         shots=[('rev.webp', 660, 1431)], policy='/apps/redline_garage/privacy-policy/'),
 ]
 
 # Policies on this site for apps that aren't on the stores yet.
@@ -114,7 +119,6 @@ TESTING = [
     ('dm_analyzer', 'DMA - DM Analyzer'),
     ('get_out_alive', 'Get Out Alive'),
     ('make_your_choice', 'Make Your Choice'),
-    ('redline_garage', 'Redline Garage: Engine Sounds'),
     ('rex_remote', 'Rex Remote: Server Monitor'),
     ('talk_the_talk', 'Talk the Talk'),
     ('voice_warp', 'Voice Warp: Voice Changer'),
