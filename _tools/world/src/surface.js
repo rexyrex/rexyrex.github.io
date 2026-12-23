@@ -57,7 +57,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             // (what stands upright does not lie as the map says, however little of a cliff it is: lit as if it did it would shine)
             // (but where two chunks lap over each other the end of the upper one is to pass for the ground it ends on)
             const own = max(carved, smoothstep(0.7, 0.5, flat.y.abs()).mul(whole)).toConst();
-            const n = normalize(mix(lie, normalize(s.add(flat.mul(mix(0.8, 0.12, smoothstep(0.7, 0.9, s.y).mul(smoothstep(0.5, 0.8, flat.y.abs()))).mul(whole).add(smoothstep(0.5, 0.15, dot(s, flat)).mul(whole).mul(4.0))))), own)).toConst();   // (but what lies on a ledge lies softly; and a triangle that has been given a lie quite unlike its own keeps its own)
+            const n = normalize(mix(lie, normalize(s.add(flat.mul(mix(mix(0.42, 0.8, smoothstep(9.0, 32.0, dist)), 0.12, smoothstep(0.7, 0.9, s.y).mul(smoothstep(0.5, 0.8, flat.y.abs()))).mul(whole).add(smoothstep(0.5, 0.15, dot(s, flat)).mul(whole).mul(4.0))))), own)).toConst();   // (but what lies on a ledge lies softly; and a triangle that has been given a lie quite unlike its own keeps its own)
             calm.assign(mix(n.y, normalize(mix(lie, normalize(s.add(flat.mul(0.2))), carved)).y, smoothstep(45.0, 90.0, dist).mul(smoothstep(0.1, 0.4, flat.y.abs()))));
             return n;
         })() : lie).toConst();
@@ -504,7 +504,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         // As high as the lake has ever thrown its melt the pit is coated with it: black, lumpy where it ran down and set, and
         // here and there still as smooth as glass. (This, not the stone's own colour, is what the glow falls on.)
         If(hot.greaterThan(0.5), () => {
-            const over = h.sub(uLava.x).toConst(), wall = vec2(atan(vOff.y, vOff.x).mul(3.7 * 75 / (2 * Math.PI)), h.add(vDist).mul(0.7)).toConst(), drop = noise(wall, 3.7).toConst();   // (round the lake, and up the wall or out over the shelf)
+            const over = h.sub(uLava.x).toConst(), wall = O.mul(0.8).toConst(), drop = noise(wall, 3.7).toConst();   // (laid on each face as that face lies: on one that runs in toward the lake a pattern wound round the lake would be drawn out slantwise)
             const coat = smoothstep(11.0, 2.0, over.add(nm.g.sub(0.5).mul(9.0)).add(drop.g.sub(0.5).mul(7.0))).toConst();
             col.assign(mix(col, vec3(0.03, 0.028, 0.029).mul(drop.r.add(hgt).mul(0.7).add(0.4)), coat.mul(0.86)));
             rough.assign(mix(rough, mix(0.42, 0.85, smoothstep(0.35, 0.6, drop.a)), coat.mul(0.8)));

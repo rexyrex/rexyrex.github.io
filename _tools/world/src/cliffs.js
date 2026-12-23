@@ -48,7 +48,7 @@ const split = (x, y, z, size, deep) => {
     return (h - 0.5) * deep + (f - 0.5) * tall * 0.55 * (hash2(n, j, 13) - 0.5) - (h < 0.14 ? 0.6 * deep : 0) - deep * 0.55 * (1 - smoothstep(0, 0.3 * size, Math.min(e, Math.min(f, 1 - f) * tall))) ** 2;
 };
 // (what has come off an edge has come off in chips of every size)
-const chips = (x, y, z) => (coarse > 1.2 ? 0 : 0.55 * perlin2((x + z) * 0.47 + 3, y * 0.6 + (x - z) * 0.31) + (coarse > 0.8 ? 0 : 0.34 * perlin2((x - z) * 1.1, y * 1.2 + (x + z) * 0.55)));
+const chips = (x, y, z) => (coarse > 1.2 ? 0 : 0.55 * perlin2((x + z) * 0.47 + 3, y * 0.6 + (x - z) * 0.31) + (coarse > 0.8 ? 0 : 0.34 * perlin2((x - z) * 1.1, y * 1.2 + (x + z) * 0.55)) + (coarse > 0.55 ? 0 : 0.26 * perlin2((x + z) * 1.9 + 7, y * 2.1 - (x - z) * 0.8)));
 
 function sediment(x, z, bend, back, noise) {
     // (gullies: water comes down a wall in the same places from its head to its foot, and there every bed has gone back)
@@ -218,20 +218,22 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
     // (what lies behind the crest of the stacks, as seen from the cliff they are looked at from, is only ever seen from the air)
     const cliffTop = places.find((p) => p.id === 'balloons').cam, behind = (s, x, z) => { const a = s[0] - cliffTop[0], b = s[1] - cliffTop[2]; return ((x - s[0]) * a + (z - s[1]) * b) / Math.hypot(a, b) > 0.3 * s[2]; };
     const countAt = (x0, z0) => {
-        const x = x0 + SIDE / 2, z = z0 + SIDE / 2, y = lin(H, x, z); let d = 1e9;
+        const x = x0 + SIDE / 2, z = z0 + SIDE / 2, y = lin(H, x, z); let d = 1e9, brink = false;
         for (const e of eyes) if (Math.hypot(x - e.x, z - e.z) < e.reach) {
             // (what lies behind whoever stands there, or well to the side, is only passed on the way)
             const a = x - e.at[0], b = z - e.at[2], off = Math.hypot(a, b), away = off > SIDE * 1.2 && a * e.way[0] + b * e.way[1] < 0.35 * off * Math.hypot(...e.way);
             let q = (Math.hypot(off, y - e.at[1]) - SIDE * 0.7) * (away ? 2 : 1) + (away ? 20 : 0);
             // (the crater's crest stands against the sky, and every cube in it is a step)
             if (e.rim && !away && Math.abs(Math.hypot(x - e.x, z - e.z) - 72) < 26) q = Math.min(q, 90);
+            // (and its near edge is at the feet of whoever looks down into it: nothing on the island is seen from closer)
+            if (e.rim && !away && q < 10) brink = true;
             d = Math.min(d, q);
         }
         // (the stack that is looked at is cut to one size all over: its outline is all edge, and every seam in it would show)
         for (let i = 0; i < 2; i++) if (Math.hypot(x - STACKS[i][0], z - STACKS[i][1]) < (i ? 40 : 58)) return behind(STACKS[i], x, z) ? Math.round(13 / scale) : i ? Math.round((scale > 1 ? 22 : 26) / scale) : Math.round(33 / scale);
         // (the canyon is all wall, and looked at from inside it)
         const more = d > 45 && island.strataAt(x, z) > 0.4 ? (scale > 1 ? (d < 75 ? 1.4 : 1) : d < 210 ? 1.25 : 1.4) : 1;
-        return Math.max(5, Math.round(more * (d < 10 && scale === 1 ? 38 : d < 45 ? 31 : d < (scale === 1 ? 118 : 96) ? 22 : d < 210 ? 12 : d < 400 ? 8 : 5) / scale));
+        return Math.max(5, Math.round(more * (d < 10 && scale === 1 ? (brink ? 54 : 38) : d < 45 ? 31 : d < (scale === 1 ? 118 : 96) ? 22 : d < 210 ? 12 : d < 400 ? 8 : 5) / scale));
     };
     const worn = [], tiles = new Map(), tops = new Map(), ledges = [];         // (spots on the treads of the near cliffs, where what has fallen can lie)
     let tris = 0, over = [], row = [];                          // (the chunks of the row before, and of this one, as they came out)
