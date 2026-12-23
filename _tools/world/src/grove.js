@@ -15,8 +15,13 @@ import { timeWas, tellStep } from './breeze.js';
 // ---- light through leaves ---------------------------------------------------------
 // A leaf is lit from both sides: what falls on the side one sees is scattered back, what falls on the other comes
 // through, greener and yellower than it went in. The second half is most of what makes a tree against the sun a tree.
+// (Deep inside a crown the sun is gone and what is left has come down through the gaps from the sky. The wax on a leaf
+// gives back a twenty-fifth of that as it came, uncoloured: next to the green and red a leaf scatters that is little, but
+// of blue it scatters next to none, and there it is most of what one sees. So the inside of a tree is a dim blue green, not
+// the brown black of the leaves' own colour in the dark.)
+const DEEP = vec3(1.9, 2.2, 5.0);
 class LeafLight extends THREE.PhysicalLightingModel {
-    constructor(through, open, gloss) { super(); this.through = through; this.open = open; this.gloss = gloss; }
+    constructor(through, open, gloss, crown) { super(); this.through = through; this.open = open; this.gloss = gloss; this.crown = crown; }
     direct(data, builder) {
         const lightColor = data.lightColor.mul(this.open), shine = vec3(0).toVar();
         super.direct({ ...data, lightColor, reflectedLight: { ...data.reflectedLight, directSpecular: shine } }, builder);
@@ -32,22 +37,23 @@ class LeafLight extends THREE.PhysicalLightingModel {
     indirect(builder) {
         super.indirect(builder); const to = builder.context.reflectedLight;
         to.indirectSpecular.mulAssign(this.gloss.mul(this.open).mul(0.6)); to.indirectDiffuse.mulAssign(this.open.mul(this.open).mul(0.75).add(1));
+        if (this.crown) to.indirectDiffuse.mulAssign(mix(DEEP, vec3(1), smoothstep(0.25, 0.8, this.open)));
     }
 }
 export class LeafMaterial extends THREE.MeshStandardNodeMaterial {
-    constructor(p) { super(p); this.through = vec3(0); this.open = float(1); this.gloss = float(1); }
-    setupLightingModel() { return new LeafLight(this.through, this.open, this.gloss); }
+    constructor(p) { super(p); this.through = vec3(0); this.open = float(1); this.gloss = float(1); this.crown = false; }
+    setupLightingModel() { return new LeafLight(this.through, this.open, this.gloss, this.crown); }
 }
 
 // A tree in the far distance is a picture, and the picture already knows how much sun reaches every spot of it (see
 // `bake`): what is left to do here is to multiply.
 class PictureLight extends THREE.PhysicalLightingModel {
-    constructor(sun, fill, sunV, leaf) { super(); this.sun = sun; this.fill = fill; this.sunV = sunV; this.leaf = leaf; }
+    constructor(sun, fill, sunV, leaf, inside) { super(); this.sun = sun; this.fill = fill; this.sunV = sunV; this.leaf = leaf; this.inside = inside; }
     direct({ lightDirection, lightColor, reflectedLight }) { reflectedLight.directDiffuse.addAssign(lightColor.mul(this.leaf).mul(select(dot(lightDirection, this.sunV).greaterThan(0), this.sun, this.fill)).mul(1 / Math.PI)); }
-    indirect(builder) { super.indirect(builder); const to = builder.context.reflectedLight; to.indirectSpecular.mulAssign(0.1); to.indirectDiffuse.mulAssign(1.22); }
+    indirect(builder) { super.indirect(builder); const to = builder.context.reflectedLight; to.indirectSpecular.mulAssign(0.1); to.indirectDiffuse.mulAssign(mix(vec3(1.22), DEEP, this.inside)); }
 }
 class PictureMaterial extends THREE.MeshStandardNodeMaterial {
-    setupLightingModel() { return new PictureLight(this.sunNode, this.fillNode, this.sunV, this.leafNode); }
+    setupLightingModel() { return new PictureLight(this.sunNode, this.fillNode, this.sunV, this.leafNode, this.insideNode); }
 }
 
 export const qrot = (q, v) => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2));
@@ -129,7 +135,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     // the last hand's breadth above the soil gets next to no light: that is what stands a plant on the ground
     const footOf = () => mix(0.28, 1.0, smoothstep(-0.04, 0.36, varying(positionWorld.y.sub(iA.y))));
     const leafMaterial = ({ from = null, to = null, last = false, lens = false, round = 0.35, gloss = 1, edge = null, flat = false, deep = null, depth }) => {
-        const m = new LeafMaterial({ side: THREE.DoubleSide }), fade = from || to ? fadeOf(from, to, last) : null, a = varying(aux);
+        const m = new LeafMaterial({ side: THREE.DoubleSide }), fade = from || to ? fadeOf(from, to, last) : null, a = varying(aux); m.crown = !flat;
         const p = moved(aux.y, aux.z, aux.w);
         m.positionNode = fade ? p.mul(step(0.0005, fade.on)).add(iA.xyz) : p.add(iA.xyz);
         if (quality.taa) tellStep(m, moved(aux.y, aux.z, aux.w, timeWas).add(iA.xyz), p.add(iA.xyz));
@@ -381,7 +387,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         m.sunNode = max(lit, 0).mul(against.mul(0.5).add(1.12)); m.fillNode = max(c0.sub(dot(lean, toS)), 0); m.sunV = sunDir3.transformDirection(cameraViewMatrix);
         // what sees much of the sun's round sees much of the sky; and it faces the way most of its light comes from
         const outward = varying(vec4(cos(iB.x), sin(iB.x), 0, 0)), wl2 = vec2(lean.x.mul(outward.x).add(lean.y.mul(outward.y)), lean.y.mul(outward.x).sub(lean.x.mul(outward.y)));
-        m.normalNode = normalize(vec3(wl2.x.mul(2.2), 0.55, wl2.y.mul(2.2)).add(varying(toEye).mul(0.25))).transformDirection(cameraViewMatrix); m.aoNode = saturate(c0.div(0.4)).pow(1.1).mul(0.95).add(0.03);
+        m.normalNode = normalize(vec3(wl2.x.mul(2.2), 0.55, wl2.y.mul(2.2)).add(varying(toEye).mul(0.25))).transformDirection(cameraViewMatrix); m.aoNode = saturate(c0.div(0.4)).pow(1.1).mul(0.95).add(0.03); m.insideNode = smoothstep(0.3, 0.04, c0);
         m.roughnessNode = float(0.9); m.metalnessNode = float(0); m.envMapIntensity = 0.9;
         // Its own trunk and boughs are in the shadow maps too, close by, and the board stands in the middle of them: what
         // falls on it is looked up a crown's width nearer the sun, where only the shade of others arrives.
