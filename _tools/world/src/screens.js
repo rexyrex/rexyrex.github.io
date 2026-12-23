@@ -9,7 +9,10 @@ const MONO = '"SF Mono", "IBM Plex Mono", ui-monospace, Menlo, monospace';
 
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
 const fillRR = (c, x, y, w, h, r, fill) => { rr(c, x, y, w, h, r); c.fillStyle = fill; c.fill(); };
-const text = (c, s, x, y, size, fill, weight = 600, font = FONT, align = 'left') => { c.font = `${weight} ${size}px ${font}`; c.fillStyle = fill; c.textAlign = align; c.textBaseline = 'alphabetic'; c.fillText(s, x, y); };
+// (on a phone the machine is a third as wide in pixels, and its small print would be nothing but doubled strokes: all of
+// it is set larger there, and there is less of it)
+let large = false;
+const text = (c, s, x, y, size, fill, weight = 600, font = FONT, align = 'left') => { if (large && size < 18) size *= 1.3; c.font = `${weight} ${size}px ${font}`; c.fillStyle = fill; c.textAlign = align; c.textBaseline = 'alphabetic'; c.fillText(s, x, y); };
 const ring = (c, x, y, r, w, frac, colour, track = '#ffffff18') => {
     c.lineWidth = w; c.lineCap = 'round';
     c.strokeStyle = track; c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.stroke();
@@ -33,7 +36,7 @@ function desktop(c, name, apps, icons) {
     fillRR(c, 12, 7, 16, 16, 4, '#9be36f');
     text(c, name, 38, 21, 15, '#fff', 700);
     let x = 38 + c.measureText(name).width + 18;
-    for (const m of ['File', 'Edit', 'View', 'Window', 'Help']) { text(c, m, x, 21, 14, '#ffffffc8', 500); x += c.measureText(m).width + 16; }
+    for (const m of large ? ['File', 'Edit', 'View'] : ['File', 'Edit', 'View', 'Window', 'Help']) { text(c, m, x, 21, 14, '#ffffffc8', 500); x += c.measureText(m).width + 16; }
     text(c, 'Fri 9:41', W - 14, 21, 14, '#ffffffd8', 600, FONT, 'right');
     // dock
     const n = Math.min(7, Math.max(4, apps.length)), dw = n * 46 + 14, dx = (W - dw) / 2;
@@ -73,7 +76,7 @@ function appManager(c, apps, icons) {
         const iy = y + 52 + i * 46;
         if (i === 1) fillRR(c, x + 8, iy - 4, 194, 42, 9, '#3a6df033');
         if (icons[i]) { c.save(); rr(c, x + 16, iy, 34, 34, 8); c.clip(); c.drawImage(icons[i], x + 16, iy, 34, 34); c.restore(); } else fillRR(c, x + 16, iy, 34, 34, 8, names[i].tint || '#8fb7a0');
-        const label = String(names[i].id || 'app').replace(/_/g, ' '); text(c, label.length > 15 ? label.slice(0, 14) + '…' : label, x + 60, iy + 23, 15, i === 1 ? '#fff' : '#c7cfd9', 600);
+        const label = String(names[i].id || 'app').replace(/_/g, ' '); text(c, label.length > (large ? 12 : 15) ? label.slice(0, large ? 11 : 14) + '…' : label, x + 60, iy + 23, 15, i === 1 ? '#fff' : '#c7cfd9', 600);
     }
     const mx = x + 228;
     text(c, 'Release 3.2.0', mx, y + 78, 26, '#fff', 800); fillRR(c, mx + 200, y + 56, 136, 30, 15, '#28c84026'); text(c, 'Ready for sale', mx + 268, y + 77, 14, '#5fe07f', 700, FONT, 'center');
@@ -118,13 +121,15 @@ function usageTracker(c, apps, icons) {
 }
 
 // Paints all four into `canvas` (2 x 2 cells of 800 x 500). Call again when icons arrive.
-export function paintScreens(canvas, apps, icons) {
+export function paintScreens(canvas, apps, icons, big = false) {
+    large = big;
     canvas.width = W * 2; canvas.height = H * 2;
     const c = canvas.getContext('2d');
     [rexBoing, appManager, projectManager, usageTracker].forEach((f, i) => {
         c.save(); c.translate((i % 2) * W, Math.floor(i / 2) * H); c.beginPath(); c.rect(0, 0, W, H); c.clip();
         f(c, apps, icons); c.restore();
     });
+    large = false;
 }
 
 // The keyboard, row by row from the back: [what is printed on it, how wide it is]. Everything in units of one key

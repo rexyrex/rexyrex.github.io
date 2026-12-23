@@ -1,53 +1,83 @@
 // What a heavy animal does to the ground it stands on. Under each foot lies a small sheet draped over the land that
 // changes the light on it: dark where the toes press in, and round them the rim they push up, bright on the side of the
-// sun and shaded on the other. It is drawn over whatever the ground is there (sand, gravel, earth between the grass) and
-// has no colour of its own to match. (Where the foot stands in water there is none: the rings round it are the water's own.)
+// sun and shaded on the other. On sand the steps that brought the animal there lie behind it as well, open to the sky,
+// each a little more fallen in than the next. It is drawn over whatever the ground is there (sand, gravel, earth between
+// the grass) and has no colour of its own to match. All of it is one mesh.
 //
-// A print belongs to where the foot was set down: it stays while the foot is there and fades as it is lifted.
+// A print belongs to where the foot was set down: it stays while the foot is there and fades as it is lifted. (What legs
+// do to water is the water's affair: nothing is drawn where a foot stands in it.)
 import * as THREE from 'three/webgpu';
-import { attribute, texture, uniform, positionWorld, vec2, vec3, float, abs, clamp, dot, exp, length, max, min, mix, select } from 'three/tsl';
+import { Fn, attribute, texture, uniform, positionWorld, vec2, vec4, float, abs, clamp, dot, exp, length, max, min, mix, step } from 'three/tsl';
 import { smoothstep } from './tsl.js';
 
 const SOLE = 0.24;              // how far under its joint the ball of the foot treads, in the animal's own metres
-const U = 15, V = 13;           // the sheet's points, ahead and across
+const U = 9, V = 7;            // a sheet's points, ahead and across
+const STEPS = 5, STRIDE = 3.3;  // how many old prints there are, and metres from one print of a foot to its next (the animal's own)
 // the three toes, from the ball of the foot: which way, how long with the claw, how thick (as they are sculpted, see rex.hpp)
-const TOES = [[0.900, -0.436, 0.78, 0.105], [1, 0, 0.94, 0.115], [0.870, 0.493, 0.77, 0.105]];
+const TOES = [[0.900, -0.436, 0.93, 0.100], [1, 0, 1.12, 0.110], [0.870, 0.493, 0.91, 0.098]];
+const SUN = 0.53;               // the tangent of the sun's height
 
-export function createPrints(animal, island, noiseTex) {
-    const group = new THREE.Group(), list = [], land = uniform(new THREE.Color(0, 0, 0)), rim = uniform(1);
-    for (const f of animal.feet.f) {
-        const g = new THREE.BufferGeometry(), pos = new THREE.BufferAttribute(new Float32Array(U * V * 3), 3), at = new THREE.BufferAttribute(new Float32Array(U * V * 2), 2), idx = [];
-        for (let i = 0; i < U - 1; i++) for (let j = 0; j < V - 1; j++) { const a = i * V + j; idx.push(a, a + 1, a + V, a + 1, a + V + 1, a + V); }
-        g.setAttribute('position', pos); g.setAttribute('at', at); g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
-        const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 });
-        const sun = uniform(new THREE.Vector2(1, 0)), held = uniform(1), p = attribute('at', 'vec2');
-        const rough = noiseTex ? texture(noiseTex, positionWorld.xz.mul(0.9)).r : float(0.5);
-        const near = (q) => { let d = length(q).sub(0.2); for (const [x, z, l, r] of TOES) { const n = vec2(x, z); d = min(d, length(q.sub(n.mul(clamp(dot(q, n), 0.0, l)))).sub(r)); } return d; };
-        // how high the ground stands at this distance from the foot: sunk under it, heaped beside it
-        const high = (d) => { const e = d.sub(0.09).div(0.085); return exp(e.mul(e).negate()).mul(rough.mul(0.05).add(0.012)).sub(smoothstep(-0.05, 0.05, d).oneMinus().mul(0.05)); };
-        const d = near(p), slope = high(near(p.add(sun.mul(0.03)))).sub(high(near(p.sub(sun.mul(0.03))))).div(0.06);
-        const press = smoothstep(-0.03, 0.20, d).oneMinus().mul(smoothstep(-0.05, 0.01, d)).mul(0.7), light = clamp(slope.mul(-1.5), -0.7, 0.45).mul(rim).mul(smoothstep(-0.05, 0.01, d)).sub(press);        // (nothing under the foot itself: it is hidden there, and where the land as drawn lies a little lower the sheet would show across the toes)
-        m.colorNode = mix(vec3(0), land.mul(1.7 / Math.PI), select(light.greaterThan(0), float(1), float(0)));
-        m.opacityNode = abs(light).mul(smoothstep(0.42, 0.26, d)).mul(held);
-        const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 6; mesh.name = 'print'; group.add(mesh); list.push({ f, pos, at, sun, held, mesh, x: 1e9, z: 0, turn: 0 });
-    }
-    const tilt = [0, 1, 0];
-    const lay = (q, toSun, s) => {
-        const f = q.f, h = f.turn, fx = Math.sin(h), fz = -Math.cos(h), deep = f.y < -0.12; q.mesh.visible = !deep; island.normalAt(f.x, f.z, tilt, 0.8); const cx = f.x - tilt[0] * SOLE * s, cz = f.z - tilt[2] * SOLE * s;        // (on a slope the sole tips about the joint above it and comes down a little uphill)
-        q.x = f.x; q.z = f.z; q.turn = h;
-        for (let i = 0, k = 0; i < U; i++) for (let j = 0; j < V; j++, k++) {
-            const a = lerp3(-0.5, 1.45, i / (U - 1)), o = j / (V - 1) * 2 - 1, x = cx + (fx * a - fz * o) * s, z = cz + (fz * a + fx * o) * s;
-            q.at.setXY(k, a, o * f.sd); q.pos.setXYZ(k, x, island.heightAt(x, z) + 0.012, z);
+export function createPrints(animal, island, noiseTex, cell = 0.5) {
+    // The land near the eye is drawn in flat pieces of this size, that stand over its curve in every hollow: a sheet laid on
+    // the curve would dip under them, and one held clear of them would float before the toes. It is laid on the pieces.
+    const drawn = (x, z) => { const i = Math.floor(x / cell), j = Math.floor(z / cell), u = x / cell - i, v = z / cell - j, h = (a, b) => island.heightAt((i + a) * cell, (j + b) * cell); return (h(0, 0) * (1 - u) + h(1, 0) * u) * (1 - v) + (h(0, 1) * (1 - u) + h(1, 1) * u) * v; };
+    const N = 2 + STEPS, n = U * V, g = new THREE.BufferGeometry(), idx = [];
+    const pos = new THREE.BufferAttribute(new Float32Array(N * n * 3), 3), at = new THREE.BufferAttribute(new Float32Array(N * n * 2), 2), lit = new THREE.BufferAttribute(new Float32Array(N * n * 4), 4);
+    for (let q = 0; q < N; q++) for (let i = 0; i < U - 1; i++) for (let j = 0; j < V - 1; j++) { const a = q * n + i * V + j; idx.push(a, a + 1, a + V, a + 1, a + V + 1, a + V); }
+    g.setAttribute('position', pos); g.setAttribute('at', at); g.setAttribute('lit', lit); g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); g.setDrawRange(0, 0);
+    const land = uniform(new THREE.Color(0, 0, 0)), rim = uniform(1), held = uniform(new THREE.Vector2(1, 1));
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -20 });
+    // `lit`: the way to the sun in the foot's own frame, whose print it is (0 and 1: a foot that stands there; 2: nobody's any more), how deep
+    const look = Fn(() => {
+        const p = attribute('at', 'vec2').toVar(), k = attribute('lit', 'vec4').toVar(), sun = k.xy, deep = k.w, old = step(1.5, k.z);
+        const rough = (noiseTex ? texture(noiseTex, positionWorld.xz.mul(0.9)).r : float(0.5)).toVar(), fine = (noiseTex ? texture(noiseTex, positionWorld.xz.mul(3.1)).r : float(0.5)).sub(0.5).mul(0.03).toVar();
+        // how far from the edge of the sole, inside it negative; each toe runs out into the mark of its claw
+        const near = (q) => { let d = length(q.add(vec2(0.04, 0))).sub(0.165); for (const [x, z, l, r] of TOES) { const w = vec2(x, z), t = clamp(dot(q, w).div(l), 0.0, 1.0); d = min(d, length(q.sub(w.mul(t.mul(l)))).sub(mix(float(r), float(r * 0.3), smoothstep(0.72, 1.0, t)))); } return d.add(fine); };
+        // how high the ground stands there: the floor of the print, then the rim, higher where the sand happened to give
+        const high = (d) => { const e = d.sub(0.075).div(0.06); return deep.mul(exp(e.mul(e).negate()).mul(rough.mul(0.75).add(0.08)).mul(rim).sub(smoothstep(-0.055, 0.03, d).oneMinus())); };
+        const d = near(p).toVar(), h = high(d).toVar(), by = 0.028;
+        const slope = high(near(p.add(sun.mul(by)))).sub(high(near(p.sub(sun.mul(by))))).div(by * 2).toVar();
+        // the near wall of the print, or its rim, keeps the sun from the floor behind it
+        const behind = max(high(near(p.add(sun.mul(0.06)))).sub(h).sub(0.06 * SUN), high(near(p.add(sun.mul(0.12)))).sub(h).sub(0.12 * SUN)), shade = smoothstep(-0.004, 0.012, behind).toVar();
+        const open = clamp(slope.mul(-1.25), -0.6, 0.30).mul(shade.oneMinus()).sub(shade.mul(0.62)).sub(smoothstep(0.03, -0.05, d).mul(0.10)).toVar();
+        // and beside a foot that stands there, the dark under its edge, where neither the sun nor much of the sky comes in
+        const foot = exp(max(d, 0).mul(-17)).mul(0.60).add(exp(max(d, 0).mul(-4.2)).mul(0.24));
+        const stands = max(open.mul(smoothstep(0.0, 0.05, d)).mul(foot.oneMinus()).sub(foot), -0.74).mul(mix(held.x, held.y, clamp(k.z, 0, 1)));
+        const say = mix(stands, open, old).mul(smoothstep(0.52, 0.26, d)).toVar();
+        return vec4(land.mul(1.05 / Math.PI).mul(step(0.0, say)), abs(say));
+    })();
+    m.colorNode = look.rgb; m.opacityNode = look.a;
+    const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 6; mesh.name = 'prints'; mesh.userData.footprint = false;
+    const group = new THREE.Group(); group.add(mesh);
+
+    const list = animal.feet.f.map((f) => ({ f, x: 1e9, z: 0, turn: 0 })), tilt = [0, 1, 0]; let kept = 0, sand = false, stood = null;
+    // one sheet: where, which way it points, which foot's (its side), whose, how deep
+    const lay = (q, x0, z0, h, sd, who, dip, toSun, s) => {
+        const fx = Math.sin(h), fz = -Math.cos(h), sx = toSun ? toSun[0] * fx + toSun[1] * fz : 1, sz = toSun ? (-toSun[0] * fz + toSun[1] * fx) * sd : 0, l = Math.hypot(sx, sz) || 1; island.normalAt(x0, z0, tilt, 0.8); const cx = x0 - tilt[0] * SOLE * s, cz = z0 - tilt[2] * SOLE * s;        // (on a slope the sole tips about the joint above it and comes down a little uphill)
+        for (let i = 0, k = q * n; i < U; i++) for (let j = 0; j < V; j++, k++) {
+            const a = -0.55 + 2.05 * i / (U - 1), o = (j / (V - 1) * 2 - 1) * 0.95, x = cx + (fx * a - fz * o) * s, z = cz + (fz * a + fx * o) * s;
+            at.setXY(k, a, o * sd); lit.setXYZW(k, sx / l, sz / l, who, dip); pos.setXYZ(k, x, drawn(x, z) + (who < 2 ? 0.022 : 0.035), z);
         }
-        q.at.needsUpdate = q.pos.needsUpdate = true; if (toSun) q.sun.value.set(toSun[0] * fx + toSun[1] * fz, (-toSun[0] * fz + toSun[1] * fx) * f.sd).normalize();
+        at.needsUpdate = pos.needsUpdate = lit.needsUpdate = true;
+    };
+    // The way it came: back from each foot by its stride, the two sides taking turns, on a line that bends a little.
+    const trail = (toSun, s) => {
+        kept = 0; if (!sand) return; const [L, R] = animal.feet.f, H = animal.heading;
+        for (let i = 0; i < STEPS; i++) {
+            const f = i & 1 ? L : R, back = (0.62 + i * 0.5) * STRIDE * s, bend = 0.035 * i, h = H - bend * 2, wide = 0.30 * f.sd * s, x = animal.x - Math.sin(H - bend) * back - -Math.cos(h) * wide, z = animal.z + Math.cos(H - bend) * back + Math.sin(h) * wide;
+            const y = island.heightAt(x, z); if (y < 0.35) break; const up = Math.abs(island.heightAt(x + 1, z) - y) + Math.abs(island.heightAt(x, z + 1) - y); if (up > 0.45) break;
+            lay(2 + kept++, x, z, h + 0.06 * f.sd, f.sd, 2, 0.062 * (1 - 0.075 * i), toSun, s);
+        }
     };
     return {
-        group, land, rim,
-        // toSun: the level direction to the sun, (x, z); `soft`: how much of a rim this ground can hold (sand all of it, turf little)
+        group, land,
+        // `v`: how much of a rim this ground can hold (sand all of it, turf little); on sand the way it came shows as well
+        ground(v) { rim.value = v; sand = v > 0.9; stood = null; },
+        // toSun: the level direction to the sun, (x, z)
         update(toSun) {
-            group.visible = animal.mesh.visible; if (!group.visible) return;
-            for (const q of list) { const f = q.f; if (f.t0 < 0 && (f.x !== q.x || f.z !== q.z || f.turn !== q.turn)) lay(q, toSun, animal.scale); q.held.value = f.t0 < 0 ? 1 : Math.max(0, 1 - f.up * 2.5); }
+            const wet = animal.feet.f.some((f) => f.y < -0.12); group.visible = animal.mesh.visible && !wet; if (!group.visible) return; const s = animal.scale;
+            if (stood !== animal.stop && toSun) { stood = animal.stop; trail(toSun, s); g.setDrawRange(0, (2 + kept) * (U - 1) * (V - 1) * 6); for (const q of list) q.x = 1e9; }
+            for (let i = 0; i < 2; i++) { const q = list[i], f = q.f; if (f.t0 < 0 && (f.x !== q.x || f.z !== q.z || f.turn !== q.turn)) { q.x = f.x; q.z = f.z; q.turn = f.turn; lay(i, f.x, f.z, f.turn, f.sd, i, sand ? 0.05 : 0.03, toSun, s); } held.value.setComponent(i, f.t0 < 0 ? 1 : Math.max(0, 1 - f.up * 2.5)); }
         },
     };
 }
-const lerp3 = (a, b, t) => a + (b - a) * t;

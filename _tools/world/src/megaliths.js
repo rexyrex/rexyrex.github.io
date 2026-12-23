@@ -89,8 +89,8 @@ export function createMegaliths({ count: n, surf, noiseTex, iconTex, cols, rows,
     look = over(look, { ...mossS, rgb: mossS.rgb.mul(mix(vec3(0.5, 0.42, 0.6), vec3(0.95, 0.9, 1.0), mid.g)) }, mossy);
     const earth = surf.around(EARTH, at, n0, 0.8);
     // (rain splashes it with soil a hand high; further down it is stained by the earth it stood in, which clings in the hollows)
-    const splash = off.sub(mid.g.mul(0.34)).sub(big.g.mul(0.3)).add(0.2);
-    look = over(look, { ...earth, rgb: earth.rgb.mul(0.36) }, max(smoothstep(0.12, -0.05, splash).mul(0.55), smoothstep(0.02, -0.1, off).mul(smoothstep(0.42, 0.6, A.h.oneMinus().mul(0.5).add(mid.r.mul(0.5)).add(wear.y.mul(0.4)))).mul(0.75)));
+    const splash = off.sub(mid.g.mul(0.34)).sub(big.g.mul(0.3)).sub(0.14);
+    look = over(look, { ...earth, rgb: earth.rgb.mul(0.36) }, max(smoothstep(0.12, -0.05, splash).mul(0.7), smoothstep(0.02, -0.1, off).mul(smoothstep(0.42, 0.6, A.h.oneMinus().mul(0.5).add(mid.r.mul(0.5)).add(wear.y.mul(0.4)))).mul(0.75)));
     look = { ...look, rgb: look.rgb.mul(mix(vec3(0.62, 0.55, 0.48), vec3(1), smoothstep(-0.06, 0.16, splash))).mul(smoothstep(0.0, 0.22, abs(off.sub(0.02))).mul(0.45).add(0.55)) };
     const near = smoothstep(0.085, 0.05, dist).mul(face);                                       // dirt and shade in the joint against the rim
     const stone = look.rgb.mul(mix(1.0, 0.4, near));
