@@ -14,6 +14,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { SITES, VOLCANO } from './island.js';
 import { surfaces } from './kit.js';
 import { createLava } from './lava.js';
+import { createBalloons } from './balloons.js';
 import { createKeyboard } from './keyboard.js';
 import { createSparks, createFlame, ember, reliefNormal } from './fx.js';
 
@@ -107,49 +108,8 @@ export function createProps({ island, places, quality, atmosphere, terrain, nois
     const pressKey = keyboard.press;
 
     // ==== balloons over the sea cliffs =============================================
-    const balloons = [];
-    {
-        const s = SITES.balloons;
-        const g = new THREE.SphereGeometry(1, 22, 16);
-        { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); const k = y < 0 ? 1 + y * 0.28 : 1; p.setXYZ(i, p.getX(i) * k, y * 1.16, p.getZ(i) * k); } g.computeVertexNormals(); }
-        const knot = new THREE.ConeGeometry(0.16, 0.24, 8);
-        const tints = ['#d8243a', '#e23b4c', '#c81d34', '#e8553f', '#f0b53d', '#3f8fd8'];
-        const n = Math.round(26 * Math.min(1, quality.fauna + 0.3));
-        const strings = [];
-        for (let i = 0; i < n; i++) {
-            const m = new THREE.MeshSSSNodeMaterial({ color: new THREE.Color(tints[i % 3 === 0 ? Math.floor(rnd() * tints.length) : Math.floor(rnd() * 3)]), roughness: 0.22, clearcoat: 0.6, clearcoatRoughness: 0.2 });
-            // (rubber stretched thin: held against the sun a balloon glows in its own colour)
-            // What glows in a balloon held against the light is its far wall, where the sun falls on the outside of
-            // it, seen through the near one: so the glow has a shape (brightest where the far side faces the sun),
-            // and a balloon is a lit hollow thing and not a disc of one colour.
-            const farWall = normalView.sub(positionViewDirection.mul(dot(normalView, positionViewDirection).mul(2.0)));
-            const farLit = pow(saturate(dot(farWall, atmosphere.uSunDir.transformDirection(cameraViewMatrix)).mul(0.6).add(0.4)), 1.6);
-            m.thicknessColorNode = materialColor.mul(1.9).mul(pow(saturate(dot(normalView, positionViewDirection)), 0.55).mul(0.75).add(0.25)).mul(mix(0.3, 1.3, farLit));       // (more rubber to cross toward the rim) m.thicknessDistortionNode = float(0.5); m.thicknessAmbientNode = float(0.03); m.thicknessAttenuationNode = float(1.0); m.thicknessPowerNode = float(2.2); m.thicknessScaleNode = float(1.25);
-            const b = add(new THREE.Mesh(g, m)); b.receiveShadow = false;       // (one balloon's shadow on another is a black hole in a thing that glows)
-            // spread through what the camera at this stop sees: out over the water, near and far, high and low
-            const pl = places.find((q) => q.id === 'balloons');
-            const fx0 = pl.look[0] - pl.cam[0], fz0 = pl.look[2] - pl.cam[2], fl = Math.hypot(fx0, fz0), fx = fx0 / fl, fz = fz0 / fl;
-            const t = lerp(38, 190, Math.pow(rnd(), 0.8)), lat = (rnd() - 0.5) * 0.92 * t, r = lerp(1.1, 2.1, rnd());
-            const x = pl.cam[0] + fx * t - fz * lat, z = pl.cam[2] + fz * t + fx * lat;
-            const y = Math.max(Math.max(0, ground(x, z)) + 9, pl.cam[1] + t * lerp(-0.36, 0.2, rnd()));
-            b.scale.setScalar(r); b.position.set(x, y, z);
-            const k2 = new THREE.Mesh(knot, m); k2.position.y = -1.22; b.add(k2);
-            balloons.push({ mesh: b, base: b.position.clone(), r, seed: rnd(), alive: true });
-            strings.push(x, y - r * 1.3, z, x + (rnd() - 0.5) * 0.6, y - r * 1.3 - lerp(5, 9, rnd()), z + (rnd() - 0.5) * 0.6);
-        }
-        const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(strings), 3));
-        const lines = new THREE.LineSegments(sg, new THREE.LineBasicNodeMaterial({ color: 0xe8e2d2, transparent: true, opacity: 0.55 })); lines.frustumCulled = false; group.add(lines);
-        updates.push((t) => {
-            const p = sg.attributes.position;
-            balloons.forEach((b, i) => {
-                const dy = Math.sin(t * 0.5 + b.seed * 20) * 1.1, dx = Math.sin(t * 0.23 + b.seed * 9) * 1.6;
-                b.mesh.position.set(b.base.x + dx, b.base.y + dy, b.base.z);
-                p.setXYZ(i * 2, b.mesh.position.x, b.mesh.position.y - b.r * 1.3, b.mesh.position.z);
-                if (!b.alive) p.setXYZ(i * 2 + 1, b.mesh.position.x, b.mesh.position.y - b.r * 1.3, b.mesh.position.z);
-            });
-            p.needsUpdate = true;
-        });
-    }
+    const flock = createBalloons({ island, places, quality, atmosphere }), balloons = flock.list;
+    group.add(flock.group); updates.push(flock.update);
     // pop the balloon under a ray; returns true when one burst
     const ray = new THREE.Raycaster();
     const pop = (ndcX, ndcY, camera) => {
@@ -157,7 +117,7 @@ export function createProps({ island, places, quality, atmosphere, terrain, nois
         let best = null, bd = 1e9;
         for (const b of balloons) { if (!b.alive) continue; const d = ray.ray.distanceToPoint(b.mesh.position); const along = b.mesh.position.clone().sub(ray.ray.origin).dot(ray.ray.direction); if (d < b.r * 1.5 && along > 0 && along < bd) { bd = along; best = b; } }
         if (!best) return false;
-        best.alive = false; best.mesh.visible = false;
+        flock.burst(best);
         return true;
     };
 
