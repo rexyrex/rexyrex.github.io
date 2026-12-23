@@ -246,7 +246,7 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
     const uFogBase = uniform(0.000034);      // the air itself, per metre
     const uFogLow = uniform(0.00042);        // the mist, at sea level
     const uFogHeight = uniform(62.0);
-    const uFogVeil = uniform(0.6);          // and the sea air a few hundred metres deep, damp and full of salt, that makes a mountain a mountain
+    const uFogVeil = uniform(0.8);          // and the sea air a few hundred metres deep, damp and full of salt, that makes a mountain a mountain
     const TINT = vec3(0.5, 0.95, 1.95), SALT = vec3(0.84, 1.0, 1.2);      // how unevenly the air takes the three colours; salt takes them nearly alike
     // The mist is the forest's breath and lies over the island. A ray that goes out over the sea would gather it for miles, and the
     // sea be lost behind it long before the horizon: there is only so much of it in any direction.
@@ -268,7 +268,7 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
         // sky's light laid over a wood is as much as the wood itself sends up.)
         const down = smoothstep(0.55, 0.92, dy.negate().div(max(d, 1e-3))).mul(smoothstep(250.0, 1100.0, from.y)).mul(0.85).oneMinus().toConst();
         // (It is the woods that breathe most of it out. Past the shore the air is cleaner, and the sea shows its wind.)
-        const veil = float(1).sub(exp(deep.mul(deep).negate())).mul(uFogVeil).mul(down).mul(smoothstep(950.0, 2600.0, length(to.xz)).mul(-0.6).add(1));
+        const veil = float(1).sub(exp(deep.mul(deep).negate())).mul(uFogVeil).mul(above.mul(-0.3).add(1)).mul(down).mul(smoothstep(950.0, 2600.0, length(to.xz)).mul(-0.6).add(1));
         // (And far out at sea it is what the horizon goes under in: a white that takes all colours alike. Were it left to the clear air,
         // which takes the blue first, there would be a line of cyan along the edge of the sea.)
         const sunk = d.div(17000).toConst();
