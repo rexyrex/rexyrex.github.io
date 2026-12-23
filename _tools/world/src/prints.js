@@ -11,8 +11,8 @@ import { Fn, attribute, texture, uniform, positionWorld, vec2, vec4, float, abs,
 import { smoothstep } from './tsl.js';
 
 const SOLE = 0.24;              // how far under its joint the ball of the foot treads, in the animal's own metres
-const U = 12, V = 10;           // a sheet's points, ahead and across
-const STEPS = 7, STRIDE = 3.3;  // how many old prints there are, and metres from one print of a foot to its next (the animal's own)
+const U = 9, V = 7;            // a sheet's points, ahead and across
+const STEPS = 5, STRIDE = 3.3;  // how many old prints there are, and metres from one print of a foot to its next (the animal's own)
 // the three toes, from the ball of the foot: which way, how long with the claw, how thick (as they are sculpted, see rex.hpp)
 const TOES = [[0.900, -0.436, 0.93, 0.100], [1, 0, 1.12, 0.110], [0.870, 0.493, 0.91, 0.098]];
 const SUN = 0.53;               // the tangent of the sun's height
