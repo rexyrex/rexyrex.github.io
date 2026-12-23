@@ -136,7 +136,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     sun.shadow.shadowNode = csm;
     scene.add(sun); scene.add(sun.target);
 
-    const water = createWater({ waterTex, terrain, atmosphere, quality: q, sunlight });
+    const water = createWater({ noiseTex, terrain, atmosphere, quality: q, sunlight });
     scene.add(water.mesh);
 
     footprints.place(places);

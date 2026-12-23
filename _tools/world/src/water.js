@@ -49,7 +49,7 @@ const skylineOf = () => {
     return L.map((_, i) => new THREE.Vector4(...[0, 1, 2, 3].map((q) => [1, 2, 3, 2, 1].reduce((a, w, k) => a + (w / 9) * L[(i + k - 2 + LINE) % LINE][q], 0))));
 };
 
-export function createWater({ terrain, atmosphere, quality }) {
+export function createWater({ terrain, atmosphere, noiseTex, quality }) {
     const Q = quality.sea, fine = quality.post >= 2;
     const waves = createWaves({ quality, wind: WIND }), foam = createFoam(quality.texSize);
     // What is already drawn, and how far away it is, as the water finds them. One capture of each, read as
@@ -383,9 +383,26 @@ export function createWater({ terrain, atmosphere, quality }) {
         // pixel the colour came from, and down to it from above. An animal's leg a hand under the surface is
         // seen through a hand of water, however deep the lake is there. (Far out there is nothing drawn, and
         // from high up the depth buffer is too coarse to measure a metre of water; there the map of the bed is asked.)
-        const gap = max(positionView.z.sub(viewZ(screenUV.add(bend))), 0.0).mul(dist.div(max(positionView.z.negate(), 0.01))).mul(V.y).toConst(), film = mix(gap, depth, max(smoothstep(250.0, 600.0, dist), smoothstep(14.0, 24.0, depth))).toConst();
+        const sight = max(positionView.z.sub(viewZ(screenUV.add(bend))), 0.0).mul(dist.div(max(positionView.z.negate(), 0.01))).toConst(), gap = sight.mul(V.y).toConst();
+        // But the picture was taken without water, and looks straight on where water would bend the look down, to forty degrees and
+        // more. Flat across the sea it sees the hills of the bed one behind the other, each with an outline, and through the
+        // surface those would stand like sheets of coloured glass. So there the bed is not looked at but worked out, from the map: how
+        // deep it lies below this very spot, and what grows on it. Only what is no part of the bed, a leg, a rock, is still seen.
+        const known = float(0).toVar(), daylight = irrSky.add(uSunColor.mul(uSunDir.y).mul(shade)).toConst();
+        If(open.greaterThan(0.003).and(V.y.lessThan(0.8)), () => {
+            known.assign(open.mul(smoothstep(0.8, 0.55, V.y)).mul(max(smoothstep(0.25, 1.1, depth), smoothstep(25.0, 80.0, dist).mul(smoothstep(0.03, 0.4, depth)))));
+            If(dist.lessThan(400), () => { const at = P.sub(V.mul(sight)); known.mulAssign(max(smoothstep(1.1, 0.5, at.y.sub(terrain.gridHeight(at.xz))), smoothstep(250.0, 400.0, dist))); });
+            If(known.greaterThan(0).and(depth.lessThan(30)), () => {
+                const sn = V.xz.mul(1 / 1.33).toConst(), on = xz.sub(sn.div(sqrt(float(1).sub(dot(sn, sn)))).mul(min(depth, 12))).toConst();
+                const lod = (size) => clamp(log2(dist.mul(0.15 / size)), 0.0, 7.0), look = (at, size) => texture(noiseTex, at.div(size)).level(lod(size));
+                const nb = look(on, 190.0).r, nm = look(on, 31.0).toConst(), ns = look(vec2(on.x.mul(0.8).sub(on.y.mul(0.6)), on.x.mul(0.6).add(on.y.mul(0.8))), 53.0).r;
+                // (the same sand and the same meadows as the land's own shader lays there, see surface.js)
+                const sand = vec3(0.50, 0.42, 0.29).mul(mix(1.0, 0.45, smoothstep(1.0, 14.0, depth))), meadow = smoothstep(0.50, 0.64, nb.mul(0.45).add(nm.r.mul(0.35)).add(ns.mul(0.2)).add(0.03)).mul(smoothstep(1.1, 2.2, depth.sub(nm.g.sub(0.5)))).mul(smoothstep(19.0, 9.0, depth));
+                under.assign(mix(under, daylight.mul(mix(sand, mix(vec3(0.045, 0.068, 0.033), vec3(0.105, 0.083, 0.045), nm.b), meadow.mul(0.8))).div(PI), known));
+            });
+        });
+        const film = mix(gap, depth, max(known, max(smoothstep(250.0, 600.0, dist), smoothstep(14.0, 24.0, depth)))).toConst();
         const path = film.mul(float(1).div(sqrt(float(1).sub(V.y.mul(V.y).oneMinus().div(1.77)))).add(1.13)).toConst();
-        const daylight = irrSky.add(uSunColor.mul(uSunDir.y).mul(shade)).toConst();
         // Ground with water on it is dark: its grain is filled, and the light that would have left it goes round again. And
         // nothing shines down there: what the picture shows as a wet gleam on a rock is only a gleam in the open air.
         // (and deep down the light comes from all sides: no slope of the bed stands out there for facing the sun)
