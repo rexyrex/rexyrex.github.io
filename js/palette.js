@@ -53,7 +53,8 @@
             { title: 'TalkScope - Chat Analyzer', path: '/apps/line_chat_analyzer/', hint: 'Google Play', keys: 'talkscope line chat analyzer トークスコープ トーク分析 대화 분석 reply speed habit words chemistry quiz recap' },
             { title: 'SFX Forge: Sound Effect Maker', path: '/apps/sfx_forge/', hint: 'Google Play · App Store', keys: 'sfx forge sound effect maker generator designer game audio retro 8-bit sfxr laser explosion coin wav mp3 flac' },
             { title: 'Topple Town', path: '/apps/topple_town/', hint: 'Google Play · App Store', keys: 'topple town demolition physics puzzle game toy blocks building tower collapse detonate charges fuse sandbox' },
-            { title: 'Second Thought: Pause Apps', path: '/apps/second_thought/', hint: 'Google Play · App Store', keys: 'second thought pause apps screen time focus blocker digital detox mindful breathe habit doomscroll 멈춤 스크린타임' }
+            { title: 'Second Thought: Pause Apps', path: '/apps/second_thought/', hint: 'Google Play · App Store', keys: 'second thought pause apps screen time focus blocker digital detox mindful breathe habit doomscroll 멈춤 스크린타임' },
+            { title: 'Land the Beat: Rhythm Trainer', path: '/apps/land_the_beat/', hint: 'Google Play · App Store', keys: 'land the beat rhythm trainer timing tempo bpm drummer ear training perfect pitch intervals chords memory reaction music game 리듬 박자 청음 음감' }
         ],
         mac: [
             { title: 'Rex Boing', path: 'https://github.com/rexyrex/Rex-Boing', hint: 'menu bar telemetry · open source', keys: 'rex boing macos mac menu bar system monitor cpu gpu memory thermals telemetry dinosaur swift' },
