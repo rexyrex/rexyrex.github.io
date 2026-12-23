@@ -23,7 +23,7 @@ const DEFS = [
     { id: 'mac', site: 'mac', name: 'Ranger outpost', cam: [-10.1, 6.2, -1.4], look: [-5.3, 3.8, 9.3], fov: 44, rex: [-12, 6, 116], zone: 80, pose: 'typing', tall: [-2.6, 0.3, 1.2], lens: ['look', 0.03, 0.25] },
     { id: 'tesla', site: 'tesla', name: 'Migration trail', cam: [-34, 3.4, 30], look: [44, 7, -34], fov: 40, rex: [-10, 12, 250], rexView: [56, 21, 138], zone: 90, tall: [-15, 9, -15], tallFov: 62, lens: [34, 0.02, 0.1] },
     { id: 'music', site: 'music', name: 'Singing lagoon', cam: [11.7, 3.3, -13.4], look: [45.7, -4, -177.4], fov: 40, rex: [-13, 2, 20], rexView: [26, -11.5], zone: 85, tall: [-26, 0, -5.4], tallCam: [-1.9, 0.6, 7], tallFov: 74, lens: [40, 0.03, 0] },
-    { id: 'log', site: 'log', name: 'Strata cliff', cam: [-196, 11, 14], look: [-30, 24, 0], fov: 42, rex: [-170, 6, 210], zone: 80, tall: [0, 0, -9], lens: ['rex', 0.02, -0.5] },
+    { id: 'log', site: 'log', name: 'Strata cliff', cam: [-196, 11, 14], look: [-30, 24, 0], fov: 42, rex: [-170, 6, 230], zone: 80, tall: [0, 0, -9], lens: ['rex', 0.02, -0.5] },
     { id: 'index', site: 'index', name: 'The whole island', cam: [-70, 1820, 940], look: [0, 0, 70], fov: 40, rex: null, zone: 0, aerial: true, tallCam: [-45, 1150, 600], lens: [400, 0, 0.12] },
     { id: 'contact', site: 'contact', name: 'Base camp', cam: [-14, 3.8, 10], look: [6, 2.4, -4], fov: 44, rex: [8, 2.9, -48], zone: 80, tallCam: [-4.1, 0.5, 2.9], lens: ['rex', 0.05, 0.1] },
 ];
