@@ -197,7 +197,7 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
     const shadeAt = (P) => {
         const q = P.xz.add(clouds.run.mul(float(BASE).sub(P.y))).toConst(), at = q.add(clouds.uDrift).toConst(), cast = (at) => texture(table.tex, at.div(TILE)).level(0).a.oneMinus();
         const here = quality.post ? smoothstep(1500.0, 750.0, length(P.xz)).toConst() : float(0), sea = cast(at).mul(clouds.roomFor(q)).mul(here.oneMinus());
-        const land = quality.post ? cast(at.add(vec2(4600, 9400))).mul(here).mul(smoothstep(170.0, 560.0, length(P.sub(cameraPosition)))).mul(1.32) : float(0);
+        const land = quality.post ? cast(at.add(vec2(10700, 10500))).mul(here).mul(smoothstep(170.0, 560.0, length(P.sub(cameraPosition)))).mul(1.32) : float(0);
         return float(1).sub(sea.add(land).mul(uCloudShade).mul(step(P.y, BASE)));
     };
     // (the smallest machines do without the shadow of the smoke: it would be worked out for everything that is lit)
@@ -244,7 +244,7 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
     const uFogBase = uniform(0.000034);      // the air itself, per metre
     const uFogLow = uniform(0.00042);        // the mist, at sea level
     const uFogHeight = uniform(62.0);
-    const uFogVeil = uniform(0.5);           // and the sea air a few hundred metres deep, damp and full of salt, that makes a mountain a mountain
+    const uFogVeil = uniform(0.45);          // and the sea air a few hundred metres deep, damp and full of salt, that makes a mountain a mountain
     const TINT = vec3(0.5, 0.95, 1.95), SALT = vec3(0.84, 1.0, 1.2);      // how unevenly the air takes the three colours; salt takes them nearly alike
     // The mist is the forest's breath and lies over the island. A ray that goes out over the sea would gather it for miles, and the
     // sea be lost behind it long before the horizon: there is only so much of it in any direction.
