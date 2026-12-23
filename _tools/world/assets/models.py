@@ -61,10 +61,18 @@ def pole(w, S, rings, sides, tile):
         c = (np.percentile(q, 4, axis=0) + np.percentile(q, 96, axis=0)) / 2; C[k] = [c[0], 0, c[2]]; o = q - c; ang = np.arctan2(o[:, 2], o[:, 0]); r = np.hypot(o[:, 0], o[:, 2]); med = np.median(r)
         for s in range(sides):
             e = np.abs((ang - s / sides * 2 * np.pi + np.pi) % (2 * np.pi) - np.pi) < np.pi / sides * 1.2; R[k, s] = np.median(r[e]) if e.sum() > 2 else med
-    R[-1] = np.minimum(R[-1], 0.02); C[:, 1] = hs; C[0, 1] = -0.35; R[0] *= 1.12; turns = max(1, round(2 * np.pi * R[rings // 3].mean() / tile))
+    R[-1] = np.minimum(R[-1], 0.02); C[:, 1] = hs
+    # Roots: five ridges that run out from the foot and down into the soil. The scan's own foot was cut off flat, and
+    # a trunk that ends in a smooth cone looks stood on the ground, not grown out of it.
+    a_ = np.arange(sides) / sides * 2 * np.pi
+    # (on the lighter weights, with few sides to show them, ridges would swell into a cone: there it only goes in)
+    if sides > 9:
+        for k in range(rings): R[k] = R[k] * (1 + np.exp(-hs[k] / (0.16 * S)) * (0.12 + 0.85 * np.clip(0.5 + 0.5 * np.cos(5 * a_ + 0.9 * np.sin(2 * a_ + 1)), 0, 1) ** 1.6))
+    else: R[0] = np.minimum(R[0], R[1] * 1.15); R[:2] *= 0.9
+    R[0] *= 1.35 if sides > 9 else 1.0; C[0, 1] = -0.4; turns = max(1, round(2 * np.pi * R[rings // 3].mean() / tile))
     for k in range(rings):
         for s in range(sides + 1):
-            q = s / sides * 2 * np.pi; P.append([C[k][0] + np.cos(q) * R[k, s % sides], C[k][1], C[k][2] + np.sin(q) * R[k, s % sides]]); N.append([np.cos(q), 0, np.sin(q)]); U.append([s / sides * turns, C[k][1] / tile])
+            q = s / sides * 2 * np.pi; P.append([C[k][0] + np.cos(q) * R[k, s % sides], C[k][1], C[k][2] + np.sin(q) * R[k, s % sides]]); g = min(k + 1, rings - 1); N.append(unit(np.array([np.cos(q), np.clip((R[max(k - 1, 0), s % sides] - R[g, s % sides]) / (C[g][1] - C[max(k - 1, 0)][1] + 1e-6), -0.3, 1.2), np.sin(q)]))); U.append([s / sides * turns, C[k][1] / tile])
     for k in range(rings - 1):
         for s in range(sides): e = k * (sides + 1) + s; I += [[e, e + sides + 1, e + 1], [e + 1, e + sides + 1, e + sides + 2]]
     return dict(p=np.array(P), n=np.array(N), uv=np.array(U), i=np.array(I, int))
@@ -139,6 +147,14 @@ def cards(sp, ao, c, r, tall):
 def wooden(m, c, r, H, ao_of=None):
     p = m['p']; m['ao'] = np.clip(ao_of(p) if ao_of else np.ones(len(p)), 0, 1) * np.clip(0.55 + 0.45 * np.clip((p[:, 1] + 0.1) / 0.9, 0, 1), 0, 1); m['sway'] = np.clip(np.hypot(p[:, 0], p[:, 2]) / (r[[0, 2]].max() * 1.15), 0, 1) * np.clip(p[:, 1] / (H * 0.25), 0, 1); return m
 
+BOUGH = {'spray': ['firbough'], 'ash': ['ashbough_0', 'ashbough_1'], 'laurel': ['laurelbough_0', 'laurelbough_1']}
+def heavier(s2, mid, g, l):
+    """sprays that each stand for several: larger, their middles where they were, and of a whole bough and not of one twig"""
+    s = s2['s'] * g; k = s2['k'].copy().astype('<U20')
+    if l:
+        for j, n in enumerate(s2['k']):
+            if g[j] > 1.3: b = BOUGH[n.split('_')[0]]; k[j] = b[j % len(b)]; s[j] *= SIZE[n] / SIZE[k[j]]
+    up = np.array([rot(q, np.array([0, 0.5 * BOX[n], 0])) for q, n in zip(s2['q'], k)]); return dict(pos=mid - up * s[:, None], q=s2['q'], s=s, k=k)
 def tree(name, src, S, kinds, bark, tile, n1, n2, trunk, grow=1.0, dens=1.0, branch=0.32, cuts=(260, 60, 10)):
     t = T[src]; M = t['M']; names = []; f = np.empty(len(M)); seen = {}
     for j, k in enumerate(t['type']):
@@ -154,38 +170,48 @@ def tree(name, src, S, kinds, bark, tile, n1, n2, trunk, grow=1.0, dens=1.0, bra
         if l == 0: idx = np.arange(len(M)); g = np.ones(len(M))
         else: idx, cnt = fewer(mid, (0, n1, n2)[l], l); g = np.minimum(np.sqrt(cnt * (0.72 if l == 1 else 0.62)), (0, 2.3, 4.6)[l]); g = np.maximum(g, 1)
         s2 = {k: sp[k][idx] for k in ('pos', 'q', 's', 'k')}
-        # (an enlarged spray keeps its middle where the group's middle is)
-        s2['pos'] = mid[idx] - (mid[idx] - s2['pos']) * g[:, None]; s2['s'] = s2['s'] * g
+        s2 = heavier(s2, mid[idx], g, l)
         if os.path.exists(f'{W}/cut_{src}_{l}.npz'): d = np.load(f'{W}/cut_{src}_{l}.npz'); wood = [dict(p=d['p'].astype(float) * S - foot, n=d['n'].astype(float), uv=d['uv'].astype(float) * {'ash': 2.09, 'fig': 3.97, 'olive': 3.28}[src] * S / tile, i=d['i'].astype(int))]; wood[0]['p'][:, 1] -= np.clip(0.12 - wood[0]['p'][:, 1], 0, 1) * 1.5
-        else: wood = [pole(tr, S, (20, 9, 4)[l], (13, 7, 4)[l], tile)]; wood[0]['p'] -= foot
-        for pts, rad, L in br[:cuts[l]]: k = [slice(None), slice(None, None, 2), slice(None, None, max(1, len(pts) - 1))][l]; wood.append(tube(pts[k] * S - foot, np.maximum(rad[k] * S, 0.004), (5 if rad.max() * S > 0.04 else 3, 3, 3)[l], tile))
-        w = wooden(merge(wood), c, r, H, look); lods.append(dict(cards=cards(s2, ao[idx], c, r, H), rows=(2, 1, 1)[l], wood=w))
+        else: wood = [pole(tr, S, (20, 9, 4)[l], (15, 7, 4)[l], tile)]; wood[0]['p'] -= foot
+        near = lambda P: np.sqrt(((mid[idx] - P) ** 2).sum(1)).min()
+        for pts, rad, L in br[:cuts[l]]:
+            if rad.max() * S < 0.06 and max(near(pts[0] * S - foot), near(pts[-1] * S - foot)) > (0.055, 0.075, 0.1)[l] * H: continue
+            k = [slice(None), slice(None, None, 2), slice(None, None, max(1, len(pts) - 1))][l]; wood.append(tube(pts[k] * S - foot, np.maximum(rad[k] * S, 0.004), (5 if rad.max() * S > 0.04 else 3, 3, 3)[l], tile))
+        w = wooden(merge(wood), c, r, H, lambda P: look(P) * (1 - 0.5 * np.clip((P[:, 1] / H - 0.35) / 0.25, 0, 1))); lods.append(dict(cards=cards(s2, ao[idx], c, r, H), rows=(2, 1, 1)[l], wood=w))
     PLANTS[name] = dict(h=H, r=float(np.percentile(np.hypot(mid[:, 0], mid[:, 2]), 97)), c=c, e=r, bark=bark, lods=lods)
 def rot(q, v): u = q[:3]; return v + 2 * np.cross(u, np.cross(u, v) + q[3] * v)
 
-SP = [f'spray_{k}' for k in range(3)]; FIRK = lambda n: {k: [SP[k % 3], SP[(k + 1) % 3]] for k in range(n)}
+SP = [f'spray_{k}' for k in range(2)]; FIRK = lambda n: {k: [SP[k % 2], SP[(k + 1) % 2]] for k in range(n)}
 tree('fir0', 'fir_a', 1.62, FIRK(4), 0, 1.3, 620, 120, 'fir_tree_01_trunk_a', 1.12)
 tree('fir1', 'fir_b', 1.75, FIRK(7), 0, 1.3, 430, 90, 'fir_tree_01_trunk_b', 1.12)
 tree('fir2', 'fir_c', 1.85, FIRK(5), 0, 1.3, 210, 60, 'fir_tree_01_trunk_c', 1.35)
-AS = [f'ash_{k}' for k in range(3)]; LA = [f'laurel_{k}' for k in range(3)]
-tree('ash', 'ash', 3.9, {k: [AS[k % 3], AS[(k + 1) % 3]] for k in range(4)}, 1, 1.1, 760, 130, 'tree_small_02_trunk', 1.45, branch=0.2)
-tree('laurel', 'fig', 2.8, {k: [LA[k % 3], LA[(k + 1) % 3]] for k in range(3)}, 1, 1.1, 330, 100, 'island_tree_01', 1.35, branch=0.3)
-tree('gnarl', 'olive', 2.6, {k: [LA[k % 3], AS[(k + 1) % 3]] for k in range(3)}, 1, 1.1, 190, 64, 'island_tree_02', 1.4, branch=0.3)
+AS = [f'ash_{k}' for k in range(2)]; LA = [f'laurel_{k}' for k in range(2)]
+tree('ash', 'ash', 3.9, {k: [AS[k % 2], AS[(k + 1) % 2]] for k in range(4)}, 1, 1.1, 760, 130, 'tree_small_02_trunk', 1.45, branch=0.2)
+tree('laurel', 'fig', 2.8, {k: [LA[k % 2], LA[(k + 1) % 2]] for k in range(3)}, 1, 1.1, 330, 100, 'island_tree_01', 1.35, branch=0.3)
+tree('gnarl', 'olive', 2.6, {k: [LA[k % 2], AS[(k + 1) % 2]] for k in range(3)}, 1, 1.1, 190, 64, 'island_tree_02', 1.4, branch=0.3)
 
-# ---- young firs: the saplings' boughs, their stem the longest of their branches
-def sapling(name, src, S, n1, n2):
-    t = T[src]; w = [x for x in t['wood'] if x['mat'] == 'fir_sapling_medium_branches'][0]; br = sorted(spines(w, 0.3), key=lambda b: -b[2]); stem = br[0]; foot = stem[0][0] * S * [1, 0, 1]
-    names = np.array([SP[j % 3] for j in range(len(t['M']))]); f = np.array([np.sqrt(np.prod(np.ptp(t['types'][k]['p'], axis=0)[:2])) for k in t['type']]); f = np.minimum(f, 1.3) / BOX['spray_0'] * 1.15; sp = sprays(t['M'], names, S); sp['s'] *= f; sp['pos'] -= foot
-    ok = sp['pos'][:, 1] > 0.05; sp = {k: v[ok] for k, v in sp.items()}; names = names[ok]
-    mid = sp['pos'] + np.array([rot(q, np.array([0, 0.5 * BOX[n], 0])) for q, n in zip(sp['q'], names)]) * sp['s'][:, None]; area = (sp['s'] * SIZE['spray_0']) ** 2; ao = openness(mid, area, 1.0); c, r = crown(mid, S); H = float(mid[:, 1].max()); lods = []
+# ---- young firs: tiers of boughs round a stem, long at the ground and short at the top, each hanging a little.
+# (The scanned saplings carry some sixty sprays apiece: a pole with a few flags on it, from any distance.)
+def youngfir(name, H, reach, tiers, n1, n2, seed):
+    r = np.random.default_rng(seed); pos, q, s, k = [], [], [], []; lean = r.normal(0, 0.025, 2); stem = lambda y: np.array([lean[0] * y * y / H, y, lean[1] * y * y / H])
+    def add_(at, out, up, L):
+        y = unit(out); z = unit(np.cross(np.cross(y, up), y)); pos.append(at); q.append(np.stack([np.cross(y, z), y, z], 1)); s.append(L); k.append(SP[len(s) % len(SP)])
+    for t in range(tiers):
+        u = (t + r.uniform(-0.25, 0.25)) / tiers; y = H * (0.05 + 0.9 * max(u, 0) ** 0.8); L = reach * (1 - max(u, 0)) ** 0.75 + 0.28; n = 6 if u < 0.7 else 5; a0 = r.uniform(0, 6.28)
+        for j in range(n):
+            a = a0 + (j + r.normal(0, 0.14)) / n * 6.283; l = L * r.uniform(0.72, 1.12); d = np.array([np.cos(a), -0.28 + 0.75 * max(u, 0) + r.normal(0, 0.07), np.sin(a)]); side = np.array([-np.sin(a), 0, np.cos(a)])
+            # two sprays to a bough, turned about it like the leaves of an open book, so that it has a side from every side
+            for e in (-1, 1): add_(stem(y) + unit(d) * l * 0.04, d + side * e * 0.16, np.array([0, 1, 0]) + side * e * r.uniform(0.45, 0.8), l * r.uniform(0.85, 1.0))
+    for j in range(4): a = j * 1.6; add_(stem(H * 0.93), np.array([np.cos(a) * 0.25, 1, np.sin(a) * 0.25]), np.array([np.cos(a), 0, np.sin(a)]), 0.09 * H * (1.25 if j == 0 else 0.8))
+    sp = dict(pos=np.array(pos), q=quat(np.array(q)), s=np.array(s) / 1.85, k=np.array(k)); mid = sp['pos'] + np.array([rot(a, np.array([0, 0.5 * BOX[b], 0])) for a, b in zip(sp['q'], k)]) * sp['s'][:, None]
+    area = (sp['s'] * SIZE['spray_0']) ** 2; ao = openness(mid, area, 1.0); c, e = crown(mid, 1); lods = []
     for l in range(3):
         if l == 0: idx = np.arange(len(mid)); g = np.ones(len(mid))
-        else: idx, cnt = fewer(mid, min(len(mid), (0, n1, n2)[l]), l); g = np.maximum(1, np.minimum(np.sqrt(cnt * 0.72), 3))
-        s2 = {k: sp[k][idx] for k in ('pos', 'q', 's', 'k')}; s2['pos'] = mid[idx] - (mid[idx] - s2['pos']) * g[:, None]; s2['s'] = s2['s'] * g
-        wood = [tube(pts[:: (1, 2, 4)[l]] * S - foot, np.maximum(rad[:: (1, 2, 4)[l]] * S, 0.005), (6, 4, 3)[l] if j == 0 else 3, 0.8) for j, (pts, rad, L) in enumerate(br[:(50, 12, 1)[l]])]
-        lods.append(dict(cards=cards(s2, ao[idx], c, r, H), rows=(2, 1, 1)[l], wood=wooden(merge(wood), c, r, H)))
-    PLANTS[name] = dict(h=H, r=float(np.percentile(np.hypot(mid[:, 0], mid[:, 2]), 97)), c=c, e=r, bark=0, lods=lods)
-sapling('young0', 'sapling_b', 0.85, 64, 26); sapling('young1', 'sapling_c', 0.72, 60, 24)
+        else: idx, cnt = fewer(mid, (0, n1, n2)[l], l); g = np.maximum(1, np.minimum(np.sqrt(cnt * 0.8), 3.4))
+        s2 = heavier({a: sp[a][idx] for a in sp}, mid[idx], g, l); m = (9, 5, 3)[l]; y = np.linspace(-0.05, 0.97, m) * H
+        lods.append(dict(cards=cards(s2, ao[idx], c, e, H), rows=(2, 1, 1)[l], wood=wooden(tube(np.array([stem(v) for v in y]), np.linspace(0.011, 0.002, m) * H + 0.012 * np.exp(-np.linspace(0, 1, m) * 14) * H, (7, 4, 3)[l], 0.8), c, e, H, lambda p: 0.35 + 0.4 * np.clip(p[:, 1] / H, 0, 1))))
+    PLANTS[name] = dict(h=H, r=float(np.percentile(np.hypot(mid[:, 0], mid[:, 2]), 97)), c=c, e=e, bark=0, lods=lods)
+youngfir('young0', 6.1, 1.75, 15, 58, 20, 61); youngfir('young1', 3.9, 1.35, 11, 46, 16, 62)
 
 # ---- bushes: boughs out of one root, leaning every way. The skirt of the forest's edge.
 def bush(name, pics, n, R, H, size, seed, spread_=1.0):
@@ -199,7 +225,7 @@ def bush(name, pics, n, R, H, size, seed, spread_=1.0):
     for l in range(3):
         if l == 0: idx = np.arange(n); g = np.ones(n)
         else: idx, cnt = fewer(mid, max(5, n // (3, 9)[l - 1]), l); g = np.maximum(1, np.sqrt(cnt * 0.7))
-        s2 = {a: sp[a][idx] for a in sp}; s2['pos'] = mid[idx] - (mid[idx] - s2['pos']) * g[:, None]; s2['s'] = s2['s'] * g
+        s2 = heavier({a: sp[a][idx] for a in sp}, mid[idx], g, l)
         stems = [tube(np.array([[0, -0.1, 0], m * [0.45, 0.5, 0.45], m]), np.array([0.018, 0.012, 0.006]) * R, 3, 0.5) for m in mid[: (14, 4, 1)[l]]]
         lods.append(dict(cards=cards(s2, ao[idx], c, e, H), rows=(2, 1, 1)[l], wood=wooden(merge(stems), c, e, H)))
     PLANTS[name] = dict(h=float(mid[:, 1].max()), r=float(R), c=c, e=e, bark=1, lods=lods)
@@ -225,8 +251,8 @@ def arch(o, az, L, rise, droop):
 def rosette(name, pic, trunk, crownf, segs, h, r, bark=2, tile=0.55, dead=None):
     lods = []
     for l in range(3):
-        fr = crownf(l); fs = [sweep(pic, *a, **k) for a, k in fr]; w = trunk(l); p = np.concatenate([f['p'] for f in fs]); c, e = crown(p, 1)
-        lods.append(dict(leaf=leaves(fs), wood=wooden(w, c, e, h) if w is not None else None))
+        fr = crownf(l); fs = [sweep(pic, *a, **k) for a, k in fr]; w = trunk(l); p = np.concatenate([f['p'] for f in fs]); c, e = crown(p, 1); neck = lambda P: 1 - 0.65 * np.clip(1 - (w['p'][:, 1].max() - P[:, 1]) / (0.35 * w['p'][:, 1].max() + 0.1), 0, 1)
+        lods.append(dict(leaf=leaves(fs), wood=wooden(w, c, e, h, neck) if w is not None else None))
     PLANTS[name] = dict(h=h, r=r, c=c, e=e, bark=bark, lods=lods)
 
 def palm(name, H, n, L, seed, lean):
@@ -234,7 +260,7 @@ def palm(name, H, n, L, seed, lean):
     for j in range(n):
         u = (j + 0.5) / n; az = j * 2.39996 + r.normal(0, 0.12); rise = 1.32 - 1.75 * u ** 0.9 + r.normal(0, 0.08); spec.append((az, L * r.uniform(0.88, 1.08) * (0.72 + 0.28 * min(1, u * 3.5)), rise, 0.32 + 0.55 * u + r.normal(0, 0.05), r.normal(0, 0.25), u))
     def trunk(l):
-        k = (11, 5, 3)[l]; t = np.linspace(-0.02, 1.0, k); rad = 0.155 + 0.13 * np.exp(-np.clip(t, 0, 1) * H / 0.7) + 0.05 * np.exp(-(1 - t) * H / 0.5); pts = np.array([bow(max(q, 0)) for q in t]); pts[0, 1] = -0.3; return tube(pts, rad, (10, 6, 4)[l], 0.7)
+        k = (11, 5, 4)[l]; t = np.r_[-0.02, np.linspace(0, 1, k - 1) ** 1.7] if l < 2 else np.array([-0.02, 0.07, 0.55, 1]); rad = 0.15 + 0.10 * np.exp(-np.clip(t, 0, 1) * H / 0.3) + 0.05 * np.exp(-(1 - t) * H / 0.5); pts = np.array([bow(max(q, 0)) for q in t]); pts[0, 1] = -0.3; return tube(pts, rad, (10, 6, 4)[l], 0.7)
     def crownf(l):
         out = []
         for j, (az, ll, rise, dr, ro, u) in enumerate(spec):
@@ -249,7 +275,7 @@ def treefern(name, H, n, L, seed, lean):
     for j in range(n):
         u = (j + 0.5) / n; spec.append((j * 2.39996 + r.normal(0, 0.12), L * r.uniform(0.85, 1.1) * (0.7 + 0.3 * min(1, u * 3)), 1.05 - 1.15 * u + r.normal(0, 0.07), 0.45 + 0.4 * u, r.normal(0, 0.16), u))
     def trunk(l):
-        k = (8, 4, 3)[l]; t = np.linspace(-0.02, 1.0, k); rad = 0.105 + 0.11 * np.exp(-np.clip(t, 0, 1) * H / 0.6) + 0.05 * np.exp(-(1 - t) * H / 0.45); pts = np.array([bow(max(q, 0)) for q in t]); pts[0, 1] = -0.3; return tube(pts, rad, (9, 5, 4)[l], 0.7)
+        k = (8, 4, 3)[l]; t = np.r_[-0.02, np.linspace(0, 1, k - 1) ** 1.6]; rad = 0.1 + 0.08 * np.exp(-np.clip(t, 0, 1) * H / 0.25) + 0.05 * np.exp(-(1 - t) * H / 0.45); pts = np.array([bow(max(q, 0)) for q in t]); pts[0, 1] = -0.3; return tube(pts, rad, (9, 5, 4)[l], 0.7)
     def crownf(l):
         out = []
         for j, (az, ll, rise, dr, ro, u) in enumerate(spec):
@@ -258,15 +284,15 @@ def treefern(name, H, n, L, seed, lean):
         # last year's, hanging round the neck
         for j in range((7, 4, 0)[l]): out.append(((arch(top - [0, 0.25, 0], j * 1.9 + 0.4, L * r.uniform(0.45, 0.65), -0.75, 0.45), (4, 2, 2)[l]), dict(width=0.8, fold=0.2, roll=r.normal(0, 0.4), ao=(0.15, 0.4))))
         return out
-    rosette(name, 'treefern', trunk, crownf, 8, H + 0.9, L * 0.9, bark=2)
-treefern('fern0', 3.6, 19, 2.9, 31, 0.45); treefern('fern1', 5.8, 22, 3.2, 32, 1.0); treefern('fern2', 1.5, 16, 2.3, 33, 0.1)
+    rosette(name, 'treefern', trunk, crownf, 8, H + 0.9, L * 0.9, bark=1)
+treefern('fern0', 3.6, 19, 2.9, 31, 0.45); treefern('fern1', 5.8, 22, 3.2, 32, 1.0); treefern('fern2', 0.9, 18, 2.3, 33, 0.1)
 
 def cycad(name, H, n, L, seed):
-    r = np.random.default_rng(seed); spec = [(j * 2.39996 + r.normal(0, 0.1), L * r.uniform(0.85, 1.08), 1.35 - 1.35 * ((j + 0.5) / n) ** 0.8, 0.12 + 0.4 * (j + 0.5) / n, r.normal(0, 0.2), (j + 0.5) / n) for j in range(n)]
+    r = np.random.default_rng(seed); spec = [(j * 2.39996 + r.normal(0, 0.1), L * r.uniform(0.85, 1.08), 1.35 - 1.75 * ((j + 0.5) / n) ** 0.85, 0.12 + 0.4 * (j + 0.5) / n, r.normal(0, 0.2), (j + 0.5) / n) for j in range(n)]
     def trunk(l): return tube(np.array([[0, -0.15, 0], [0.01, H * 0.5, 0], [0, H, 0]]), np.array([0.19, 0.2, 0.15]), (9, 6, 4)[l], 0.45)
     def crownf(l): return [((arch([0, H - 0.03, 0], az, ll, rise, dr), (6, 3, 2)[l]), dict(width=(1, 1.15, 1.7)[l], fold=0.4, cols=3 if l < 2 else 2, roll=ro, ao=(0.3, 1.0 - 0.25 * u))) for j, (az, ll, rise, dr, ro, u) in enumerate(spec) if l < 2 and (l == 0 or j % 4) or l == 2 and j % 2 == 0]
-    rosette(name, 'cycad', trunk, crownf, 6, H + L * 0.8, L * 0.9)
-cycad('cycad0', 0.55, 34, 1.5, 41); cycad('cycad1', 1.25, 40, 1.75, 42)
+    rosette(name, 'cycad', trunk, crownf, 6, H + L * 0.8, L * 0.9, bark=1)
+cycad('cycad0', 0.4, 36, 1.5, 41); cycad('cycad1', 0.85, 44, 1.75, 42)
 def bracken(name, n, L, seed):
     r = np.random.default_rng(seed); spec = [(j / n * 6.283 + r.normal(0, 0.22), L * r.uniform(0.7, 1.1), r.uniform(0.75, 1.2), r.uniform(0.42, 0.75), r.normal(0, 0.2)) for j in range(n)]
     rosette(name, 'treefern', lambda l: None, lambda l: [((arch([np.cos(az) * 0.05, -0.03, np.sin(az) * 0.05], az, ll, rise, dr), (6, 3, 2)[l]), dict(width=(1, 1.1, 1.5)[l], fold=0.16, cols=3 if l < 1 else 2, roll=ro, ao=(0.25, 1.0))) for j, (az, ll, rise, dr, ro) in enumerate(spec) if l < 2 or j % 2 == 0], 6, L * 0.75, L * 0.85)
@@ -304,19 +330,34 @@ def flat(meshes, tile, S, segs=3, cols=3, keep=1.0, fat=1.0, skip=lambda m, c: F
                 for k in range(w_ - 1): z = j * w_ + k; I += [[z, z + 1, z + w_], [z + 1, z + w_ + 1, z + w_]]
             P = J.reshape(-1, 3); out.append(dict(p=P, n=N2.reshape(-1, 3), t=Tn.reshape(-1, 3), uv=np.stack([ax + (U[:, 0] - u0) / (u1 - u0) * aw, ay + (U[:, 1] - v0) / (v1 - v0) * ah], 1), i=np.array(I), ao=np.clip(0.35 + 0.65 * np.maximum(np.hypot(P[:, 0], P[:, 2]) / R, P[:, 1] / H) ** 0.7, 0, 1), sway=np.repeat(ks, w_) * 0.7 + 0.3 * np.clip(P[:, 1] / H, 0, 1), ph=np.full(len(P), rng.random())))
     return leaves(out)
-def herb(name, asset, pick, tile, S, segs=(4, 2, 1), cols=(3, 2, 2), keep=(1, 0.7, 0.4), fat=(1, 1.15, 1.5), wood=None, bark=1):
+def herb(name, asset, pick, tile, S, segs=(4, 2, 1), cols=(3, 2, 2), keep=(1, 0.7, 0.4), fat=(1, 1.15, 1.5), wood=None, bark=1, skip=lambda m, c: False, root=None):
     ms = [m for m in scan.load(PH, asset) if pick(m)]; foot = np.concatenate([m['p'] for m in ms]); foot = np.array([np.median(foot[:, 0]), foot[:, 1].min(), np.median(foot[:, 2])])
     ms = [dict(m, p=m['p'] - foot) for m in ms]; lods = []
-    for l in range(3): f = flat(ms, tile, S, segs[l], cols[l], keep[l], fat[l]); c, e = crown(f['p'], 1); lods.append(dict(leaf=f, wood=None))
+    for l in range(3): f = flat(ms, tile, S, segs[l], cols[l], keep[l], fat[l], skip); f['ao'] = f['ao'] if root is None else root + (1 - root) * np.clip(f['p'][:, 1] / f['p'][:, 1].max() * 1.5, 0, 1) ** 0.9; c, e = crown(f['p'], 1); lods.append(dict(leaf=f, wood=None))
     P = lods[0]['leaf']['p']; PLANTS[name] = dict(h=float(P[:, 1].max()), r=float(np.hypot(P[:, 0], P[:, 2]).max()), c=c, e=e, bark=bark, lods=lods)
 for k, x in enumerate('abcd'): herb(f'sword{k}', 'fern_02', lambda m: m['name'].endswith(x), 'fern_02', 1.15, segs=(5, 3, 2))
 for k, x in enumerate('abd'): herb(f'willow{k}', 'shrub_02', lambda m: m['name'].endswith(x), 'shrub_02', 1.25, segs=(3, 2, 1), keep=(1, 0.75, 0.45), fat=(1, 1.2, 1.6))
 for k, x in enumerate('bcd'): herb(f'money{k}', 'pachira_aquatica_01', lambda m: m['name'].endswith('_' + x) and 'bark' not in m['mat'], 'pachira_aquatica_01', (1.2, 1.35, 1.45)[k], segs=(3, 2, 1), keep=(1, 0.8, 0.5), fat=(1, 1.1, 1.45))
 for k, x in enumerate(['tall_a', 'tall_b', 'medium_a']): herb(f'nettle{k}', 'nettle_plant', lambda m: x in m['name'], 'nettle_plant', 3.0, segs=(2, 1, 1))
 for k, x in enumerate('abd'): herb(f'dock{k}', 'weed_plant_02', lambda m: f'_{x}_' in m['name'], 'weed_plant_02', 1.7, segs=(3, 2, 1))
-for k, x in enumerate(['large_a', 'large_b', 'mid_a', 'tall_a', 'small_a']): herb(f'grass{k}', 'grass_medium_01', lambda m: x in m['name'], 'grass_medium_01', 1.5, segs=(3, 2, 1), cols=(2, 2, 2), keep=(1, 0.55, 0.3), fat=(1, 1.25, 1.6))
-for k, x in enumerate('de'): herb(f'sedge{k}', 'grass_medium_02', lambda m: m['name'].endswith('_' + x), 'grass_medium_02', 1.7, segs=(4, 2, 1), cols=(2, 2, 2), keep=(1, 0.8, 0.5), fat=(1, 1.15, 1.5))
-for k, x in enumerate('ab'): herb(f'herb{k}', 'shrub_03', lambda m: m['name'].endswith('_' + x), 'shrub_03', 1.6, segs=(2, 1, 1))
+for k, x in enumerate(['large_a', 'large_b', 'mid_a', 'tall_a', 'small_a']): herb(f'grass{k}', 'grass_medium_01', lambda m: x in m['name'], 'grass_medium_01', 1.5, segs=(3, 2, 1), cols=(2, 2, 2), keep=(1, 0.55, 0.3), fat=(1, 1.25, 1.6), root=0.12)
+for k, x in enumerate('de'): herb(f'sedge{k}', 'grass_medium_02', lambda m: m['name'].endswith('_' + x), 'grass_medium_02', 1.7, segs=(4, 2, 1), cols=(2, 2, 2), keep=(1, 0.8, 0.5), fat=(1, 1.15, 1.5), root=0.12)
+# (its flower spikes are left out: they were photographed as solid rods, and a flat card of one is a grey smear)
+spike = lambda m, c: (lambda u: u[0] > 0.755 or u[1] > 0.915 or (u[0] > 0.61 and u[1] < 0.25))(m['uv'][c].mean(0))
+for k, x in enumerate('ab'): herb(f'herb{k}', 'shrub_03', lambda m: m['name'].endswith('_' + x), 'shrub_03', 1.6, segs=(2, 1, 1), skip=spike)
+# grass for the middle distance: its picture from the side, on cards that cross. Black at the foot, where no light gets in.
+def tuft(name, pic, seed):
+    x0, x1, y0, y1 = ATLAS[pic]['rect']; ax, ay, aw, ah = ATLAS[pic]['at']; lods = []
+    for n, rows in ((3, 2), (2, 1), (2, 1)):
+        r = np.random.default_rng(seed); ms = []
+        for j in range(n):
+            a = np.pi * j / n + r.normal(0, 0.12); d = np.array([np.cos(a), 0, np.sin(a)]); nn = np.array([-np.sin(a), 0, np.cos(a)]); o = nn * r.normal(0, 0.07); lean = nn * r.normal(0, 0.12); P, U, A = [], [], []
+            for q in np.linspace(0, 1, rows + 1):
+                for e in (0, 1): P.append(o + d * (x0 + (x1 - x0) * e) + np.array([0, y0 + (y1 - y0) * q - 0.015, 0]) + lean * q); U.append([ax + aw * e, ay + ah * (1 - q)]); A.append((0.12 if rows > 1 else 0.36) + (0.88 if rows > 1 else 0.64) * min(1, q * 1.7))
+            k = len(P); ms.append(dict(p=np.array(P), n=np.tile(nn, (k, 1)), t=np.tile(d, (k, 1)), uv=np.array(U), i=np.array([t for q in range(rows) for t in ([2 * q, 2 * q + 1, 2 * q + 2], [2 * q + 1, 2 * q + 3, 2 * q + 2])]), ao=np.array(A), sway=np.repeat(np.linspace(0, 1, rows + 1), 2), ph=np.full(k, r.random())))
+        lods.append(dict(leaf=leaves(ms), wood=None))
+    PLANTS[name] = dict(h=y1, r=x1, c=np.array([0, -0.6, 0]), e=np.ones(3), bark=1, lods=lods)
+tuft('tuft0', 'tuft_0', 5); tuft('tuft1', 'tuft_1', 6)
 # the money trees' stems
 for k, x in enumerate('bcd'):
     ms = scan.load(PH, 'pachira_aquatica_01'); lf = np.concatenate([m['p'] for m in ms if m['name'].endswith('_' + x) and 'bark' not in m['mat']]); foot = np.array([np.median(lf[:, 0]), lf[:, 1].min(), np.median(lf[:, 2])]); S = (1.2, 1.35, 1.45)[k]
@@ -343,7 +384,7 @@ for l in (0, 1, 1): d = np.load(f'{W}/cut_log_{l}.npz'); p = d['p'].astype(float
 PLANTS['log'] = dict(h=0.6, r=3.2, c=np.array([0, 0.3, 0]), e=np.ones(3), bark=3, lods=lods)
 
 # ---------------------------------------------------------------- packing
-buf = bytearray(); head = {'sprites': [], 'plants': {}}
+buf = bytearray(); head = {'tiles': [[round(v, 6) for v in ATLAS[n]['at']] for n in ATLAS], 'sprites': [], 'plants': {}}
 def put(a, t):
     while len(buf) % 4: buf.append(0)
     o = len(buf); buf.extend(np.ascontiguousarray(a).astype(t).tobytes()); return o

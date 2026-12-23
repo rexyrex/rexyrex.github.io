@@ -4,7 +4,7 @@
 // and flora.js grows the plants it can draw by itself.
 import * as THREE from 'three/webgpu';
 
-const VERSION = 1;
+const VERSION = 2;
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 const late = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('late')), ms))]);
 const picture = async (url) => { const img = new Image(); img.decoding = 'async'; img.src = url; await img.decode(); return img; };
@@ -35,6 +35,36 @@ async function textures(base, s, aniso) {
         leaves: settings(new THREE.DataTexture(L, w, h), { srgb: true, aniso }), relief: settings(new THREE.DataTexture(R, rw, rh), { aniso }),
         bark: settings(new THREE.DataArrayTexture(B, bs, bs, bn), { srgb: true, repeat: true, aniso: 8 }), barkRelief: settings(new THREE.DataArrayTexture(Q, br, br, bn), { repeat: true, aniso: 4 }),
     };
+}
+
+// The smaller sizes of the leaf atlas. Averaged in the ordinary way a leaf fades as it shrinks: from a few steps
+// away a bush turns into a veil, half there everywhere. So each picture's outline is drawn again at every size, set
+// so that as much of it is leaf as there was at full size: leaves run together into clusters, and the gaps stay gaps.
+// (a frond, long and narrow and mostly seen aslant, needs a little more than it had, or a palm far off is a bare pole)
+async function shrink(t, tiles) {
+    let { data: S, width: w, height: h } = t.image, A = new Uint8Array(w * h); for (let i = 0; i < A.length; i++) A[i] = S[i * 4 + 3];
+    const span = (r, w, h) => [Math.round(r[0] * w), Math.round(r[1] * h), Math.round((r[0] + r[2]) * w), Math.round((r[1] + r[3]) * h)];
+    const full = tiles.map((r) => { const [x0, y0, x1, y1] = span(r, w, h); let n = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (A[y * w + x] > 127) n++; return n / Math.max(1, (x1 - x0) * (y1 - y0)); });
+    const out = [t.image], hist = new Uint32Array(256);
+    while (w > 1 || h > 1) {
+        const W = Math.max(1, w >> 1), H = Math.max(1, h >> 1), D = new Uint8Array(W * H * 4), B = new Uint8Array(W * H), dx = w > 1 ? 1 : 0, dy = h > 1 ? w : 0;
+        for (let y = 0; y < H; y++) {
+            for (let x = 0, o = y * W, i = y * 2 * w; x < W; x++, o++, i += 2) {
+                const a = i * 4, b = (i + dx) * 4, c = (i + dy) * 4, d = (i + dx + dy) * 4;
+                for (let k = 0; k < 3; k++) D[o * 4 + k] = Math.sqrt((S[a + k] * S[a + k] + S[b + k] * S[b + k] + S[c + k] * S[c + k] + S[d + k] * S[d + k]) / 4);
+                D[o * 4 + 3] = B[o] = (A[i] + A[i + dx] + A[i + dy] + A[i + dx + dy] + 2) >> 2;
+            }
+            if ((y & 255) === 255) await breathe();
+        }
+        tiles.forEach((r, j) => {
+            const [x0, y0, x1, y1] = span(r, W, H), n = (x1 - x0) * (y1 - y0); if (n < 24) return;          // (too small to have an outline)
+            hist.fill(0); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) hist[B[y * W + x]]++;
+            let c = 0, v = 255; const want = full[j] * n * (r[3] > r[2] * 2 ? 1.35 : 1); while (v > 24 && c + hist[v] < want) c += hist[v--];
+            const k = Math.min(5, 128 / v); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) D[(y * W + x) * 4 + 3] = Math.min(255, B[y * W + x] * k);
+        });
+        out.push({ data: D, width: W, height: H }); S = D; A = B; w = W; h = H;
+    }
+    t.mipmaps = out; t.generateMipmaps = false; t.needsUpdate = true;
 }
 
 // ---- shapes ----------------------------------------------------------------------
@@ -107,7 +137,7 @@ function shapes(raw) {
         });
         plants[name] = { name, h: H.h, r: H.r, lods };
     }
-    return plants;
+    return { plants, tiles: head.tiles };
 }
 
 // size: 1 the full atlas, 0.5 the phones', 0 nothing at all
@@ -117,5 +147,6 @@ export async function loadPlants({ base = '/assets/island/plants/', size = 1, an
     const again = (get) => get().catch(() => new Promise((r) => { setTimeout(r, 400); }).then(get));
     const file = () => fetch(`${base}plants.bin?v=${VERSION}`).then((r) => { if (!r.ok) throw new Error('no plants'); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); });
     const [raw, tex] = await late(Promise.all([again(file), again(() => textures(base, size < 1 ? '-s' : '', aniso))]), 25000);
-    return { tex, plants: shapes(raw) };
+    const { plants, tiles } = shapes(raw); await shrink(tex.leaves, tiles);
+    return { tex, plants };
 }

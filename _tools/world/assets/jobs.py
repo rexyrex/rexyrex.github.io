@@ -21,7 +21,8 @@ MAT['tree_small_02_leaves']['gain'] = (0.62, 0.74, 0.66)
 MAT['island_tree_01_leaves'] = own('island_tree_01', 'island_tree_01_leaves_nor_gl_2k.jpg', gain=(0.55, 0.78, 1.2))
 MAT.update(fern=own('fern_02', gain=(0.62, 0.78, 0.7), leaf=0.9), willow=own('shrub_02', gain=(0.5, 0.72, 0.42)), willow_dead=own('shrub_02', gain=(0.75, 0.62, 0.5), leaf=0.2), blade=own('grass_medium_02', gain=(0.30, 0.47, 0.27)),
     moss=own('moss_01', gain=(0.62, 0.72, 0.5), leaf=0.4), dock_dead=own('weed_plant_02', gain=(0.42, 0.36, 0.42), leaf=0.2), fig_dead=own('island_tree_01', 'island_tree_01_leaves_nor_gl_2k.jpg', gain=(0.62, 0.36, 0.7), leaf=0.2), shrub_dead=own('shrub_01', gain=(0.34, 0.24, 0.3), leaf=0.2),
-    rachis=dict(MAT['tree_small_02_branches'], gain=(0.55, 0.62, 0.35)), stick=dict(MAT['tree_small_02_branches'], gain=(0.6, 0.55, 0.5)))
+    grass=own('grass_medium_01', gain=(0.62, 0.75, 0.6)), sedge=own('grass_medium_02', gain=(0.36, 0.52, 0.34)), straw=own('grass_medium_02', gain=(0.75, 0.62, 0.42), leaf=0.6),
+    rachis=dict(MAT['tree_small_02_branches'], gain=(0.55, 0.62, 0.35)), stick=dict(MAT['tree_small_02_branches'], gain=(0.6, 0.55, 0.5)), limb=dict(MAT['tree_small_02_branches'], gain=(0.3, 0.27, 0.23)))
 jobs = {}
 
 def place(m, M):
@@ -78,7 +79,7 @@ bend = lambda o, a, L, droop, lift=0.0: (lambda t: np.array([o[0] + np.cos(a) * 
 # ---- conifer: sprays made of the fir's own twigs. A tree of thirty metres is the scan at almost twice its size;
 # built of smaller twigs its needles stay needles.
 fir = {t['kind']: t for t in T['fir_b']['types']}
-for v in range(3):
+for v in range(2):
     L = 1.75; bow = [0.05, -0.07, 0.02][v]; stem = lambda t: np.array([bow * np.sin(t * 3.1), L * t, -0.10 * t * t])
     ms = [tube([stem(t) for t in np.linspace(0, 0.97, 7)], np.linspace(0.016, 0.005, 7), 'stick')]; n = [15, 16, 14][v]
     for i in range(n):
@@ -88,7 +89,7 @@ for v in range(3):
 
 # ---- ash: boughs made of its own twigs along a stem, for the same reason
 ash = T['ash']['types']
-for v in range(3):
+for v in range(2):
     L = 0.5; ms = [tube([[0, 0, 0], [0.012, L * 0.35, 0.01], [-0.012, L * 0.7, 0.0], [0, L * 0.98, -0.02]], [0.006, 0.005, 0.0035, 0.002], 'stick')]
     n = 12
     for i in range(n):
@@ -98,13 +99,40 @@ for v in range(3):
 
 # ---- laurel: large glossy leaves in whorls, from the island trees' branchlets
 lau = T['fig']['types']
-for v in range(3):
+for v in range(2):
     L = 0.62; ms = [tube([[0, 0, 0], [0.02, L * 0.35, 0.01], [-0.02, L * 0.7, 0.0], [0, L * 0.98, -0.02]], [0.009, 0.0075, 0.006, 0.004], 'stick')]
     n = 13
     for i in range(n):
         t = (i + 0.8) / n; side = 1 if i % 2 else -1; a = side * (1.0 - 0.5 * t) + rng.normal(0, 0.14)
         ms.append(place(lau[[0, 2, 2, 0, 2][(i + v) % 5]], turn(rng.normal(0, 0.3), rng.normal(0, 0.5), -a, (1.0 - 0.3 * abs(t - 0.4)) * rng.uniform(0.85, 1.1), [0, L * t, rng.uniform(-0.03, 0.03)])))
     ms.append(place(lau[0], turn(0.1, 0, rng.normal(0, 0.1), 1.0, [0, L * 0.9, 0]))); job(f'laurel_{v}', ms, (448, 512))
+
+# ---- whole boughs, for the lighter weights of a tree. Those keep few cards and make each one large: with a single
+# twig on it such a card shows leaves a metre long. Here the leaves stay the size they are, and there is air between them.
+def bough(name, twigs, L, n, size, px, droop=0.0, flat=0.35, seed=0, wide=0.4):
+    r = np.random.default_rng(100 + seed); stem = lambda t: np.array([0.09 * L * np.sin(t * 2.9 + seed), L * 0.88 * t, -droop * L * t * t]); ms = [tube([stem(t) for t in np.linspace(0, 1, 9)], np.linspace(0.0085, 0.0025, 9) * L, 'limb')]
+    for i in range(n):
+        t = 0.06 + 0.9 * (i + r.uniform(0, 0.8)) / n; side = 1 if i % 2 else -1; a = side * (1.25 - 0.8 * t + r.normal(0, 0.2)); out = L * wide * np.sin(np.pi * min(1, 0.24 + 0.74 * t)) ** 0.8 * r.uniform(0.4, 1.1); o = stem(t); e = o + [np.sin(a) * out, np.cos(a) * out, r.normal(0, 0.06) * L]
+        ms.append(tube([o, (o + e) / 2 + [0, r.normal(0.015, 0.02) * L, 0], e], [0.0042 * L, 0.003 * L, 0.0018 * L], 'limb', sides=4))
+        # (its twigs sit towards its end, which leaves gaps between one side branch and the next)
+        for q in (0.3, 0.62, 0.98): ms += [place(m, turn(r.normal(0, flat), r.normal(0, flat), -a * r.uniform(0.5, 1.2) + r.normal(0, 0.45), size * r.uniform(0.75, 1.15), o + (e - o) * q)) for m in twigs(r)]
+    ms += [place(m, turn(0.1, 0, r.normal(0, 0.1), size, stem(0.95))) for m in twigs(r)]; job(name, ms, px)
+for v in range(2):
+    bough(f'ashbough_{v}', lambda r: [ash[r.integers(1, 4)]], 1.35, 19, 1.3, (512, 512), seed=v)
+    bough(f'laurelbough_{v}', lambda r: [lau[(0, 2)[r.integers(2)]]], 1.5, 17, 1.3, (512, 512), seed=v + 3)
+bough('firbough', lambda r: [fir[('main_a', 'main_b', 'main_c')[r.integers(3)]]], 3.6, 13, 0.72, (512, 576), droop=0.08, flat=0.22, seed=5, wide=0.34)
+
+# ---- grass from the side: a yard of it, for where single blades would be thinner than a pixel
+gr = {k: [m for m in scan.load(PH, a) if k in m['name']] for a, ks in (('grass_medium_01', ('large', 'mid', 'small', 'tall')), ('grass_medium_02', ('_a', '_d', '_e'))) for k in ks}
+def tuft(name, parts, R, px, seed):
+    r = np.random.default_rng(seed); ms = []
+    for kind, n, lo, hi, mat in parts:
+        for i in range(n):
+            m = gr[kind][r.integers(len(gr[kind]))]; c = np.r_[np.median(m['p'][:, 0]), m['p'][:, 1].min(), np.median(m['p'][:, 2])]; a = r.uniform(0, 6.28); k, q = np.cos(a), np.sin(a); s = r.uniform(lo, hi); x = R * (2 * (i + r.uniform(0, 1)) / n - 1); s *= 1 - 0.45 * abs(x / R) ** 2
+            ms.append(dict(place(dict(m, p=m['p'] - c), np.array([[k * s, r.normal(0, 0.12), q * s, x], [0, s, 0, -0.03], [-q * s, 0, k * s, r.uniform(-0.2, 0.2)]])), mat=mat))
+    job(name, ms, px, rect=[-R - 0.12, R + 0.12, 0.0, max(np.percentile(m['p'][:, 1], 99.5) for m in ms) + 0.02])
+tuft('tuft_0', [('large', 5, 1.5, 2.2, 'grass'), ('mid', 6, 1.6, 2.4, 'grass'), ('tall', 5, 1.3, 1.9, 'grass'), ('_a', 3, 1.6, 2.4, 'sedge')], 0.5, (640, 288), 71)
+tuft('tuft_1', [('large', 3, 1.3, 1.9, 'grass'), ('tall', 9, 1.5, 2.3, 'grass'), ('_e', 2, 1.0, 1.4, 'sedge'), ('_d', 2, 1.1, 1.5, 'straw'), ('small', 4, 1.8, 2.6, 'grass')], 0.5, (640, 352), 72)
 
 # ---- fronds
 def frond(L, n, half, angle, leaflet, stalk=0.12, rad=0.02):
@@ -145,5 +173,5 @@ def fallen(x, y):
 def twig(x, y):
     a = rng.uniform(0, 6.28); L = rng.uniform(0.08, 0.42); k = rng.normal(0, 0.25); z = rng.uniform(0.005, 0.035); r = rng.uniform(0.0015, 0.005)
     return tube([[x + np.cos(a + k * t) * L * (t - 0.5), y + np.sin(a + k * t) * L * (t - 0.5), z] for t in np.linspace(0, 1, 6)], np.linspace(r, r * 0.5, 6), 'stick')
-for v in range(2): job(f'litter_{v}', scatter([260, 170][v], fallen, 0.48) + scatter([5, 22][v], twig, 0.36), (512, 512), rect=[-0.5, 0.5, -0.5, 0.5])
+for v in range(2): job(f'litter_{v}', scatter([260, 170][v], fallen, 0.48) + scatter([5, 22][v], twig, 0.36), (416, 416), rect=[-0.5, 0.5, -0.5, 0.5])
 json.dump(jobs, open(f'{W}/jobs.json', 'w'), indent=1); print(len(jobs), 'pictures', sum(j['px'][0] * j['px'][1] for j in jobs.values()) / 1e6, 'Mpix')
