@@ -57,7 +57,8 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
     // p: x = down the wind, y = up from the lake, z = across the wind
     const inside = (p, detail) => {
         const y = max(p.y, 0.5), grow = sqrt(y.mul(WIDEN / R0).add(1)).toConst(), lean = sqrt(y).mul(1.5 / Math.pow(CURVE, 1.5));
-        const d = p.x.sub(pow(y.div(CURVE), 1.5)).div(sqrt(lean.mul(lean).add(1))).toConst(), wide = y.mul(WIDEN).add(R0).mul(mix(0.72, 1.0, activity)).toConst();
+        const d = p.x.sub(pow(y.div(CURVE), 1.5)).div(sqrt(lean.mul(lean).add(1))).toConst(), wide = y.mul(WIDEN).add(R0).mul(mix(0.72, 1.0, activity)).mul(mix(0.5, 1.0, smoothstep(rim * 0.9, rim * 3.2, y))).toConst();
+        // (it leaves the crater as a rope of smoke in the middle of it, with the sky all round, and opens out above the rim)
         // (the pattern rides up the column, and is stretched as the column is)
         const v = y.div(HIGH), up = v.mul(alongFit[3]).add(alongFit[2]).mul(v).add(alongFit[1]).mul(v).add(alongFit[0]).mul(v).sub(time.mul(6.5)), q = vec3(d.div(grow), up, p.z.div(grow)).toConst();
         const n = texture3D(noise, q.div(104), 0).toConst();
