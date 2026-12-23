@@ -108,7 +108,8 @@ struct Sculpt {
     V lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};
     // everything put in between push and pop is turned about the z axis and moved (a head sculpted level, then set on its neck)
     float c = 1, s = 0, z = 1; V o{0, 0, 0}, org{0, 0, 0}; string cur = ""; float defK = 0.05f; bool mir = true;
-    V T(V p) const { V q = (p - org) * z; return V{q.x * c - q.y * s, q.x * s + q.y * c, q.z} + o; }
+    float (*slim)(float) = nullptr;                                 // how much narrower all that is put in gets, along x (a muzzle drawn in after the skull was laid out)
+    V T(V p) const { if (slim) p.z *= slim(p.x); V q = (p - org) * z; return V{q.x * c - q.y * s, q.x * s + q.y * c, q.z} + o; }
     V Td(V p) const { return {p.x * c - p.y * s, p.x * s + p.y * c, p.z}; }
     void at(V place, float turn = 0, V origin = {0, 0, 0}, float size = 1) { o = place; c = std::cos(turn); s = std::sin(turn); org = origin; z = size; }
     void on(string bones) { cur = bones; }
@@ -155,7 +156,7 @@ struct Sculpt {
     // a loft along the midline. Each station: { x, y of the spine, up, down, half width, eu, ed, taper }
     Prim& loft(vector<vector<float>> st, float k) {
         Prim p; p.kind = 1; p.k = k * z; vector<V> pts; vector<vector<float>> v(6);
-        for (auto& q : st) { pts.push_back(T({q[0], q[1], 0})); for (int c = 0; c < 6; c++) v[c].push_back((q.size() > (size_t)c + 2 ? q[c + 2] : c < 3 ? 0.1f : c < 5 ? 2.f : 0.f) * (c < 3 ? z : 1.f)); }
+        for (auto& q : st) { pts.push_back(T({q[0], q[1], 0})); for (int c = 0; c < 6; c++) v[c].push_back((q.size() > (size_t)c + 2 ? q[c + 2] : c < 3 ? 0.1f : c < 5 ? 2.f : 0.f) * (c < 3 ? z : 1.f) * (c == 2 && slim ? slim(q[0]) : 1.f)); }
         vector<vector<float>> vo; spline(pts, v, steps(pts, 0.1f), p.P, vo);
         for (int c = 0; c < 6; c++) { p.S[c] = vo[c]; for (auto& x : p.S[c]) x = std::max(x, c < 3 ? 0.002f : c < 5 ? 1.2f : -1.f); }
         return put(p, k + 0.06f);

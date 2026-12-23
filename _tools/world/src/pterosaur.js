@@ -410,7 +410,7 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         skin = skin.mul(mix(1.0, ridge.mul(0.14).add(0.93), see));
         skin = skin.mul(float(1).sub(vein.mul(mix(0.48, 0.60, under)))).mul(bundle.mul(under).mul(-0.25).add(1.0));
         // (the crater's animals live over its smoke: soot settles in the folds behind the arm and along the fibres, in clouds)
-        if (glow) skin = mix(skin, vec3(dot(skin, vec3(0.3, 0.5, 0.2))).mul(vec3(1.0, 0.93, 0.87)), 0.16).mul(vec3(1.06, 0.88, 0.76)).mul(mix(0.30, 0.86, saturate(grain.r.mul(0.9).add(grainLay.mul(0.5)).sub(0.15))));
+        if (glow) skin = mix(skin, vec3(dot(skin, vec3(0.3, 0.5, 0.2))).mul(vec3(1.0, 0.93, 0.87)), 0.16).mul(mix(vec3(0.70, 0.84, 1.04), vec3(1.10, 0.86, 0.70), under)).mul(mix(0.30, 0.86, saturate(grain.r.mul(0.9).add(grainLay.mul(0.5)).sub(0.15))));
         // and it is no more of one colour than the hide is: dark pigment lies across it in broad clouds, drawn out along the arm
         const cloud = rich ? smoothstep(0.38, 0.62, noise(vec2(gF.mul(0.42).add(tint.mul(7.0)), chordV.mul(0.30).add(tint.mul(3.0)).add(gF.mul(0.08)))).r) : smoothstep(-0.7, 0.8, sin(gF.mul(3.4).add(tint.mul(9.0)).add(sin(chordV.mul(4.0).add(gF.mul(1.7))).mul(1.3))));
         skin = skin.mul(mix(0.66, 1.16, cloud));
@@ -475,7 +475,7 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         if (glow) {
             const gc = new THREE.Color(glow.color || '#ff6a22');
             const d = positionWorld.sub(vec3(glow.x, glow.y, glow.z)), ht = max(d.y, 0.0), wide = length(d.xz);
-            const reach = float(1).div(float(1).add(ht.mul(ht).div(26 * 26))).mul(fall(glow.radius || 60, (glow.radius || 60) * 0.35, wide));
+            const reach = float(1).div(float(1).add(ht.mul(ht).div(40 * 40))).mul(fall(glow.radius || 60, (glow.radius || 60) * 0.35, wide));
             // what faces the lake is lit by it; the membrane lets it through to its upper side; and skin seen at a
             // glancing angle mirrors it, which draws a bright line along the underside of everything
             const facing = saturate(normalWorld.y.negate().mul(0.9).add(0.1)), farFacing = saturate(normalWorld.y.mul(0.9).add(0.1));
@@ -483,7 +483,7 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
             const glance = pow(float(1).sub(saturate(dot(normalWorld, eye))), 4.0).mul(0.5).add(0.03);
             const mirror = saturate(bounce.y.negate().mul(1.5)).mul(glance);
             // (the lake is not one colour: its cracks are yellow-white, its crust red, and its smoke sends the day back down)
-            shine = shine.add(vec3(mix(gc.r, 1, 0.12), mix(gc.g, 0.62, 0.42), mix(gc.b, 0.42, 0.42)).mul(reach).mul((glow.strength || 1) * 0.92).mul(c.mul(facing).add(through.mul(farFacing).mul(1.9)).add(mirror)));
+            shine = shine.add(vec3(mix(gc.r, 1, 0.12), mix(gc.g, 0.50, 0.40), mix(gc.b, 0.24, 0.40)).mul(reach).mul((glow.strength || 1) * 1.35).mul(c.mul(facing).add(through.mul(farFacing).mul(4.6)).add(mirror)));
         }
         m.emissiveNode = shine;
         material = m;
