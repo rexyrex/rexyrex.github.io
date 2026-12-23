@@ -3,7 +3,7 @@
 // the other is its mirror image, made here. A file that is missing, slow or undecodable leaves that kind of animal the
 // way fauna.js can build it by itself.
 import * as THREE from 'three/webgpu';
-import { texture, uv, uniform, vec2, vec3, float, normalize, sqrt, max, mix, length, cross, reflect, normalView, normalWorld, normalWorldGeometry, normalViewGeometry, normalGeometry, positionWorld, positionView, positionViewDirection, cameraViewMatrix, diffuseColor, tangentView, bitangentView, clamp, dFdx, dFdy, dot, min, pow } from 'three/tsl';
+import { texture, uv, uniform, vec2, vec3, float, normalize, sqrt, max, mix, length, cross, normalView, normalWorld, normalWorldGeometry, normalViewGeometry, normalGeometry, positionWorld, positionView, positionViewDirection, cameraViewMatrix, diffuseColor, tangentView, bitangentView, clamp, dFdx, dFdy, dot, min, pow } from 'three/tsl';
 import { smoothstep } from './tsl.js';
 import { movesOnBones } from './motion.js';
 import { getFile } from './fetch.js';
@@ -64,7 +64,7 @@ function unpack({ head, data }) {
 // land to send back up (fauna.js reads both off the scene once it stands).
 export const air = { sky: uniform(new THREE.Color(0.3, 0.42, 0.62)), land: uniform(new THREE.Color(0.2, 0.19, 0.12)) };
 const map = (img, srgb, aniso) => { const t = new THREE.Texture(img); t.format = srgb ? THREE.RGBAFormat : THREE.RedFormat; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; t.needsUpdate = true; return t; };
-function skin(maps, quality, shadowBias, tone = 1) {
+function skin(maps, quality, shadowBias, tone = 1, iris = [1, 1, 1]) {
     const aniso = quality.light ? quality.light.aniso : 4, colour = map(maps.colour, true, aniso), relief = map(maps.relief, false, aniso), surface = map(maps.surface, false, aniso);
     const mat = new THREE.MeshStandardNodeMaterial(), st = uv(), bias = quality.taa ? -0.7 : -0.25;
     // (two pictures one above the other in each of the grey files: the relief's two slopes; roughness, and how much sky a spot sees)
@@ -73,8 +73,9 @@ function skin(maps, quality, shadowBias, tone = 1) {
     // whatever stands in the water is wet to a hand's breadth or two above it: darker, and shining (the sea and the lagoon both lie at 0)
     const wet = smoothstep(1.15, 0.30, positionWorld.y.add(rough.mul(0.55)));
     const eye0 = smoothstep(0.115, 0.065, rough);
-    // (the brow and the lid keep the sky off the upper half of the eye: lit all over, the ball is a bead)
-    const lidded = mix(1, smoothstep(0.66, -0.05, normalWorldGeometry.y).mul(0.42).add(0.58), smoothstep(0.115, 0.065, rough));
+    // (the lid's shadow lies over the upper third of the eye, and the brow keeps the sky off all of it: lit like the hide round it, the
+    // ball is a bead, and an amber one a lamp. `iris`: how much of its painted colour is left in that shade)
+    const lidded = mix(vec3(1), vec3(...iris).mul(smoothstep(0.40, 0.06, normalWorldGeometry.y).mul(0.72).add(0.28)), eye0);
     // (out where no shadow map reaches, the land wears the shade of its trees in its own colour. An animal among them has none, and stood
     // out as a pale ghost: it is given as much as it would have on the whole)
     const far = smoothstep(quality.shadowFar * 0.8, quality.shadowFar * 1.3, length(positionView)).mul(-0.52).add(1);
@@ -87,19 +88,17 @@ function skin(maps, quality, shadowBias, tone = 1) {
     // the one thing on the animal that is as smooth as this is the ball of the eye
     const eye = smoothstep(0.115, 0.065, rough).toVar();
     // (a groove between two scales is narrower than the picture of what sees the sky can show: a little darker than it says)
-    mat.aoNode = mix(open.pow(1.2), max(open, 0.8), eye);
+    mat.aoNode = mix(open.pow(1.2), max(open, 0.6), eye);
     const a = sx.mul(2).sub(1), b = sy.mul(2).sub(1);
     const n = normalize(tangentView.mul(a).add(bitangentView.mul(b)).add(normalView.mul(sqrt(max(a.mul(a).add(b.mul(b)).oneMinus(), 0.04))))).toVar();
     mat.normalNode = n;
-    // An eye is wet, and somewhere in it there is always the brightest piece of the sky, in the shade as well: one small hard light.
-    // That is what one finds an animal's eye by. It sits on the ball itself, at the upper hind edge of the pupil: held to where the
-    // viewer stands, it hides under the lid as soon as the eye is seen from behind. Far off it is kept as large as a pixel and a
-    // half, or it would come and go. And it is the only one: what else the ball mirrors is held down, here and below, or it lies
-    // over the pupil like milk and bleaches the iris. (Light that comes in through the clear front is spread behind the iris: its
-    // colour is there in the shade too.)
-    const up = vec3(0, 1, 0).transformDirection(cameraViewMatrix), V = positionViewDirection, R = reflect(V.negate(), normalViewGeometry);
-    const ball = normalize(normalGeometry), off = length(vec3(ball.x, ball.y, ball.z.abs()).sub(vec3(0.317, 0.157, 0.935))), px = length(dFdx(normalViewGeometry)).add(length(dFdy(normalViewGeometry))), size = clamp(px.mul(0.55), 0.09, 0.30);
-    mat.emissiveNode = air.sky.mul(eye.pow(4).mul(smoothstep(size, size.mul(0.80), off).mul(3.4).add(smoothstep(0.0, 0.7, dot(R, up)).mul(0.02)))).add(paint.mul(air.sky).mul(eye.mul(0.07)));
+    // An eye is wet, and somewhere in it there is the brightest piece of the sky, in the shade as well: one small light, and what else
+    // the ball mirrors is held down below, or it lies over the pupil like milk and bleaches the iris. It sits on the ball itself, at the
+    // upper hind edge of the pupil: held to where the viewer stands, it hides under the lid as soon as the eye is seen from behind. It
+    // never grows with the distance. Where it is smaller than a pixel it only lifts that pixel by its share, so that from far off the
+    // eye is a dark wet spot and not a lamp.
+    const V = positionViewDirection, ball = normalize(normalGeometry), off = length(vec3(ball.x, ball.y, ball.z.abs()).sub(vec3(0.317, 0.157, 0.935))), px = length(dFdx(normalViewGeometry)).add(length(dFdy(normalViewGeometry))).mul(0.5);
+    const spark = eye.pow(4).mul(smoothstep(px.mul(0.5).add(0.064), max(px.mul(-0.5).add(0.056), 0.0), off)).mul(min(float(0.09).div(max(px, 0.001)), 1).pow(2)).toVar();
     // Scales smaller than a pixel each catch the sun by chance, and sparkle. What the pixel would see of them all together
     // is a rougher surface, by as much as the slope changes from this pixel to the next. (Not the eye: it is wet and
     // smooth, and its one highlight is what makes it alive. And further off the picture of the scales has itself been evened out,
@@ -149,7 +148,7 @@ function skin(maps, quality, shadowBias, tone = 1) {
             const above = down.oneMinus().mul(walls).mul(star).toVar();
             r.indirectDiffuse.mulAssign(smoothstep(0.62, 1.0, down).mul(star).mul(-0.32).add(1).mul(above.mul(-0.7).add(1))); r.indirectDiffuse.addAssign(diffuseColor.rgb.mul(ground).mul(above.mul(open).mul(1 / Math.PI)));
             // (what looks down or into a groove mirrors the ground and the next scale, not the sky: without this a pale film lies over the shaded side)
-            r.indirectSpecular.mulAssign(open.mul(smoothstep(-0.9, 0.35, normalWorld.y)).mul(0.85).add(0.15).mul(mix(max(sheen, graze.mul(0.8)), 0.12, eye))); r.directSpecular.mulAssign(mix(mix(glint, 0.7, graze.mul(stands)), 0.10, eye));
+            r.indirectSpecular.mulAssign(open.mul(smoothstep(-0.9, 0.35, normalWorld.y)).mul(0.85).add(0.15).mul(mix(max(sheen, graze.mul(0.8)), 0.05, eye))); r.indirectSpecular.addAssign(air.sky.mul(spark.mul(1.25))); r.directSpecular.mulAssign(mix(mix(glint, 0.7, graze.mul(stands)), 0.10, eye));
         };
         return lm;
     };
@@ -160,7 +159,7 @@ function skin(maps, quality, shadowBias, tone = 1) {
 // `def`: what fauna.js keeps for the kind (its length, the height of its hip…)
 export function buildBody(body, def, key, quality, shadowBias) {
     const t0 = performance.now(), u = unpack(body), index = new Map(u.bones.map((b, i) => [b.name, i]));
-    return { def, key, sculpted: true, bones: u.bones, index, attrs: u.attrs, indices: u.index, range: u.range, material: skin(body.maps, quality, shadowBias, key === 'sauropod' ? 0.72 : key === 'hadro' ? 0.80 : key === 'rex' ? 1.07 : 1), shade: new THREE.MeshBasicNodeMaterial(), tris: u.range[0][1] / 3, verts: u.attrs.position.count, ms: Math.round(performance.now() - t0) };
+    return { def, key, sculpted: true, bones: u.bones, index, attrs: u.attrs, indices: u.index, range: u.range, material: skin(body.maps, quality, shadowBias, key === 'sauropod' ? 0.72 : key === 'hadro' ? 0.80 : key === 'rex' ? 1.07 : 1, key === 'rex' ? [0.080, 0.076, 0.080] : undefined), shade: new THREE.MeshBasicNodeMaterial(), tris: u.range[0][1] / 3, verts: u.attrs.position.count, ms: Math.round(performance.now() - t0) };
 }
 // one animal's own view of the shared points: which fineness is drawn is its own affair
 export function geometryOf(sp, lod) {
