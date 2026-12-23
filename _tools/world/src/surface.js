@@ -666,7 +666,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         // (unevenly: there is more open melt under one stretch of the wall than under the next)
         const lit = texture(noiseTex, positionWorld.xz.mul(0.0173)).g, open = smoothstep(0.62, 0.36, lit), high = texture(noiseTex, positionWorld.xz.mul(0.083)).g.mul(1.3).add(0.1);
         const looks = clamp(dot(c1.xz, normalize(away)).mul(0.75).sub(c1.y.mul(0.55)).add(0.25), 0.0, 1.0);
-        const glow = exp(max(over, 0.0).div(-1.8)).mul(open.mul(0.85).add(0.15)).add(exp(max(over, 0.0).div(-8.0)).mul(0.1)).mul(looks).mul(inside), touch = smoothstep(high, 0.0, over).mul(inside).mul(smoothstep(0.62, 0.1, c2.y)).mul(open).mul(0.6);
-        mat.emissiveNode = vec3(1.0, 0.24, 0.04).mul(c0.rgb.add(0.006).mul(glow).mul(smoothstep(0.75, 0.25, c2.y).mul(1.3).add(0.35)).mul(6.5).add(touch.mul(touch).mul(0.35)).add(exp(max(over, 0.0).div(-4.5)).mul(inside).mul(c1.y.mul(-0.5).add(0.7)).mul(0.03))).mul(c2.x).mul(uLava.y);
+        const glow = exp(max(over, 0.0).div(-1.8)).mul(open.mul(0.85).add(0.15)).add(exp(max(over, 0.0).div(-8.0)).mul(open.mul(0.22).add(0.03))).mul(looks).mul(inside), touch = smoothstep(high, 0.0, over).mul(inside).mul(smoothstep(0.62, 0.1, c2.y)).mul(open).mul(0.6);
+        mat.emissiveNode = vec3(1.0, 0.24, 0.04).mul(c0.rgb.add(0.006).mul(glow).mul(smoothstep(0.75, 0.25, c2.y).mul(1.3).add(0.35)).mul(6.5).add(touch.mul(touch).mul(0.35)).add(exp(max(over, 0.0).div(-4.5)).mul(inside).mul(c1.y.mul(-0.5).add(0.7)).mul(open.mul(1.5).add(0.25)).mul(0.036))).mul(c2.x).mul(uLava.y);
     }
 }
