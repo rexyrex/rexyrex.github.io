@@ -12,7 +12,7 @@ import { grainSeed } from './tsl.js';
 // keep in step with LAYERS in assets/ground.py
 export const LAYER = { litter: 0, soil: 1, grass: 2, gravel: 3, sand: 4, mud: 5, pebbles: 6, rock: 7, strata: 8, basalt: 9 };
 export const LAYERS = 10;
-const VERSION = 1;
+const VERSION = 2;
 
 export const fetchImage = (url, ms) => new Promise((resolve) => {
     const img = new Image(); let done = false;

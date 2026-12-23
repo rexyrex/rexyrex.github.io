@@ -26,16 +26,19 @@ OUT = Path(__file__).resolve().parents[3] / 'assets' / 'island' / 'ground'
 #   name         source                 average reflectance      flatten  saturation
 LAYERS = [
     ('litter',   'forest_leaves_03',    (0.085, 0.063, 0.038),   0.5,     0.9),
-    ('soil',     'brown_mud_leaves_01', None,                    0.35,    0.9),
+    ('soil',     'burned_ground_01',    (0.100, 0.076, 0.049),   0.9,     0.9),
     ('grass',    'forrest_ground_01',   (0.105, 0.098, 0.048),   0.6,     0.85),
     ('gravel',   'rocky_trail',         (0.205, 0.175, 0.140),   0.7,     1.0),
-    ('sand',     'coast_sand_01',       (0.330, 0.270, 0.195),   0.75,    0.9),
+    ('sand',     'coast_sand_01',       (0.390, 0.325, 0.237),   0.95,    0.9),
     ('mud',      'coast_sand_04',       (0.110, 0.092, 0.066),   0.75,    0.8),
     ('pebbles',  'ganges_river_pebbles', (0.170, 0.160, 0.145),  0.6,     0.9),
     ('rock',     'rock_face_03',        (0.195, 0.168, 0.140),   0.6,     0.75),
     ('strata',   'cliff_side',          (0.290, 0.205, 0.132),   0.35,    0.72),
     ('basalt',   'dry_riverbed_rock',   (0.078, 0.071, 0.067),   0.6,     0.55),
 ]
+
+
+LUMA = np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
 
 
 def lin(v): return np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4)
@@ -62,21 +65,48 @@ def fit(a, n):
 def layer(spec):
     name, src, target, flat, sat = spec
     d = SRC / f'tex_{src}'
-    c = lin(load(d, 'Diffuse')); lum = c @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+    c = lin(load(d, 'Diffuse')); lum = c @ LUMA
     drift = slow(np.log(lum + 0.01), lum.shape[0] / 9); drift -= drift.mean()
     c = c * np.exp(-flat * drift)[..., None]
-    lum = (c @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32))[..., None]
+    lum = (c @ LUMA)[..., None]
     c = lum + (c - lum) * sat
     if name == 'soil':
-        # red laterite with clover on it: the earth is turned to the island's brown, the leaves are left green
-        leaf = np.clip((c[..., 1] - c[..., 0] * 0.93) / (lum[..., 0] * 0.35 + 0.004), 0, 1)[..., None]
-        y = c @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
-        c = np.where(leaf > 0, c * leaf, 0) * np.array([0.95, 1.0, 0.7]) + (1 - leaf) * y[..., None] * np.array([1.32, 0.95, 0.62])
-        return finish(c, target, d)
+        # a wood after a fire: loose crumbs of earth with fallen needles and small stones on them. What is charred
+        # is turned to brown earth, as light as it is dark there; the needles and the stones keep their own colour
+        y = np.maximum(c @ LUMA, 1e-4)[..., None]; y = y / y.mean()
+        straw = np.clip((y - 1.5) / 1.6, 0, 1)
+        earth = y ** 0.85 * np.array([1.3, 0.97, 0.62]) * 0.06
+        c = earth * (1 - straw) + np.minimum(c / c.mean() * 0.06, 0.32) * np.array([1.0, 0.95, 0.8]) * straw
+        return finish(c, target, d, tilt=1.35)
+    if name == 'sand':
+        # Coarse beach earth, made what the wind and the tide leave of it: fine and even, with a scrap of shell here
+        # and there. Its stains are taken out, its dark crumbs are few, and it lies in the soft hollows that feet
+        # and wind leave in dry sand.
+        y = np.maximum(c @ LUMA, 1e-4); y = y / np.exp(slow(np.log(y), y.shape[0] / 40))
+        rnd = np.random.default_rng(5); n = y.shape[0]
+        y = np.clip(y, 0.72, 1.9) ** 0.5 * (1 + 0.05 * rnd.standard_normal((n, n)))
+        hue = c / np.maximum(c @ LUMA, 1e-4)[..., None]; hue = hue.mean((0, 1)) * 0.85 + hue * 0.15
+        return finish(y[..., None] * hue, target, d, tilt=0.42, bed=hollows(n, 3.0, rnd))
     return finish(c, target, d)
 
 
-def finish(c, target, d):
+def hollows(n, metres, rnd):
+    """Trodden dry sand, in metres of height: hollows a foot long, pressed over each other, all their edges fallen in."""
+    x = np.arange(n) / n * metres; X, Z = np.meshgrid(x, x); H = np.zeros((n, n))
+    for _ in range(150):
+        cx, cz, a, long, deep = rnd.random() * metres, rnd.random() * metres, rnd.random() * np.pi, 0.1 + 0.12 * rnd.random(), 0.012 + 0.022 * rnd.random()
+        dx = (X - cx + metres / 2) % metres - metres / 2; dz = (Z - cz + metres / 2) % metres - metres / 2
+        u, v = dx * np.cos(a) + dz * np.sin(a), dz * np.cos(a) - dx * np.sin(a)
+        q = (u / long) ** 2 + (v / (long * 0.62)) ** 2; w = np.exp(-q)
+        # (pressed in, what lay there smoothed away; what was pushed out stands round it)
+        H = H * (1 - 0.7 * w) - deep * w * (1 - 0.55 * q)
+    f = np.hypot(np.fft.fftfreq(n)[:, None], np.fft.rfftfreq(n)[None, :]) * n / metres      # waves to a metre
+    spec = np.fft.rfft2(rnd.standard_normal((n, n))) * np.where(f > 0, 1 / np.maximum(f, 0.3) ** 1.7, 0) * np.exp(-(f / 26) ** 2)
+    rough = np.fft.irfft2(spec, s=(n, n)); H += rough / rough.std() * 0.006
+    return H, metres
+
+
+def finish(c, target, d, tilt=1.0, bed=None):
     # (twice: what is clipped the first time is made up the second)
     for _ in range(2):
         k = np.array(target) / c.mean((0, 1)) if target else 0.075 / c.mean()
@@ -84,10 +114,19 @@ def finish(c, target, d):
     n = load(d, 'nor_gl') * 2 - 1
     # (a scan tilted as a whole leans every stone one way)
     n[..., 0] -= n[..., 0].mean(); n[..., 1] -= n[..., 1].mean()
-    n /= np.linalg.norm(n, axis=2, keepdims=True)
+    n[..., :2] *= tilt
     h = load(d, 'Displacement', 'L'); h = h - slow(h, h.shape[0] / 5) * 0.5
+    if bed:
+        # (the picture's x runs right and its y down; a normal's green points up)
+        H, metres = bed; k = H.shape[0] / metres / 2
+        n[..., 0] -= (np.roll(H, -1, 1) - np.roll(H, 1, 1)) * k * n[..., 2]; n[..., 1] += (np.roll(H, -1, 0) - np.roll(H, 1, 0)) * k * n[..., 2]
+        h = (h - h.mean()) * 0.012 + H
+    n /= np.linalg.norm(n, axis=2, keepdims=True)
     lo, hi = np.percentile(h, [0.5, 99.5]); h = np.clip((h - lo) / (hi - lo), 0, 1)
-    return c, n, h, load(d, 'Rough', 'L'), load(d, 'AO', 'L')
+    r = load(d, 'Rough', 'L')
+    # (ash shines; the earth it is turned into does not)
+    if r.mean() < 0.6 and tilt > 1: r = 0.62 + 0.45 * r
+    return c, n, h, np.clip(r, 0, 1), load(d, 'AO', 'L')
 
 
 def main():
