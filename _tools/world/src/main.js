@@ -22,6 +22,7 @@ import { createScenes } from './scenes.js';
 import { createDirector } from './director.js';
 import { createPost } from './post.js';
 import { loadPhotos } from './photos.js';
+import { loadPlants } from './plants.js';
 import { createSunlight } from './light.js';
 import { createCover } from './cover.js';
 import { createMotes, setPixel } from './fx.js';
@@ -37,6 +38,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     await say('Waking the renderer', 0.02);
     // the photographs come down while the island is being raised
     const photosP = loadPhotos({ base: assets, size: flags.nophoto ? 0 : q.photo }).catch(() => ({ flora: null, ground: null, skin: null }));
+    const plantsP = loadPlants({ base: assets.replace('/tex/', '/plants/'), size: flags.nophoto || flags.noplants ? 0 : q.plants || 0, aniso: q.light.aniso }).catch(() => null);
     const usePost = q.post > 0 && !flags.nopost;
     const renderer = new THREE.WebGPURenderer({ canvas, antialias: !usePost && q.msaa > 1, samples: !usePost && q.msaa > 1 ? q.msaa : 0, forceWebGL, powerPreference: 'high-performance' });
     await renderer.init();
@@ -127,8 +129,9 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     const scenes = createScenes({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, water, apps, skyLights: [sun, hemi], lava: props.lava, footprints });
     scene.add(scenes.group);
     await say('Planting the forest', 0.78);
-    const flora = createFlora({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, keepClear: props.clear.concat(scenes.clear), bare: !!flags.bare, photo: photos.flora, sunlight, footprints });
+    const flora = createFlora({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, keepClear: props.clear.concat(scenes.clear), bare: !!flags.bare, photo: photos.flora, scans: await plantsP, sunDir, sunlight, footprints });
     scene.add(flora.group);
+    flora.start(renderer, csm);
     sunlight.bakeCanopy(places.filter((p) => !p.aerial).map((p) => [p.site.x, p.site.z, 16, 38]));
     await say('Waking the animals', 0.88);
     const fauna = createFauna({ island, places, quality: q, noiseTex, groundTex, sites: SITES, shadowNormalBias: sun.shadow.normalBias });

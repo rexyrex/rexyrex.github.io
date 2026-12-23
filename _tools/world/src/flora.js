@@ -13,6 +13,8 @@ import {
 import { smoothstep, time, grain } from './tsl.js';
 import { mulberry32, hash2, clamp as cl, lerp, smoothstep as sstep, fbm2, perlin2 } from './noise.js';
 import { WORLD } from './island.js';
+import { createGrove } from './grove.js';
+import { plantGrove } from './planting.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ---- atlas ---------------------------------------------------------------------
@@ -599,10 +601,11 @@ function rockGeometry(seed, detail = 3) {
 }
 
 // ---- the system ----------------------------------------------------------------
-export function createFlora({ island, places, quality, atmosphere, terrain, noiseTex, rockTex, keepClear = [], bare = false, photo = null, sunlight = null, footprints = null }) {
+export function createFlora({ island, places, quality, atmosphere, terrain, noiseTex, rockTex, keepClear = [], bare = false, photo = null, scans = null, sunDir = null, sunlight = null, footprints = null }) {
     const group = new THREE.Group(); group.name = 'flora';
-    const atlas = paintAtlas(photo);
-    const species = buildSpecies(4242, quality.post >= 2);
+    // With the scanned plants at hand (plants.js) none of the painted ones is needed, nor their atlas
+    const atlas = scans ? null : paintAtlas(photo);
+    const species = scans ? null : buildSpecies(4242, quality.post >= 2);
     const density = quality.flora;
 
     // ---- material shared by every plant
@@ -694,15 +697,15 @@ export function createFlora({ island, places, quality, atmosphere, terrain, nois
         return mat;
     };
     const NEAR = 100, MID = 400;
-    const leafMat = makeMaterial();                                   // shrubs, cycads, specimens: no distance rule
-    const nearMat = makeMaterial({ to: NEAR, lens: true });
-    const midMat = makeMaterial({ from: NEAR, to: MID, windK: 0.8 });
-    const farMat = makeMaterial({ from: MID, windK: 0.6 });
-    const groundMat = makeMaterial({ windK: 1.4 });
-    const tuftMat = makeMaterial({ windK: 1.4, to: 62, last: true });
-    const fernNearMat = makeMaterial({ windK: 1.4, to: 36 });
-    const fernFarMat = makeMaterial({ windK: 1.2, from: 36, to: 138, last: true });
-    const standMat = makeMaterial({ to: 138, last: true });                       // shrubs, cycads and fallen trunks round a stop
+    const leafMat = scans ? null : makeMaterial();                                   // shrubs, cycads, specimens: no distance rule
+    const nearMat = scans ? null : makeMaterial({ to: NEAR, lens: true });
+    const midMat = scans ? null : makeMaterial({ from: NEAR, to: MID, windK: 0.8 });
+    const farMat = scans ? null : makeMaterial({ from: MID, windK: 0.6 });
+    const groundMat = scans ? null : makeMaterial({ windK: 1.4 });
+    const tuftMat = scans ? null : makeMaterial({ windK: 1.4, to: 62, last: true });
+    const fernNearMat = scans ? null : makeMaterial({ windK: 1.4, to: 36 });
+    const fernFarMat = scans ? null : makeMaterial({ windK: 1.2, from: 36, to: 138, last: true });
+    const standMat = scans ? null : makeMaterial({ to: 138, last: true });                       // shrubs, cycads and fallen trunks round a stop
 
     // rocks reuse the island's stone look, triplanar in world space
     const rockMat = new THREE.MeshStandardNodeMaterial();
@@ -769,6 +772,8 @@ export function createFlora({ island, places, quality, atmosphere, terrain, nois
     const vistas = places.filter((p) => !p.aerial).map((p) => { const dx = p.look[0] - p.cam[0], dz = p.look[2] - p.cam[2], l = Math.hypot(dx, dz) || 1; const wide = p.id === 'top' || p.id === 'balloons' || p.id === 'log'; const len = wide ? 190 : 75; return { x: p.cam[0], z: p.cam[2], dx: dx / l, dz: dz / l, len, r0: wide ? 12 : 5, r1: wide ? 70 : 22 }; });
     const inVista = (x, z) => { for (const v of vistas) { const px = x - v.x, pz = z - v.z, t = px * v.dx + pz * v.dz; if (t < -6 || t > v.len) continue; const d = Math.abs(px * v.dz - pz * v.dx); if (d < v.r0 + (v.r1 - v.r0) * Math.max(0, t) / v.len) return true; } return false; };
     const blocked = (x, z, pad = 0) => { for (const c2 of clear) { const dx = x - c2[0], dz = z - c2[1]; if (dx * dx + dz * dz < (c2[2] + pad) * (c2[2] + pad)) return true; } return false; };
+    const grove = scans ? createGrove({ data: scans, quality, noiseTex, sunDir, uEye, uWind, windDir, group }) : null;
+    if (grove && !bare) plantGrove({ grove, island, places, density, sunDir, sunlight, footprints, rules: { blocked, inVista, nearCam, nearRex, behindRex } });
     const push = (arr, x, y, z, s, rot, hue, bright, seed) => { arr.push(x, y, z, s, rot, hue, bright, seed); };
     const _nn = [0, 0, 0];
 
@@ -777,7 +782,7 @@ export function createFlora({ island, places, quality, atmosphere, terrain, nois
     const cells = new Map();
     const cellOf = (x, z) => { const k = Math.floor((x + half) / CELL) + 64 * Math.floor((z + half) / CELL); let c2 = cells.get(k); if (!c2) { c2 = {}; cells.set(k, c2); } return c2; };
     const put = (cell, key, variant, ...v) => { const k = key + variant; (cell[k] || (cell[k] = [])).push(...v); };
-    if (!bare) {
+    if (!bare && !grove) {
         const step = 7.4 / Math.sqrt(Math.max(0.3, density));
         const rnd = mulberry32(9001);
         const n = Math.floor(1700 / step);
@@ -835,6 +840,8 @@ export function createFlora({ island, places, quality, atmosphere, terrain, nois
         const ring = (step, radius, fn) => { const n = Math.ceil(radius / step); for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const x = zx + (i + rnd() - 0.5) * step, z = zz + (j + rnd() - 0.5) * step; const d = Math.hypot(x - zx, z - zz); if (d > radius) continue; fn(x, z, d); } };
         const patchy = (x, z, s) => 0.5 + 0.5 * fbm2(x / s + pl.index * 7, z / s, 3);
 
+        // (all this is planting.js's business when there are scans; the rocks below are laid either way)
+        if (!grove) {
         // tufts: the carpet. Thick near the camera, thinning outward.
         ring(0.5 / Math.sqrt(density), Math.min(ZR, 46), (x, z, d) => {
             const veg = island.vegAt(x, z), h = island.heightAt(x, z);
@@ -882,6 +889,7 @@ export function createFlora({ island, places, quality, atmosphere, terrain, nois
             if (r < 0.38) push(rnd() < 0.5 ? lists.shrub0 : lists.shrub1, x, h - 0.05, z, lerp(0.6, 1.5, rnd()), rnd() * 6.283, rnd(), lerp(0.75, 1.1, rnd()), rnd());
             else push(rnd() < 0.72 ? lists.cycad0 : lists.cycad1, x, h - 0.08, z, lerp(0.6, 1.3, rnd()), rnd() * 6.283, rnd(), lerp(0.75, 1.1, rnd()), rnd());
         });
+        }
         // rocks: more on steep and bare ground
         ring(1.9, Math.min(ZR, 40), (x, z) => {
             const h = island.heightAt(x, z); if (h < -0.3 || island.slopeAt(x, z) > 0.22 || rnd() > 0.2 + 0.5 * island.strataAt(x, z) + 0.4 * island.volcanicAt(x, z) || blocked(x, z, 0)) return;
@@ -901,6 +909,7 @@ export function createFlora({ island, places, quality, atmosphere, terrain, nois
         });
 
         const range = { near: 0, far: 150, shadowTo: 70 };
+        if (!grove) {
         addBatch(species.litter[0], tuftMat, lists.litter, { ...range, far: 70, cast: false });
         addBatch(species.log[0], standMat, lists.log, range);
         addBatch(species.tuft[0], tuftMat, lists.tuft, { ...range, far: 70, cast: false });
@@ -912,12 +921,14 @@ export function createFlora({ island, places, quality, atmosphere, terrain, nois
         addBatch(species.fernFar[0], fernFarMat, lists.fern0.concat(lists.fern1), { ...range, cast: false });
         addBatch(species.shrub[0], standMat, lists.shrub0, range); addBatch(species.shrub[1], standMat, lists.shrub1, range);
         addBatch(species.cycad[0], standMat, lists.cycad0, range); addBatch(species.cycad[1], standMat, lists.cycad1, range);
+        }
         for (let k = 0; k < 3; k++) addBatch(rocks[k], rockMat, lists['rock' + k], range);
     }
 
     // a row of one of everything, for looking at the plants themselves
     const specimens = (x0, z0, dx, dz) => {
         let t = 0; const out = [];
+        if (grove) return grove.row(x0, z0, dx, dz, (x, z) => island.heightAt(x, z));
         const row = (name, geos, mat, gap) => geos.forEach((g, i) => { const x = x0 + dx * t, z = z0 + dz * t; addBatch(g, mat, [x, island.heightAt(x, z), z, 1, 0.6, 0.5, 1, 0.3], { cast: true }); out.push({ name: name + i, x, z, tris: g.userData.tris }); t += gap; });
         row('tuft', species.tuft, groundMat, 1.5); row('moss', species.moss, groundMat, 1.5); row('fern', species.fern, groundMat, 2.5); row('fernFar', species.fernFar, groundMat, 2.5);
         row('shrub', species.shrub, leafMat, 3.5); row('cycad', species.cycad, leafMat, 5);
@@ -927,12 +938,14 @@ export function createFlora({ island, places, quality, atmosphere, terrain, nois
         return out;
     };
 
-    let totalTris = 0, totalInst = 0;
+    if (grove) grove.build();
+    let totalTris = 0, totalInst = grove ? grove.total : 0;
     for (const b of batches) { totalTris += b.tris; totalInst += b.count; }
 
     const update = (camera) => {
         const cx = camera.position.x, cz = camera.position.z, cy = camera.position.y;
         uEye.value.copy(camera.position);
+        if (grove) grove.update(camera);
         for (const b of batches) {
             // the nearest any plant of the batch can be, measured the way the shader measures it: a batch
             // is only dropped once every plant in it has already dissolved
@@ -942,5 +955,7 @@ export function createFlora({ island, places, quality, atmosphere, terrain, nois
         }
     };
 
-    return { group, update, atlas, uWind, specimens, stats: { batches: batches.length, instances: totalInst, tris: totalTris }, leafMat };
+    // (called once, when the renderer and the sun's shadow maps exist and everything has been planted)
+    const start = (renderer, csm) => { if (grove) grove.start(renderer, csm); };
+    return { group, update, start, atlas, uWind, specimens, grove, stats: { batches: batches.length, instances: totalInst, tris: totalTris, scans: !!grove }, leafMat };
 }

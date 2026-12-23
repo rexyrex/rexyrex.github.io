@@ -1,0 +1,119 @@
+// The scanned plants, as files: an atlas of leaves, a stack of barks and one packed file of shapes (all made by
+// _tools/world/assets, kept in /assets/island/plants/). Loaded while the island is being raised.
+// They are an improvement, never a requirement: if anything is missing, slow or undecodable the result is null
+// and flora.js grows the plants it can draw by itself.
+import * as THREE from 'three/webgpu';
+
+const VERSION = 1;
+const breathe = () => new Promise((r) => setTimeout(r, 0));
+const late = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('late')), ms))]);
+const picture = async (url) => { const img = new Image(); img.decoding = 'async'; img.src = url; await img.decode(); return img; };
+
+// the pixels of a picture, a strip at a time, so that the page keeps answering while they are read
+async function strips(img, sx, sy, w, h, each) {
+    const c = document.createElement('canvas'), H = 256; c.width = w; c.height = H; const x = c.getContext('2d', { willReadFrequently: true });
+    for (let y = 0; y < h; y += H) { const n = Math.min(H, h - y); x.drawImage(img, sx, sy + y, w, n, 0, 0, w, n); each(x.getImageData(0, 0, w, n).data, y * w, n * w); await breathe(); }
+}
+const settings = (t, { srgb = false, repeat = false, aniso = 4 } = {}) => {
+    t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t;
+};
+
+async function textures(base, s, aniso) {
+    const q = `${s}.webp?v=${VERSION}`;
+    const [leaves, mask, relief, bark, barkRelief] = await Promise.all(['leaves', 'mask', 'relief', 'bark', 'barkrelief'].map((n) => picture(base + n + q)));
+    const w = leaves.naturalWidth, h = leaves.naturalHeight, L = new Uint8Array(w * h * 4);
+    await strips(leaves, 0, 0, w, h, (d, o) => L.set(d, o * 4));
+    await strips(mask, 0, 0, w, h, (d, o, n) => { for (let i = 0; i < n; i++) L[(o + i) * 4 + 3] = d[i * 4]; });
+    // four grey pictures, two by two: x and y of the normal, how open the place is, how much light the leaf lets through
+    const rw = w / 2, rh = h / 2, R = new Uint8Array(rw * rh * 4);
+    for (let k = 0; k < 4; k++) await strips(relief, (k % 2) * rw, (k >> 1) * rh, rw, rh, (d, o, n) => { for (let i = 0; i < n; i++) R[(o + i) * 4 + k] = d[i * 4]; });
+    const bs = bark.naturalWidth, bn = bark.naturalHeight / bs, B = new Uint8Array(bs * bs * bn * 4), br = bs / 2, Q = new Uint8Array(br * br * bn * 4).fill(255);
+    await strips(bark, 0, 0, bs, bs * bn, (d, o) => B.set(d, o * 4));
+    for (let k = 0; k < 3; k++) await strips(barkRelief, k * br, 0, br, br * bn, (d, o, n) => { for (let i = 0; i < n; i++) Q[(o + i) * 4 + k] = d[i * 4]; });
+    return {
+        leaves: settings(new THREE.DataTexture(L, w, h), { srgb: true, aniso }), relief: settings(new THREE.DataTexture(R, rw, rh), { aniso }),
+        bark: settings(new THREE.DataArrayTexture(B, bs, bs, bn), { srgb: true, repeat: true, aniso: 8 }), barkRelief: settings(new THREE.DataArrayTexture(Q, br, br, bn), { repeat: true, aniso: 4 }),
+    };
+}
+
+// ---- shapes ----------------------------------------------------------------------
+const qmul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+// a surface's own axes (along its picture, up its picture, out of it) as one rotation: four small numbers a corner
+const axes = (t, b, n) => {
+    const m00 = t[0], m10 = t[1], m20 = t[2], m01 = b[0], m11 = b[1], m21 = b[2], m02 = n[0], m12 = n[1], m22 = n[2], tr = m00 + m11 + m22; let s, q;
+    if (tr > 0) { s = Math.sqrt(tr + 1) * 2; q = [(m21 - m12) / s, (m02 - m20) / s, (m10 - m01) / s, s / 4]; }
+    else if (m00 > m11 && m00 > m22) { s = Math.sqrt(1 + m00 - m11 - m22) * 2; q = [s / 4, (m01 + m10) / s, (m02 + m20) / s, (m21 - m12) / s]; }
+    else if (m11 > m22) { s = Math.sqrt(1 + m11 - m00 - m22) * 2; q = [(m01 + m10) / s, s / 4, (m12 + m21) / s, (m02 - m20) / s]; }
+    else { s = Math.sqrt(1 + m22 - m00 - m11) * 2; q = [(m02 + m20) / s, (m12 + m21) / s, s / 4, (m10 - m01) / s]; }
+    return q;
+};
+const attr = (g, name, a, n, normalized) => g.setAttribute(name, new THREE.BufferAttribute(a, n, normalized));
+
+function shapes(raw) {
+    const u32 = new Uint32Array(raw, 0, 2); if (u32[0] !== 0x504c4e54) throw new Error('not plants');
+    const head = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 8, u32[1]))), at = 8 + u32[1];
+    const get = (T, o, n) => new T(raw, at + o, n);
+    // each photographed spray's card, with the axes of its surface worked out once
+    const cards = head.sprites.map((s) => s.cards.map((c) => {
+        const n = c.p.length / 3, rows = n / 3 - 1, P = (r, k) => [c.p[(r * 3 + k) * 3], c.p[(r * 3 + k) * 3 + 1], c.p[(r * 3 + k) * 3 + 2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], q = [];
+        for (let r = 0; r <= rows; r++) for (let k = 0; k < 3; k++) { const t = norm(sub(P(r, Math.min(2, k + 1)), P(r, Math.max(0, k - 1)))), up = sub(P(Math.min(rows, r + 1), k), P(Math.max(0, r - 1), k)), nn = norm(cross(t, up)); q.push(axes(t, cross(nn, t), nn)); }
+        const top = c.p[(n - 1) * 3 + 1] || 1; return { n, rows, p: c.p, uv: c.uv, q, top };
+    }));
+    const plants = {};
+    for (const [name, H] of Object.entries(head.plants)) {
+        const lods = H.lods.map((L) => {
+            const out = { leaf: null, wood: null, tris: 0 }, x = H.x / 32767, C = H.c, E = H.e;
+            const nC = L.cards ? L.cards.n : 0, vC = L.cards ? (L.cards.rows + 1) * 3 : 0, nL = L.leaf ? L.leaf.v : 0, V = nC * vC + nL, I = nC * (L.cards ? L.cards.rows * 12 : 0) + (L.leaf ? L.leaf.n : 0);
+            if (V) {
+                const p = new Float32Array(V * 3), f = new Int8Array(V * 4), uv = new Uint16Array(V * 2), a = new Uint8Array(V * 4), cr = new Int8Array(V * 4), ix = V > 65535 ? new Uint32Array(I) : new Uint16Array(I); let v = 0, i = 0;
+                if (nC) {
+                    const c = L.cards, cp = get(Int16Array, c.p, nC * 3), cq = get(Int8Array, c.q, nC * 4), cs = get(Uint16Array, c.s, nC), ck = get(Uint8Array, c.k, nC), ca = get(Uint8Array, c.a, nC * 2);
+                    for (let j = 0; j < nC; j++) {
+                        const K = cards[ck[j]][c.rows === 2 ? 0 : 1], s = cs[j] / 65535 * c.sm, q = [cq[j * 4] / 127, cq[j * 4 + 1] / 127, cq[j * 4 + 2] / 127, cq[j * 4 + 3] / 127], ql = Math.hypot(...q) || 1; for (let k = 0; k < 4; k++) q[k] /= ql;
+                        const v0 = v, ph = (j * 97) % 256;
+                        for (let k = 0; k < K.n; k++, v++) {
+                            const lx = K.p[k * 3] * s, ly = K.p[k * 3 + 1] * s, lz = K.p[k * 3 + 2] * s, tx = 2 * (q[1] * lz - q[2] * ly), ty = 2 * (q[2] * lx - q[0] * lz), tz = 2 * (q[0] * ly - q[1] * lx);
+                            p[v * 3] = cp[j * 3] * x + lx + q[3] * tx + q[1] * tz - q[2] * ty; p[v * 3 + 1] = cp[j * 3 + 1] * x + ly + q[3] * ty + q[2] * tx - q[0] * tz; p[v * 3 + 2] = cp[j * 3 + 2] * x + lz + q[3] * tz + q[0] * ty - q[1] * tx;
+                            const w = qmul(q, K.q[k]); for (let m = 0; m < 4; m++) f[v * 4 + m] = Math.round(w[m] * 127);
+                            uv[v * 2] = K.uv[k * 2] * 65535; uv[v * 2 + 1] = K.uv[k * 2 + 1] * 65535;
+                            a[v * 4] = ca[j * 2]; a[v * 4 + 1] = ca[j * 2 + 1]; a[v * 4 + 2] = Math.max(0, Math.min(1, K.p[k * 3 + 1] / K.top)) * 255; a[v * 4 + 3] = ph;
+                        }
+                        for (let r = 0; r < c.rows; r++) for (let k = 0; k < 2; k++) { const e = v0 + r * 3 + k; ix[i++] = e; ix[i++] = e + 1; ix[i++] = e + 3; ix[i++] = e + 1; ix[i++] = e + 4; ix[i++] = e + 3; }
+                    }
+                }
+                if (nL) {
+                    const c = L.leaf, cp = get(Int16Array, c.p, nL * 3), cf = get(Int8Array, c.f, nL * 6), cu = get(Uint16Array, c.uv, nL * 2), ca = get(Uint8Array, c.a, nL * 3), ci = get(Uint16Array, c.i, c.n), v0 = v;
+                    for (let k = 0; k < nL; k++, v++) {
+                        for (let m = 0; m < 3; m++) p[v * 3 + m] = cp[k * 3 + m] * x;
+                        const n = norm([cf[k * 6], cf[k * 6 + 1], cf[k * 6 + 2]]), t0 = [cf[k * 6 + 3], cf[k * 6 + 4], cf[k * 6 + 5]], d = n[0] * t0[0] + n[1] * t0[1] + n[2] * t0[2], t = norm([t0[0] - n[0] * d, t0[1] - n[1] * d, t0[2] - n[2] * d]), w = axes(t, cross(n, t), n);
+                        for (let m = 0; m < 4; m++) f[v * 4 + m] = Math.round(w[m] * 127);
+                        uv[v * 2] = cu[k * 2]; uv[v * 2 + 1] = cu[k * 2 + 1]; a[v * 4] = ca[k * 3]; a[v * 4 + 1] = ca[k * 3 + 1]; a[v * 4 + 2] = ca[k * 3 + 1]; a[v * 4 + 3] = ca[k * 3 + 2];
+                    }
+                    for (let k = 0; k < c.n; k++) ix[i++] = ci[k] + v0;
+                }
+                for (let k = 0; k < V; k++) { const n = norm([(p[k * 3] - C[0]) / E[0], (p[k * 3 + 1] - C[1]) / E[1], (p[k * 3 + 2] - C[2]) / E[2]]); for (let m = 0; m < 3; m++) cr[k * 4 + m] = n[m] * 127; }
+                const g = new THREE.BufferGeometry(); attr(g, 'position', p, 3); attr(g, 'frame', f, 4, true); attr(g, 'uv', uv, 2, true); attr(g, 'aux', a, 4, true); attr(g, 'crown', cr, 4, true); g.setIndex(new THREE.BufferAttribute(ix, 1)); out.leaf = g; out.tris += I / 3;
+            }
+            if (L.wood) {
+                const c = L.wood, n = c.v, cp = get(Int16Array, c.p, n * 3), cf = get(Int8Array, c.f, n * 3), cu = get(Int16Array, c.uv, n * 2), ca = get(Uint8Array, c.a, n * 2);
+                const p = new Float32Array(n * 3), f = new Int8Array(n * 4), uv = new Float32Array(n * 2), a = new Uint8Array(n * 4);
+                for (let k = 0; k < n; k++) { for (let m = 0; m < 3; m++) { p[k * 3 + m] = cp[k * 3 + m] * x; f[k * 4 + m] = cf[k * 3 + m]; } uv[k * 2] = cu[k * 2] / 32767 * c.um; uv[k * 2 + 1] = cu[k * 2 + 1] / 32767 * c.um; a[k * 4] = ca[k * 2]; a[k * 4 + 1] = ca[k * 2 + 1]; a[k * 4 + 2] = H.bark; }
+                const g = new THREE.BufferGeometry(); attr(g, 'position', p, 3); attr(g, 'frame', f, 4, true); attr(g, 'uv', uv, 2); attr(g, 'aux', a, 4, true); g.setIndex(new THREE.BufferAttribute(get(Uint16Array, c.i, c.n).slice(), 1)); out.wood = g; out.tris += c.n / 3;
+            }
+            return out;
+        });
+        plants[name] = { name, h: H.h, r: H.r, lods };
+    }
+    return plants;
+}
+
+// size: 1 the full atlas, 0.5 the phones', 0 nothing at all
+export async function loadPlants({ base = '/assets/island/plants/', size = 1, aniso = 4 } = {}) {
+    if (!size || typeof document === 'undefined' || typeof DecompressionStream === 'undefined') return null;
+    const file = fetch(`${base}plants.bin?v=${VERSION}`).then((r) => { if (!r.ok) throw new Error('no plants'); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); });
+    const [raw, tex] = await late(Promise.all([file, textures(base, size < 1 ? '-s' : '', aniso)]), 25000);
+    return { tex, plants: shapes(raw) };
+}
