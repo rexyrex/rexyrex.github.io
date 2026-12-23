@@ -6,7 +6,7 @@
 // source, so the horizon, the haze in front of it and the light on the ground always agree.
 import * as THREE from 'three/webgpu';
 import {
-    Fn, uniform, texture, vec2, vec3, vec4, float, normalize, max, min, sqrt, exp, pow, dot, cross, mix, clamp, abs, atan, length, acos, output,
+    Fn, uniform, texture, vec2, vec3, vec4, float, normalize, max, min, sqrt, exp, pow, dot, cross, mix, clamp, abs, atan, length, floor, acos, output,
     positionWorld, cameraPosition, modelViewProjection, saturate, select, step, screenUV, positionView, viewportDepthTexture, perspectiveDepthToViewZ, cameraNear, cameraFar, If,
 } from 'three/tsl';
 import { smoothstep, grain } from './tsl.js';
@@ -190,10 +190,17 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
 
     const clouds = createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSunDir, uSunColor, hg });
 
-    // the shade the clouds cast on a point of the world: follow the sunbeam up to the level they stand on
+    // The shade the clouds cast on a point of the world: follow the sunbeam up to the level they stand on.
+    // Shadows drifting over the woods and hills are what gives a wide view of the island its form, but the few clouds up-sun of it leave
+    // it without any for minutes on end. So the island gets its own, from a part of the pattern where there are always a few; nobody can
+    // tell that they belong to no cloud. They keep away from the eye: where one stands the sun shines.
     const shadeAt = (P) => {
-        const q = P.xz.add(clouds.run.mul(float(BASE).sub(P.y))), k = texture(table.tex, q.add(clouds.uDrift).div(TILE)).level(0).a;
-        return float(1).sub(k.oneMinus().mul(clouds.roomFor(q)).mul(uCloudShade).mul(step(P.y, BASE)));
+        const q = P.xz.add(clouds.run.mul(float(BASE).sub(P.y))).toConst(), at = q.add(clouds.uDrift).toConst(), cast = (at) => texture(table.tex, at.div(TILE)).level(0).a.oneMinus();
+        if (!quality.post) return float(1).sub(cast(at).mul(clouds.roomFor(q)).mul(uCloudShade).mul(step(P.y, BASE)));
+        // (which of the two it is turns out on the water off the beach, where neither has any strength: so one look does for both)
+        const here = smoothstep(1500.0, 750.0, length(P.xz)).mul(2).sub(1).toConst(), land = here.greaterThan(0).toConst();
+        const much = select(land, smoothstep(170.0, 560.0, length(P.sub(cameraPosition))).mul(1.32), clouds.roomFor(q)).mul(abs(here));
+        return float(1).sub(cast(select(land, at.add(vec2(10700, 10500)), at)).mul(much).mul(uCloudShade).mul(step(P.y, BASE)));
     };
     // (the smallest machines do without the shadow of the smoke: it would be worked out for everything that is lit)
     const smoke = quality.post ? plumeShade(sunDir) : null, cloudShadow = Fn(([P]) => smoke ? shadeAt(P).mul(smoke(P)) : shadeAt(P));
@@ -224,14 +231,22 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
     const map = clouds.makeMap((ro, rd, opt) => skyAlong(ro, rd, opt).col);
     // the sky as the water sees it, clouds included; `lod` blurs it
     const skyMirror = (dir, lod) => map.now.sample(clouds.mapUV(dir)).level(lod).rgb;
-    const mapped = (dir) => { const at = clouds.mapUV(dir); return mix(map.was.sample(at).level(0).rgb, map.now.sample(at).level(0).rgb, map.uBlend); };
+    // The dome on small machines shows that picture several times as large as it was drawn. Read the plain way the edge of a cloud would
+    // climb from texel to texel in stairs: so it is read through a rounder curve, sixteen texels in four looks.
+    const mapped = (dir) => {
+        const size = vec2(clouds.Q.mapW, clouds.Q.mapH), at = clouds.mapUV(dir).mul(size).sub(0.5).toConst(), i = floor(at).toConst(), f = at.sub(i).toConst(), g = f.oneMinus().toConst();
+        const w0 = g.mul(g).mul(g).div(6).toConst(), w3 = f.mul(f).mul(f).div(6).toConst(), w1 = f.mul(f).mul(f.mul(0.5).sub(1)).add(2 / 3).toConst(), w2 = vec2(1).sub(w0).sub(w1).sub(w3).toConst();
+        const lo = w0.add(w1).toConst(), hi = w2.add(w3).toConst(), a = i.sub(0.5).add(w1.div(lo)).div(size).toConst(), b = i.add(1.5).add(w3.div(hi)).div(size).toConst();
+        const read = (m) => { const at = (x, y) => m.sample(vec2(x, y)).level(0).rgb; return mix(mix(at(a.x, a.y), at(b.x, a.y), hi.x), mix(at(a.x, b.y), at(b.x, b.y), hi.x), hi.y); };
+        return mix(read(map.was), read(map.now), map.uBlend);
+    };
 
     // ---- the thin air between the eye and everything. It takes blue out of what is behind it and gives its own
     // back, so near hills go blue and far ones pale; and there is a little damp mist low over the ground.
     const uFogBase = uniform(0.000034);      // the air itself, per metre
     const uFogLow = uniform(0.00042);        // the mist, at sea level
     const uFogHeight = uniform(62.0);
-    const uFogVeil = uniform(0.38);          // and the sea air a few hundred metres deep, damp and full of salt, that makes a mountain a mountain
+    const uFogVeil = uniform(0.45);          // and the sea air a few hundred metres deep, damp and full of salt, that makes a mountain a mountain
     const TINT = vec3(0.5, 0.95, 1.95), SALT = vec3(0.84, 1.0, 1.2);      // how unevenly the air takes the three colours; salt takes them nearly alike
     // The mist is the forest's breath and lies over the island. A ray that goes out over the sea would gather it for miles, and the
     // sea be lost behind it long before the horizon: there is only so much of it in any direction.
@@ -248,7 +263,10 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
         // through it the short way, and at a picture that should be clear.)
         const deep = max(d.mul(exp(from.y.add(to.y).mul(-0.5 / 430))).sub(300), 0).div(640).toConst();
         const veil = float(1).sub(exp(deep.mul(deep).negate())).mul(uFogVeil).mul(smoothstep(1500.0, 500.0, from.y).mul(0.75).add(0.25));
-        return { thin: d.mul(uFogBase).mul(uHaze), veil: veil.mul(uHaze), mist: float(1).sub(exp(max(slab, 0.0).mul(d.div(d.add(70))).mul(uFogLow).div(-DAMP))).mul(DAMP).mul(uHaze).add(float(salt * 1e-9).mul(1e-9)) };
+        // (And far out at sea it is what the horizon goes under in: a white that takes all colours alike. Were it left to the clear air,
+        // which takes the blue first, there would be a line of cyan along the edge of the sea.)
+        const sunk = d.div(21000);
+        return { thin: d.mul(uFogBase).mul(uHaze), veil: veil.add(sunk.mul(sunk)).mul(uHaze), mist: float(1).sub(exp(max(slab, 0.0).mul(d.div(d.add(70))).mul(uFogLow).div(-DAMP))).mul(DAMP).mul(uHaze).add(float(salt * 1e-9).mul(1e-9)) };
     };
     // `far`: 0 for what is near, 1 for what the air has all but hidden. What it is hidden by at the very last is the sky it
     // stands against: a horizon is where the two are the same.

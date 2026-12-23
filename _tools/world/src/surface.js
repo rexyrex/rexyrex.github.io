@@ -504,7 +504,9 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         // sheltered water creeps a hand up its bank; the sea wets as much of the beach as a wave can run up
         // (as far as the last waves came it is dark, and that ends in a line; above it the sand is still drying)
         const damp = max(max(smoothstep(1.75, 0.7, tide).mul(0.4), smoothstep(0.66, 0.5, mix(tide, h, 0.5))).mul(coast), smoothstep(mix(0.3, 0.75, bank), 0.05, tide).mul(float(1).sub(coast))).mul(smoothstep(-1.5, -0.3, h)).mul(loose).toConst();
-        const film = max(smoothstep(0.62, 0.12, tide).mul(coast), smoothstep(0.24, 0.0, tide).mul(float(1).sub(coast))).mul(loose).toConst();
+        // (sand that a wave has just left shines like glass; the mud and rotted leaves on a lake's bank hold their water, and are only dark:
+        // a bank that mirrored the sky would draw a blue line round the whole lake)
+        const film = max(smoothstep(0.62, 0.12, tide).mul(coast), smoothstep(0.24, 0.0, tide).mul(float(1).sub(coast)).mul(0.22)).mul(loose).toConst();
         // the line the last tide left: shreds of weed and bits of wood, not a stain
         const line = beach.mul(smoothstep(0.13, 0.02, abs(h.sub(1.85).add(nm.r.sub(0.5).mul(0.9)).add(ns.g.sub(0.5).mul(0.35))))).mul(smoothstep(0.42, 0.6, ns.r)).mul(loose).toConst();
         If(line.greaterThan(0.01), () => {
@@ -515,8 +517,8 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             col.mulAssign(float(1).sub(smoothstep(0.03, 0.1, sunward).mul(float(1).sub(shred)).mul(0.5)));
             col.assign(mix(col, mix(vec3(0.05, 0.034, 0.018), vec3(0.17, 0.125, 0.07), smoothstep(0.4, 0.62, kelp)).mul(rise.mul(0.9).add(1.0)), shred.mul(0.9))); rough.assign(mix(rough, 0.8, shred)); ao.assign(mix(ao, 0.75, shred));
         });
-        col.assign(mix(col, col.mul(vec3(0.44, 0.42, 0.4)), damp));
-        rough.assign(mix(rough, 0.5, damp.mul(0.7))); rough.assign(mix(rough, 0.14, film.mul(0.85)));
+        col.assign(mix(col, col.mul(mix(vec3(0.46, 0.39, 0.31), vec3(0.44, 0.42, 0.4), coast)), damp));
+        rough.assign(mix(rough, mix(0.85, 0.5, coast), damp.mul(0.7))); rough.assign(mix(rough, 0.14, film.mul(0.85)));
         n.assign(normalize(mix(n, n0, film.mul(0.8))));
         // the bed of the sea and the lagoon
         const under = smoothstep(0.1, -0.7, h).toConst();
