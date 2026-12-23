@@ -10,6 +10,7 @@ import {
     positionLocal, positionGeometry, normalGeometry, cameraPosition, uv, saturate, select, varying, modelWorldMatrix, cameraProjectionMatrix, cameraViewMatrix, vec4, Fn,
 } from 'three/tsl';
 import { smoothstep, time } from './tsl.js';
+import { thins } from './far.js';
 import * as TSL from 'three/tsl';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mulberry32, lerp, clamp as cl, catmull, smoothstep as ss } from './noise.js';
@@ -704,10 +705,12 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             // (and along its foot the black band a screen is bonded by, which also hides where it meets the body)
             const gl = gloss(0.08, 0.1, 0.6), frit = smoothstep(0.83, 0.812, positionGeometry.y), through = mix(float(0.62), float(0.3), smoothstep(1.02, 1.13, positionGeometry.y)).mul(float(1).sub(frit));
             glass.colorNode = gl.shine.add(vec3(0.012, 0.02, 0.024).mul(daylight).mul(float(1).sub(frit)));
-            glass.opacityNode = float(1).sub(through.mul(float(1).sub(gl.fres)));
+            glass.opacityNode = float(1).sub(through.mul(float(1).sub(gl.fres))); thins(glass, 230, 370);
             const m = new THREE.Mesh(pane.build(), glass); m.renderOrder = 20; add(m, g, false);
         }
 
+        // (from the air it is a red speck that crawls: it is gone before it is that small, see far.js)
+        thins(paint, 230, 370); thins(parts, 230, 370);
         // ---- a wheel: tyre, rim, ten spokes, a disc behind them. Its outer face looks along +z.
         const wheelGeo = (() => {
             const b = bag(), SEG = [18, 22, 26, 28][Q], R = 0.32, HW = 0.108, RR = 0.214, up = new THREE.Matrix4().makeRotationX(Math.PI / 2);
@@ -754,7 +757,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             const jm = new THREE.NodeMaterial(); jm.transparent = true; jm.depthWrite = false; jm.side = THREE.DoubleSide; jm.blending = THREE.AdditiveBlending; jm.fog = false;
             jm.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(mid.add(side.mul(positionGeometry.x.mul(b.y).mul(SCALE))), 1));
             // (end on it is a round thing and a strip cannot be: what is left then is the glow in the bell)
-            const endOn = varying(smoothstep(0.985, 0.8, abs(dot(dir, eye)))), gain = varying(b.z), sd = varying(b.w), lng = varying(b.x);
+            const endOn = varying(smoothstep(0.985, 0.8, abs(dot(dir, eye)))), gain = varying(b.z), away = varying(smoothstep(370, 230, length(cameraPosition.sub(from)))), sd = varying(b.w), lng = varying(b.x);
             jm.fragmentNode = Fn(() => {
                 const x = uv().x.sub(0.5).mul(2), s = uv().y, m = s.mul(lng), t = time;
                 const n1 = texture(noiseTex, vec2(m.mul(0.16).sub(t.mul(1.9)), x.mul(0.22).add(sd))).r.sub(0.5), n2 = texture(noiseTex, vec2(m.mul(0.6).sub(t.mul(4.7)), x.mul(0.7).add(sd.mul(3)))).g.sub(0.5);
@@ -768,7 +771,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
                 const knot = smoothstep(0.0, i.mul(0.12).add(0.5), tri.sub(r.div(s.mul(0.25).add(0.17)))).mul(exp(i.mul(-0.85))).mul(alive).mul(smoothstep(0.1, 0.35, k)).mul(step(i, 4.5));
                 const edge = smoothstep(1.0, 0.7, abs(x)).mul(smoothstep(1.0, 0.55, s)).mul(smoothstep(0.0, 0.006, s));
                 const c = mix(vec3(0.05, 0.17, 1.0), vec3(0.24, 0.1, 0.85), smoothstep(0.1, 0.8, s)).mul(sheath).mul(1.9).add(vec3(0.42, 0.7, 1.0).mul(core).mul(3.6)).add(vec3(0.8, 0.92, 1.0).mul(knot).mul(4.8));
-                return vec4(c.mul(edge).mul(gain).mul(endOn).mul(sin(t.mul(61).add(sd.mul(20))).mul(0.06).add(0.94)), 1);
+                return vec4(c.mul(edge).mul(gain).mul(endOn).mul(away).mul(sin(t.mul(61).add(sd.mul(20))).mul(0.06).add(0.94)), 1);
             })();
             const jet = new THREE.Mesh(jg, jm); jet.frustumCulled = false; jet.renderOrder = 23; jet.name = 'jets'; g.add(jet);
         }
@@ -796,7 +799,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         let bank = 0;
         const START = period * 0.86;                 // so that it is already on its way in when the stop is reached
         sets.push({
-            x: pl.cam[0], z: pl.cam[2], range: 900,
+            x: pl.cam[0], z: pl.cam[2], range: 460,
             show(near) { g.visible = near; car.near = near; },
             run(t, dt) {
                 const u = uAt(t + START);

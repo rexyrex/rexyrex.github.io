@@ -157,7 +157,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     await say('Carving the stones', 0.89);
     await scenes.ready;
     // the low green over everything; it grows round whatever has been stood on the ground, so it comes last
-    footprints.mask([props.group, scenes.group], [[SITES.contact.x, SITES.contact.z, 1.3]]);
+    footprints.mask([props.group, scenes.group], [[SITES.contact.x, SITES.contact.z, 1.3]].concat(props.stands));
     const cover = createCover({ grove: flora.grove, island, quality: flags.nocover ? { ...q, blades: 0 } : q, atmosphere, terrain, noiseTex, footprints });
     scene.add(cover.group);
     // and what drifts in the air over it

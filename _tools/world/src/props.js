@@ -25,6 +25,7 @@ export function createProps({ island, places, quality, atmosphere, terrain, nois
     const updates = [];
     const uCamRight = uniform(new THREE.Vector3(1, 0, 0)), uCamUp = uniform(new THREE.Vector3(0, 1, 0));
     const clear = [];       // [x, z, r] kept free of plants
+    const stands = [];      // [x, z, r] what the merged things take up on the ground: each is one mesh, and the box round one of those is no footprint
     let lavaAt = null;      // the middle of the lava lake, for whatever flies over it
 
     const ground = (x, z) => island.heightAt(x, z);
@@ -67,11 +68,11 @@ export function createProps({ island, places, quality, atmosphere, terrain, nois
 
     // ==== stone keyboard ===========================================================
     const keyboard = createKeyboard({ island, terrain, atmosphere, quality, surf, noiseTex, clear });
-    group.add(keyboard.group); updates.push(keyboard.update);
+    group.add(keyboard.group); updates.push(keyboard.update); stands.push(...keyboard.stands);
     const pressKey = keyboard.press;
 
     // ==== balloons over the sea cliffs =============================================
-    const flock = createBalloons({ island, places, quality, atmosphere }), balloons = flock.list;
+    const flock = createBalloons({ island, places, quality, atmosphere, noiseTex }), balloons = flock.list;
     group.add(flock.group); updates.push(flock.update);
     // pop the balloon under a ray; returns true when one burst
     const ray = new THREE.Raycaster();
@@ -113,11 +114,11 @@ export function createProps({ island, places, quality, atmosphere, terrain, nois
     const update = (t, dt, camera) => {
         camera.matrixWorld.extractBasis(_r, _u, _f);
         uCamRight.value.copy(_r); uCamUp.value.copy(_u);
-        for (const f of updates) f(t, dt);
+        for (const f of updates) f(t, dt, camera);
     };
 
     return {
-        group, update, clear, balloons, pressKey, pop, uActivity, uFire, lava: lavaAt,
+        group, update, clear, stands, balloons, pressKey, pop, uActivity, uFire, lava: lavaAt,
         setActivity(v) { uActivity.value = v; }, setFire(v) { uFire.value = v; },
         balloonsLeft() { return balloons.filter((b) => b.alive).length; },
     };
