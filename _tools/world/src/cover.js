@@ -209,8 +209,9 @@ function clumps({ grove, group, amount, island, quality, terrain, noiseTex, foot
     // (How steeply one may look down on a tuft that is a picture before it gives way. On the phones most of the turf
     // is such pictures, at half the size: they stay longer, and are read a size sharper, or the blades run into lumps.)
     const LOOK = amount >= 0.6 ? 0.46 : 0.64, FINER = amount >= 0.6 ? 0 : 1.3;
-    // (a cloth is taken up as the lens climbs away from it: how much of it is still down, seen from this high)
-    const down = (B, h) => smoothstep(B * 0.62, B * 0.42, uEye.y.sub(h));
+    // (a cloth is taken up as the lens climbs away from it: how much of it is still down, seen from this high. From
+    // higher than the highest place anyone stands a tuft is a pixel, and the ground is painted with its own)
+    const gone = (B) => Math.min(B * 0.62, 26), down = (B, h) => smoothstep(gone(B), gone(B) * 0.66, uEye.y.sub(h));
 
     const material = (B, uMid, inner, uKind, uWide, uDry, card, tallest) => {
         const m = new LeafMaterial({ side: THREE.DoubleSide });
@@ -289,7 +290,7 @@ function clumps({ grove, group, amount, island, quality, terrain, noiseTex, foot
         const e = camera.position, up = e.y - Math.max(0, island.heightAt(e.x, e.z)); uEye.value.copy(e); camera.getWorldDirection(fwd); const fl = Math.hypot(fwd.x, fwd.z) || 1;
         pm.copy(camera.matrixWorld).invert().premultiply(camera.projectionMatrix); fr.setFromProjectionMatrix(pm, camera.coordinateSystem);
         for (const c of cloths) {
-            const B = c.B, mx = e.x + (fwd.x / fl) * B * 0.34, mz = e.z + (fwd.z / fl) * B * 0.34, on = up < B * 0.62; c.uMid.value.set(mx, mz);
+            const B = c.B, mx = e.x + (fwd.x / fl) * B * 0.34, mz = e.z + (fwd.z / fl) * B * 0.34, on = up < gone(B); c.uMid.value.set(mx, mz);
             if (!on) { for (const k of c.list) k.mesh.visible = false; continue; }
             // (a square that the cloth's edge runs through lies partly at one side of it and partly at the other)
             const half = B / SIDE / 2; let same = true, some = 0;
