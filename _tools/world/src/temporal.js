@@ -166,10 +166,12 @@ export class Temporal extends THREE.Node {
     resolved(sharp = 0.35) {
         const t = this.out, px = vec2(1).div(this.outSize), e = this.exposure;
         const c4 = t.sample(screenUV).toConst(), c = c4.rgb.toVar(), young = smoothstep(10.0, 3.0, c4.a.fract().mul(64)).toConst();
-        const l = (x, y) => t.sample(screenUV.add(vec2(x, y).mul(px))).x;
-        const a = l(1, 0).toConst(), b = l(-1, 0).toConst(), d = l(0, 1).toConst(), g = l(0, -1).toConst();
+        const l = (x, y) => t.sample(screenUV.add(vec2(x, y).mul(px))).toConst();
+        const la = l(1, 0), lb = l(-1, 0), ld = l(0, 1), lg = l(0, -1), a = la.x, b = lb.x, d = ld.x, g = lg.x;
+        // (not along the outline of what flies past: that is only as fine as the few frames it is known from, and sharpened it is a row of teeth)
+        const same = max(max(abs(la.a.floor().sub(c4.a.floor())), abs(lb.a.floor().sub(c4.a.floor()))), max(abs(ld.a.floor().sub(c4.a.floor())), abs(lg.a.floor().sub(c4.a.floor())))).lessThan(1.5).toConst();
         const lo = min(c.x, min(min(a, b), min(d, g))), hi = max(c.x, max(max(a, b), max(d, g)));
-        const y = clamp(c.x.add(c.x.mul(4).sub(a).sub(b).sub(d).sub(g).mul(select(c4.a.greaterThan(1.99), float(Math.min(1, sharp * 2)), float(sharp)).mul(0.25))), mix(c.x, lo, 0.6), mix(c.x, hi, 0.6)).toConst();
+        const y = clamp(c.x.add(c.x.mul(4).sub(a).sub(b).sub(d).sub(g).mul(select(c4.a.greaterThan(1.99), select(same, float(Math.min(1, sharp * 1.6)), float(0)), float(sharp)).mul(0.25))), mix(c.x, lo, 0.6), mix(c.x, hi, 0.6)).toConst();
         c.assign(vec3(y, c.yz.mul(y.div(max(c.x, 1e-4)))));
         If(young.greaterThan(0.01), () => {
             const step = max(this.outSize.x.div(this.inSize.x), 1.0).toConst(), h = step.mul(0.75).toConst();
