@@ -26,6 +26,8 @@ const SHAPE = { block: 0, slab: 1, wedge: 2, tooth: 3, hump: 4, split: 5, knob: 
 const FRESH = [SHAPE.block, SHAPE.slab, SHAPE.wedge, SHAPE.tooth, SHAPE.split, SHAPE.stone, SHAPE.flag];      // broken not long ago
 const WORN = [SHAPE.hump, SHAPE.knob, SHAPE.cobble, SHAPE.hump, SHAPE.flag, SHAPE.cobble];                    // rolled by water, or old
 
+// on the crater's near edge: [metres along it, metres back from where the ground is lost from sight, size]
+const RIM = [[-6.6, 0.1, 1.1], [-4.9, 0.1, 1.3], [-3.7, 0.6, 0.45], [-2.9, 0, 0.95], [-2.0, 0.5, 0.4], [-0.9, -0.1, 1.15], [-0.1, 0.3, 0.5], [1.6, 0.1, 0.55], [2.3, 0, 1.25], [3.2, 0.5, 0.5], [4.3, 0.1, 1.0], [5.7, 0.1, 0.8], [0.75, 0, 0.75]];
 const LEDGE = [[306.4, 499, 0.9], [307.4, 495.8, 1.2], [306.6, 493.6, 0.7], [307.6, 491.2, 1.0], [306.8, 488.6, 1.3], [308, 486, 0.8]];
 
 export async function loadRocks({ base = '/assets/island/ground/', size = 512 } = {}) {
@@ -121,7 +123,8 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         let lo = 1e9, hi = -1e9;
         for (let i = 0; i < b.pts.length; i += 3) { V.set(b.pts[i], b.pts[i + 1], b.pts[i + 2]).applyQuaternion(Q); if (V.y < lo) lo = V.y; if (V.y > hi) hi = V.y; }
         // (on a slope it stands on the lowest ground it touches)
-        let g = h; if (anywhere) g = h - 0.12 * s; else if (at === null) for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g = Math.min(g, island.heightAt(x + a * s * 0.6, z + c * s * 0.6));
+        let g = h; if (at === null) for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g = Math.min(g, island.heightAt(x + a * s * 0.6, z + c * s * 0.6));
+        if (anywhere && at === null) g = lerp(h - 0.12 * s, g, 0.6);
         const y = g - (lo + (hi - lo) * sink) * s;
         // what stone it is
         const v = rnd(), w = rnd(), bright = lerp(0.72, 1.25, rnd());
@@ -131,10 +134,10 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         if (vol > 0.42) c = v < 0.72 ? [0.062, 0.057, 0.055] : v < 0.9 ? [0.1, 0.09, 0.083] : [0.12, 0.062, 0.043];
         // (in the pit they are pieces of its walls, and as dusty)
         if (vol > 0.42 && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 74) c = [lerp(0.13, 0.22, v), lerp(0.1, 0.165, v), lerp(0.08, 0.125, v)];
-        const dry = cl(Math.max(strata, coast && h < 7 ? 0.8 : 0, 0), 0, 1);
+        const pit = vol > 0.42 && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 74, dry = cl(Math.max(strata, coast && h < 7 ? 0.8 : pit ? 0.55 : 0), 0, 1);
         const moss = cl((veg * 1.3 + island.wetAt(x, z) * 0.35 - 0.12) * (1 - strata) * (1 - vol) * (coast && h < 6 ? 0 : 1) * lerp(0.35, 1.25, w), 0, 1);
         rocks.push(x, y, z, s, Q.x, Q.y, Q.z, Q.w, shape, c[0] * bright, c[1] * bright, c[2] * bright, moss, dry, rnd(), coast ? 1.25 : 0.28);
-        if (footprints && s > 0.12 && stops.some((p) => Math.hypot(x - p.cam[0], z - p.cam[2]) < 64)) footprints.add(x, z, s * 0.74);
+        if (footprints && s > 0.12 && stops.some((p) => Math.hypot(x - p.cam[0], z - p.cam[2]) < 64)) footprints.add(x, z, s * 0.74, s > 0.9, true, 1);
         if (s > 0.55) for (const p of stops) if (Math.hypot(x - p.focus.x, z - p.focus.z) < (p.zone || 0) + 12) { clear.push([x, z, s * 0.8]); break; }
         return true;
     };
@@ -147,6 +150,18 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
             put(x + Math.cos(a) * r - gx / gl * pull * r, z + Math.sin(a) * r - gz / gl * pull * r, k, set, opt);
         }
     };
+
+    // Where the crater's edge is cut coarsely it is one smooth line. There a few large ones break it, most of each in the ground:
+    // they are what is left standing of the shelf (and looked down on from close by, a stone that only touches it hovers).
+    // (First of all, so that chance deals them the same shapes whatever else changes on the island.)
+    if (quality.flora < 0.5) for (const p of stops) if (p.id === 'games') {
+        const a0 = Math.atan2(p.cam[2] - p.site.z, p.cam[0] - p.site.x), at = (a, r) => island.heightAt(p.site.x + Math.cos(a) * r, p.site.z + Math.sin(a) * r);
+        for (const [along, out, s] of RIM) {
+            const a = a0 + along / 50; let r = 0, top = -1e9;
+            for (let q = 57; q > 44; q -= 0.25) { const e = (at(a, q) - p.cam[1]) / Math.hypot(p.site.x + Math.cos(a) * q - p.cam[0], p.site.z + Math.sin(a) * q - p.cam[2]); if (e > top) { top = e; r = q; } }
+            r += out; put(p.site.x + Math.cos(a) * r, p.site.z + Math.sin(a) * r, s, [SHAPE.block, SHAPE.slab, SHAPE.split], { at: at(a, r) - 0.1 * s, anywhere: true, sink: 0.55, tumble: 0.3 });
+        }
+    }
 
     const STEP = 8.5, R = 1080, many = quality.flora < 0.3 ? 0.5 : quality.flora < 0.5 ? 0.7 : 1;
     for (let gz = -R; gz < R; gz += STEP) for (let gx = -R; gx < R; gx += STEP) {
@@ -177,9 +192,10 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     for (const p of stops) if (p.id === 'games') {
         const a0 = Math.atan2(p.cam[2] - p.site.z, p.cam[0] - p.site.x), at = (a, r) => island.heightAt(p.site.x + Math.cos(a) * r, p.site.z + Math.sin(a) * r);
         for (let k = -22; k <= 22; k += quality.flora < 0.5 ? 1.5 : 0.6) {
+            if (quality.flora < 0.5 && Math.abs(k) < 5) continue;          // (the ones placed by hand stand there)
             // (from the shelf inwards to where it begins to fall away)
             const a = a0 + (k + rnd()) * 0.034, shelf = at(a, 56); let r = 55; while (r > 44 && at(a, r) > shelf - 1.5) r -= 0.5;
-            const q = r - 0.4 + 3.4 * rnd(); put(p.site.x + Math.cos(a) * q, p.site.z + Math.sin(a) * q, broken(0.2, 1.0), FRESH, { anywhere: true, sink: 0.3, tumble: 0.5 });
+            const q = r - 0.4 + 3.4 * rnd(); put(p.site.x + Math.cos(a) * q, p.site.z + Math.sin(a) * q, broken(0.2, 1.0), FRESH, { anywhere: true, sink: quality.flora < 0.5 ? 0.55 : 0.3, tumble: 0.5 });
         }
     }
     // along an edge somebody stands at, what is about to go over
@@ -235,7 +251,10 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
             const layer = int(kind.x.add(0.5)), bias = quality.taa ? 0.62 : 1, dx = dFdx(vUV).mul(bias), dy = dFdy(vUV).mul(bias);
             const c = texture(scans.color, vUV).depth(layer).grad(dx, dy).rgb.toConst(), d = texture(scans.data, vUV).depth(layer).grad(dx, dy).toConst();
             const n = normalize(turn(d.xyz.mul(2).sub(1), q)).toVar(), P = positionWorld;
-            const col = c.div(0.35).mul(kind.yzw).toVar(), ao = d.w.toVar(), rough = float(0.88).toVar();
+            // (0.35 is what each picture comes to on the whole. The bare breaks of one or two are nearly three times that, and
+            // on pale stone would be whiter than any rock is.)
+            const over = max(dot(c, vec3(0.3, 0.6, 0.1)).div(0.35).sub(1), 0).toConst();
+            const col = c.div(over.mul(0.6).add(1).mul(0.35)).mul(kind.yzw).toVar(), ao = d.w.toVar(), rough = float(0.88).toVar();
             const dist = length(P.sub(uEye)).toConst();
             if (FULL && ground && l < 2) {
                 // the grain of the stone, finer than its own picture has it: looked at from the side it faces most

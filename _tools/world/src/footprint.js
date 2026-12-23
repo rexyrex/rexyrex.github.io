@@ -32,7 +32,8 @@ export function createFootprints({ island, count }) {
     const loose = [];
     // `shade: false`: ground kept bare for something that only sometimes lies there (a stone that is knocked over)
     // `taken: false`: shade alone, for what the grass grows right up to (a bush, a fern)
-    const add = (x, z, r, shade = true, taken = true) => { loose.push([x, z, r, shade, taken]); };
+    // `close`: how dark it is right at its foot. (Spread a metre wide, the shade of something smaller than that is none.)
+    const add = (x, z, r, shade = true, taken = true, close = 0) => { loose.push([x, z, r, shade, taken, close]); };
     // Things that are knocked over and stood up again (the standing stones). Each is drawn twice, upright and
     // lying, and its shade is spread from both; the ground then wears a mix of the two, by how far over the
     // thing is. The ground is kept bare under both.
@@ -145,6 +146,11 @@ export function createFootprints({ island, count }) {
                 for (let j = 0; j < TILE; j++) for (let i = 0; i < TILE; i++) { let a = 0; for (let k = -R; k <= R; k++) a += tmp[Math.min(TILE - 1, Math.max(0, j + k)) * TILE + i]; tmp2[j * TILE + i] = a / (2 * R + 1); }
             }
             for (let i = 0; i < TILE * TILE; i++) data[(o + i) * 2 + 1] = Math.round(255 * Math.min(1, tmp2[i] * 1.7));
+            for (const [x, z, r, , , close] of loose) {
+                if (!close) continue;
+                const cx = (x - t.x) / SPAN * TILE - 0.5, cz = (z - t.z) / SPAN * TILE - 0.5, q = (r / SPAN) * TILE, soft = 1.4 + 0.7 * q, w = q + soft;
+                for (let j = Math.max(0, Math.ceil(cz - w)); j <= Math.min(TILE - 1, cz + w); j++) for (let i = Math.max(0, Math.ceil(cx - w)); i <= Math.min(TILE - 1, cx + w); i++) { const k = (o + j * TILE + i) * 2 + 1; data[k] = Math.max(data[k], 255 * close * Math.min(1, Math.max(0, (w - Math.hypot(i - cx, j - cz)) / soft)) ** 1.5); }
+            }
             if (staticShade.has(layer)) staticShade.set(layer, Float32Array.from(tmp2));
         });
         tex.needsUpdate = true;
