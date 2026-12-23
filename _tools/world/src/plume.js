@@ -50,7 +50,7 @@ export function plumeShade(sunDir, strength = 0.85) {
 // `at`: the middle of the lake; `rim`: how far above it the crater ends; `activity`: 0.35 at rest, 1 when the mountain answers
 export function createPlume({ atmosphere, quality, at, rim, activity }) {
     const { uSunDir, uSunColor, skyLookup, hg } = atmosphere, noise = atmosphere.clouds.volume.tex;
-    const N = [18, 28, 54, 80][quality.post] || 24, STEP = quality.post >= 2 ? 2.7 : 4.5, TO_SUN = quality.post >= 2 ? 3 : 2, fine = quality.post >= 1;
+    const N = [18, 28, 48, 64][quality.post] || 24, STEP = quality.post >= 2 ? 3.4 : 4.5, TO_SUN = quality.post >= 2 ? 3 : 2, fine = quality.post >= 1;
     const o = vec3(at.x, at.y, at.z), push = float(0.42).add(activity.mul(0.58));
 
     // Where a point is in the column's own terms, and how deep inside it (metres; below zero outside).
