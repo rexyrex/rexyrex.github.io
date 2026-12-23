@@ -7,9 +7,9 @@
 import * as THREE from 'three/webgpu';
 import {
     Fn, uniform, texture, vec2, vec3, vec4, float, normalize, max, min, sqrt, exp, pow, dot, mix, clamp, abs, atan, length, acos, output,
-    positionWorld, cameraPosition, modelViewProjection, saturate, select, step,
+    positionWorld, cameraPosition, modelViewProjection, saturate, select, step, fract, interleavedGradientNoise, screenCoordinate,
 } from 'three/tsl';
-import { smoothstep, grain } from './tsl.js';
+import { smoothstep, grain, grainSeed } from './tsl.js';
 import { dataTexture } from './textures.js';
 import { bakeCloudField, createClouds, TILE, BASE } from './clouds.js';
 
@@ -250,8 +250,8 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
     domeMat.vertexNode = Fn(() => { const p = modelViewProjection; p.z.assign(p.w); return p; })();
     domeMat.colorNode = Fn(() => {
         const dir = normalize(positionWorld.sub(cameraPosition)).toConst(), mu = dot(dir, uSunDir);
-        if (!quality.clouds.direct) { const c = mapped(dir); return vec4(c.add(sunGlow(mu).mul(smoothstep(6.0, 2.0, c.g))), 1); }
-        const s = skyAlong(cameraPosition, dir, { steps: quality.clouds.steps, sunSteps: quality.clouds.sun, jitter: grain(), drift: clouds.uDrift, churn: clouds.uChurn });
+        if (!(quality.direct ?? quality.clouds.direct)) { const c = mapped(dir); return vec4(c.add(sunGlow(mu).mul(smoothstep(6.0, 2.0, c.g))), 1); }
+        const s = skyAlong(cameraPosition, dir, { from: map.nearest(dir), steps: quality.clouds.steps, sunSteps: quality.clouds.sun, jitter: grain(), pick: fract(interleavedGradientNoise(screenCoordinate.yx.add(vec2(71, 23))).add(grainSeed.mul(0.7548777))), drift: clouds.uDrift, churn: clouds.uChurn });
         return vec4(s.col.add(sunGlow(mu).mul(s.open)), 1);
     })();
     domeMat.toneMapped = true;

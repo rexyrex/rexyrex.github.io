@@ -66,7 +66,13 @@ export function bakeCloudField(sunDir, seed = 20, cover = 0.14) {
         const h = (k + 0.5) * dh, u = Math.round((ax * h) / cell), v = Math.round((az * h) / cell);
         for (let j = 0; j < N; j++) { const row = wrap(j + v) * N; for (let i = 0; i < N; i++) { const q = T[row + wrap(i + u)] - h + 30; if (q > 0) shade[j * N + i] += (q > 70 ? 1 : q / 70) * dl; } }
     }
-    for (let o = 0; o < N * N; o++) { shade[o] = Math.exp(-shade[o] / 95); data[o * 4] = half(T[o]); data[o * 4 + 1] = half(size[o]); data[o * 4 + 3] = half(1); }
+    // and how high the shade of the clouds up-sun stands at each place: whatever is that far below it is in the dark
+    const line = new Float32Array(N * N).fill(-1500), flat = Math.hypot(sunDir.x, sunDir.z), sl = sunDir.y / flat;
+    for (let k = 3; k < 60; k++) {
+        const d = k * cell, u = Math.round((sunDir.x / flat) * k), v = Math.round((sunDir.z / flat) * k), drop = d * sl;
+        for (let j = 0; j < N; j++) { const row = wrap(j + v) * N; for (let i = 0; i < N; i++) { const q = T[row + wrap(i + u)] - drop, o = j * N + i; if (q > line[o]) line[o] = q; } }
+    }
+    for (let o = 0; o < N * N; o++) { shade[o] = Math.exp(-shade[o] / 95); data[o * 4] = half(T[o]); data[o * 4 + 1] = half(size[o]); data[o * 4 + 2] = half(line[o]); data[o * 4 + 3] = half(1); }
     const tex = dataTexture(data, N, N, { type: THREE.HalfFloatType, repeat: true });
     return { tex, shade, N, T };
 }
@@ -127,8 +133,9 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
     // clouds shrink as they come over it and grow again beyond. 1 out at sea, 0 over the middle.
     const roomFor = (xz) => smoothstep(700.0, 2100.0, length(xz.sub(vec2(-40, 60))));
 
-    // x: how far a cloud reaches above its base here, or how far off the nearest is (below zero); y: how big it is
-    const column = (xz, drift) => { const f = texture(field.tex, xz.add(drift).div(TILE)).level(0).rg; return vec2(f.x.sub(float(1).sub(roomFor(xz)).mul(850)), f.y); };
+    // x: how far a cloud reaches above its base here, or how far off the nearest is (below zero); y: how big it is; z: how high the shade
+    // of the clouds up-sun stands
+    const column = (xz, drift) => { const f = texture(field.tex, xz.add(drift).div(TILE)).level(0).rgb, less = float(1).sub(roomFor(xz)).mul(850); return vec3(f.x.sub(less), f.y, f.z.sub(less)); };
 
     // metres inside the cloud (below zero outside). p.y is counted from the clouds' base.
     // (whole numbers of them to a square of sky, so the pattern still meets itself when the drift comes round)
@@ -148,7 +155,7 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
 
     const SIGMA = 0.07;                                           // how fast a dense cloud puts out light, per metre
     // `steps`, `sunSteps`: how finely; `jitter`: a number from 0 to 1. Returns light (rgb) and what still gets through (a)
-    const march = (ro, rd, { steps, sunSteps, jitter, drift, churn, limit = null, fine = true, sky }) => Fn(() => {
+    const march = (ro, rd, { steps, sunSteps, jitter, pick = jitter, drift, churn, limit = null, fine = true, sky, from = null, mark = null }) => Fn(() => {
         const mu = dot(rd, uSunDir), flat = max(length(rd.xz), 1e-3).toConst();
         const y0 = ro.y.sub(BASE).toConst(), low = float(-30), high = float(TOP);
         // where the ray meets a level: the sea curves away, and a far cloud stands that much lower
@@ -158,56 +165,65 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
             .ElseIf(y0.lessThan(high), () => { t1.assign(select(rd.y.greaterThan(0), meet(high), low.sub(y0).div(min(rd.y, -1e-4)))); })
             .Else(() => { If(rd.y.lessThan(-1e-4), () => { t0.assign(high.sub(y0).div(rd.y)); t1.assign(low.sub(y0).div(rd.y)); }); });
         t1.assign(min(t1, limit ? min(limit, FAR) : float(FAR)));
-        const light = vec3(0).toVar(), through = float(1).toVar(), t = float(t0).add(max(t0.mul(0.0028), 14).mul(jitter)).toVar(), stride = mix(0.62, 0.95, jitter).toConst(), reach = float(0).toVar(), weight = float(1e-5).toVar();
-        const sigma = float(SIGMA);
-        // sunlight inside a cloud has bounced many times: a sharp forward lobe where it is thin, and under
-        // it two broad ones that reach much deeper
-        const lobe = hg(mu, float(0.78)).mul(0.9).add(hg(mu, float(-0.25)).mul(0.25)).toConst(), mid = hg(mu, float(0.42)).mul(0.55).add(0.055).toConst();
-        const above = skyLookup(vec3(0, 1, 0)).toConst(), round = skyLookup(vec3(rd.x, 0.25, rd.z)).toConst();
+        // (`from`: how far off the first cloud is, if that is known already)
+        if (from) t0.assign(max(t0, from.mul(0.985).sub(40)));
+        const through = float(1).toVar(), t = float(t0).add(max(t0.mul(0.0036), 17).mul(jitter)).toVar(), stride = mix(0.62, 0.95, jitter).toConst(), reach = float(0).toVar(), weight = float(0).toVar();
+        // Of all the points along the ray that send light back, one is chosen, each by its share, and only that one
+        // is lit: the next frame chooses another, and together they come to what lighting every one would give
+        const at = vec3(0).toVar(), what = vec4(0).toVar(), luck = float(pick).toVar();
         If(t1.greaterThan(t0), () => {
             Loop(steps, () => {
-                If(t.greaterThan(t1).or(through.lessThan(0.012)), () => { Break(); });
-                const px = max(t.mul(0.0014), float(7)).toConst();
+                If(t.greaterThan(t1).or(through.lessThan(0.05)), () => { Break(); });
+                const px = max(t.mul(0.0019), float(9)).toConst();
                 const p = ro.add(rd.mul(t)).toVar(); p.y.addAssign(t.mul(t).mul(0.5 / EARTH).sub(BASE));
                 const col = column(p.xz, drift).toConst();
                 // (nothing here swells a cloud by more than this)
-                const clear = col.x.sub(max(p.y, 0)).add(col.y.mul(130)).toConst();
+                const wide = mark ? t.mul(0.008).add(25).toConst() : float(0);
+                const clear = col.x.sub(max(p.y, 0)).add(col.y.mul(130)).add(wide).toConst();
                 If(clear.lessThan(0), () => { t.addAssign(max(clear.negate().mul(stride).div(max(flat, 0.35)), px.mul(1.5))); Continue(); });
                 const b = body(p, col, drift, churn), s = float(b.s).toVar(), crease = float(b.crease).toVar();
-                const near = fine ? smoothstep(18000.0, 3000.0, t).mul(mix(0.6, 1.0, col.y)).toConst() : null;
+                const near = fine ? smoothstep(18000.0, 3000.0, t).mul(mix(0.6, 1.0, col.y)).toConst() : float(0);
                 if (fine) If(s.greaterThan(-32).and(s.lessThan(70)), () => {
                     const f = grit(p, drift, churn).toConst();
                     s.addAssign(curls(f).mul(near)); crease.assign(mix(crease, crease.mul(0.5).add(f.r.mul(0.3)).add(f.g.mul(0.2)), near));
                 });
-                If(s.lessThanEqual(0), () => { t.addAssign(max(s.negate().mul(stride).mul(0.8), px)); Continue(); });
-                const ds = min(px.mul(mix(2.6, 1.3, through)), t1.sub(t).add(1)).toConst(), rho = thick(s, p.y).mul(sigma).toConst();
-                // toward the sun: a few strides, each longer than the last
-                const tau = float(0).toVar();
-                {
-                    let d = 0, w = 14;
-                    for (let k = 0; k < sunSteps; k++) {
-                        const q = p.add(uSunDir.mul(d + w * 0.5)).toConst(), c = column(q.xz, drift).toConst();
-                        const b2 = body(q, c, drift, churn).s;
-                        tau.addAssign(thick(fine && k < 2 ? b2.add(curls(grit(q, drift, churn)).mul(near)) : b2, q.y).mul(w)); d += w; w *= 2.05;
-                    }
-                }
-                tau.mulAssign(sigma);
-                const h01 = saturate(p.y.div(max(col.x, 60))).toConst(), open = mix(0.5, 1.0, smoothstep(0.35, 0.95, crease)).toConst();
-                const sun = lobe.mul(exp(tau.negate())).add(mid.mul(exp(tau.mul(-0.28)))).add(exp(tau.mul(-0.07)).mul(0.035));
-                // from the sky above, from the bright air all round, and a little off the sea below
-                const amb = above.mul(mix(0.18, 0.62, h01)).add(round.mul(mix(0.16, 0.26, h01))).add(uSunColor.mul(0.009)).mul(open);
-                const L = uSunColor.mul(sun).mul(mix(0.8, 1.0, open)).mul(1.55).add(amb);
-                const a = float(1).sub(exp(rho.mul(ds).negate())).toConst();
-                light.addAssign(L.mul(a).mul(through)); reach.addAssign(t.mul(a).mul(through)); weight.addAssign(a.mul(through));
+                if (mark) If(mark.greaterThan(FAR).and(s.greaterThan(wide.negate())), () => { mark.assign(t); });
+                If(s.lessThanEqual(0), () => { t.addAssign(max(s.negate().mul(stride), px.mul(1.7))); Continue(); });
+                const ds = min(px.mul(mix(3.2, 1.3, through)), t1.sub(t).add(1)).toConst();
+                const a = float(1).sub(exp(thick(s, p.y).mul(ds).mul(-SIGMA))).toConst(), w = a.mul(through).toConst();
+                weight.addAssign(w);
+                const share = w.div(max(weight, 1e-6)).toConst();
+                If(luck.lessThanEqual(share), () => { luck.assign(luck.div(max(share, 1e-6))); at.assign(p); what.assign(vec4(col.x, col.z, crease, near)); reach.assign(t); })
+                    .Else(() => { luck.assign(luck.sub(share).div(max(float(1).sub(share), 1e-6))); });
                 through.mulAssign(float(1).sub(a));
                 t.addAssign(ds);
             });
         });
-        // the air in front of it: it dims what is far off, blue first, and puts the sky's own light in its place
-        const d = reach.div(weight), air = exp(vec3(8.2e-6, 1.52e-5, 3.2e-5).mul(d).mul(1.15).negate());
-        through.assign(mix(through, 1.0, smoothstep(24000.0, FAR, d).pow(1.5))); const a = float(1).sub(through);
-        light.mulAssign(a.div(max(weight, 1e-4)).min(1));
-        return vec4(light.mul(air).add(sky.mul(vec3(1).sub(air)).mul(a)), through);
+        const light = vec3(0).toVar();
+        If(weight.greaterThan(0), () => {
+            // toward the sun: a few strides, each longer than the last; and beyond them, what the clouds further up-sun take
+            const tau = float(0).toVar();
+            let d = 0, w = 14;
+            for (let k = 0; k < sunSteps; k++) {
+                const q = at.add(uSunDir.mul(d + w * 0.5)).toConst(), c = column(q.xz, drift).toConst(), s = body(q, c, drift, churn).s;
+                tau.addAssign(thick(fine && k < 2 ? s.add(curls(grit(q, drift, churn)).mul(what.w)) : s, q.y).mul(w)); d += w; w *= 2.05;
+            }
+            tau.addAssign(clamp(what.y.sub(at.y).add(20).mul(0.8), 0, 260)); tau.mulAssign(SIGMA);
+            const h01 = saturate(at.y.div(max(what.x, 60))).toConst(), open = mix(0.5, 1.0, smoothstep(0.35, 0.95, what.z)).toConst();
+            // sunlight inside a cloud has bounced many times: a sharp forward lobe where it is thin, and under
+            // it two broad ones that reach much deeper
+            const lobe = hg(mu, float(0.78)).mul(0.9).add(hg(mu, float(-0.25)).mul(0.25)), mid = hg(mu, float(0.42)).mul(0.55).add(0.055);
+            const sun = lobe.mul(exp(tau.negate())).add(mid.mul(exp(tau.mul(-0.28)))).add(exp(tau.mul(-0.07)).mul(0.035));
+            // from the sky above, from the bright air all round, and a little off the sea below
+            const amb = skyLookup(vec3(0, 1, 0)).mul(mix(0.18, 0.62, h01)).add(skyLookup(vec3(rd.x, 0.25, rd.z)).mul(mix(0.16, 0.26, h01))).add(uSunColor.mul(0.009)).mul(open);
+            light.assign(uSunColor.mul(sun).mul(mix(0.8, 1.0, open)).mul(1.55).add(amb));
+            // the air in front of it dims what is far off, blue first, and puts the sky's own light in its place;
+            // the furthest melt into the horizon
+            const air = exp(vec3(8.2e-6, 1.52e-5, 3.2e-5).mul(reach).mul(1.15).negate());
+            const gone = saturate(through.sub(0.05).div(0.95)); through.assign(mix(gone, 1.0, smoothstep(24000.0, FAR, reach).pow(1.5)));
+            light.assign(mix(sky, light, air).mul(float(1).sub(through)));
+        });
+        return vec4(light, through);
     })();
 
     // cirrus: ice, far above. Fibres drawn out along the high wind, in patches; thin enough to see the blue through
@@ -235,7 +251,9 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
         mat.fragmentNode = Fn(() => {
             const q = uv(), a = q.x.sub(0.5).mul(TWO_PI), v = saturate(q.y.sub(0.5 / H).div(1 - 1 / H)), y = v.mul(v), r = sqrt(max(float(1).sub(y.mul(y)), 0));
             const rd = vec3(cos(a).mul(r), y, sin(a).mul(r)).toConst();
-            return vec4(skyOf(uEye, rd, { steps: Q.mapSteps, sunSteps: Q.mapSun, jitter: float(0.5), drift: uD, churn: uC, fine: Q.mapFine }), 1);
+            // (the fourth channel: how far off the first cloud is in this direction, erring on the near side)
+            const mark = float(FAR * 1.2).toVar(), c = skyOf(uEye, rd, { steps: Q.mapSteps, sunSteps: Q.mapSun, jitter: float(0.5), drift: uD, churn: uC, fine: Q.mapFine, mark }).toConst();
+            return vec4(c, mark);
         })();
         const quad = new THREE.QuadMesh(mat); quad.name = 'sky map';
         let strip = 0, front = 0, first = true, blend = 1;
@@ -251,7 +269,12 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
             blend = Math.min(1, blend + 1 / S); uBlend.value = blend;
             if (++strip >= S) { strip = 0; front = 1 - front; now.value = rts[front].texture; was.value = rts[1 - front].texture; blend = first ? 1 : 0; uBlend.value = blend; first = false; }
         };
-        return { now, was, uBlend, update, invalidate() { first = true; strip = 0; } };
+        // the nearest cloud in or next to a direction
+        const nearest = (rd) => {
+            const at = mapUV(rd).mul(vec2(W, H)).sub(0.5).floor().add(0.5).toConst(), read = (x, y) => now.sample(at.add(vec2(x, y)).div(vec2(W, H))).level(0).a;
+            return min(min(read(0, 0), read(1, 0)), min(read(0, 1), read(1, 1)));
+        };
+        return { now, was, uBlend, nearest, update, invalidate() { first = true; strip = 0; } };
     };
 
     const update = (renderer, seconds) => {
