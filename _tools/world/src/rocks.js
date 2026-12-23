@@ -117,7 +117,11 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
 
     // ---- where they lie ----------------------------------------------------------------------------------
     const rocks = [], clear = [];                // 16 numbers a rock, as the instances are laid out below
-    const rnd = mulberry32(9071), lake = island.heightAt(VOLCANO.x, VOLCANO.z) + 1.7;
+    // (Chance is dealt afresh for every patch of ground and every kind of stone: with one long run of it for the whole island a
+    // gully cut on the mountain would rearrange the stones at the other end.)
+    let draw = mulberry32(9071);
+    const rnd = () => draw(), deal = (a, b = 0) => { draw = mulberry32((9071 + a * 73856093 + b * 19349663) | 0); };
+    const lake = island.heightAt(VOLCANO.x, VOLCANO.z) + 1.7;
     const Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), NRM = new THREE.Vector3();
     const coastAt = (x, z) => Math.hypot(x * 0.93, z * 1.04) > 600;
     const stops = places.filter((p) => !p.aerial);
@@ -204,6 +208,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
 
     const STEP = 8.5, R = 1080, many = quality.flora < 0.3 ? 0.5 : quality.flora < 0.5 ? 0.7 : 1;
     for (let gz = -R; gz < R; gz += STEP) for (let gx = -R; gx < R; gx += STEP) {
+        deal(Math.round((gx + R) / STEP) + 1, Math.round((gz + R) / STEP) + 1);
         const x = gx + rnd() * STEP, z = gz + rnd() * STEP, luck = rnd(), h = island.heightAt(x, z);
         if (h < -1.2) continue;
         const slope = island.slopeAt(x, z), strata = island.strataAt(x, z), vol = island.volcanicAt(x, z);
@@ -223,15 +228,18 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         }
     }
     // what has come loose from a cliff and got no further than the next ledge
+    deal(2001);
     { const L = island.ledges || []; for (let i = 0; i < L.length; i += 3) if (rnd() < 0.5) put(L[i] + (rnd() - 0.5) * 0.6, L[i + 2] + (rnd() - 0.5) * 0.6, broken(0.16, 0.9), FRESH, { at: L[i + 1], sink: 0.25, tumble: 0.5 }); }
     // The step between the two shelves of the canyon's stop is where a bed of stone comes out of the ground: it
     // has broken up where it lies
+    deal(2002);
     for (const [x, z, s] of LEDGE) { put(x, z, s, [SHAPE.block, SHAPE.slab, SHAPE.split], { anywhere: true, sink: 0.34, tumble: 0.25 }); for (let k = 0; k < 9; k++) put(x + 0.4 + rnd() * 2.6, z + (rnd() - 0.5) * 3.4, broken(0.12, 0.6), FRESH, { anywhere: true, sink: 0.3, tumble: 0.7 }); }
     for (const [x, z, s] of HOLLOW) {
         put(x, z, s, [SHAPE.block, SHAPE.slab, SHAPE.split], { anywhere: true, sink: 0.3, tumble: 0.4 });
         for (let k = 0; k < 14; k++) { const a = rnd() * 6.283, r = s * (0.8 + 2.6 * rnd() * rnd()); put(x + Math.cos(a) * r, z + Math.sin(a) * r, broken(0.07, 0.34), FRESH, { anywhere: true, sink: 0.35, tumble: 0.8 }); }
     }
     // The crater's rim, to both sides of whoever stands on it: the edge is always breaking off
+    deal(2003);
     for (const p of stops) if (p.id === 'games') {
         const a0 = Math.atan2(p.cam[2] - p.site.z, p.cam[0] - p.site.x), at = (a, r) => island.heightAt(p.site.x + Math.cos(a) * r, p.site.z + Math.sin(a) * r);
         for (let k = -22; k <= 22; k += quality.flora < 0.5 ? 1.5 : 0.6) {
@@ -245,6 +253,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     }
     // along an edge somebody stands at, what is about to go over
     for (const p of stops) for (let i = 0; i < 260 * many * many; i++) {
+        deal(2100 + stops.indexOf(p), i);
         const a = rnd() * 6.283, r = 4 + 28 * Math.sqrt(rnd()), x = p.cam[0] + Math.cos(a) * r, z = p.cam[2] + Math.sin(a) * r, h = island.heightAt(x, z);
         if (h < 6 || island.slopeAt(x, z) > 0.44) continue;
         let drop = 0; for (let k = 0; k < 6; k++) drop = Math.max(drop, h - island.heightAt(x + Math.cos(k * 1.047) * 5, z + Math.sin(k * 1.047) * 5));
@@ -254,6 +263,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     for (const p of stops) {
         const n = Math.round(4200 * many);
         for (let i = 0; i < n; i++) {
+            deal(2200 + stops.indexOf(p), i);
             const a = rnd() * 6.283, r = 2.5 + 26 * Math.sqrt(rnd()) * lerp(0.35, 1, rnd()), x = p.cam[0] + p.fwd[0] * 9 + Math.cos(a) * r, z = p.cam[2] + p.fwd[1] * 9 + Math.sin(a) * r;
             const h = island.heightAt(x, z), slope = island.slopeAt(x, z); if (h < -0.4 || slope > 0.3) continue;
             const strata = island.strataAt(x, z), vol = island.volcanicAt(x, z), coast = coastAt(x, z) && h < 6, bank = island.wetAt(x, z) * sstep(1.4, 0.4, h);
@@ -265,6 +275,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     }
 
     // (and at the foot of each large one on the crater's near edge, what has crumbled off it)
+    deal(2004);
     for (const [cx, cz, a, r, s] of rim) for (let k = 0; k < 7; k++) {
         const b = a + (rnd() - 0.5) * 2.6 * s / r, q = r + s * (0.55 + 0.7 * rnd());
         put(cx + Math.cos(b) * q, cz + Math.sin(b) * q, broken(0.08, 0.34) * Math.min(1, 0.5 + s * 0.5), FRESH, { anywhere: true, sink: 0.4, tumble: 0.8 });
@@ -272,11 +283,13 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
 
     // On the slopes of the canyon across from its stop, what the walls above have let go of
     for (const p of stops) if (p.id === 'log') for (let k = 0; k < 420 * many; k++) {
+        deal(2005, k);
         const t = 34 + 110 * rnd(), a = (rnd() - 0.35) * 1.3, c = Math.cos(a), q = Math.sin(a), x = p.cam[0] + (p.fwd[0] * c - p.fwd[1] * q) * t, z = p.cam[2] + (p.fwd[1] * c + p.fwd[0] * q) * t;
         if (island.strataAt(x, z) < 0.4 || island.heightAt(x, z) < 6 || island.slopeAt(x, z) < 0.04 || fbm2(x / 19 + 3, z / 19, 2) < -0.1) continue;
         cluster(x, z, broken(0.55, 2.6), 2, FRESH, { seen: true, sink: 0.34, tumble: 0.6 });
     }
     // (and where the brow of the shelf breaks off, a piece of it)
+    deal(2006);
     put(326.7, 495.6, 1.25, [SHAPE.block], { at: 42.9, anywhere: true, sink: 0.35, tumble: 0.2 });
     // And round the lake, where it meets the wall, what has fallen in and not sunk: a shelf of black rubble, wide in the bays and
     // gone where the wall stands sheer out of the melt.
@@ -286,6 +299,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         level += 1.7;
         const shore = (a) => { let r = 30; while (r < 66 && island.heightAt(VOLCANO.x + Math.cos(a) * r, VOLCANO.z + Math.sin(a) * r) < level) r += 0.25; return r; };
         for (let k = 0; k < 520 * many; k++) {
+            deal(2007, k);
             const a = rnd() * 6.283, heaped = fbm2(Math.cos(a) * 3.1 + 5, Math.sin(a) * 3.1, 3), out = rnd(), s = broken(0.42, 2.4) * (1 - 0.4 * out);
             if (heaped < -0.2 + 0.3 * rnd()) continue;
             const r = shore(a) - 1.4 - out * out * (3 + 9 * Math.max(0, heaped));

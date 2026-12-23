@@ -120,8 +120,9 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         over(beach, LAYER.sand);
         // (what the swell sorts out of a beach lies in long patches near the water)
         over(beach.mul(smoothstep(0.58, 0.72, nm.r.mul(0.6).add(ns.a.mul(0.4)))).mul(smoothstep(1.7, 0.7, h)).mul(0.6), LAYER.pebbles);
-        // sand lies on the floor of the gorge, and drifts over the mesas
-        over(strata.mul(smoothstep(0.55, 0.85, nm.g.mul(0.5).add(nb.a.mul(0.25)).add(smoothstep(8.0, 4.0, h).mul(0.41)).add(ns.g.sub(0.5).mul(0.12)))).mul(0.8), LAYER.sand);
+        // sand lies on the floor of the gorge, all of it, for it is the bed of a river that seldom runs; and it drifts over the mesas
+        const gorge = strata.mul(smoothstep(6.4, 4.6, h.add(ns.g.sub(0.5).mul(1.6)).add(slope.mul(12.0)))).toConst();
+        over(strata.mul(smoothstep(0.55, 0.85, nm.g.mul(0.5).add(nb.a.mul(0.25)).add(smoothstep(8.0, 4.0, h).mul(0.41)).add(ns.g.sub(0.5).mul(0.12)))).mul(0.8).max(gorge), LAYER.sand);
         // a tread on a cliff that is neither bare sediment nor lava grows green
         if (cliff) over(smoothstep(0.35, 0.18, slope).mul(float(1).sub(strata)).mul(float(1).sub(volcanic)).mul(smoothstep(7.0, 14.0, h)).mul(smoothstep(0.3, 0.5, ns.r)).mul(carved), LAYER.grass);
 
@@ -217,6 +218,8 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         tint.mulAssign(mix(0.78, 1.2, nb.r.mul(0.55).add(nm.g.mul(0.45))));
         tint.mulAssign(mix(vec3(1.06, 1.0, 0.9), vec3(0.94, 1.02, 0.96), nm.r));
         tint.mulAssign(mix(vec3(1.0), vec3(0.74, 0.67, 0.55), w[LAYER.gravel].mul(float(1).sub(dry)).mul(1.4).min(1.0)));
+        // (what the river last left on its bed lies in long bars, down the way the water went)
+        tint.mulAssign(mix(vec3(1.0), vec3(0.7, 0.68, 0.68), gorge.mul(smoothstep(0.46, 0.66, texture(noiseTex, vec2(xz.x.add(xz.y.mul(0.35)).div(210.0), xz.y.sub(xz.x.mul(0.35)).add(nm.r.mul(9.0)).div(46.0))).level(clamp(log2(dist.mul(0.004)), 0.0, 6.0)).g.mul(0.75).add(ns.b.mul(0.25)))).mul(0.8)));
         col.mulAssign(tint);
         // Where the low green grows the ground between its stems is green too, with moss and seedlings and their
         // litter, and further off, where the plants themselves are no longer drawn, it stands in for them.
@@ -235,6 +238,11 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             col.assign(mix(col, green, g.patch.mul(g.soil).mul(mix(0.55, 0.86, smoothstep(14.0, 85.0, dist))).mul(g.lush.mul(0.3).add(0.7)).mul(bare).mul(float(1).sub(under.mul(0.72))).mul(float(1).sub(arid.mul(stones.mul(0.6).add(0.35))))
                 // (on a slope it holds on where there is some earth, between the stones, and not as a coat of paint)
                 .mul(mix(1.0, smoothstep(0.38, 0.6, ns.b.mul(0.5).add(nf.r.mul(0.5))), smoothstep(0.05, 0.2, slope).mul(0.5)))));
+
+            // Open ground is no lawn: from across the island one sees the heath that has settled on it, in dark patches with ragged
+            // edges, thickest where the ground begins to fall away.
+            const heath = smoothstep(140.0, 420.0, dist).mul(g.soil).mul(bare).mul(float(1).sub(trail)).mul(float(1).sub(arid)).mul(float(1).sub(max(beach, bank))).mul(smoothstep(0.5, 0.6, nm.a.mul(0.45).add(ns.r.mul(0.35)).add(nb.b.mul(0.2)).add(smoothstep(0.02, 0.16, float(1).sub(lie.y)).mul(0.16)))).toConst();
+            col.assign(mix(col, mix(vec3(0.03, 0.044, 0.011), vec3(0.06, 0.056, 0.02), smoothstep(0.35, 0.65, nf.b.mul(0.5).add(ns.g.mul(0.5)))), heath.mul(0.78)));
 
             // From where the plants themselves are no longer drawn, or are seen from above, tussocks stand in for them,
             // ferns under the trees, and among them a loose stone (tufts.js).
