@@ -235,7 +235,8 @@ def grown(name, H, seed, boughs, lean=(0.0, 0.0), girth=0.012, n1=300, n2=80, ba
             add_(path(t), along * 0.75 + side * e * r.uniform(0.45, 0.95) + np.array([0, -hang * r.uniform(0.3, 1.2), 0]), np.array([0, 1, 0]) + side * e * r.uniform(-0.25, 0.5) + r.normal(0, 0.12, 3), big)
         add_(path(0.92), unit(path(1.0) - path(0.85)) + np.array([0, -hang * 0.25, 0]), np.array([0, 1, 0]) + side * r.normal(0, 0.3), spray * min(1, 0.5 + 0.15 * l))
     if tip:
-        for j in range(5): a = j * 1.35; add_(stem(H * 0.955), np.array([np.cos(a) * 0.3, 1, np.sin(a) * 0.3]), np.array([np.cos(a), 0, np.sin(a)]), 0.034 * H * (1.2 if j == 0 else 0.85))
+        # (one thin leader, and the last boughs lie close to it: a tuft at the very top is a ball on a stick)
+        for j in range(3): a = j * 2.1; add_(stem(H * (0.955 if j else 0.965)), np.array([np.cos(a) * 0.16 * j, 1, np.sin(a) * 0.16 * j]), np.array([np.cos(a), 0, np.sin(a)]), 0.75 if j == 0 else 0.6)
     has = len(pos) > 0; lods = []; R0 = girth * H if r0 is None else r0
     if has:
         sp = dict(pos=np.array(pos), q=quat(np.array(q)), s=np.array(s) / 1.85, k=np.array(k)); mid = sp['pos'] + np.array([rot(a, np.array([0, 0.5 * BOX[b], 0])) for a, b in zip(sp['q'], k)]) * sp['s'][:, None]; area = (sp['s'] * SIZE['spray_0']) ** 2; ao = openness(mid, area, 1.0); c, e = crown(mid, 1)
@@ -254,7 +255,7 @@ def grown(name, H, seed, boughs, lean=(0.0, 0.0), girth=0.012, n1=300, n2=80, ba
 def spruce(H, reach, tiers, foot=0.04, ragged=0.16):
     def f(r):
         for t in range(tiers):
-            u = (t + r.uniform(-0.35, 0.35)) / tiers; u = min(max(u, 0), 1); y = H * (foot + (0.955 - foot) * u ** 0.92); n = 6 if u < 0.7 else 5; a0 = t * 2.4 + r.uniform(0, 0.8)
+            u = (t + r.uniform(-0.35, 0.35)) / tiers; u = min(max(u, 0), 1); y = H * (foot + (0.975 - foot) * u ** 0.92); n = 6 if u < 0.7 else 5; a0 = t * 2.4 + r.uniform(0, 0.8)
             for j in range(n):
                 if r.random() < 0.07: continue
                 yield y + r.normal(0, 0.012) * H, a0 + (j + r.normal(0, 0.18)) / n * 6.283, (reach * (1 - u) ** 0.8 * (0.86 + 0.14 * min(1, u * 6)) + 0.45) * r.uniform(1 - 2 * ragged, 1 + ragged), 0.42 * u - 0.1 + r.normal(0, 0.05), 0.42 - 0.3 * u, 1.0
