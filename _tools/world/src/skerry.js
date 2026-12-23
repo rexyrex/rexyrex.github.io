@@ -103,7 +103,8 @@ export function createSkerry({ kit, surf, rockTex, noiseTex, top: TOP, seat: [SW
     let s = over(bare, crust, dry.mul(0.75)); s = over(s, weed, under.mul(smoothstep(0.3, 0.55, fleck.g.mul(0.6).add(slow.r.mul(0.5)))).mul(0.85));
     const d = abs(pg.xz).sub(vec2(SW, SD)), sd = length(max(d, 0)).add(min(max(d.x, d.y), 0));       // (the stack keeps the sky, and the sun, off the rock under it)
     m.colorNode = s.rgb.mul(salt.mul(0.5).add(1)).mul(mix(1, 0.42, wet)).mul(smoothstep(-0.12, 0.3, sd).mul(0.6).add(0.4)).mul(smoothstep(-1.1, 0, y).mul(0.6).add(0.4));
-    m.roughnessNode = mix(float(0.92), s.h.mul(-0.18).add(0.3), wet);
+    // (it gleams only where it is wet and in the air: under water the water does the shining)
+    m.roughnessNode = mix(mix(float(0.92), s.h.mul(-0.18).add(0.42), wet), 0.95, under);
     m.aoNode = smoothstep(-0.3, 1, sd).mul(0.8).add(0.2);
     m.normalNode = transformNormalToView(mix(N, normalGeometry, wet.mul(0.35)).normalize());
     return new THREE.Mesh(geo, m);
