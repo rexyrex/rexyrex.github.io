@@ -412,7 +412,7 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         // (the crater's animals live over its smoke: soot settles in the folds behind the arm and along the fibres, in clouds)
         if (glow) skin = mix(skin, vec3(dot(skin, vec3(0.3, 0.5, 0.2))).mul(vec3(1.0, 0.93, 0.87)), 0.16).mul(vec3(1.06, 0.88, 0.76)).mul(mix(0.30, 0.86, saturate(grain.r.mul(0.9).add(grainLay.mul(0.5)).sub(0.15))));
         // and it is no more of one colour than the hide is: dark pigment lies across it in broad clouds, drawn out along the arm
-        const cloud = rich ? smoothstep(0.38, 0.62, noise(vec2(gF.mul(0.42).add(tint.mul(7.0)), chordV.mul(0.30).add(tint.mul(3.0)).add(gF.mul(0.08)))).r) : float(0.6);
+        const cloud = rich ? smoothstep(0.38, 0.62, noise(vec2(gF.mul(0.42).add(tint.mul(7.0)), chordV.mul(0.30).add(tint.mul(3.0)).add(gF.mul(0.08)))).r) : smoothstep(-0.7, 0.8, sin(gF.mul(3.4).add(tint.mul(9.0)).add(sin(chordV.mul(4.0).add(gF.mul(1.7))).mul(1.3))));
         skin = skin.mul(mix(0.66, 1.16, cloud));
         // what comes through it: thin skin lets the light through gold, thick skin a little of it and red; the
         // fibres, the vessels and the pigment of the tip hold it back
@@ -421,7 +421,7 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         through = through.mul(mix(vec3(1.0), vec3(0.34, 0.07, 0.03), vein)).mul(mix(1.0, 0.35, tipDark)).mul(mix(0.8, 1.12, grain.g));
         // (soot stops most of it, and lies in clouds: the light finds the thin places between the fibres, and the fibres and
         // vessels stand dark against it)
-        if (glow) through = through.mul(vec3(0.70, 0.76, 0.82)).mul(mix(0.20, 1.0, saturate(grain.g.mul(0.75).add(grain.r.mul(0.45)).add(grainLay.mul(0.35)).sub(0.32)))).mul(mix(0.28, 1.0, smoothstep(0.10, 0.60, chordV)));
+        if (glow) through = through.mul(vec3(0.56, 0.68, 0.78)).mul(mix(0.20, 1.0, saturate(grain.g.mul(0.75).add(grain.r.mul(0.45)).add(grainLay.mul(0.35)).sub(0.32)))).mul(mix(0.28, 1.0, smoothstep(0.10, 0.60, chordV)));
         through = through.mul(mMem).add(K('#7a3a22').mul(mCrest).mul(smoothstep(0.25, 0.8, u)).mul(0.07)).mul(ax.w);
 
         let c = body;
