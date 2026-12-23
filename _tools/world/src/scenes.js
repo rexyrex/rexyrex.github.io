@@ -1196,7 +1196,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         { const drops = new THREE.Mesh(dg, dropM); drops.frustumCulled = false; drops.renderOrder = 22; g.add(drops); }
 
         g.position.set(sp.x, 0, sp.z); g.rotation.y = yaw;
-        if (water && water.uRipple) water.uRipple.value.set(sp.x, sp.z, 0.24, 0);
+        if (water && water.uRipple) water.uRipple.value.set(sp.x, sp.z, 0.3, yaw);
         // a drum hit: up in a hundredth of a bar, away at its own rate; scaled to peak at one
         const hit = (f, fall) => (Math.exp(-fall * f) * (1 - Math.exp(-90 * f))) / (Math.pow(fall / (fall + 90), fall / 90) * (90 / (fall + 90)));
         sets.push({

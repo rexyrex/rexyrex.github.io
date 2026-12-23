@@ -6,16 +6,45 @@
 // up along that curve, in billows that swell as the column does. Each pixel walks through it with a few dozen steps, as
 // it does through the clouds (clouds.js), and like them it is lit by how much smoke lies toward the sun.
 //
-// Down in the crater it is thin, hot and nearly clear; it turns white where it meets the cool air at the rim.
+// Down in the crater it is thin, hot and nearly clear, a few wisps over the lava; it thickens where it meets the cool
+// air at the rim, grey with ash there, and whitens as it climbs and turns to cloud.
 import * as THREE from 'three/webgpu';
 import {
-    Fn, If, Loop, Break, Continue, texture3D, vec2, vec3, vec4, float, max, min, mix, exp, sqrt, pow, dot, length, normalize, saturate, clamp, select, fract,
-    positionWorld, positionView, cameraPosition, cameraNear, cameraFar, screenUV, screenCoordinate, viewportDepthTexture, perspectiveDepthToViewZ, interleavedGradientNoise,
+    Fn, If, Loop, Break, Continue, texture3D, vec2, vec3, vec4, float, max, min, mix, exp, sqrt, pow, dot, length, normalize, saturate, select,
+    positionWorld, positionView, cameraPosition, cameraNear, cameraFar, screenUV, viewportDepthTexture, perspectiveDepthToViewZ, sin, abs,
 } from 'three/tsl';
-import { smoothstep, time, grain, grainSeed } from './tsl.js';
+import { smoothstep, time, grain } from './tsl.js';
+import { VOLCANO } from './island.js';
 
 const WIND = [0.93, 0.367];
-const HIGH = 620, CURVE = 7.0, WIDEN = 0.26, R0 = 19;          // how high it is followed; how upright it stands; how fast it widens; its width at the lake
+const HIGH = 620, CURVE = 7.0, WIDEN = 0.25, R0 = 15;          // how high it is followed; how upright it stands; how fast it widens; its width at the lake
+
+// How far along the column a height is, each metre counted the shorter the wider the column has grown: what the pattern
+// is laid out by, so that a billow is as long as it is broad wherever it has got to, also where the column lies nearly
+// flat on the wind. The integral has no handy form; a polynomial through it does. Returns its coefficients.
+const alongFit = (() => {
+    const S = 620, ys = [], us = []; let u = 0;
+    for (let i = 0; i < S; i++) { const y = ((i + 0.5) / S) * HIGH; u += (Math.sqrt(1 + (2.25 * y) / CURVE ** 3) / Math.sqrt(1 + (y * WIDEN) / R0)) * (HIGH / S); ys.push((i + 1) / S); us.push(u); }
+    // (least squares, four powers)
+    const n = 4, M = Array.from({ length: n }, () => new Float64Array(n + 1));
+    for (let i = 0; i < S; i++) for (let a = 0; a < n; a++) { for (let b = 0; b < n; b++) M[a][b] += ys[i] ** (a + b + 2); M[a][n] += us[i] * ys[i] ** (a + 1); }
+    for (let c = 0; c < n; c++) { let q = c; for (let k = c; k < n; k++) if (Math.abs(M[k][c]) > Math.abs(M[q][c])) q = k; [M[c], M[q]] = [M[q], M[c]]; for (let k = 0; k < n; k++) if (k !== c) { const f = M[k][c] / M[c][c]; for (let b = c; b <= n; b++) M[k][b] -= f * M[c][b]; } }
+    return M.map((row, i) => row[n] / row[i]);
+})();
+
+// The shade it throws on the ground and the sea. The sun stands behind the wind here, so the shadow lies along the wind
+// too, and which height of the column shades a point can be reckoned out: nothing is looked up. Returns what is left of the sun.
+export function plumeShade(sunDir, strength = 0.6) {
+    const c = -(sunDir.x * WIND[0] + sunDir.z * WIND[1]) / sunDir.y, k = -(sunDir.z * WIND[0] - sunDir.x * WIND[1]) / sunDir.y, rim = VOLCANO.top - VOLCANO.floor;
+    return (P) => {
+        const q = P.sub(vec3(VOLCANO.x, VOLCANO.floor, VOLCANO.z)), px = q.x.mul(WIND[0]).add(q.z.mul(WIND[1])).toConst(), pz = q.z.mul(WIND[0]).sub(q.x.mul(WIND[1]));
+        // the height at which the sunbeam through this point crosses the curve (near enough: over the heights that count the
+        // curve leans about as far as it is high)
+        const y = max(px.add(q.y.mul(c)).div(c + 1), 0).toConst(), wide = y.mul(WIDEN).add(R0).mul(sin(y.mul(0.06).sub(time.mul(0.3))).mul(0.18).add(0.95));
+        const across = abs(pz.sub(y.sub(q.y).mul(k)));
+        return float(1).sub(smoothstep(wide.mul(1.1), wide.mul(0.3), across).mul(smoothstep(rim * 0.9, rim * 1.7, y)).mul(smoothstep(HIGH * 0.95, HIGH * 0.4, y)).mul(select(y.greaterThan(q.y), strength, 0)));
+    };
+}
 
 // `at`: the middle of the lake; `rim`: how far above it the crater ends; `activity`: 0.35 at rest, 1 when the mountain answers
 export function createPlume({ atmosphere, quality, at, rim, activity }) {
@@ -29,14 +58,22 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
         const y = max(p.y, 0.5), grow = sqrt(y.mul(WIDEN / R0).add(1)).toConst(), lean = sqrt(y).mul(1.5 / Math.pow(CURVE, 1.5));
         const d = p.x.sub(pow(y.div(CURVE), 1.5)).div(sqrt(lean.mul(lean).add(1))).toConst(), wide = y.mul(WIDEN).add(R0).mul(mix(0.72, 1.0, activity)).toConst();
         // (the pattern rides up the column, and is stretched as the column is)
-        const up = grow.sub(1).mul((2 * R0) / WIDEN).sub(time.mul(6.5)), q = vec3(d.div(grow), up, p.z.div(grow)).toConst();
-        const n = texture3D(noise, q.div(118), 0).toConst();
-        const s = wide.sub(length(vec2(d, p.z.add(n.a.sub(0.5).mul(wide).mul(0.5))))).add(n.r.sub(0.62).mul(1.25).add(n.g.sub(0.62).mul(0.6)).add(n.a.sub(0.5).mul(0.9)).mul(wide)).toVar();
-        if (detail) { const f = texture3D(noise, q.div(31), 0); s.addAssign(f.r.sub(0.62).mul(9).add(f.g.sub(0.62).mul(5)).add(f.b.sub(0.62).mul(3)).mul(grow)); }
+        const v = y.div(HIGH), up = v.mul(alongFit[3]).add(alongFit[2]).mul(v).add(alongFit[1]).mul(v).add(alongFit[0]).mul(v).sub(time.mul(6.5)), q = vec3(d.div(grow), up, p.z.div(grow)).toConst();
+        const n = texture3D(noise, q.div(104), 0).toConst();
+        const s = wide.sub(length(vec2(d, p.z.add(n.a.sub(0.5).mul(wide).mul(0.5))))).add(n.r.sub(0.62).mul(1.7).add(n.g.sub(0.62).mul(0.75)).add(n.a.sub(0.5).mul(1.0)).mul(wide)).toVar();
+        // (the small curls only matter where the edge is)
+        if (detail) If(abs(s).lessThan(grow.mul(15)), () => { const f = texture3D(noise, q.div(31), 0); s.addAssign(f.r.sub(0.62).mul(9).add(f.g.sub(0.62).mul(5)).add(f.b.sub(0.62).mul(3)).mul(grow)); });
         // at the end of its life it comes apart
         s.subAssign(smoothstep(HIGH * 0.36, HIGH, y).mul(wide).mul(1.25));
-        const body = saturate(s.div(grow.mul(4.5))).mul(pow(grow, -1.7)).mul(smoothstep(rim * 0.75, rim * 2.1, y).mul(0.975).add(0.025)).mul(smoothstep(0.0, 14.0, p.y)).mul(smoothstep(HIGH * 0.99, HIGH * 0.6, y));
+        const body = saturate(s.div(grow.mul(4.0))).mul(pow(grow, -1.45)).mul(smoothstep(rim * 0.8, rim * 1.5, y)).mul(smoothstep(HIGH * 0.99, HIGH * 0.6, y));
         return { s, body, grow, crease: n.r.mul(0.45).add(n.g.mul(0.55)) };
+    };
+
+    // What rises off the lake inside the crater: wisps, too thin to hide the far wall, drawn out upward by the heat
+    const IN = 58;
+    const wisps = (p) => {
+        const q = vec3(p.x.div(64), p.y.sub(time.mul(3.2)).div(118), p.z.div(64)).toConst(), n = texture3D(noise, q, 0).toConst(), m = texture3D(noise, q.mul(2.6).add(vec3(0.3, time.mul(-0.006), 0.7)), 0);
+        return smoothstep(0.46, 0.82, n.a.mul(0.6).add(m.a.mul(0.4)).add(n.r.sub(0.62).mul(0.25))).mul(smoothstep(IN, IN * 0.45, length(p.xz))).mul(smoothstep(0.0, 9.0, p.y)).mul(smoothstep(rim * 0.85, rim * 0.45, p.y));
     };
 
     const mat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, depthTest: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
@@ -48,38 +85,40 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
         // as far as the first solid thing
         const z = perspectiveDepthToViewZ(viewportDepthTexture(screenUV).r, cameraNear, cameraFar).negate(), solid = z.div(max(normalize(positionView).z.negate(), 0.05));
         const t0 = max(max(max(n.x, n.y), n.z), 0).toConst(), t1 = min(min(min(f.x, f.y), f.z), solid).toConst(), out = vec4(0).toVar();
-        const shake = quality.taa ? grain() : float(0.5), pick = quality.taa ? fract(interleavedGradientNoise(screenCoordinate.yx.add(vec2(29, 47))).add(grainSeed.mul(0.7548777))) : float(0.5);
-        const thick = float(0.075).mul(push).toConst();
-        const through = float(1).toVar(), t = t0.add(shake.mul(9)).toVar(), weight = float(0).toVar(), here = vec3(0).toVar(), fold = float(0).toVar(), reach = float(0).toVar(), luck = float(pick).toVar();
+        const shake = quality.taa ? grain() : float(0.5), thick = float(0.12).mul(push).toConst(), thin = float(0.0095).mul(activity.mul(0.5).add(0.5)).toConst();
+        // (what is lit is the middle of all the smoke along the ray: one point of it, taken by chance, would show as grain)
+        const through = float(1).toVar(), t = t0.add(shake.mul(9)).toVar(), weight = float(0).toVar(), here = vec3(0).toVar(), fold = float(0).toVar(), reach = float(0).toVar();
         Loop(N, () => {
             If(t.greaterThan(t1).or(through.lessThan(0.03)), () => { Break(); });
-            const p = ro.add(rd.mul(t)).toConst(), c = inside(p, fine), step = max(t.mul(0.0035), c.grow.mul(4.5)).toConst();
-            If(c.s.lessThanEqual(0), () => { t.addAssign(max(c.s.mul(-0.62), step)); Continue(); });
+            const p = ro.add(rd.mul(t)).toConst(), dense = float(0).toVar(), crease = float(0.7).toVar(), step = max(t.mul(0.0035), quality.post >= 2 ? 11 : quality.post ? 14 : 20).toVar();
+            If(p.y.lessThan(rim * 0.85), () => {
+                // down in the crater there is only the thin gas, and nothing at all beside it
+                If(dot(p.xz, p.xz).lessThan(IN * IN), () => { dense.assign(wisps(p).mul(thin)); });
+            }).Else(() => {
+                const c = inside(p, fine); step.assign(max(t.mul(0.0035), c.grow.mul(4.5)));
+                If(c.s.lessThanEqual(0), () => { t.addAssign(max(c.s.mul(-0.6), step)); Continue(); });
+                dense.assign(c.body.mul(thick)); crease.assign(c.crease);
+            });
             // (the last step ends where the rock begins, not somewhere inside it)
-            const take = float(1).sub(exp(c.body.mul(thick).mul(min(step, t1.sub(t))).negate())).toConst(), w = take.mul(through).toConst();
-            weight.addAssign(w);
-            if (quality.taa) {
-                // (one of the points along the ray is lit, chosen by its share: see clouds.js)
-                // (the first of them is always taken, however faint: a ray that chose nothing would be lit at no distance at all)
-                const share = select(weight.greaterThan(w), w.div(max(weight, 1e-30)), 1).toConst();
-                If(luck.lessThanEqual(share), () => { luck.assign(luck.div(max(share, 1e-30))); here.assign(p); fold.assign(c.crease); reach.assign(t); }).Else(() => { luck.assign(luck.sub(share).div(max(float(1).sub(share), 1e-6))); });
-            } else {
-                // (where no frames are gathered nothing would even out that choice, and it would show as rings on the crater
-                // wall: there the middle of all of them is lit)
-                here.addAssign(p.mul(w)); fold.addAssign(c.crease.mul(w)); reach.addAssign(t.mul(w));
-            }
+            const take = float(1).sub(exp(dense.mul(min(step, t1.sub(t))).negate())).toConst(), w = take.mul(through).toConst();
+            weight.addAssign(w); here.addAssign(p.mul(w)); fold.addAssign(crease.mul(w)); reach.addAssign(t.mul(w));
             through.mulAssign(float(1).sub(take)); t.addAssign(step);
         });
         If(weight.greaterThan(1e-4), () => {
-            if (!quality.taa) { here.divAssign(weight); fold.divAssign(weight); reach.divAssign(weight); }
-            const tau = float(0).toVar(); let d = 0, w = 13;
-            for (let k = 0; k < TO_SUN; k++) { tau.addAssign(inside(here.add(sun.mul(d + w * 0.5)), fine && k < 2).body.mul(w)); d += w; w *= 1.9; }
+            here.divAssign(weight); fold.divAssign(weight); reach.divAssign(weight);
+            const tau = float(0).toVar(); let d = 0, w = quality.post >= 2 ? 8 : 11;
+            // (the gas in the crater has nothing but the crater between it and the sun: see below)
+            If(here.y.greaterThan(rim * 0.7), () => { for (let k = 0; k < TO_SUN; k++) { tau.addAssign(inside(here.add(sun.mul(d + w * 0.5)), fine && k < 2).body.mul(w)); d += w; w *= quality.post >= 2 ? 2.1 : 3; } });
             tau.mulAssign(thick);
-            const mu = dot(dir, uSunDir), y = here.y;
+            const mu = dot(dir, uSunDir), y = here.y.toConst();
+            // (the crater's own wall keeps the sun off what is still down in it)
+            const slant = max(sun.xz.length(), 1e-3), over = y.add(here.x.mul(sun.x.negate()).sub(here.z.mul(sun.z)).div(slant).add(VOLCANO.rim).mul(sun.y.div(slant))).sub(rim);
+            tau.addAssign(smoothstep(14.0, -14.0, over).mul(9));
             // steam is white; ash is not, and every bounce inside it costs more light
-            const pale = mix(vec3(0.86, 0.835, 0.81), vec3(0.60, 0.545, 0.505), smoothstep(0.35, 1.0, activity)).toConst();
-            const single = hg(mu, float(0.7)).mul(0.75).add(hg(mu, float(-0.2)).mul(0.35)).mul(exp(tau.negate())), more = hg(mu, float(0.35)).mul(0.5).add(0.042).mul(exp(tau.mul(-0.36))), open = mix(0.42, 1.0, smoothstep(0.35, 0.95, fold)).toConst();
-            const lit = uSunColor.mul(pale.mul(single).add(pale.mul(pale).mul(more)).add(pale.mul(pale).mul(exp(tau.mul(-0.09)).mul(0.02)))).mul(mix(0.75, 1.0, open)).mul(1.25);
+            const ash = smoothstep(HIGH * 0.42, rim * 1.1, y).mul(0.62).mul(smoothstep(rim * 0.5, rim * 1.1, y)).max(smoothstep(0.35, 1.0, activity).mul(0.85)).toConst();
+            const pale = mix(vec3(0.86, 0.845, 0.83), vec3(0.53, 0.485, 0.45), ash).toConst();
+            const single = hg(mu, float(0.7)).mul(0.75).add(hg(mu, float(-0.2)).mul(0.35)).mul(exp(tau.negate())), more = hg(mu, float(0.35)).mul(0.5).add(0.042).mul(exp(tau.mul(-0.5))), open = mix(0.42, 1.0, smoothstep(0.35, 0.95, fold)).toConst();
+            const lit = uSunColor.mul(pale.mul(single).add(pale.mul(pale).mul(more)).add(pale.mul(pale).mul(exp(tau.mul(-0.09)).mul(0.02)))).mul(mix(0.62, 1.0, open)).mul(1.3);
             const high = saturate(y.div(HIGH * 0.5)), sky = skyLookup(vec3(0, 1, 0)).mul(high.mul(0.25).add(0.42)).add(skyLookup(vec3(dir.x, 0.25, dir.z)).mul(0.2)).mul(pale).mul(open);
             const glow = vec3(1.0, 0.25, 0.045).mul(exp(y.div(-34))).mul(activity.mul(activity)).mul(2.6);
             const c = atmosphere.throughAir(lit.add(sky).add(glow), cameraPosition, cameraPosition.add(dir.mul(max(reach, 0.1)))), much = saturate(float(1).sub(through).div(0.97)).toConst();
