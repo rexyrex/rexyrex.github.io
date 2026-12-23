@@ -151,7 +151,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     };
     for (const c of Object.values(CLASS)) {
         c.to = c.to.map((d) => d * K); c.u = c.to.map((d) => uniform(d));
-        c.mats = c.to.map((_, l) => { const o = { from: l ? c.u[l - 1] : null, to: c.u[l], last: !c.far && l === c.to.length - 1, lens: c.lens && l === 0, round: c.round[l], gloss: [0.7, 0.45, 0.25][l], edge: c.edge, flat: c.flat }; return { leaf: leafMaterial(o), wood: woodMaterial(o) }; });
+        c.mats = c.to.map((_, l) => { const o = { from: l ? c.u[l - 1] : null, to: c.u[l], last: !c.far && l === c.to.length - 1, lens: c.lens && l === 0, round: c.round[l], gloss: [0.45, 0.32, 0.22][l], edge: c.edge, flat: c.flat }; return { leaf: leafMaterial(o), wood: woodMaterial(o) }; });
     }
     const KINDS = {};
     const kind = (cls, ...names) => { for (const n of names) if (plants[n]) KINDS[n] = { name: n, cls: CLASS[cls], plant: plants[n], list: [], lods: [], shade: [] }; };
