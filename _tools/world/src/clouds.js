@@ -34,7 +34,7 @@ export function bakeCloudField(sunDir, seed = 20, cover = 0.14) {
         for (let j = j0; j <= j1; j++) {
             const dz = (j + 0.5) * cell - cz, row = wrap(j) * N;
             for (let i = i0; i <= i1; i++) {
-                const dx = (i + 0.5) * cell - cx, qq = dx * dx + dz * dz, k = qq * rr, v = k < 1 ? (y > 0 ? y * Math.pow(1 - Math.pow(k, 1.25), 0.62) : -1500) : r - Math.sqrt(qq), o = row + wrap(i);
+                const dx = (i + 0.5) * cell - cx, qq = dx * dx + dz * dz, k = qq * rr, v = k < 1 ? (y > 0 ? y * Math.pow(1 - Math.pow(k, 1.25), 0.62) : -1500) : r - Math.sqrt(qq) - (y > 0 ? 0 : 130), o = row + wrap(i);
                 if (v > T[o]) { T[o] = v; size[o] = g; }
             }
         }
@@ -52,12 +52,15 @@ export function bakeCloudField(sunDir, seed = 20, cover = 0.14) {
         for (let t = 0; t < n; t++) {
             const an = rnd() * TWO_PI, d = t === 0 ? 0 : Math.sqrt(rnd()) * 0.88, s = d * R, dx = Math.cos(an) * s * long, dz = Math.sin(an) * s * 0.8;
             // (a cloud is a crowd of heads, each at its own age: the tallest stands anywhere but in the middle, and some have already sunk;
-            // none is much taller than it is wide, or it would be a sugar loaf)
-            const r = R * (0.3 + 0.27 * rnd()) * (1.1 - 0.35 * d), y = Math.min(r * 1.45 + 20, H * (1 - 0.6 * d * d) * (0.34 + 0.7 * Math.pow(rnd(), 0.7)) * (t === 0 ? 0.72 : 1));
+            // none is much taller than it is wide, and a small one not even that, or it would be a sugar loaf)
+            const r = R * (0.3 + 0.27 * rnd()) * (1.1 - 0.35 * d), y = Math.min(r * (0.8 + 0.65 * big) + 20, H * (1 - 0.6 * d * d) * (0.34 + 0.7 * Math.pow(rnd(), 0.7)) * (t === 0 ? 0.72 : 1));
             // (followed further out than any billow can swell a cloud: cut short, the billow would end in a wall)
-            splat(x + dx * WIND[0] - dz * WIND[1], z + dx * WIND[1] + dz * WIND[0], r, y, r + 420, g);
+            // (A head narrower than a few cells of this map would be a pyramid, and a cloud with room for one or two heads is a crumb in the sky: neither is
+            // drawn. Nor is a small head far out from the rest, which would stand there alone like a thimble.)
+            if (r > (d > 0.5 ? 100 : 62) && R > 130) splat(x + dx * WIND[0] - dz * WIND[1], z + dx * WIND[1] + dz * WIND[0], r, y, r + 420, g);
         }
-        splat(x, z, R * 1.5, 0, R * 1.5 + 1500, g);
+        // (how far off it is, for the rays that come from farther away; kept well under what a billow can swell to, or a ring of shreds would lie round it)
+        if (R > 130) splat(x, z, R * 1.5, 0, R * 1.5 + 1500, g);
         area += Math.PI * R * R * 0.8;
     }
     // (softened by a cell: read between its cells, a sheer wall would show them as flutes)
@@ -155,8 +158,11 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
         const swell = n.r.sub(0.62).mul(165).add(n.g.sub(0.62).mul(78)).add(n.b.sub(0.62).mul(34)).add(n.a.sub(0.5).mul(90));
         // (the base is where rising air reaches its dew point: nearly level, and only a little ragged)
         const up = p.y.add(n.a.sub(0.5).mul(150)).add(n.g.sub(0.5).mul(46)).add(n.b.mul(16));
+        // (Beyond its domes and over the smallest of them a cloud is only shreds: thinner there, and without an edge. Hard ones a few metres
+        // across would lie about the sky like crumbs.)
+        const shred = max(smoothstep(50.0, -60.0, col.x), smoothstep(0.4, 0.28, col.y).mul(0.6)).toConst();
         // (no billow stands out further than REACH: a ray strides across the air by that promise, and what broke it would be cut off sheer)
-        return { s: min(min(col.x.sub(p.y).mul(0.62).add(swell.mul(col.y)), roomTo(p, col)), up.mul(0.62)), crease: n.g.mul(0.55).add(n.b.mul(0.45)), worn: smoothstep(0.42, 0.68, n.a) };
+        return { s: min(min(col.x.sub(p.y).mul(0.62).add(swell.mul(col.y)), roomTo(p, col)), up.mul(0.62)).sub(shred.mul(26)), crease: n.g.mul(0.55).add(n.b.mul(0.45)), worn: max(smoothstep(0.42, 0.68, n.a), shred), up, size: col.y };
     };
     // the smallest billows, laid over that
     const grit = (p, drift, churn) => texture3D(volume.tex, vec3(p.x.add(drift.x), p.y.sub(churn.mul(1.6)), p.z.add(drift.y)).div(FINE), 0);
@@ -236,29 +242,36 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
                 // toward the sun: a few strides, each longer than the last and each looking less sharply: taken as all or nothing,
                 // three or four looks would leave a cloud three or four flat tones; and beyond them, what the clouds further up-sun take
                 const tau = float(0).toVar();
+                // The base of a cloud lies under the whole of it, and is its darkest part right out to its lower edge: what light comes
+                // down to it has come through everything above. The few strides toward the sun miss that where the edge of the base is thin, and would
+                // draw a white line under the grey. So here it is told by the height over the base, and only where the ray finds a wall, not a wisp.
+                const under = float(0).toVar(), wall = smoothstep(0.6, 0.15, through).toConst();
                 let d = 0, w = 14;
                 for (let k = 0; k < sunSteps; k++) {
                     const q = at.add(uSunDir.mul(d + w * 0.5)).toConst(), c = column(q.xz, drift).toConst(), b = body(q, c, drift, churn);
+                    if (k === 0) under.assign(smoothstep(120.0, 15.0, b.up).mul(smoothstep(0.24, 0.75, b.size).mul(0.6).add(0.4)).mul(wall));
                     tau.addAssign(thick(fine && k < 2 ? b.s.add(curls(grit(q, drift, churn)).mul(what.w)) : b.s, q.y, b.worn, w).mul(w)); d += w; w *= 2.05;
                 }
                 // (that shade has a soft edge: it falls through ragged tops, and the light bends round them inside the cloud)
-                tau.addAssign(smoothstep(-90.0, 260.0, what.y.sub(at.y)).pow(1.6).mul(230));
+                tau.addAssign(smoothstep(-90.0, 260.0, what.y.sub(at.y)).pow(1.6).mul(230)); 
+                // (With the sun behind the cloud its rim lets some light through, less and less toward the middle, and the grey passes into the glow.)
+                tau.addAssign(under.mul(150).mul(mix(1.0, smoothstep(-20.0, 260.0, what.x), smoothstep(0.1, 0.75, mu))));
                 // (Its bright rim is a few metres of thin cloud. Miles off that is far less than a pixel, and must not be drawn a pixel wide:
                 // a dome with such an outline is a dome of glass.)
                 tau.addAssign(smoothstep(5000.0, 17000.0, h.reach.div(all)).mul(20)); tau.mulAssign(SIGMA);
-                const h01 = saturate(at.y.div(max(what.x, 60))).toConst(), open = mix(0.5, 1.0, smoothstep(0.35, 0.95, what.z)).toConst();
+                const h01 = saturate(at.y.div(max(what.x, 60))).mul(under.mul(-0.7).add(1)).toConst(), open = mix(0.5, 1.0, smoothstep(0.35, 0.95, what.z)).toConst();
                 // sunlight inside a cloud has bounced many times: a sharp forward lobe where it is thin, and under
                 // it two broad ones that reach much deeper
                 // (The sharp one is the silver lining, and belongs to an edge with nothing but sky behind it. Where one head stands in front of
                 // another, both would else be drawn round with a white line.)
-                const lobe = hg(mu, float(0.78)).mul(0.9).mul(silver).add(hg(mu, float(-0.25)).mul(0.25)), mid = hg(mu, float(0.42)).mul(0.55).add(0.078);
+                const lobe = hg(mu, float(0.78)).mul(0.72).mul(silver).add(hg(mu, float(-0.25)).mul(0.25)), mid = hg(mu, float(0.42)).mul(0.55).add(0.078);
                 // (and it does not end where the rim does: part of it goes on inward and fades there, over the first billows)
                 const sun = lobe.mul(exp(tau.negate()).mul(0.62).add(exp(tau.mul(-0.33)).mul(0.3))).add(mid.mul(exp(tau.mul(-0.28)))).add(exp(tau.mul(-0.07)).mul(0.035));
                 // from the sky above, from the bright air all round, and a little off the sea below
                 const amb = skyLookup(vec3(0, 1, 0)).mul(mix(0.18, 0.62, h01)).add(skyLookup(vec3(rd.x, 0.25, rd.z)).mul(mix(0.16, 0.26, h01))).add(uSunColor.mul(vec3(0.021, 0.023, 0.024)).mul(mix(1.0, 0.5, h01))).mul(open);
                 // Daylight also soaks down through the cloud from its top. Under the middle of a big one little of it arrives, toward
                 // the rim and through the thin places more and more: that is what gives a base its shape
-                const above = max(what.x.sub(at.y), 0).mul(mix(1.35, 0.6, what.z)), soaked = uSunColor.mul(0.072).add(skyLookup(vec3(0, 1, 0)).mul(0.3)).mul(exp(above.mul(-1 / 270)));
+                const above = max(max(what.x.sub(at.y), 0), under.mul(330)).mul(mix(1.35, 0.6, what.z)), soaked = uSunColor.mul(0.072).add(skyLookup(vec3(0, 1, 0)).mul(0.3)).mul(exp(above.mul(-1 / 270)));
                 // A head in another's shade, or with the sun behind it, has only the sky's light, and that comes from all sides. What still shows its
                 // billows is how much of the sky each hollow between them sees: there that counts for more than on a side in the sun.
                 const dim = smoothstep(1.2, 5.0, tau).toConst(), hollow = mix(1.0, smoothstep(0.56, 0.84, what.z).mul(0.42).add(0.66), dim).toConst();
