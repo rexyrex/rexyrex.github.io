@@ -1049,7 +1049,7 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
     const setRex = (i) => {
         const p = places[i];
         if (!p || !p.rex) { rex.mesh.visible = false; rex.blob.visible = false; rexPlace = i; return; }
-        rex.mesh.visible = true; rex.blob.visible = true; rex.drop = 0; rex.act = { typing: p.pose === 'typing' ? 1 : 0, lunge: 0, step: 0 }; rex.place(island, p.rex.x, p.rex.z, p.rex.heading); rexPlace = i;
+        rex.mesh.visible = true; rex.blob.visible = true; rex.drop = 0; rex.act = { typing: p.pose === 'typing' ? 1 : 0, lunge: 0, step: 0, beat: p.id === 'music' ? 1 : 0 }; rex.place(island, p.rex.x, p.rex.z, p.rex.heading); rexPlace = i;
     };
 
     // herds that walk a loop
@@ -1144,8 +1144,11 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
         birds.commit();
     };
 
+    // where the rex puts its feet at each stop, so that nothing grows up through them: [x, z, radius, no shade]
+    const standing = []; if (rex.feet) for (const p of places) if (p.rex) { const h = p.rex.heading, fx = Math.sin(h), fz = -Math.cos(h); for (const f of rex.feet.f) { const ah = f.home[0] + 0.12, ou = f.home[1] * f.sd; standing.push([p.rex.x + fx * ah - fz * ou, p.rex.z + fz * ah + fx * ou, 0.42, false]); } }
+
     let tris = 0; for (const k of Object.keys(sp)) tris += sp[k].tris;
-    return { group, update, setRex, rex, animals, stats: { animals: animals.length, pterosaurs: NP, meshTris: tris, species: Object.fromEntries(Object.keys(sp).map((k) => [k, sp[k].tris])), buildMs: Object.fromEntries(Object.keys(sp).map((k) => [k, sp[k].ms])) }, get rexPlace() { return rexPlace; } };
+    return { group, update, setRex, rex, animals, standing, stats: { animals: animals.length, pterosaurs: NP, meshTris: tris, species: Object.fromEntries(Object.keys(sp).map((k) => [k, sp[k].tris])), buildMs: Object.fromEntries(Object.keys(sp).map((k) => [k, sp[k].ms])) }, get rexPlace() { return rexPlace; } };
 }
 
 const _v = new THREE.Vector3(), _nv = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _n3 = [0, 1, 0];
