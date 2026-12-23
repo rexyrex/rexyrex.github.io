@@ -266,15 +266,16 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
                 const eye = P.sub(cameraPosition).div(dist).toConst(), tilt = vec2(n0.x, n0.z).div(max(n0.y, 0.2)).negate().toConst();
                 // Turf itself is calm. It has no middle-sized patches, or it is the cloth of an army's tent: its tone shifts over tens of
                 // metres, drier on the swells and darker where the wet runs together, and between that and the single tussock
-                // there is nothing, except where something walks every day.
-                const swell = nb.r.mul(0.5).add(nb.g.mul(0.3)).add(nm.r.mul(0.2)).toConst(), line = texture(noiseTex, xz.div(190.0).add(vec2(0.37, 0.11))).level(3.0).r.toConst();
-                const walked = smoothstep(0.014, 0.005, abs(line.sub(0.5).add(nm.g.sub(0.5).mul(0.006)))).mul(float(1).sub(wood)).mul(open).toConst();
+                // there is nothing, except where something walks every day. (A phone goes without the paths and reads the grain once, the finer
+                // half of it and faintly: the coarser alone would be blotches.)
+                const swell = nb.r.mul(0.5).add(nb.g.mul(0.3)).add(nm.r.mul(0.2)).toConst(), line = FULL ? texture(noiseTex, xz.div(190.0).add(vec2(0.37, 0.11))).level(3.0).r.toConst() : null;
+                const walked = FULL ? smoothstep(0.014, 0.005, abs(line.sub(0.5).add(nm.g.sub(0.5).mul(0.006)))).mul(float(1).sub(wood)).mul(open).toConst() : float(0);
                 const covers = max(turf, open.mul(mix(0.5, 0.94, max(g.lush, wood)))).mul(float(1).sub(walked.mul(0.8))).toConst();
                 // (The grain of it is as fine as can still be seen, from however far: single tufts near by, whole clumps from the air. It is
                 // painted, so it goes where the eye is low; there the tufts themselves stand up.)
                 const tile = exp2(floor(log2(max(long.mul(90.0), 1.9)).add(grainAt(11)))).toConst(), level = clamp(log2(across.mul(330.0).div(tile)), 0.0, 5.0).toConst();
-                const combed = vec2(xz.x.mul(0.829).sub(xz.y.mul(0.559)), xz.x.mul(0.559).add(xz.y.mul(0.829))).toConst(), speck = texture(noiseTex, combed.div(tile)).level(level).toConst(), fleck = texture(noiseTex, combed.yx.div(tile.mul(0.39))).level(level.add(1.0)).toConst();
-                const seen = smoothstep(5.0, 2.2, long.div(max(across, 1e-5))).toConst(), grit = speck.g.mul(0.45).add(fleck.g.mul(0.55)).sub(0.5).mul(seen).toConst();
+                const combed = vec2(xz.x.mul(0.829).sub(xz.y.mul(0.559)), xz.x.mul(0.559).add(xz.y.mul(0.829))).toConst(), speck = texture(noiseTex, combed.div(FULL ? tile : tile.mul(0.27))).level(FULL ? level : level.add(1.2)).toConst(), fleck = FULL ? texture(noiseTex, combed.yx.div(tile.mul(0.39))).level(level.add(1.0)).toConst() : speck.a;
+                const seen = smoothstep(5.0, 2.2, long.div(max(across, 1e-5))).toConst(), grit = speck.g.mul(0.45).add((FULL ? fleck.g : fleck).mul(0.55)).sub(0.5).mul(FULL ? seen : seen.mul(0.6)).toConst();
                 // (how low the eye is over this ground: the lower, the more one sees of what stands and the less of what lies between)
                 const low = smoothstep(0.34, 0.12, eye.y.sub(dot(tilt, eye.xz)).abs()).toConst();
                 const T = standing({ at: xz, way: eye, lean: tilt, sun: sunDir, px, rag: nf.rg.sub(0.5).mul(2.6).toConst(), layers: [
@@ -299,10 +300,11 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
                 // its foot in the shade of the others. So a meadow that runs away from the eye is upright to its far edge.
                 const deepIn = low.mul(begun).mul(covers).toConst();
                 If(deepIn.greaterThan(0.04), () => {
-                    const tall = 0.55, N = FULL ? 7 : 4, back = eye.xz.div(max(dot(tilt, eye.xz).sub(eye.y), 0.035)).toConst(), fine = clamp(log2(across.mul(260.0 / 3.7)), 0.0, 4.0).toConst(), from = grainAt(12).toConst();
+                    const tall = 0.55, N = FULL ? 7 : 3, back = eye.xz.div(max(dot(tilt, eye.xz).sub(eye.y), 0.035)).toConst(), fine = clamp(log2(across.mul(260.0 / 3.7)), 0.0, 4.0).toConst(), from = grainAt(12).toConst();
+                    const at = xz.add(nm.rg.sub(0.5).mul(11.0)).add(nb.rg.sub(0.5).mul(17.0)).toConst();   // (pushed about by the slow noises, or the sheet's repeat stands in rows across a level bank)
                     const met = float(0).toVar(), tone = float(0.5).toVar();
                     for (let j = 0; j < N; j++) {
-                        const y = float(1).sub(from.add(j).div(N)).toConst(), c = texture(noiseTex, xz.sub(back.mul(y.mul(tall))).div(3.7)).level(fine).toConst();
+                        const y = float(1).sub(from.add(j).div(N)).toConst(), c = texture(noiseTex, at.sub(back.mul(y.mul(tall))).div(3.7)).level(fine).toConst();
                         const hit = step(y, smoothstep(0.34, 0.66, c.g).mul(c.r.mul(1.1).add(0.25))).mul(step(met, 0.0)).toConst();
                         met.assign(mix(met, y, hit)); tone.assign(mix(tone, c.a, hit));
                     }
