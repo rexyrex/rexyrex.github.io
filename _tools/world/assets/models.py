@@ -167,7 +167,6 @@ SP = [f'spray_{k}' for k in range(3)]; FIRK = lambda n: {k: [SP[k % 3], SP[(k + 
 tree('fir0', 'fir_a', 1.62, FIRK(4), 0, 1.3, 620, 120, 'fir_tree_01_trunk_a', 1.12)
 tree('fir1', 'fir_b', 1.75, FIRK(7), 0, 1.3, 430, 90, 'fir_tree_01_trunk_b', 1.12)
 tree('fir2', 'fir_c', 1.85, FIRK(5), 0, 1.3, 210, 60, 'fir_tree_01_trunk_c', 1.35)
-tree('young0', 'sapling_b', 0.8, {k: [SP[k % 3], SP[(k + 1) % 3]] for k in range(4)}, 0, 0.8, 60, 22, 'fir_sapling_medium_branches', 1.0, branch=0.5, cuts=(60, 14, 2)) if False else None
 AS = [f'ash_{k}' for k in range(3)]; LA = [f'laurel_{k}' for k in range(3)]
 tree('ash', 'ash', 3.9, {k: [AS[k % 3], AS[(k + 1) % 3]] for k in range(4)}, 1, 1.1, 760, 130, 'tree_small_02_trunk', 1.45, branch=0.2)
 tree('laurel', 'fig', 2.8, {k: [LA[k % 3], LA[(k + 1) % 3]] for k in range(3)}, 1, 1.1, 330, 100, 'island_tree_01', 1.35, branch=0.3)
