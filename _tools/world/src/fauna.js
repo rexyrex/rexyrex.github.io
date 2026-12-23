@@ -1052,7 +1052,7 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
         if (soles && rex.mesh.visible) for (const f of soles) { f.bone.rotation.z += f.tip; _nv.setFromMatrixPosition(f.bone.matrixWorld); if (Math.hypot(_nv.x - f.x, _nv.z - f.z) > 0.05 || f.turn !== rex.heading) { f.x = _nv.x; f.z = _nv.z; f.turn = rex.heading; f.y = island.heightAt(f.x, f.z); f.tip = cl(Math.atan2(island.heightAt(f.x + Math.sin(f.turn) * 0.9, f.z - Math.cos(f.turn) * 0.9) - f.y, 0.9), -0.5, 0.5); } }
         prints.update(toSun);
     };
-    let sunned = null; const lightRex = () => { const g = rex.species.material.ground, c = GROUND[places[rexPlace] && places[rexPlace].id]; if (!sunned || !c) return; prints.land.value.setRGB(c[0] * sunned[0], c[1] * sunned[1], c[2] * sunned[2]); if (g) g.value.copy(prints.land.value); prints.ground(places[rexPlace].id === 'contact' ? 1 : 0.35); };        // (sand and gravel heap up round a foot, turf hardly)
+    let sunned = null; const lightRex = () => { const g = rex.species.material.ground, c = GROUND[places[rexPlace] && places[rexPlace].id]; if (!sunned || !c) return; prints.land.value.setRGB(c[0] * sunned[0], c[1] * sunned[1], c[2] * sunned[2]); if (g) { g.value.copy(prints.land.value); rex.species.material.walls.value = places[rexPlace].id === 'log' ? 0.38 : 0; } prints.ground(places[rexPlace].id === 'contact' ? 1 : 0.35); };        // (sand and gravel heap up round a foot, turf hardly)
     const setRex = (i) => {
         const p = places[i];
         if (!p || !p.rex) { rex.mesh.visible = false; rex.blob.visible = false; rexPlace = i; return; }

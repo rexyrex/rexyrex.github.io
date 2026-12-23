@@ -103,10 +103,13 @@ function skin(maps, quality, shadowBias, tone = 1) {
     // The ground sends its own colour up: green under a jaw over grass, warm and strong over sand. The scene's sky light knows
     // one land for the whole island; for the animal the visitor stands before, the ground it stands on is put in its place.
     const ground = uniform(new THREE.Color(-1, 0, 0)); mat.ground = ground;
+    // (`walls`: how much of the sky is taken up by sunlit rock where it stands. In the canyon what is in shade is lit by that,
+    // and only a little cooler than what is in the sun; under the bare sky it would be blue)
+    const walls = uniform(0); mat.walls = walls;
     // Dry hide is dusty and scuffed, and most of it throws back no sheen at all. With the full mirror of clean horn on every
     // scale the black bars went the grey of the sky wherever the sun or the open sky stood before them. What is smooth or
     // wet (eye, teeth, gums, a leg out of the water) keeps its shine.
-    const sheen = mix(0.48, 1, max(smoothstep(0.40, 0.26, rough), wet)).toVar();
+    const sheen = mix(0.40, 1, max(smoothstep(0.40, 0.26, rough), wet)).toVar();
     // (skimmed at a flat angle any hide mirrors the sun, dust or no dust: that is the bright edge along the back of an animal
     // that stands against the light)
     const graze = pow(clamp(dot(normalViewGeometry, V), 0, 1).oneMinus(), 2.5);
@@ -120,6 +123,9 @@ function skin(maps, quality, shadowBias, tone = 1) {
         lm.indirect = (b) => {
             indirect(b); const r = b.context.reflectedLight, down = normalWorld.y.mul(-0.5).add(0.5);
             r.indirectDiffuse.addAssign(diffuseColor.rgb.mul(ground.sub(air.land)).mul(down.mul(open).mul(ground.r.greaterThanEqual(0).select(1, 0)).mul(1 / Math.PI)));
+            // Straight under the animal the ground lies in its own shadow: the belly is darkest along its middle.
+            const star = ground.r.greaterThanEqual(0).select(1, 0).toVar(), above = down.oneMinus().mul(walls).mul(star).toVar();
+            r.indirectDiffuse.mulAssign(smoothstep(0.62, 1.0, down).mul(star).mul(-0.45).add(1).mul(above.mul(-0.7).add(1))); r.indirectDiffuse.addAssign(diffuseColor.rgb.mul(ground).mul(above.mul(open).mul(1 / Math.PI)));
             // (what looks down or into a groove mirrors the ground and the next scale, not the sky: without this a pale film lies over the shaded side)
             r.indirectSpecular.mulAssign(open.mul(smoothstep(-0.9, 0.35, normalWorld.y)).mul(0.85).add(0.15).mul(mix(sheen, 0.30, eye))); r.directSpecular.mulAssign(mix(sheen, 1.0, graze));
         };
