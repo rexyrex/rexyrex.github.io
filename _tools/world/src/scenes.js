@@ -261,7 +261,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             mug.position.set(mx, top, mz); mug.rotation.y = Math.atan2(-vx, -vz) - 0.3;
             const stump = createStump({ x: sx, z: sz2, top, machine: { x: lx, z: lz, yaw: laptop.rotation.y }, mug: { x: mx, z: mz, ring: [F[0] * -0.52 + F[1] * 0.12, F[1] * -0.52 - F[0] * 0.12] }, island, terrain, surf, noiseTex, quality, atmosphere });
             desk.add(stump); stands.push(...stump.stands);
-            desk.updateMatrixWorld(true); laptop.updateMatrixWorld(true);
+            fauna.seat(laptop); desk.updateMatrixWorld(true); laptop.updateMatrixWorld(true);
         };
         sets.push({
             x: pl.rex.x, z: pl.rex.z, range: 520,

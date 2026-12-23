@@ -19,6 +19,7 @@ import { mulberry32, clamp as cl, lerp, smoothstep as sstep } from './noise.js';
 import { createFlock, wingStroke } from './pterosaur.js';
 import { air, buildBody, geometryOf, setFineness } from './bodies.js';
 import { createPrints, drawnLand } from './prints.js';
+import { createFingers } from './fingers.js';
 import { rexSetup, rexMove, herdSetup, herdMove, MOOD, rexStance } from './gait.js';
 
 const norm3 = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
@@ -1050,8 +1051,9 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
             soles.at = rex.stop; rex.mesh.updateMatrixWorld(true); let high = 0; for (const f of soles) { _nv.setFromMatrixPosition(f.bone.matrixWorld); high += (_nv.y - island.heightAt(_nv.x, _nv.z)) / 2; } rex.mesh.position.y += cl(0.16 - high, 0, 0.5); rex.mesh.updateMatrixWorld(true);
         }
         if (soles && rex.mesh.visible) for (const f of soles) { f.bone.rotation.z += f.tip; _nv.setFromMatrixPosition(f.bone.matrixWorld); if (Math.hypot(_nv.x - f.x, _nv.z - f.z) > 0.05 || f.turn !== rex.heading) { f.x = _nv.x; f.z = _nv.z; f.turn = rex.heading; f.y = island.heightAt(f.x, f.z); f.tip = cl(Math.atan2(island.heightAt(f.x + Math.sin(f.turn) * 0.9, f.z - Math.cos(f.turn) * 0.9) - f.y, 0.9), -0.5, 0.5); } }
-        prints.update(toSun);
+        prints.update(toSun); if (fingers) fingers.update();
     };
+    let fingers = null; const seat = (desk) => { fingers = createFingers(rex, desk); };       // (told by the desk itself, once it stands where the hands come down)
     let sunned = null; const lightRex = () => { const g = rex.species.material.ground, c = GROUND[places[rexPlace] && places[rexPlace].id]; if (!sunned || !c) return; prints.land.value.setRGB(c[0] * sunned[0], c[1] * sunned[1], c[2] * sunned[2]); if (g) { g.value.copy(prints.land.value); rex.species.material.walls.value = places[rexPlace].id === 'log' ? 0.38 : 0; } prints.ground(places[rexPlace].id === 'contact' ? 1 : 0.35); };        // (sand and gravel heap up round a foot, turf hardly)
     const setRex = (i) => {
         const p = places[i];
@@ -1160,7 +1162,7 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
     const standing = []; if (rex.feet) for (const p of places) if (p.rex) { const h = p.rex.heading, fx = Math.sin(h), fz = -Math.cos(h); for (const f of rex.feet.f) { const ah = (f.home[0] + 0.12 + (MOOD[p.id] && p.pose !== 'typing' ? MOOD[p.id].feet[f.sd < 0 ? 0 : 1] : 0)) * rex.scale, ou = f.home[1] * f.sd * rex.scale; standing.push([p.rex.x + fx * ah - fz * ou, p.rex.z + fz * ah + fx * ou, 0.42, false]); } }
 
     let tris = 0; for (const k of Object.keys(sp)) tris += sp[k].tris;
-    return { group, update, setRex, rex, animals, standing, wading: [rex, ...waders], stats: { animals: animals.length, pterosaurs: NP, meshTris: tris, species: Object.fromEntries(Object.keys(sp).map((k) => [k, sp[k].tris])), buildMs: Object.fromEntries(Object.keys(sp).map((k) => [k, sp[k].ms])) }, get rexPlace() { return rexPlace; } };
+    return { group, update, setRex, seat, rex, animals, standing, wading: [rex, ...waders], stats: { animals: animals.length, pterosaurs: NP, meshTris: tris, species: Object.fromEntries(Object.keys(sp).map((k) => [k, sp[k].tris])), buildMs: Object.fromEntries(Object.keys(sp).map((k) => [k, sp[k].ms])) }, get rexPlace() { return rexPlace; } };
 }
 
 const _v = new THREE.Vector3(), _nv = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _n3 = [0, 1, 0];

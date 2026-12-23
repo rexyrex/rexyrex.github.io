@@ -98,6 +98,8 @@ export function blink(a, t, s, droop = 0) {
 
 // ==== the Tyrannosaurus ===========================================================
 export function rexSetup(a) {
+    // (a hand ends at the point of its lower claw, and that is what the desk is set under: with the middle of the hand for its end the claws stand in the metal)
+    for (const b of a.species.bones) if (/^hand[LR]$/.test(b.name)) b.tip = [b.x + 0.30, b.y - 0.335, b.z];
     a.feet = new Feet(a, ['L', 'R'].map((s) => ({ side: s, hip: 'thigh' + s, knee: 'shin' + s, ankle: 'foot' + s, ball: 'toe' + s, home: s === 'L' ? [0.74, 0.47] : [0.26, 0.47] })));
     a.tail = new Tail(a, 6, 0.55, 0.13); a.was = 0; a.rate = 0; a.sweep = 0; a.sweptAt = null;
 }
