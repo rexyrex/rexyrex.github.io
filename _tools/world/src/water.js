@@ -76,7 +76,12 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
     // ---- the surf. Every wave that comes ashore slows as the bed rises, so its crest swings round to lie along the
     // beach; how deep the water is stands in for how far off the beach is. A crest is a whole number of `phase`.
     // (It is the bed as a wave feels it, broadly: were every head of a reef asked for, crests would close into rings round them.)
-    const brokenAt = (off, strong) => smoothstep(strong.mul(34).add(26), strong.mul(22).add(12), off);
+    const brokenAt = (off, strong) => smoothstep(strong.mul(32).add(24), strong.mul(18).add(10), off);
+    // White at the lip is one thing, and the wave fallen in is another: with a white edge along its top it still runs a long way, clear and
+    // green in front, and only in the last few metres is it a step of foam and nothing else.
+    const spentAt = (off) => smoothstep(13.0, 3.0, off);
+    // how much of a wave, as a part of the way to the next one, is its front
+    const frontOf = (spent) => mix(0.16, 0.06, spent);
     const surfAt = (xz, torn = null) => {
         const deep = terrain.broadHeight(xz).negate().toConst(), off = select(deep.lessThan(3), deep.div(0.05), deep.sub(3).div(0.11).add(60)).toConst();         // metres from the waterline
         const slow = texture(foam.tex, xz.div(610)).level(0).b.toConst(), quick = texture(foam.tex, xz.div(171).add(0.37)).level(0).b.toConst();
@@ -94,8 +99,8 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
     // Far out it is a low swell. Where the bed rises it grows narrow and stands up; then it goes over, each at its own distance,
     // and what is left of it runs in as a step of white water that sinks as it comes.
     const waveAt = (off, f, strong) => {
-        const broke = brokenAt(off, strong), front = mix(0.19, 0.06, broke);
-        const tall = mix(smoothstep(125.0, 48.0, off).mul(0.85).add(0.15), smoothstep(-3.0, 42.0, off).mul(0.6).add(0.12), broke).mul(strong.mul(1.05).add(0.2));
+        const spent = spentAt(off).toConst(), front = frontOf(spent).toConst();
+        const tall = mix(smoothstep(125.0, 48.0, off).mul(0.85).add(0.15), smoothstep(-3.0, 26.0, off).mul(0.6).add(0.12), spent).mul(strong.mul(1.25).add(0.22));
         return smoothstep(0.0, 1.0, f.div(front)).mul(exp(max(f.sub(front), 0).mul(-4.6))).mul(smoothstep(1.0, 0.8, f)).mul(tall);
     };
 
@@ -471,7 +476,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         });
         const film = mix(gap, depth, max(known, max(smoothstep(250.0, 600.0, dist), smoothstep(14.0, 24.0, depth)))).toConst();
         // (into the face of a breaker one looks level: through all the water of the wave, some metres of it, before there is any sand)
-        const path = film.add(lift).mul(float(1).div(sqrt(float(1).sub(V.y.mul(V.y).oneMinus().div(1.77)))).add(1.13)).add(tipped.mul(lift).mul(7)).toConst();
+        const path = film.add(lift).mul(float(1).div(sqrt(float(1).sub(V.y.mul(V.y).oneMinus().div(1.77)))).add(1.13)).add(tipped.mul(lift).mul(10)).toConst();
         // Ground with water on it is dark: its grain is filled, and the light that would have left it goes round again. And
         // nothing shines down there: what the picture shows as a wet gleam on a rock is only a gleam in the open air.
         // (and deep down the light comes from all sides: no slope of the bed stands out there for facing the sun)
@@ -515,7 +520,10 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             // (how far behind the crest a place lies is told by the depth: over a flat, where that hardly changes, the white of one
             // breaker would cover half a beach. There it is kept to the few metres it has elsewhere.)
             const level = clamp(steep.mul(22), 0.16, 1).toConst(), back = s.f.div(level).toConst();
-            const fresh = exp(back.mul(-6.2)).mul(smoothstep(0.0, 0.03, s.f)).mul(1.3), old = exp(back.mul(-2.1)).mul(0.55);
+            // (A wave goes white from its lip down: while it is going over, its face is still clear green water under a torn white edge.
+            // Only what runs in after that is white to the foot.)
+            const lip = quality.post >= 1 ? frontOf(spentAt(s.off)).mul(spentAt(s.off).oneMinus()).mul(web.b.sub(0.5).mul(0.9).add(0.78)).toConst() : float(0);
+            const fresh = exp(max(back.sub(lip.div(level)), 0).mul(-6.2)).mul(smoothstep(lip, lip.add(0.03), s.f)).mul(quality.post >= 1 ? 1.12 : 1.3), old = exp(back.mul(-2.1)).mul(quality.post >= 1 ? smoothstep(lip.mul(0.8), lip.add(0.01), s.f) : 1).mul(0.55);
             const breakers = surf.mul(s.strong.mul(0.72).add(0.28)).mul(max(fresh, old));
             // The thin edge that runs up the sand, and the wash round anything that stands in the sea. From far off that edge
             // is narrower than the map of the ground can draw it: there the ground is asked a few metres to one side or the
@@ -555,6 +563,8 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             // between two heaps of it.
             const lit = clamp(dot(normalize(vec3(slope.x.negate(), 1, slope.y.negate()).add(vec3(web.r.sub(0.5), 0, web.g.sub(0.5)).mul(surf.mul(0.7)))), uSunDir).div(uSunDir.y), 0.3, 1.25);
             const milk = irrSky.add(uSunColor.mul(uSunDir.y).mul(shade).mul(mix(1.0, lit, smoothstep(300.0, 120.0, dist)))).mul(vec3(0.70, 0.72, 0.72)).div(PI).mul(web.g.mul(0.42).add(web.r.mul(0.3)).add(0.52))
+                // (what has just gone over is no sheet but heaps and hollows, and the hollows are grey)
+                .mul(mix(1.0, smoothstep(0.2, 0.75, web.r.mul(0.6).add(web.g.mul(0.4))).mul(0.42).add(0.66), surf.mul(smoothstep(1.2, 0.3, foot))))
                 // (the foot of a breaker lies in its own shade)
                 .mul(mix(1.0, smoothstep(0.0, 0.075, s.f).mul(0.42).add(0.62), saturate(lift.mul(3)).mul(surf)));
             // (foam a moment old lies under a skin of water: a pale cloud round the white)
