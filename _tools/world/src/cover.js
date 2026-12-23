@@ -248,6 +248,9 @@ function clumps({ grove, group, amount, island, quality, terrain, noiseTex, foot
         if (card) on = on.mul(smoothstep(LOOK, LOOK - 0.18, uEye.y.sub(h).div(d))).mul(smoothstep(0.3, 0.08, strata)).mul(smoothstep(0.3, 0.05, max(sand, salt))).mul(smoothstep(0.0, 0.25, g.patch));
         // (a wider cloth has a hole where the one inside it lies, for as long as that one lies there)
         if (inner) { const [im, ib] = inner; on = on.mul(float(1).sub(smoothstep(ib * 0.46, ib * 0.36, length(w.sub(im))).mul(down(ib, h)))); }
+        // (Each goes at a moment of its own, and quickly. Where one cloth takes over from the next a visitor may stand for
+        // minutes, and if all that grows there were half gone, it would be a ring of ghosts: a leaf one sees the stone through.)
+        const turn = fract(s.w.mul(53.1)).mul(0.8).toConst(); on = smoothstep(turn, turn.add(0.2), on);
         const alive = step(s.z, grow).mul(step(0.004, on)), at = varying(vec4(on, dot(positionGeometry, qrot(frame, vec3(1, 0, 0))), positionGeometry.y.div(tallest), s.w)), vOn = at.x;
         // a clump at the edge of its patch is a small one
         const size = mix(lo, hi, fract(s.w.mul(17.3)).mul(0.55).add(saturate(grow.sub(s.z).mul(1.6)).mul(0.45))).mul(wet.mul(0.5).add(lee.mul(LEE)).mul(float(1).sub(flat)).add(1)).mul(mix(1.0, 0.62, salt)), step1 = trodden(w);
