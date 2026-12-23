@@ -192,8 +192,9 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
                 const ds = min(px.mul(mix(3.2, 1.3, through)), t1.sub(t).add(1)).toConst();
                 const a = float(1).sub(exp(thick(s, p.y).mul(ds).mul(-SIGMA))).toConst(), w = a.mul(through).toConst();
                 weight.addAssign(w);
-                const share = w.div(max(weight, 1e-6)).toConst();
-                If(luck.lessThanEqual(share), () => { luck.assign(luck.div(max(share, 1e-6))); at.assign(p); what.assign(vec4(col.x, col.z, crease, near)); reach.assign(t); })
+                // (the first of them is always taken, however faint: a ray that chose nothing would be lit at no distance at all)
+                const share = select(weight.greaterThan(w), w.div(max(weight, 1e-30)), 1).toConst();
+                If(luck.lessThanEqual(share), () => { luck.assign(luck.div(max(share, 1e-30))); at.assign(p); what.assign(vec4(col.x, col.z, crease, near)); reach.assign(t); })
                     .Else(() => { luck.assign(luck.sub(share).div(max(float(1).sub(share), 1e-6))); });
                 through.mulAssign(float(1).sub(a));
                 t.addAssign(ds);

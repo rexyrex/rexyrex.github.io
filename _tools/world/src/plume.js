@@ -58,8 +58,9 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
             const take = float(1).sub(exp(c.body.mul(thick).mul(step).negate())).toConst(), w = take.mul(through).toConst();
             weight.addAssign(w);
             // (one of the points along the ray is lit, chosen by its share: see clouds.js)
-            const share = w.div(max(weight, 1e-6)).toConst();
-            If(luck.lessThanEqual(share), () => { luck.assign(luck.div(max(share, 1e-6))); here.assign(p); fold.assign(c.crease); reach.assign(t); }).Else(() => { luck.assign(luck.sub(share).div(max(float(1).sub(share), 1e-6))); });
+            // (the first of them is always taken, however faint: a ray that chose nothing would be lit at no distance at all)
+            const share = select(weight.greaterThan(w), w.div(max(weight, 1e-30)), 1).toConst();
+            If(luck.lessThanEqual(share), () => { luck.assign(luck.div(max(share, 1e-30))); here.assign(p); fold.assign(c.crease); reach.assign(t); }).Else(() => { luck.assign(luck.sub(share).div(max(float(1).sub(share), 1e-6))); });
             through.mulAssign(float(1).sub(take)); t.addAssign(step);
         });
         If(weight.greaterThan(1e-4), () => {
@@ -73,7 +74,7 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
             const lit = uSunColor.mul(pale.mul(single).add(pale.mul(pale).mul(more)).add(pale.mul(pale).mul(exp(tau.mul(-0.09)).mul(0.02)))).mul(mix(0.75, 1.0, open)).mul(1.25);
             const high = saturate(y.div(HIGH * 0.5)), sky = skyLookup(vec3(0, 1, 0)).mul(high.mul(0.25).add(0.42)).add(skyLookup(vec3(dir.x, 0.25, dir.z)).mul(0.2)).mul(pale).mul(open);
             const glow = vec3(1.0, 0.25, 0.045).mul(exp(y.div(-34))).mul(activity.mul(activity)).mul(2.6);
-            const c = atmosphere.throughAir(lit.add(sky).add(glow), cameraPosition, cameraPosition.add(dir.mul(reach))), much = saturate(float(1).sub(through).div(0.97)).toConst();
+            const c = atmosphere.throughAir(lit.add(sky).add(glow), cameraPosition, cameraPosition.add(dir.mul(max(reach, 0.1)))), much = saturate(float(1).sub(through).div(0.97)).toConst();
             out.assign(vec4(c.mul(much), much));
         });
         return out;
