@@ -631,8 +631,8 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
                 skirt.assign(smoothstep(much.oneMinus().sub(0.2), much.oneMinus().add(0.24), body).mul(smoothstep(12.0, -3.0, out_).mul(0.55).add(0.42)).mul(web.b.mul(0.3).add(0.84)));
                 // It is a thick thing there, thrown up in heaps with hollows between them: each heap is lit on the side of the sun, and the hollow behind it lies in
                 // its shade, where the light comes through water and air and is a cold green grey.
-                const pile = (at) => texture(foam.tex, at.div(23)).b.mul(0.5).add(texture(foam.tex, at.div(8.3).add(0.37)).r.mul(0.32)).add(texture(foam.tex, at.div(3.7).add(0.11)).g.mul(0.18)), sunward = normalize(uSunDir.xz);
-                const high = pile(xz).toConst(), lee = high.sub(pile(xz.add(sunward.mul(0.9)))).mul(3.2).add(high.sub(pile(xz.add(sunward.mul(2.6)))).mul(1.7)).toConst();
+                const pile = (at) => { const big = texture(foam.tex, at.div(23)).b.mul(0.5), mid = texture(foam.tex, at.div(8.3).add(0.37)).r.mul(fine ? 0.32 : 0.5); return fine ? big.add(mid).add(texture(foam.tex, at.div(3.7).add(0.11)).g.mul(0.18)) : big.add(mid); }, sunward = normalize(uSunDir.xz);
+                const high = pile(xz).toConst(), lee = (fine ? high.sub(pile(xz.add(sunward.mul(0.9)))).mul(3.2).add(high.sub(pile(xz.add(sunward.mul(2.6)))).mul(1.7)) : high.sub(pile(xz.add(sunward.mul(1.5)))).mul(4)).toConst();
                 heaped.assign(clamp(lee.add(high.sub(0.42).mul(0.9)).add(0.86), 0.34, 1.3));
                 milky.assign(smoothstep(19.0, -2.0, out_).mul(wide.b.mul(0.6).add(0.55)).mul(0.5));
             });

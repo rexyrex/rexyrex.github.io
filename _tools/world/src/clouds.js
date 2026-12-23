@@ -18,7 +18,7 @@ import { mulberry32, fbm2, clamp as cl, smoothstep as ss } from './noise.js';
 import { dataTexture } from './textures.js';
 
 export const TILE = 12800, N = 512, BASE = 960, TOP = 900;         // the square of sky; the level clouds stand on, and the most they rise above it
-const FAR = 52000, EARTH = 6371000, ASIDE = 95, LOW = -110;         // how far a billow may swell sideways; how far a base may hang below its level
+const FAR = 52000, EARTH = 6371000, ASIDE = 78, LOW = -78;         // how far a billow may swell sideways; how far a base may hang below its level
 const WIND = [0.93, 0.367];                                        // the way everything here drifts: east-south-east
 const SPEED = 7;                                                   // metres a second
 const TWO_PI = 6.283185307179586;
@@ -154,14 +154,17 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
     // (whole numbers of them to a square of sky, so the pattern still meets itself when the drift comes round)
     const VOL = TILE / 13, FINE = TILE / 89;
     const REACH = 150, roomTo = (p, col) => col.w.sub(max(p.y, 0)).add(col.y.mul(REACH));
-    const body = (p, col, drift, churn) => {
+    const body = (p, col, drift, churn, still = false) => {
         const q = vec3(p.x.add(drift.x), p.y.sub(churn), p.z.add(drift.y)).div(VOL);
         const n = texture3D(volume.tex, q, 0);
         // (Past the outline of its domes a cloud is torn: shreds and thin veils that reach over to the next head, with no hard edge of their own.
         // A crisp one a few metres across would be a crumb in the sky.)
         // (The domes are heights over a plan. Were the billows laid on top of them only, the flank of a tall one would go up as straight as a ruler: so
         // they also swell sideways, by looking up the height a little beside the place.)
-        const aside = vec2(n.r.sub(0.62).mul(1.3).add(n.b.sub(0.62).mul(1.2)), n.a.sub(0.5).mul(2.0).add(n.g.sub(0.62).mul(1.6))).toConst(), top = texture(field.tex, p.xz.add(drift).add(aside.div(max(length(aside), 1)).mul(ASIDE * 0.9)).div(TILE)).level(0).x.sub(lessen(p.xz)).toConst();
+        const aside = vec2(n.r.sub(0.62).mul(1.3).add(n.b.sub(0.62).mul(1.2)), n.a.sub(0.5).mul(2.0).add(n.g.sub(0.62).mul(1.6))).toConst(), top = col.x.toVar();
+        // (only where there is a flank: over the back of a cloud a place and the one beside it are as high as each other. And its shade does not ask.)
+        const steep = smoothstep(18.0, 60.0, col.w.sub(col.x)).toConst();
+        if (!still) If(steep.greaterThan(0), () => { top.assign(texture(field.tex, p.xz.add(drift).add(aside.div(max(length(aside), 1)).mul(steep).mul(ASIDE * 0.9)).div(TILE)).level(0).x.sub(lessen(p.xz))); });
         const torn = smoothstep(15.0, -50.0, top).mul(0.75).toConst();
         const swell = n.r.sub(0.62).mul(165).add(n.g.sub(0.62).mul(78)).add(n.b.sub(0.62).mul(34)).add(n.a.sub(0.5).mul(90)).add(torn.mul(24));
         // (the base is where rising air reaches its dew point: nearly level, and only a little ragged)
@@ -227,7 +230,7 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
                 if (mark) If(mark.greaterThan(FAR).and(s.greaterThan(wide.negate())), () => { mark.assign(t); });
                 If(s.lessThanEqual(0), () => {
                     // (`s` counts the height, and beside a flank that says nothing of how near it is: there the strides are short)
-                    const far = max(min(s.negate().mul(stride).mul(steep.mul(-0.5).add(1)), select(col.w.greaterThan(p.y), t.mul(0.009).add(42), 1e5)), px.mul(1.7)).toConst(); t.addAssign(far); open(far); Continue();
+                    const far = max(min(s.negate().mul(stride).mul(steep.mul(-0.5).add(1)), select(col.w.greaterThan(p.y), t.mul(0.012).add(58), 1e5)), px.mul(1.7)).toConst(); t.addAssign(far); open(far); Continue();
                 });
                 const ds = min(px.mul(mix(3.2, 1.3, through)), t1.sub(t).add(1)).toConst();
                 const a = float(1).sub(exp(thick(s, p.y, b.worn).mul(ds).mul(smoothstep(20.0, 190.0, col.x).oneMinus().mul(steep).oneMinus()).mul(-SIGMA))).toConst(), w = a.mul(through).toConst();
@@ -257,7 +260,7 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
                 const under = float(0).toVar(), frail = float(0).toVar(), bulge = float(0).toVar();
                 let d = 0, w = 14;
                 for (let k = 0; k < sunSteps; k++) {
-                    const q = at.add(uSunDir.mul(d + w * 0.5)).toConst(), c = column(q.xz, drift).toConst(), b = body(q, c, drift, churn);
+                    const q = at.add(uSunDir.mul(d + w * 0.5)).toConst(), c = column(q.xz, drift).toConst(), b = body(q, c, drift, churn, true);
                     if (k === 0) { under.assign(smoothstep(130.0, 10.0, mix(b.up, q.y, 0.45)).mul(smoothstep(0.24, 0.75, b.size).mul(0.6).add(0.4))); frail.assign(b.worn); bulge.assign(smoothstep(0.54, 0.84, mix(b.knob, what.z, 0.25))); }
                     tau.addAssign(thick(fine && k < 2 ? b.s.add(curls(grit(q, drift, churn)).mul(what.w)) : b.s, q.y, b.worn, w).mul(w)); d += w; w *= 2.05;
                 }
