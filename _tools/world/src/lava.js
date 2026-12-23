@@ -166,7 +166,7 @@ export function createLava({ island, terrain, quality, surf, noiseTex, uActivity
     m.roughnessNode = mix(float(0.44), float(0.8), saturate(old.mul(1.2))).add(L.y.greaterThan(9).select(float(0.2), float(0)));
     const riser = smoothstep(0.0, 0.08, shore.y).mul(smoothstep(1.0, 0.92, shore.y)), face = normalize(vec3(q.x, 0, q.y)).mul(-1.5).add(vec3(0, 1, 0));
     m.normalNode = toView(bent(normalize(mix(vec3(0, 1, 0), face, riser)), leaning.add(L.x.mul(0)), 1.0));
-    m.aoNode = hidden.y.add(L.x.mul(0)); m.receivedShadowNode = Fn(([lit]) => lit.mul(hidden.x.add(L.x.mul(0))).mul(0.36));
+    m.aoNode = hidden.y.add(L.x.mul(0)); m.receivedShadowNode = Fn(([lit]) => lit.mul(hidden.x.add(L.x.mul(0))).mul(0.07));
     if (skyLights) m.lightsNode = lights(skyLights);                                       // (not by the lamp that reddens the walls: it hangs right over it)
     m.emissiveNode = glowOf(L.x).add(vec3(0.2, 0.032, 0.0045).mul(hidden.z)).mul(uActivity.mul(0.45).add(0.84));
     let shoreAt = () => 40;
@@ -233,15 +233,15 @@ export function createLava({ island, terrain, quality, surf, noiseTex, uActivity
             const seam = exp(away.div(mix(0.028, 0.5, wide.mul(wide)).add(source.mul(1.3))).negate()).mul(mix(0.66, 1.0, wide)), plateT = mix(0.22, 0.44, wide).add(tone.mul(0.1)).add(roll.x.mul(0.12));
             // (it turns over as it comes: paler where it has just come up, yellow where it has lain a moment, and scraps of skin go across it)
             const fold = texture(noiseTex, P.mul(0.17).add(roll.xy.mul(0.5))).level(0.8).toVar(), scrap = max(smoothstep(0.52, 0.58, fold.r).mul(smoothstep(1.0, 0.6, source)), smoothstep(0.075, 0.03, away).mul(0.55).mul(smoothstep(0.42, 0.56, fold.g))).toVar();
-            const bare = mix(source.pow(0.5).mul(mix(0.91, 1.15, smoothstep(0.34, 0.56, fold.g.mul(0.6).add(shred.mul(0.4))))), float(0.5), scrap.mul(0.9));
+            const bare = mix(source.pow(0.5).mul(mix(0.8, 1.14, smoothstep(0.3, 0.58, fold.g.mul(0.6).add(shred.mul(0.4))))), float(0.5), scrap.mul(0.9));
             // (along the wall it shows here and there, where the plates part from it; and where they go under)
             const shoreOf = exp(abs(rho.sub(0.925)).mul(W).mul(-6)).mul(smoothstep(0.05, 0.16, texture(noiseTex, dir.mul(0.23).add(who.mul(0.41)).add(time.mul(0.004))).level(1.5).g.sub(0.44))).mul(0.82).mul(gap.oneMinus());
             // The wall: black, rough, and lit from within on the side that faces the melt, brightest at its foot. (Its grain is laid out
             // by the way round it and the way up and over it, so that it is nowhere drawn out)
             const arc = atan(dir.y, dir.x).div(6.2832), climb = far.add(positionGeometry.y.mul(select(rho.greaterThan(1.09), float(-1), float(1)))), lump = texture(noiseTex, vec2(arc.mul(of3(7, 5, 5)), climb.mul(0.24))).level(0.6).toVar(), pit = texture(noiseTex, vec2(arc.mul(of3(23, 17, 16)), climb.mul(0.83))).level(0).toVar();
-            const s = surf.above(CRUST, positionWorld.xz, 0.21), foot = smoothstep(1.12, 1.4, rho).toVar();
-            const bump = vec3(lump.r.sub(0.5).add(pit.r.sub(0.5)), 0, lump.b.sub(0.5).add(pit.b.sub(0.5))).mul(1.7).mul(foot.mul(-0.55).add(1)).add(s.bend.mul(foot)).toVar(), lean = normalize(N.add(bump)), stands = positionGeometry.y.sub(0.06).max(0);
-            const faces = saturate(dot(lean.xz, dir).negate().mul(1.2).add(0.12)).mul(exp(stands.mul(-1.5))).mul(smoothstep(1.16, 0.98, rho)).mul(inside.oneMinus()), old = mix(pit.g.mul(0.6).add(lump.g.mul(0.4)), s.h.mul(0.65).add(lump.g.mul(0.3)), foot).toVar();
+            const s = surf.above(CRUST, positionWorld.xz, 0.33), foot = smoothstep(1.04, 1.26, rho).toVar();
+            const bump = vec3(lump.r.sub(0.5).add(pit.r.sub(0.5)), 0, lump.b.sub(0.5).add(pit.b.sub(0.5))).mul(1.7).mul(foot.mul(-0.55).add(1)).add(s.bend.mul(foot).mul(1.7)).toVar(), lean = normalize(N.add(bump)), stands = positionGeometry.y.sub(0.06).max(0);
+            const faces = saturate(dot(lean.xz, dir).negate().mul(1.2).add(0.12)).mul(exp(stands.mul(-1.5))).mul(smoothstep(1.16, 0.98, rho)).mul(inside.oneMinus()), old = mix(pit.g.mul(0.6).add(lump.g.mul(0.4)), s.h.mul(0.5).add(lump.g.mul(0.34)).add(0.02), foot).toVar();
             bend.assign(mix(bump, vec3(A.way.x, 0, A.way.y).mul(-0.5).mul(smoothstep(0.35, 0.02, away)).add(vec3(roll.x, 0, roll.y).mul(0.6)), inside));
             // (and the crest and what lies round it have some of that light too, but little, and it is soon gone)
             const spill = exp(rho.sub(1).abs().mul(-2.3)).mul(smoothstep(0.3, 0.75, old).mul(0.75).add(0.14)).mul(inside.oneMinus()).mul(0.78);
@@ -251,7 +251,7 @@ export function createLava({ island, terrain, quality, surf, noiseTex, uActivity
         v.normalNode = toView(bent(normalWorld, bend.add(pool.x.mul(0)), 1.0));
         v.emissiveNode = glowOf(mix(float(640), float(1420), pool.x.min(1).pow(0.8))).mul(smoothstep(1.0, 1.12, pool.x).mul(0.45).add(0.9)).mul(inside).add(vec3(1.0, 0.19, 0.017).mul(pool.z.mul(pool.z).mul(old.mul(0.9).add(0.25)).mul(1.9))).mul(uActivity.mul(0.45).add(0.84));
         v.aoNode = mix(smoothstep(0.2, 0.55, old).mul(0.75).add(0.25), float(0.8), inside);
-        v.receivedShadowNode = Fn(([lit]) => lit.mul(mix(float(0.36), float(0.1), inside))); v.envMapIntensity = 0.6;
+        v.receivedShadowNode = Fn(([lit]) => lit.mul(mix(float(0.07), float(0.03), inside))); v.envMapIntensity = 0.6;
         if (skyLights) v.lightsNode = lights(skyLights);
         const vents = new THREE.Mesh(g, v); vents.position.set(X, y, Z); vents.name = 'vents'; vents.receiveShadow = true; group.add(vents);
     }
@@ -295,6 +295,6 @@ export function createLava({ island, terrain, quality, surf, noiseTex, uActivity
     if (fine) group.add(createSparks({ count: quality.post >= 2 ? 560 : 180, origin: [X, y + 0.4, Z], radius: 44, height: 58, life: 8, size: 0.13, spread: 5.5, drift: [9, 3.5], gain: 7, amount: uActivity.mul(0.8).add(0.2), seed: 11 }));
     // it reddens the walls for a good many metres up, less the higher
     const lamp = new THREE.PointLight(0xff6a1e, 0, 78, 2); lamp.position.set(X, y + 3, Z); group.add(lamp);
-    const update = (t) => { lamp.intensity = (8800 + 900 * Math.sin(t * 0.6)) * (0.6 + 0.4 * uActivity.value); };
+    const update = (t) => { lamp.intensity = (7000 + 900 * Math.sin(t * 0.6)) * (0.6 + 0.4 * uActivity.value); };
     return { group, update, at: { x: X, y, z: Z } };
 }

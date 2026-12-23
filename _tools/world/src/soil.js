@@ -2,7 +2,7 @@
 // the ground is drawn, moss and needles on it, thinning out into the land. Without one a thing looks set down on
 // the grass this morning. One mesh for all the feet of a place.
 import * as THREE from 'three/webgpu';
-import { attribute, texture, vec3, float, mix, saturate, dFdx, dFdy, positionGeometry, normalGeometry, positionWorld } from 'three/tsl';
+import { attribute, texture, vec3, float, mix, max, saturate, dFdx, dFdy, positionGeometry, normalGeometry, positionWorld } from 'three/tsl';
 import { smoothstep, grain } from './tsl.js';
 import { lerp } from './noise.js';
 import { bundle } from './stone.js';
@@ -61,9 +61,9 @@ export function createBanks({ terrain, surf, noiseTex, tone = 0.45, moss = 0.5, 
             const look = over(bed, { ...ms, rgb: ms.rgb.mul(mix(vec3(0.3, 0.33, 0.7), vec3(0.75, 0.82, 1.7), nn.g)) }, smoothstep(0.66 - moss * 0.4, 0.86 - moss * 0.4, nn.r));
             if (sand && G) {
                 // what lies round a fire: sand, trodden and grey with ash, scorched black only right beside it
-                const s = lay(LAYER.sand, 2.1, 5), fine = texture(noiseTex, at.mul(1.7)), near = sk.add(nn.g.sub(0.5).mul(0.35)).add(fine.g.sub(0.5).mul(0.25)), burnt = smoothstep(0.78, 1.12, near), ash = smoothstep(0.38, 0.66, fine.r.mul(0.6).add(nn.b.mul(0.45))).mul(smoothstep(0.3, 0.85, near));
-                g.colorNode = mix(mix(s.rgb.mul(vec3(1.04, 1.0, 0.84)).mul(tone).mul(nn.r.mul(0.25).add(0.85)), vec3(0.04, 0.035, 0.031), burnt.mul(0.8)), vec3(0.25, 0.24, 0.225).mul(s.h.mul(0.5).add(0.7)), ash.mul(0.72)); g.roughnessNode = float(0.95); g.side = THREE.DoubleSide; g.normalNode = toView(bent(normalGeometry, s.bend, 0.9));
-                g.maskNode = smoothstep(0.05, 0.55, sk.add(fine.g.sub(0.5).mul(0.5)).add(nn.r.sub(0.5).mul(0.3))).greaterThan(grain());
+                const s = lay(LAYER.sand, 2.1, 5), fine = texture(noiseTex, at.mul(1.7)), near = sk.add(nn.g.sub(0.5).mul(0.35)).add(fine.g.sub(0.5).mul(0.25)), burnt = smoothstep(0.5, 1.02, near), ash = smoothstep(0.46, 0.7, fine.r.mul(0.6).add(nn.b.mul(0.45))).mul(smoothstep(0.55, 0.95, near)), coal = smoothstep(0.64, 0.72, texture(noiseTex, at.mul(3.9)).g).mul(smoothstep(0.12, 0.6, near));
+                g.colorNode = mix(mix(s.rgb.mul(vec3(1.04, 1.0, 0.84)).mul(tone).mul(nn.r.mul(0.25).add(0.85)), mix(vec3(0.085, 0.062, 0.043), vec3(0.03, 0.026, 0.023), smoothstep(0.75, 1.05, near)), max(burnt, coal).mul(0.86)), vec3(0.2, 0.185, 0.165).mul(s.h.mul(0.5).add(0.7)), ash.mul(0.6)); g.roughnessNode = float(0.95); g.side = THREE.DoubleSide; g.normalNode = toView(bent(normalGeometry, s.bend, 0.9));
+                g.maskNode = smoothstep(0.12, 0.8, sk.add(fine.g.sub(0.5).mul(0.6)).add(nn.r.sub(0.5).mul(0.4))).greaterThan(grain());
                 const m = new THREE.Mesh(b.geometry(), g); m.receiveShadow = true; m.name = 'heap'; m.userData.footprint = false; return m;
             }
             // (trodden and dripped on, the last hand's breadth is bare packed earth, and in the angle under the thing it is dark)
