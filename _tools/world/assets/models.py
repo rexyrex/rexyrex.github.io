@@ -65,11 +65,14 @@ def pole(w, S, rings, sides, tile):
     # Roots: five ridges that run out from the foot and down into the soil. The scan's own foot was cut off flat, and
     # a trunk that ends in a smooth cone looks stood on the ground, not grown out of it.
     a_ = np.arange(sides) / sides * 2 * np.pi
+    # (the scan's foot is a mound of soil and moss as much as it is trunk: held to half as wide again as the bole)
+    bole = R[np.abs(hs - 1.3).argmin()].mean()
+    for k in range(rings): R[k] = np.minimum(R[k], bole * (1.08 + 0.42 * np.exp(-hs[k] / 0.6)))
     # (on the lighter weights, with few sides to show them, ridges would swell into a cone: there it only goes in)
     if sides > 9:
         for k in range(rings): R[k] = R[k] * (1 + np.exp(-hs[k] / (0.16 * S)) * (0.12 + 0.85 * np.clip(0.5 + 0.5 * np.cos(5 * a_ + 0.9 * np.sin(2 * a_ + 1)), 0, 1) ** 1.6))
     else: R[0] = np.minimum(R[0], R[1] * 1.15); R[:2] *= 0.9
-    R[0] *= 1.35 if sides > 9 else 1.0; C[0, 1] = -0.4; turns = max(1, round(2 * np.pi * R[rings // 3].mean() / tile))
+    R[0] *= 1.2 if sides > 9 else 1.0; C[0, 1] = -0.4; turns = max(1, round(2 * np.pi * R[rings // 3].mean() / tile))
     for k in range(rings):
         for s in range(sides + 1):
             q = s / sides * 2 * np.pi; P.append([C[k][0] + np.cos(q) * R[k, s % sides], C[k][1], C[k][2] + np.sin(q) * R[k, s % sides]]); g = min(k + 1, rings - 1); N.append(unit(np.array([np.cos(q), np.clip((R[max(k - 1, 0), s % sides] - R[g, s % sides]) / (C[g][1] - C[max(k - 1, 0)][1] + 1e-6), -0.3, 1.2), np.sin(q)]))); U.append([s / sides * turns, C[k][1] / tile])
