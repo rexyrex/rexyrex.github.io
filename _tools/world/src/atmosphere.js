@@ -6,7 +6,7 @@
 // source, so the horizon, the haze in front of it and the light on the ground always agree.
 import * as THREE from 'three/webgpu';
 import {
-    Fn, uniform, texture, vec2, vec3, vec4, float, normalize, max, min, sqrt, exp, pow, dot, mix, clamp, abs, atan, length, acos, output,
+    Fn, uniform, texture, vec2, vec3, vec4, float, normalize, max, min, sqrt, exp, pow, dot, cross, mix, clamp, abs, atan, length, acos, output,
     positionWorld, cameraPosition, modelViewProjection, saturate, select, step, screenUV, positionView, viewportDepthTexture, perspectiveDepthToViewZ, cameraNear, cameraFar, If,
 } from 'three/tsl';
 import { smoothstep, grain } from './tsl.js';
@@ -280,13 +280,25 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
     const fogNode = Fn(() => vec4(throughAir(output.rgb, cameraPosition, positionWorld), output.a))();
 
     // ---- dome
+    const PIT = 0.008;                       // how wide a pit in a cloud may look, as an angle
     const domeMat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });
     domeMat.vertexNode = Fn(() => { const p = modelViewProjection; p.z.assign(p.w); return p; })();
     domeMat.colorNode = Fn(() => {
         const dir = normalize(positionWorld.sub(cameraPosition)).toConst(), mu = dot(dir, uSunDir);
         if (!quality.clouds.direct) { const c = mapped(dir); return vec4(c.add(sunGlow(mu).mul(smoothstep(6.0, 2.0, c.g))), 1); }
         const s = skyAlong(cameraPosition, dir, { from: map.nearest(dir), steps: quality.clouds.steps, sunSteps: quality.clouds.sun, jitter: grain(), two: true, drift: clouds.uDrift, churn: clouds.uChurn });
-        return vec4(s.col.add(sunGlow(mu).mul(s.open)), 1);
+        // Between two heads of a cloud one sees here and there a scrap of wall further in, that the sun does not reach. In truth it is
+        // bright all the same: white walls stand round it on every side and light it. The march knows nothing of that, and would leave a
+        // dark speck there. So what is darker than everything on a small ring round it gets the light of the darkest place on that ring.
+        // (No edge and no grey base is ever that: from there some of the ring lies in the dark too. The ring is read off the small
+        // picture of the sky that the water mirrors.)
+        const lum = (c) => dot(c, vec3(0.25, 0.6, 0.15)), across = normalize(cross(dir, vec3(0, 1, 0.001))).toConst(), over = cross(across, dir).toConst(), wall = vec4(0, 0, 0, 1e6).toVar();
+        for (let k = 0; k < 8; k++) {
+            const a = (k + 0.5) * Math.PI / 4, c = skyMirror(normalize(dir.add(across.mul(Math.cos(a) * PIT)).add(over.mul(Math.sin(a) * PIT))), 0).toConst(), l = lum(c).toConst();
+            wall.assign(select(l.lessThan(wall.w), vec4(c, l), wall));
+        }
+        const lit = mix(s.col, wall.rgb, smoothstep(0.03, 0.2, float(1).sub(lum(s.col).div(max(wall.w, 1e-4)))));
+        return vec4(lit.add(sunGlow(mu).mul(s.open)), 1);
     })();
     domeMat.toneMapped = true;
     const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), domeMat);
