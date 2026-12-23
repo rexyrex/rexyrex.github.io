@@ -7,9 +7,9 @@
 import * as THREE from 'three/webgpu';
 import {
     Fn, uniform, texture, vec2, vec3, vec4, float, normalize, max, min, sqrt, exp, pow, dot, mix, clamp, abs, atan, length, acos, output,
-    positionWorld, cameraPosition, modelViewProjection, saturate, select, step, fract, interleavedGradientNoise, screenCoordinate, screenUV, positionView, viewportDepthTexture, perspectiveDepthToViewZ, cameraNear, cameraFar, If,
+    positionWorld, cameraPosition, modelViewProjection, saturate, select, step, screenUV, positionView, viewportDepthTexture, perspectiveDepthToViewZ, cameraNear, cameraFar, If,
 } from 'three/tsl';
-import { smoothstep, grain, grainSeed } from './tsl.js';
+import { smoothstep, grain } from './tsl.js';
 import { dataTexture } from './textures.js';
 import { bakeCloudField, createClouds, TILE, BASE } from './clouds.js';
 
@@ -269,14 +269,12 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
     const fogNode = Fn(() => vec4(throughAir(output.rgb, cameraPosition, positionWorld), output.a))();
 
     // ---- dome
-    // a second number for each pixel, unrelated to its grain
-    const pick = () => fract(interleavedGradientNoise(screenCoordinate.yx.add(vec2(71, 23))).add(grainSeed.mul(0.7548777)));
     const domeMat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });
     domeMat.vertexNode = Fn(() => { const p = modelViewProjection; p.z.assign(p.w); return p; })();
     domeMat.colorNode = Fn(() => {
         const dir = normalize(positionWorld.sub(cameraPosition)).toConst(), mu = dot(dir, uSunDir);
         if (!quality.clouds.direct) { const c = mapped(dir); return vec4(c.add(sunGlow(mu).mul(smoothstep(6.0, 2.0, c.g))), 1); }
-        const s = skyAlong(cameraPosition, dir, { from: map.nearest(dir), steps: quality.clouds.steps, sunSteps: quality.clouds.sun, jitter: grain(), pick: pick(), drift: clouds.uDrift, churn: clouds.uChurn });
+        const s = skyAlong(cameraPosition, dir, { from: map.nearest(dir), steps: quality.clouds.steps, sunSteps: quality.clouds.sun, jitter: grain(), two: true, drift: clouds.uDrift, churn: clouds.uChurn });
         return vec4(s.col.add(sunGlow(mu).mul(s.open)), 1);
     })();
     domeMat.toneMapped = true;
@@ -297,7 +295,7 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
             const z = perspectiveDepthToViewZ(viewportDepthTexture(screenUV).r, cameraNear, cameraFar).negate(), ahead = normalize(positionView).z.negate();
             // (the sea past the far plane has no depth of its own, but it is certainly behind them)
             const limit = select(z.greaterThan(cameraFar.mul(0.9)), 1e6, z.div(max(ahead, 0.05)));
-            const c = clouds.march(cameraPosition, dir, { steps: quality.clouds.above, sunSteps: 3, limit, fine: quality.post >= 2, jitter: quality.taa ? grain() : float(0.5), pick: quality.taa ? pick() : float(0.5), drift: clouds.uDrift, churn: clouds.uChurn, sky: airColor(dir).thin });
+            const c = clouds.march(cameraPosition, dir, { steps: quality.clouds.above, sunSteps: 3, limit, fine: quality.post >= 2, jitter: quality.taa ? grain() : float(0.5), two: quality.taa, drift: clouds.uDrift, churn: clouds.uChurn, sky: airColor(dir).thin });
             out.assign(vec4(c.rgb, c.a.oneMinus()));
         });
         return out;
