@@ -202,7 +202,9 @@ export function shapeHeight(x, z) {
                 const qc = Math.hypot(x + c[3] * r * 0.44 - sx, z + c[4] * r * 0.44 - sz) / (r * 0.86), qe = 0.35 * q + 0.65 * Math.max(qc, q * 0.8);
                 // (the outer ones more of it: it narrows toward the top)
                 const lost = (0.06 + 0.42 * c[2] * c[2]) * smoothstep(0.12, 0.62, qc) + 0.2 * smoothstep(0.42, 0.85, qc) + 0.34 * c[2] * smoothstep(0.4, 0.8, qc) * Math.max(0, -Math.sin(an));
-                const pillar = top * lean * (1 - lost) * smoothstep(1.0, 0.86, qe) + 2 * fbm2(x / 9 + sx, z / 9, 3) * smoothstep(1.0, 0.7, q);
+                // (and none was cut off with a saw: each head falls away to a side of its own, and its corners have gone)
+                const w1 = c[2] * 43.7 % 1 * 6.283, fell = r > 20 ? smoothstep(2.5, 9, ds) * (5 * Math.max(0, (c[3] * Math.cos(w1) + c[4] * Math.sin(w1)) * 1.7 + 0.35) + 5.5 * smoothstep(0.42, 0.04, c[1] - c[0]) ** 2 + 4 * Math.max(0, 0.2 + perlin2(x / 5.3 + sz, z / 5.3))) : 0;
+                const pillar = (top * lean * (1 - lost) - fell) * smoothstep(1.0, 0.86, qe) + 2 * fbm2(x / 9 + sx, z / 9, 3) * smoothstep(1.0, 0.7, q);
                 // a low broken shelf at its foot, awash
                 // (which falls away into deep water well inside the reach of this stack, and not in a ring:
                 // a shelf that ended where the arithmetic does showed from the air as a pale disc)
