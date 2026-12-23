@@ -239,7 +239,7 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
                 const amb = skyLookup(vec3(0, 1, 0)).mul(mix(0.18, 0.62, h01)).add(skyLookup(vec3(rd.x, 0.25, rd.z)).mul(mix(0.16, 0.26, h01))).add(uSunColor.mul(vec3(0.021, 0.023, 0.024)).mul(mix(1.0, 0.5, h01))).mul(open);
                 // Daylight also soaks down through the cloud from its top. Under the middle of a big one little of it arrives, toward
                 // the rim and through the thin places more and more: that is what gives a base its shape
-                const above = max(what.x.sub(at.y), 0).mul(mix(1.35, 0.6, what.z)), soaked = uSunColor.mul(0.085).add(skyLookup(vec3(0, 1, 0)).mul(0.3)).mul(exp(above.mul(-1 / 210)));
+                const above = max(what.x.sub(at.y), 0).mul(mix(1.35, 0.6, what.z)), soaked = uSunColor.mul(0.072).add(skyLookup(vec3(0, 1, 0)).mul(0.3)).mul(exp(above.mul(-1 / 210)));
                 return uSunColor.mul(sun).mul(mix(0.8, 1.0, open)).mul(1.55).add(amb).add(soaked.mul(h01.oneMinus()));
             };
             if (two) {

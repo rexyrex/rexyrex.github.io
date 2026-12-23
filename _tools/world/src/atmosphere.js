@@ -235,12 +235,13 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
         const slab = select(abs(dy).greaterThan(0.01), exp(a).sub(exp(b)).mul(uFogHeight).div(dy), exp(a)).mul(d);
         // `salt` changes nothing visible; a different value makes every shader text new, which is how a
         // cold shader cache is reproduced when measuring load times (?salt=n)
-        // The sea air hardly shows across a clearing and plainly shows across the island: near by it grows as the square of
-        // the distance, and past a kilometre no more is added than the two above add. (From the clouds one looks down
+        // The sea air does not show across a clearing and plainly shows across the island: for the first few hundred metres it
+        // is left out, so that what is dark near by stays dark, from there it grows as the square of the distance, and past a
+        // kilometre no more is added than the two above add. (From the clouds one looks down
         // through it the short way, and at a picture that should be clear.)
-        const deep = d.mul(exp(from.y.add(to.y).mul(-0.5 / 430))).div(470).toConst();
+        const deep = max(d.mul(exp(from.y.add(to.y).mul(-0.5 / 430))).sub(210), 0).div(320).toConst();
         const veil = float(1).sub(exp(deep.mul(deep).negate())).mul(uFogVeil).mul(smoothstep(1500.0, 500.0, from.y).mul(0.75).add(0.25));
-        return { thin: d.mul(uFogBase).mul(uHaze), veil: veil.mul(uHaze), mist: max(slab, 0.0).mul(uFogLow).mul(uHaze).add(float(salt * 1e-9).mul(1e-9)) };
+        return { thin: d.mul(uFogBase).mul(uHaze), veil: veil.mul(uHaze), mist: max(slab, 0.0).mul(d.div(d.add(70))).mul(uFogLow).mul(uHaze).add(float(salt * 1e-9).mul(1e-9)) };
     };
     // `far`: 0 for what is near, 1 for what the air has all but hidden. What it is hidden by at the very last is the sky it
     // stands against: a horizon is where the two are the same.

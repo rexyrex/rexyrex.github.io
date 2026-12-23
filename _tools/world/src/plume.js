@@ -149,7 +149,7 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
             // the wall of the crater keeps the sun off it until it is well up; near the lava it is lit from below
             const slant = max(sun.xz.length(), 1e-3), over = y.add(gas.z.mul(sun.x.negate()).sub(gas.w.mul(sun.z)).div(slant).add(VOLCANO.rim).mul(sun.y.div(slant))).sub(rim);
             const mu = dot(dir, uSunDir), lit = uSunColor.mul(hg(mu, float(0.6)).mul(0.6).add(0.05)).mul(smoothstep(-9.0, 9.0, over));
-            const c = lit.add(skyLookup(vec3(0, 1, 0)).mul(0.26)).mul(vec3(0.84, 0.81, 0.77)).add(vec3(1.0, 0.27, 0.06).mul(exp(y.div(-15))).mul(activity.mul(0.8).add(0.5)));
+            const c = lit.add(skyLookup(vec3(0, 1, 0)).mul(0.26)).mul(vec3(0.84, 0.81, 0.77)).add(vec3(1.0, 0.3, 0.075).mul(exp(y.div(-19))).mul(activity.mul(1.1).add(0.75)));
             // (the smoke above it is nearer or further by turns, and either is thin where both are seen)
             out.assign(out.add(vec4(c.mul(much), much).mul(out.a.oneMinus())));
         });
