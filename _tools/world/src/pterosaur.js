@@ -132,7 +132,7 @@ function pterosaurGeometry(detail = 1) {
         return out;
     };
     // the trailing edge: from the ankle out to the tip, hollowed the way a taut membrane is  [z, x, y]
-    const TRAIL = [[0.06, -0.8, 0.0], [0.3, -1.18, -0.035], [0.62, -0.84, -0.005], [1.0, -0.56, 0.02], [1.5, -0.35, 0.04], [2.0, -0.26, 0.05], [2.6, -0.33, 0.05], [3.2, -0.53, 0.047], [3.7, -0.74, 0.045], [3.92, -0.8, 0.045]];
+    const TRAIL = [[0.06, -0.8, 0.0], [0.3, -1.18, -0.035], [0.62, -0.84, -0.005], [1.0, -0.52, 0.02], [1.5, -0.27, 0.04], [2.0, -0.13, 0.05], [2.6, -0.15, 0.05], [3.2, -0.39, 0.047], [3.7, -0.68, 0.045], [3.92, -0.8, 0.045]];
     // the forward membrane's edge: neck to wrist, held taut by the pteroid bone
     const LEAD = [[0.06, 0.4, 0.1], [0.4, 0.5, 0.115], [0.8, 0.585, 0.135], [1.15, 0.63, 0.15], [1.42, 0.62, 0.15]];
     const curveAt = (C, z, out) => { let j = 0; while (j < C.length - 2 && C[j + 1][0] < z) j++; const t = j + cl((z - C[j][0]) / (C[j + 1][0] - C[j][0]), 0, 1); catmull(C, t, out); return out; };
@@ -199,8 +199,10 @@ function pterosaurGeometry(detail = 1) {
         // three small fingers where the hand ends and the wing finger begins, each with its claw. The
         // fingers are nearly as dark as the claws: in the hand's own colour they are lost against rock, and the claws look adrift
         for (let k = 0; k < 3; k++) {
-            const a = [0.66, 0.145, 1.90 + k * 0.05], m = [0.79 + k * 0.012, 0.125 - k * 0.012, 1.88 + k * 0.085], e = [0.875 + k * 0.012, 0.085 - k * 0.014, 1.87 + k * 0.105], t = [0.95 + k * 0.008, 0.02 - k * 0.012, 1.865 + k * 0.115];
-            tube([a, m, e].map(P), [0.036, 0.027, 0.022], N(6), ARM, 0.42); tube([e, [(e[0] + t[0]) / 2 + 0.02, (e[1] + t[1]) / 2 + 0.012, (e[2] + t[2]) / 2], t].map(P), [0.022, 0.015, 0.002], N(5), CLAW);
+            // (they spread, and no two are bent alike: three of a length, side by side, are a comb)
+            const w = [-0.085, 0.01, 0.075][k], l = [0.80, 1, 0.88][k], d = [0.055, 0.02, 0.075][k];
+            const a = [0.65, 0.140, 1.93 + k * 0.035], m = [0.65 + 0.115 * l, 0.130 - d * 0.3, 1.935 + k * 0.035 + w * 0.55], e = [0.65 + 0.185 * l, 0.105 - d, 1.935 + k * 0.035 + w * 0.95], t = [0.65 + 0.225 * l, 0.060 - d * 1.3, 1.935 + k * 0.035 + w * 1.15];
+            tube([a, m, e].map(P), [0.034, 0.024, 0.019], N(6), ARM, 0.42); tube([e, [(e[0] + t[0]) / 2 + 0.014, (e[1] + t[1]) / 2 + 0.010, (e[2] + t[2]) / 2], t].map(P), [0.018, 0.012, 0.002], N(5), CLAW);
         }
         // the leg trails behind and out; the membrane runs to its ankle
         tube([[-0.42, -0.02, 0.09], [-0.56, -0.04, 0.24], [-0.68, -0.045, 0.37], [-0.92, -0.04, 0.345], [-1.18, -0.035, 0.3], [-1.3, -0.04, 0.3]].map(P), [0.115, 0.095, 0.062, 0.044, 0.031, 0.026], N(8), LEG);
@@ -412,11 +414,11 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         // what comes through it: thin skin lets the light through gold, thick skin a little of it and red; the
         // fibres, the vessels and the pigment of the tip hold it back
         let through = mix(vec3(0.150, 0.068, 0.028), vec3(0.016, 0.0034, 0.0015), pow(saturate(thick.add(mix(0.34, -0.10, grainLay)).add(fall(0.5, 0.1, chordV).mul(0.2))), 0.7));
-        through = through.mul(mix(0.5, 1.28, grainLay)).mul(bundle.mul(-0.4).add(1.0)).mul(mix(1.0, ridge.mul(-0.3).add(1.15), see));
+        through = through.mul(mix(0.5, 1.28, grainLay)).mul(bundle.mul(-0.55).add(1.0)).mul(mix(1.0, ridge.mul(-0.5).add(1.22), see));
         through = through.mul(mix(vec3(1.0), vec3(0.34, 0.07, 0.03), vein)).mul(mix(1.0, 0.35, tipDark)).mul(mix(0.8, 1.12, grain.g));
         // (soot stops most of it, and lies in clouds: the light finds the thin places between the fibres, and the fibres and
         // vessels stand dark against it)
-        if (glow) through = through.mul(vec3(0.86, 0.84, 0.86)).mul(mix(0.34, 1.0, saturate(grain.g.mul(0.75).add(grain.r.mul(0.45)).add(grainLay.mul(0.35)).sub(0.32)))).mul(mix(0.28, 1.0, smoothstep(0.10, 0.60, chordV)));
+        if (glow) through = through.mul(vec3(0.70, 0.76, 0.82)).mul(mix(0.20, 1.0, saturate(grain.g.mul(0.75).add(grain.r.mul(0.45)).add(grainLay.mul(0.35)).sub(0.32)))).mul(mix(0.28, 1.0, smoothstep(0.10, 0.60, chordV)));
         through = through.mul(mMem).add(K('#7a3a22').mul(mCrest).mul(smoothstep(0.25, 0.8, u)).mul(0.07)).mul(ax.w);
 
         let c = body;
