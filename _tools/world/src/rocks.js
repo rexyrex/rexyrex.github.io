@@ -18,7 +18,7 @@ import {
 import { smoothstep, grain } from './tsl.js';
 import { VOLCANO } from './island.js';
 import { mulberry32, clamp as cl, lerp, fbm2, smoothstep as sstep } from './noise.js';
-import { LAYER, fetchImage, arrayTexture } from './ground.js';
+import { LAYER, fetchImage, arrayTexture, matte } from './ground.js';
 
 const VERSION = 1, WIDTH = 1024;
 // keep in step with SHAPES in assets/ground_rocks.py
@@ -363,7 +363,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
             col.assign(mix(col, vec3(0.03, 0.036, 0.016), smoothstep(0.1, -0.25, P.y).mul(0.6)));
             return mat4(vec4(col, rough), vec4(n, ao), vec4(0), vec4(0));
         })().toVar('gRock');
-        mat.colorNode = look.element(0).rgb; mat.roughnessNode = look.element(0).a; mat.metalnessNode = float(0);
+        mat.colorNode = look.element(0).rgb; mat.roughnessNode = look.element(0).a; mat.metalnessNode = float(0); matte(mat, look.element(0).a);
         mat.normalNode = look.element(1).xyz.transformDirection(cameraViewMatrix); mat.aoNode = look.element(1).w;
         return mat;
     };
