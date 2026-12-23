@@ -16,21 +16,27 @@ const stack = (y0, y1, seed, next) => {
 };
 
 // Cream and ochre sandstone in thick banks, thin dark mudstones between them, now and then an iron-red band.
-const CREAM = [0.36, 0.285, 0.2], OCHRE = [0.32, 0.225, 0.14], RUST = [0.25, 0.145, 0.092], MUD = [0.2, 0.15, 0.108], GREY = [0.29, 0.238, 0.18];
+const CREAM = [0.36, 0.272, 0.182], OCHRE = [0.32, 0.225, 0.14], RUST = [0.25, 0.145, 0.092], MUD = [0.2, 0.15, 0.108], GREY = [0.3, 0.226, 0.158];
 const blend = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
-// They come in groups, as they were laid down: one great bank of sandstone that breaks off sheer, then a run of
-// thin beds, soft and hard, that weather back into steps. The colour changes from group to group and drifts
-// within one, not from line to line: a wall striped at one interval from top to bottom is a cake.
+// No two groups are alike. One is a single bank of sandstone as high as a house or as a church, that breaks off sheer;
+// under the next lies shale, metres of it, which holds no face at all and goes down as a slope; between them run ledges, thin beds
+// soft and hard, that weather back into steps, five in one place and a single one in another. (Beds of one thickness, each with
+// its tread and its riser, are a quarry.) The colour changes from group to group and drifts within one, not from line to line:
+// a wall striped at one interval from top to bottom is a cake.
+// (The number is one of many tried: with it a single bank runs through the ledge the log stop stands on, the mesas are capped by
+// another, and the walls between stand on shale.)
 export const SEDIMENT = (() => {
-    const rnd = mulberry32(77), out = [];
-    let y = -14, tone = CREAM;
+    const rnd = mulberry32(18132), out = [];
+    let y = -14, tone = CREAM, last = 0;
     const add = (thick, hard, c) => { if (out.length < COUNT - 1) out.push([y, hard, ...c]); y += thick; };
     while (y < 118 && out.length < COUNT - 1) {
         tone = blend(tone, [CREAM, OCHRE, blend(OCHRE, RUST, 0.6), GREY][Math.floor(rnd() * 4)], 0.7);
-        add(lerp(6.5, 12.5, rnd()), lerp(0.82, 1, rnd()), tone);
-        if (rnd() < 0.55) { add(lerp(0.3, 0.6, rnd()), 0.1, blend(MUD, tone, 0.3)); add(lerp(3, 6.5, rnd()), lerp(0.7, 0.95, rnd()), blend(tone, CREAM, 0.35 * rnd())); }
-        const n = 2 + Math.floor(rnd() * 3), under = blend(MUD, RUST, rnd());
-        for (let i = 0; i < n; i++) { add(lerp(0.5, 1.5, rnd()), lerp(0, 0.25, rnd()), blend(under, tone, 0.35 * rnd())); if (i < n - 1) add(lerp(0.45, 1.3, rnd()), lerp(0.5, 0.75, rnd()), blend(tone, under, 0.25 + 0.3 * rnd())); }
+        // (a great bank, then a small one, and so on by turns, or chance would now and then deal four alike)
+        last = last > 9 ? lerp(3, 5.5, rnd()) : lerp(11, 21, rnd()); add(last, lerp(0.85, 1, rnd()), tone);
+        if (rnd() < 0.62) add(lerp(3.2, 8, rnd()), lerp(0.02, 0.12, rnd()), blend(blend(MUD, RUST, 0.35 + 0.65 * rnd()), tone, 0.2));
+        const n = Math.floor(rnd() * 5), under = blend(MUD, RUST, rnd());
+        for (let i = 0; i < n; i++) { add(lerp(0.3, 1.5, rnd() ** 2), lerp(0, 0.25, rnd()), blend(under, tone, 0.35 * rnd())); if (i < n - 1) add(lerp(0.4, 2.4, rnd() ** 2), lerp(0.5, 0.85, rnd()), blend(tone, under, 0.25 + 0.3 * rnd())); }
+        if (n === 0) add(lerp(0.3, 0.7, rnd()), 0.1, blend(MUD, tone, 0.3));
     }
     while (out.length < COUNT) out.push([1e5, 0.5, 0.2, 0.2, 0.2]);
     return out;

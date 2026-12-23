@@ -1,7 +1,7 @@
-// What stands on the ground, further off than anything that grows there is drawn: bushes, cushions of fern, loose
+// What stands on the ground, further off than anything that grows there is drawn: bushes, tussocks, loose
 // stones; and bits of shell on a beach. Each has a bright side, a dark side and a shadow, and without them a hillside
-// is a cloth. (The turf between is not made of these: a meadow of domes is a meadow of things to count. surface.js lays
-// it as one coat.)
+// is a cloth. (The turf between is not made of these: a meadow of domes is a meadow of things to count. surface.js gives
+// it a grain, and looks into it where the eye is low.)
 //
 // So each is a small dome, found where the line of sight meets it before it meets the ground: it stands up, hides
 // what lies behind it and throws its shade away from the sun, and it costs a few sums and not one triangle. The plane

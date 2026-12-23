@@ -162,6 +162,9 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         // (If it broke off a step lower down the stone lies on the step.)
         const left = at === null && island.leftAt ? island.leftAt(x, z) : null;
         if (left && left[0] < h - 0.15 - 0.2 * s) { if (left[1] - left[0] > 0.5 + 0.4 * s) return true; g += left[0] - h; }
+        // (Seen from across the island the ground is cut in long straight lines, and on a brow they pass well under where it is: a boulder
+        // there would hang in the sky.)
+        if (s > 0.5 && at === null && !stops.some((p) => Math.hypot(x - p.cam[0], z - p.cam[2]) < 90)) { let chord = h; for (const [a, c] of [[7, 0], [0, 7], [5, 5], [5, -5]]) chord = Math.min(chord, (island.heightAt(x + a, z + c) + island.heightAt(x - a, z - c)) / 2); if (h - chord > 0.25 + 0.3 * s) return false; }
         const y = g - (lo + (hi - lo) * sink) * s;
         // what stone it is
         let c = [lerp(0.15, 0.2, v), lerp(0.14, 0.172, v), lerp(0.122, 0.138, v)];

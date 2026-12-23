@@ -12,7 +12,7 @@
 import * as THREE from 'three/webgpu';
 import { attribute, varying } from 'three/tsl';
 import { WORLD, VOLCANO, STACKS, LOG_RIB } from './island.js';
-import { clamp, lerp, smoothstep, fbm2, hash2, perlin2 } from './noise.js';
+import { clamp, lerp, smoothstep, fbm2, hash2, perlin2, ridged2 } from './noise.js';
 import { blockAt, layerAt, blockSize, slabSize, swell, jog, wander, SLAB, HUGE, BROAD, MASS, inland, thrown, LEAN, SWAY } from './joints.js';
 import { SEDIMENT, LAVA, BEND, bedAt } from './beds.js';
 import { lavaBed, columnSize, columnTop, isColumned, dykeAt } from './volcano.js';
@@ -48,18 +48,19 @@ const split = (x, y, z, size, deep) => {
     return (h - 0.5) * deep + (f - 0.5) * tall * 0.55 * (hash2(n, j, 13) - 0.5) - (h < 0.14 ? 0.6 * deep : 0) - deep * 0.55 * (1 - smoothstep(0, 0.3 * size, Math.min(e, Math.min(f, 1 - f) * tall))) ** 2;
 };
 // (what has come off an edge has come off in chips of every size)
-const chips = (x, y, z) => (coarse > 1.2 ? 0 : 0.55 * perlin2((x + z) * 0.47 + 3, y * 0.6 + (x - z) * 0.31) + (coarse > 0.8 ? 0 : 0.34 * perlin2((x - z) * 1.1, y * 1.2 + (x + z) * 0.55)));
+const chips = (x, y, z) => (coarse > 1.2 ? 0 : 0.55 * perlin2((x + z) * 0.47 + 3, y * 0.6 + (x - z) * 0.31) + (coarse > 0.8 ? 0 : 0.34 * perlin2((x - z) * 1.1, y * 1.2 + (x + z) * 0.55)) + (coarse > 0.55 ? 0 : 0.26 * perlin2((x + z) * 1.9 + 7, y * 2.1 - (x - z) * 0.8)));
 
 function sediment(x, z, bend, back, noise) {
-    const swells = 1.1 * fbm2(x / 31 + 3, z / 31, 2);
+    // (gullies: water comes down a wall in the same places from its head to its foot, and there every bed has gone back)
+    const swells = 1.1 * fbm2(x / 31 + 3, z / 31, 2) - 3.4 * smoothstep(0.62, 0.86, ridged2(x / 37 + 4, z / 37, 2)) * smoothstep(26, 46, Math.hypot(x - 312, z - 474));
     let last = -1, mid = 0, out = 0, sheer = 0, firm = 0, foot = 0, head = 0, size = 1, loose = 1;
     return (y) => {
         const yb = y + bend, i = bedAt(SEDIMENT, yb);
         const w = wander(x, z, y), a = w[0], b = w[1];
         if (i !== last) {
             const bed = SEDIMENT[i]; last = i; foot = bed[0]; head = SEDIMENT[i + 1] ? SEDIMENT[i + 1][0] : foot + 4; const thick = Math.min(head - foot, 12);
-            firm = smoothstep(0.35, 0.6, bed[1]); mid = foot + thick * 0.5; sheer = lerp(0.35, 1, firm) * back; size = blockSize(thick, i);
-            loose = 1 - 0.6 * smoothstep(MASS[2], MASS[3], noise(x / MASS[0] + i * MASS[1], z / MASS[0])); out = lerp(-1.35, 0.55 + 0.6 * bed[1], firm);
+            firm = smoothstep(0.35, 0.6, bed[1]); mid = foot + thick * 0.5; sheer = lerp(thick > 3 ? 0.08 : 0.35, 1, firm) * back; size = blockSize(thick, i);
+            loose = 1 - 0.6 * smoothstep(MASS[2], MASS[3], noise(x / MASS[0] + i * MASS[1], z / MASS[0])); out = lerp(thick > 3 ? -0.5 : -1.35, 0.55 + 0.6 * bed[1], firm);
         }
         // (a buttress has its edges in another place in every bed, or they would be ruled from top to foot)
         const slip = (hash2(i, 31, 4) - 0.5) * 2.2, big = swells + master(a + slip, b - slip, 12, 7, 2.6);
@@ -71,11 +72,11 @@ function sediment(x, z, bend, back, noise) {
             if (coarse > 1.1) cut *= 0.55;
         }
         // (a hard bed is worn round along its top and has lost its foot to the soft one under it)
-        const worn = firm * (0.95 * (1 - smoothstep(0, 1.15, head - yb)) ** 2 + 0.6 * (1 - smoothstep(0, 0.8, yb - foot)) ** 2);
+        const worn = firm * ((coarse > 1.1 ? 0.3 : 0.95) * (1 - smoothstep(0, 1.15, head - yb)) ** 2 + 0.6 * (1 - smoothstep(0, 0.8, yb - foot)) ** 2);
         // (and here and there a piece as big as a cart has dropped out of it, and left a hollow with an overhang)
         const lost = 1.6 * firm * smoothstep(0.08, 0.4, perlin2((x - z) * 0.17 + i * 5.7, (x + z) * 0.12 + y * 0.29));
         // (no wall is plumb: it leans a little out here and back there, and the courses it is laid in stand out by turns)
-        const course = yb / 1.7 + 0.5 * perlin2(x * 0.21, z * 0.21 + i), leans = (yb - mid) * 0.8 * perlin2((x - z) * 0.13 + i * 3.3, (x + z) * 0.13) + (coarse > 1.1 ? 0 : 0.75 * (hash2(Math.floor(course), i, 14) - 0.5));
+        const course = yb / 1.7 + 0.5 * perlin2(x * 0.21, z * 0.21 + i), leans = (yb - mid) * 0.8 * perlin2((x - z) * 0.13 + i * 3.3, (x + z) * 0.13) + (coarse > 1.1 ? 0 : 0.75 * (hash2(Math.floor(course), i, 14) - 0.5)) + 1.5 * perlin2((x - z) * 0.055 + 5, y * 0.1 + (x + z) * 0.03);
         proud = out - lost + leans + (cut - worn) * loose + (split(x, y, z, 2.1, 1.5 * firm) + split(x + 40, y, z, 1.2, 0.7 * firm) + chips(x, y, z)) * (0.4 + 0.6 * loose);
         return proud + (yb - mid) * sheer + big;
     };
@@ -116,7 +117,7 @@ function slabs(x, z, sway, back, grow, noise) {
     return (y) => {
         const Y = (y + lean) / grow, u = Y / SLAB, w = swell(u, X, Z), l = layerAt(w), i = l[0] & 63;
         if (l[0] !== last) {
-            last = l[0]; foot = l[1]; head = l[2]; size = slabSize((head - foot) * SLAB, i); loose = 1 - (grow === 1 ? 0.5 : 0.85) * smoothstep(MASS[2], MASS[3], noise(x / MASS[0] + i * MASS[1], z / MASS[0])); set = (hash2(l[0], 7, 4) - 0.5) * 1.9 * loose;
+            last = l[0]; foot = l[1]; head = l[2]; size = slabSize((head - foot) * SLAB, i); loose = 1 - (grow === 1 ? 0.5 : 0.85) * smoothstep(MASS[2], MASS[3], noise(x / MASS[0] + i * MASS[1], z / MASS[0])); set = (hash2(l[0], 7, 4) - 0.5) * (grow === 1 ? 1.3 : 1.9) * loose;
             // (a buttress has its edges in another place in every layer, or they would be ruled from top to foot)
             { const slip = (hash2(i, 31, 4) - 0.5) * 2.4; big = swells + (grow === HUGE ? 0 : grow > 1 ? master(x + slip * 1.6, z - slip * 1.6, 19, 3, 4.4) : master(x + slip, z - slip, 10.5, 3, 2.6)); }
             mid = (foot + head) * 0.5; for (let k = 0, m = mid; k < 9; k++) mid = m - (swell(mid, X, Z) - mid);
@@ -132,11 +133,11 @@ function slabs(x, z, sway, back, grow, noise) {
             // and some have not split along a plane but broken
             if (h6 < 0.42 && grow < HUGE) out += 1.0 * perlin2((x + z) * 0.52 + n, (y + (x - z) * 0.4) * 0.6);
         }
-        if (grow < HUGE) out += (split(x, y, z, 2.3, 1.7) + chips(x, y, z)) * (0.35 + 0.65 * loose) + split(x + 40, y, z, 1.2, 0.8);
+        if (grow < HUGE) out += (split(x, y, z, 2.3, 1.7) + chips(x, y, z)) * (0.35 + 0.65 * loose) + split(x + 40, y, z, 1.2, grow === 1 ? 0.5 : 0.8);
         // the sea has cut a notch where it works, and left what is above it hanging
         proud = out;
         // (and the face as a whole leans out here and back there: nothing the weather has been at is plumb from top to foot)
-        return out + (Y - mid * SLAB) * grow * back + big + 1.7 * perlin2((x - z) * 0.05 + 5, y * 0.085 + (x + z) * 0.02) - 2.2 * smoothstep(4.6, 2.4, y) * smoothstep(-1.5, 0.6, y);
+        return out + (Y - mid * SLAB) * grow * back + big + (grow === 1 ? 2.6 : 1.7) * perlin2((x - z) * 0.05 + 5, y * 0.085 + (x + z) * 0.02) + (grow === 1 ? 1.1 * perlin2((x + z) * 0.11 + 2, y * 0.19 + (x - z) * 0.06) : 0) - 2.2 * smoothstep(4.6, 2.4, y) * smoothstep(-1.5, 0.6, y);
     };
 }
 
@@ -217,20 +218,22 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
     // (what lies behind the crest of the stacks, as seen from the cliff they are looked at from, is only ever seen from the air)
     const cliffTop = places.find((p) => p.id === 'balloons').cam, behind = (s, x, z) => { const a = s[0] - cliffTop[0], b = s[1] - cliffTop[2]; return ((x - s[0]) * a + (z - s[1]) * b) / Math.hypot(a, b) > 0.3 * s[2]; };
     const countAt = (x0, z0) => {
-        const x = x0 + SIDE / 2, z = z0 + SIDE / 2, y = lin(H, x, z); let d = 1e9;
+        const x = x0 + SIDE / 2, z = z0 + SIDE / 2, y = lin(H, x, z); let d = 1e9, brink = false;
         for (const e of eyes) if (Math.hypot(x - e.x, z - e.z) < e.reach) {
             // (what lies behind whoever stands there, or well to the side, is only passed on the way)
             const a = x - e.at[0], b = z - e.at[2], off = Math.hypot(a, b), away = off > SIDE * 1.2 && a * e.way[0] + b * e.way[1] < 0.35 * off * Math.hypot(...e.way);
             let q = (Math.hypot(off, y - e.at[1]) - SIDE * 0.7) * (away ? 2 : 1) + (away ? 20 : 0);
             // (the crater's crest stands against the sky, and every cube in it is a step)
             if (e.rim && !away && Math.abs(Math.hypot(x - e.x, z - e.z) - 72) < 26) q = Math.min(q, 90);
+            // (and its near edge is at the feet of whoever looks down into it: nothing on the island is seen from closer)
+            if (e.rim && !away && q < 10) brink = true;
             d = Math.min(d, q);
         }
         // (the stack that is looked at is cut to one size all over: its outline is all edge, and every seam in it would show)
         for (let i = 0; i < 2; i++) if (Math.hypot(x - STACKS[i][0], z - STACKS[i][1]) < (i ? 40 : 58)) return behind(STACKS[i], x, z) ? Math.round(13 / scale) : i ? Math.round((scale > 1 ? 22 : 26) / scale) : Math.round(33 / scale);
         // (the canyon is all wall, and looked at from inside it)
         const more = d > 45 && island.strataAt(x, z) > 0.4 ? (scale > 1 ? (d < 75 ? 1.4 : 1) : d < 210 ? 1.25 : 1.4) : 1;
-        return Math.max(5, Math.round(more * (d < 10 && scale === 1 ? 38 : d < 45 ? 31 : d < (scale === 1 ? 118 : 96) ? 22 : d < 210 ? 12 : d < 400 ? 8 : 5) / scale));
+        return Math.max(5, Math.round(more * (d < 10 && scale === 1 ? (brink ? 54 : 38) : d < 45 ? 31 : d < (scale === 1 ? 118 : 96) ? 22 : d < 210 ? 12 : d < 400 ? 8 : 5) / scale));
     };
     const worn = [], tiles = new Map(), tops = new Map(), ledges = [];         // (spots on the treads of the near cliffs, where what has fallen can lie)
     let tris = 0, over = [], row = [];                          // (the chunks of the row before, and of this one, as they came out)
@@ -276,7 +279,7 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
             if (r) {
                 const st = island.strataAt(x, z), vo = island.volcanicAt(x, z), bend = bendAt(x, z), back = 1 / Math.max(0.7, gl);
                 carve = vo > 0.42 && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 78 ? flow(x, z, bend, back) : st > 0.4 ? sediment(x, z, bend, back, massAt) : slabs(x, z, bend * (SWAY / BEND), back, vo > 0.42 ? HUGE : inland(x, z) ? BROAD : 1, massAt);
-                if (vo <= 0.42 && st <= 0.4) { rate = Math.min(back, 0.6) + (v < 1 ? 0.8 : 0.4); stay[c] = 3; }
+                if (vo <= 0.42 && st <= 0.4) { rate = Math.min(back, 0.6) + (lookedAt(x, z) ? 0.15 : v < 1 ? 0.8 : 0.4); stay[c] = 3; }   // (the great stack is seen against the sea, where a block back out at full depth right above each groove makes a row of teeth)
             }
             // (a ridge is not eaten away from both its sides at once, or there would be windows in it)
             const gn = Math.hypot(dx, dz) || 1, back0 = r ? Math.min(hAt(i - dx / gn * 5 / v, j - dz / gn * 5 / v), hAt(i - dx / gn * 9 / v, j - dz / gn * 9 / v)) - here : 0, whole = REACH * 0.85 * smoothstep(-5, 0.5, back0);
@@ -350,6 +353,17 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
             }
             if (any) for (let c = 0; c < SS; c++) if (gone[c]) fall(base + c, c, y);
         }
+        // (Far off, where a cube is as large as a man, a niche one or two of them high is a square hole, and when the sun finds its back
+        // wall a bright tile. There it is filled.)
+        if (v > 1.3) for (let pass = 0; pass < 3; pass++) for (let j = 1; j < S - 1; j++) for (let i = 1; i < S - 1; i++) {
+            const c = j * S + i; if (!firm[c] || done[c]) continue;
+            for (let y = Math.max(1, from[c]), top = Math.min(ny - 3, to[c]); y <= top; y++) {
+                const o = c + y * SS; if (f[o] < 0 || f[o - SS] >= 0) continue;
+                const two = f[o + SS] >= 0; if (f[o + (two ? 2 : 1) * SS] >= 0) continue;
+                let wall = 0; for (const q of around) if (f[o + q] < 0) wall++;
+                if (wall > 3) for (const p of two ? [o, o + SS] : [o]) { f[p] = -0.5 * v; dd[p] = CUT; ty[p] = 0.5; ty[p - SS] = 0.5; }
+            }
+        }
         // And on the stack that is looked at no post is left standing by itself, thick as it may be: whatever is parted from
         // the rest at one level, and is no bigger than a few steps across, went with the stone that stood beside it.
         if (lookedAt(x0 + SIDE / 2, z0 + SIDE / 2)) {
@@ -418,7 +432,9 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
             let nx = (b + d + g + k) - (a + c + e + h), nyy = (e + g + h + k) - (a + b + c + d), nz = (c + d + h + k) - (a + b + e + g);
             const l = Math.hypot(nx, nyy, nz) || 1; nx /= l; nyy /= l; nz /= l;
             idx[y * D * D + j * D + i] = pos.length / 3;
-            pos.push(wx, y0 + (y + py) * v, wz);
+            // (a ledge where turf grows is no table top: it has hummocks, and is thickest out along its edge, where nothing has trodden it)
+            const sod = nyy > 0.55 && v < 2.3 && y0 + y * v > 8 && lin(K, wx, wz) > 0.3 && island.strataAt(wx, wz) < 0.3 && island.volcanicAt(wx, wz) < 0.3 ? smoothstep(0.55, 0.9, nyy) * (0.16 + 0.55 * perlin2(wx * 0.62 + 3, wz * 0.62) + 0.3 * perlin2(wx * 1.7, wz * 1.7 + 5)) : 0;
+            pos.push(wx, y0 + (y + py) * v + sod, wz);
             const cc = j * S + i, dHere = (op[o] + op[o + 1] + op[o + S] + op[o + S + 1] + op[o + SS] + op[o + SS + 1] + op[o + SS + S] + op[o + SS + S + 1]) / 8;
             nor.push(nx * 127, nyy * 127, nz * 127, 127 * clamp(0.78 + dHere * 0.2, 0.25, 1));
             if (nyy > 0.97 && k1 === 0 && v < 1.3 && hash2(pos.length, 1, 17) < 0.22 * v * v && lin(steep, wx, wz) > 0.4) lies.push(pos.length / 3 - 1);
@@ -458,11 +474,14 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
         const root = new Int32Array(pos.length / 3); for (let i = 0; i < root.length; i++) root[i] = i;
         const find = (i) => { while (root[i] !== i) { root[i] = root[root[i]]; i = root[i]; } return i; };
         for (let i = 0; i < ind.length; i += 3) { const a = find(ind[i]); root[find(ind[i + 1])] = a; root[find(ind[i + 2])] = a; }
-        const many = new Int32Array(root.length), open = new Uint8Array(root.length);
+        const many = new Int32Array(root.length), open = new Uint8Array(root.length), within = new Uint8Array(root.length);
         for (let i = 0; i < root.length; i++) {
             const r = find(i), px = pos[i * 3] - x0, pz = pos[i * 3 + 2] - z0; many[r]++;
             if (px < 1.5 * v || pz < 1.5 * v || px > SIDE - 0.5 * v || pz > SIDE - 0.5 * v) open[r] = 1;
+            if (px >= 0 && pz >= 0 && px <= SIDE && pz <= SIDE) within[r] = 1;
         }
+        // (One that lies in the strip beyond the side, all of it, is the next chunk's business, and was put there by nobody else.)
+        for (let i = 0; i < root.length; i++) if (!within[i]) open[i] = 0;
         let kept = 0;
         for (let i = 0; i < ind.length; i += 3) { const r = find(ind[i]); if (many[r] < 90 && !open[r]) continue; ind[kept++] = ind[i]; ind[kept++] = ind[i + 1]; ind[kept++] = ind[i + 2]; }
         ind.length = kept; if (!kept) return;
