@@ -16,7 +16,8 @@ import {
     normalize, length, dot, cross, step, abs, fract, sin, cos, sqrt, select, positionWorld, cameraViewMatrix, dFdx, dFdy, uniformArray,
 } from 'three/tsl';
 import { smoothstep, grain } from './tsl.js';
-import { VOLCANO } from './island.js';
+import { VOLCANO, STACKS } from './island.js';
+import { SEDIMENT, bedAt } from './beds.js';
 import { mulberry32, clamp as cl, lerp, fbm2, smoothstep as sstep } from './noise.js';
 import { LAYER, fetchImage, arrayTexture, matte } from './ground.js';
 
@@ -48,6 +49,10 @@ const wearN = (p, e, k, luck) => {
     return { q, cut };
 };
 
+// The large ones that are set into the cliffs: keep in step with CRAGS in assets/ground_rocks.py. (They stand as they were scanned:
+// nothing is worn off them or broken.)
+const CRAG = { crag: 0, bluff: 1, prow: 2, buttress: 3 };
+
 // on the crater's near edge: [metres along it, metres back from where the ground is lost from sight, size]
 const RIM = [[-6.6, 0.1, 1.1], [-4.9, 0.1, 1.3], [-3.7, 0.6, 0.45], [-2.9, 0, 0.95], [-2.0, 0.5, 0.4], [-0.9, -0.1, 1.15], [-0.1, 0.3, 0.5], [1.6, 0.1, 0.55], [2.3, 0, 1.25], [3.2, 0.5, 0.5], [4.3, 0.1, 1.0], [5.7, 0.1, 0.8], [0.75, 0, 0.75]];
 const LEDGE = [[306.4, 499, 0.9], [307.4, 495.8, 1.2], [306.6, 493.6, 0.7], [307.6, 491.2, 1.0], [306.8, 488.6, 1.3], [308, 486, 0.8]];
@@ -57,15 +62,24 @@ const HOLLOW = [[317.6, 489.2, 1.0, true], [313.4, 485.4, 0.7], [322.0, 485.4, 0
 
 export async function loadRocks({ base = '/assets/island/ground/', size = 512 } = {}) {
     if (!size || typeof document === 'undefined') return null;
+    const small = size < 512, [stones, crags] = await Promise.all([
+        loadSet(base, 'rocks', size, size, 'rocks.bin', Object.values(ROUND)),
+        loadSet(base, 'crags', small ? 256 : 1024, small ? 512 : 1024, small ? 'crags-small.bin' : 'crags.bin', null),
+    ]);
+    if (stones) stones.crags = crags;
+    return stones;
+}
+
+async function loadSet(base, set, tint, size, file, round) {
     const q = '?v=' + VERSION;
     try {
         const [colorImg, dataImg, bin] = await Promise.all([
-            fetchImage(`${base}rocks-color-${size}.webp${q}`, 30000), fetchImage(`${base}rocks-data-${size}.webp${q}`, 30000),
-            fetch(`${base}rocks.bin${q}`).then((r) => (r.ok ? r.arrayBuffer() : null)),
+            fetchImage(`${base}${set}-color-${tint}.webp${q}`, 30000), fetchImage(`${base}${set}-data-${size}.webp${q}`, 30000),
+            fetch(`${base}${file}${q}`).then((r) => (r.ok ? r.arrayBuffer() : null)),
         ]);
         if (!colorImg || !dataImg || !bin) return null;
         const head = new Uint16Array(bin, 0, 2), shapes = head[0], levels = head[1], counts = new Uint16Array(bin, 4, shapes * levels * 2);
-        if (colorImg.naturalHeight !== size * shapes || dataImg.naturalHeight !== size * shapes) return null;
+        if (colorImg.naturalHeight !== tint * shapes || dataImg.naturalHeight !== size * shapes) return null;
 
         // ---- the shapes: every triangle's three corners written out, shape after shape, level after level
         let at = 4 + counts.byteLength; const raw = [], most = new Array(levels).fill(0), box = [];
@@ -92,22 +106,22 @@ export async function loadRocks({ base = '/assets/island/ground/', size = 512 } 
             // the coarsest level's corners, to find how a rock lies once it is turned
             const c = raw[s * levels + levels - 1], pts = []; for (let k = 0; k < c.i.length; k += 5) pts.push(c.i[k] / 20000, (c.i[k + 1] - mid) / 20000, c.i[k + 2] / 20000);
             const half = [0, 1, 2].map((a) => { let q = 1e-3; for (let i = a; i < pts.length; i += 3) q = Math.max(q, Math.abs(pts[i])); return q; });
-            box.push({ pts, half, round: Object.values(ROUND)[s], height: (hi - lo) / 20000 });
+            box.push({ pts, half, round: round ? round[s] : 0, height: (hi - lo) / 20000 });
         }
         const shapeTex = new THREE.DataTexture(d, WIDTH, rows, THREE.RGBAFormat, THREE.FloatType);
         shapeTex.minFilter = shapeTex.magFilter = THREE.NearestFilter; shapeTex.generateMipmaps = false; shapeTex.needsUpdate = true;
 
         // ---- their pictures
-        const S = size, n = S * S, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = S; x.imageSmoothingQuality = 'high';
-        const cut = (img, sx, sy, w) => { x.drawImage(img, sx, sy, w, w, 0, 0, S, S); return x.getImageData(0, 0, S, S).data; };
-        const A = new Uint8Array(n * 4 * shapes), B = new Uint8Array(n * 4 * shapes);
+        const S = size, n = S * S, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = Math.max(S, tint); x.imageSmoothingQuality = 'high';
+        const cut = (img, sx, sy, w, to = S) => { x.drawImage(img, sx, sy, w, w, 0, 0, to, to); return x.getImageData(0, 0, to, to).data; };
+        const A = new Uint8Array(tint * tint * 4 * shapes), B = new Uint8Array(n * 4 * shapes);
         for (let s = 0; s < shapes; s++) {
             const o = s * n * 4, y = s * S;
-            A.set(cut(colorImg, 0, y, S), o);
+            A.set(cut(colorImg, 0, s * tint, tint, tint), s * tint * tint * 4);
             for (let k = 0; k < 3; k++) { const p = cut(dataImg, k * S, y, S); for (let i = 0; i < n; i++) B[o + i * 4 + k] = p[i * 4]; }
             const p = cut(dataImg, 3 * S, y, S / 2); for (let i = 0; i < n; i++) B[o + i * 4 + 3] = p[i * 4];
         }
-        return { shapeTex, starts, most, box, color: arrayTexture(A, S, shapes, true, 4), data: arrayTexture(B, S, shapes, false, 4) };
+        return { shapeTex, starts, most, box, color: arrayTexture(A, tint, shapes, true, 4), data: arrayTexture(B, S, shapes, false, 4) };
     } catch (e) { return null; }
 }
 
@@ -196,7 +210,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     // Where the crater's edge is cut coarsely it is one smooth line. There a few large ones break it, most of each in the ground:
     // they are what is left standing of the shelf (and looked down on from close by, a stone that only touches it hovers).
     // (First of all, so that chance deals them the same shapes whatever else changes on the island.)
-    const rim = [];
+    const rim = [], edge = [];
     if (quality.flora < 0.5) for (const p of stops) if (p.id === 'games') {
         const a0 = Math.atan2(p.cam[2] - p.site.z, p.cam[0] - p.site.x), at = (a, r) => island.heightAt(p.site.x + Math.cos(a) * r, p.site.z + Math.sin(a) * r);
         for (const [along, out, s] of RIM) {
@@ -204,6 +218,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
             for (let q = 57; q > 44; q -= 0.25) { const e = (at(a, q) - p.cam[1]) / Math.hypot(p.site.x + Math.cos(a) * q - p.cam[0], p.site.z + Math.sin(a) * q - p.cam[2]); if (e > top) { top = e; r = q; } }
             r += out;
             // (the triangles cut the edge's corner off: a stone set on the edge itself would hang in the air)
+            if (scans.crags) { edge.push([p.site.x + Math.cos(a) * r, at(a, r) - 0.12, p.site.z + Math.sin(a) * r, s]); rim.push([p.site.x, p.site.z, a, r, s]); continue; }
             put(p.site.x + Math.cos(a) * r, p.site.z + Math.sin(a) * r, s, [SHAPE.block, SHAPE.slab, SHAPE.split], { at: at(a, r) - 0.12 - 0.2 * s, anywhere: true, sink: 0.55, tumble: 0.3 });
             rim.push([p.site.x, p.site.z, a, r, s]);
         }
@@ -323,11 +338,90 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         }
     }
 
+    // ---- the cliffs, close to ----------------------------------------------------------------------------
+    // What the carving cuts is blocks: from across a valley that is rock, from a few steps it is boxes. So where somebody stands
+    // near, and on the stack that stands against the sea, broken rock as it was scanned is set into the carved skin: the largest
+    // first and at the corners, for an edge is what a box is known by, then smaller ones between them, every one turned its own way
+    // and sunk to about its middle. What shows of the carving is what lies between.
+    const crags = [];
+    if (scans.crags && island.skin) {
+        const box = scans.crags.box, K = island.skin, A = new THREE.Vector3();
+        // `where(x, y, z)`: how large they may be there, against the largest (nought: none); `eye`: only what faces it is dressed; `level`: flat ground is
+        // left alone, but for corners sharper than this
+        const dress = (key, { eye, level = 0, sizes, grid, gap, proud, where, look }) => {
+            deal(3000 + key);
+            const seen = new Set(), P = [], cells = new Map(), cell = sizes[0] * 0.8, at = (x, y, z) => Math.floor(x / cell) + ',' + Math.floor(y / cell) + ',' + Math.floor(z / cell);
+            for (let i = 0; i < K.length; i += 6) {
+                const x = K[i], y = K[i + 1], z = K[i + 2], k = where(x, y, z); if (!k) continue;
+                const id = Math.floor(x / grid) + ',' + Math.floor(y / grid) + ',' + Math.floor(z / grid); if (seen.has(id)) continue; seen.add(id);
+                const p = { x, y, z, n: [K[i + 3], K[i + 4], K[i + 5]], k }; P.push(p);
+                const c = at(x, y, z); if (!cells.has(c)) cells.set(c, []); cells.get(c).push(p);
+            }
+            const round = (p, r, f) => { const n = Math.ceil(r / cell), a = Math.floor(p.x / cell), b = Math.floor(p.y / cell), c = Math.floor(p.z / cell); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) for (let k = -n; k <= n; k++) for (const q of cells.get((a + i) + ',' + (b + j) + ',' + (c + k)) || []) if (Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) < r) f(q); };
+            const done = [];
+            sizes.forEach((size, tier) => {
+                // (how the skin lies round a spot, as far as the piece will reach, and whether the spot is a corner of it)
+                for (const p of P) {
+                    let a = 0, b = 0, c = 0; round(p, size * p.k * 0.8, (q) => { a += q.n[0]; b += q.n[1]; c += q.n[2]; }); const l = Math.hypot(a, b, c) || 1; p.f = [a / l, b / l, c / l];
+                    let d = 0, n = 0; round(p, size * p.k * 0.8, (q) => { d += (p.x - q.x) * p.f[0] + (p.y - q.y) * p.f[1] + (p.z - q.z) * p.f[2]; n++; }); p.corner = d / n / (size * p.k); p.luck = rnd();
+                }
+                for (const p of [...P].sort((u, v) => v.corner * 2.4 + v.luck - u.corner * 2.4 - u.luck)) {
+                    const s = size * p.k * lerp(0.78, 1.22, rnd()), dx = eye[0] - p.x, dy = eye[1] - p.y, dz = eye[2] - p.z, d = Math.hypot(dx, dy, dz);
+                    if (dx * p.f[0] + dy * p.f[1] + dz * p.f[2] < -0.3 * d || d < s * 1.6 + 0.5 || (level && p.f[1] > 0.72 && p.corner < level)) continue;
+                    if (done.some((q) => Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) < gap * (q.s + s) * 0.5)) continue;
+                    done.push({ x: p.x, y: p.y, z: p.z, s });
+                    const { set, color, moss, dry, foot, wet } = look(p, s), shape = set[Math.floor(rnd() * set.length)], h = box[shape].half[1];
+                    A.set(p.f[0] + (rnd() - 0.5) * 0.7, p.f[1] + (rnd() - 0.5) * 0.7, p.f[2] + (rnd() - 0.5) * 0.7).normalize();
+                    Q.setFromUnitVectors(UP, A).multiply(Q2.setFromAxisAngle(UP, rnd() * 6.283));
+                    const out = s * h * (2 * lerp(proud[0], proud[1], rnd()) - 1), bright = lerp(0.8, 1.2, rnd());
+                    crags.push(p.x + A.x * out, p.y + A.y * out, p.z + A.z * out, s, Q.x, Q.y, Q.z, Q.w, shape, color[0] * bright, color[1] * bright, color[2] * bright, moss, dry, foot, wet);
+                    if (footprints && p.f[1] > 0.45) footprints.add(p.x, p.z, s * 0.7, false, true);
+                }
+            });
+        };
+        const angular = [CRAG.crag, CRAG.bluff, CRAG.buttress, CRAG.crag, CRAG.prow], sharp = [CRAG.crag, CRAG.bluff, CRAG.crag, CRAG.buttress];
+        // (the picture of the one is a small part of a large one, and close to the lens it is soft)
+        const near = (p, q, s) => (Math.hypot(q.x - p.cam[0], q.y - p.cam[1], q.z - p.cam[2]) < 9 * s ? sharp : angular);
+        // (what stands beside or behind somebody is never seen from there. A visitor may look about a little, hence so wide.)
+        const before = (p, x, z, d) => { const lx = p.look[0] - p.cam[0], lz = p.look[2] - p.cam[2]; return d < 3 || ((x - p.cam[0]) * lx + (z - p.cam[2]) * lz) / (Math.hypot(lx, lz) * Math.hypot(x - p.cam[0], z - p.cam[2]) + 1e-6) > 0.35; };
+        const basalt = () => (rnd() < 0.8 ? [0.088, 0.079, 0.073] : [0.112, 0.076, 0.06]);
+        deal(3100);
+        for (const [x, y, z, size] of edge) for (let k = 0; k < 2; k++) {
+            // (each with a smaller one leaning on it)
+            const shape = sharp[Math.floor(rnd() * sharp.length)], s = size * (k ? 0.45 : 0.9), a = rnd() * 6.283, h = box[shape].half[1], c = basalt(), b = lerp(0.85, 1.25, rnd()), px = x + (k ? Math.cos(a) * size * 0.8 : 0), pz = z + (k ? Math.sin(a) * size * 0.8 : 0);
+            A.set((rnd() - 0.5) * 0.8, 1, (rnd() - 0.5) * 0.8).normalize(); Q.setFromUnitVectors(UP, A).multiply(Q2.setFromAxisAngle(UP, rnd() * 6.283));
+            crags.push(px, lerp(y, island.heightAt(px, pz), 0.5) - s * h * 0.5, pz, s, Q.x, Q.y, Q.z, Q.w, shape, c[0] * b, c[1] * b, c[2] * b, 0, 0.3, 0.5, 0.28);
+        }
+        for (const p of stops) {
+            if (p.id === 'balloons') dress(1, {
+                eye: p.cam, sizes: FULL ? [4.2, 2.6, 1.6] : [4.4, 2.8], grid: 0.9, gap: FULL ? 0.95 : 1.05, proud: [0.42, 0.62],
+                where: (x, y, z) => (y > 0.5 && Math.hypot(x - STACKS[0][0], z - STACKS[0][1]) < 46 ? lerp(0.75, 1, sstep(60, 20, y)) : 0),
+                look: (q) => { const v = rnd(); return { set: angular, color: [lerp(0.17, 0.25, v), lerp(0.155, 0.215, v), lerp(0.135, 0.175, v)], moss: q.y > 9 ? 0.55 : 0, dry: 0.1, foot: 0, wet: 3.2 }; },
+            });
+            if (p.id === 'games') dress(2, {
+                eye: p.cam, level: FULL ? 0.02 : 0.15, sizes: FULL ? [1.5, 0.9, 0.5] : [1.15, 0.7], grid: 0.35, gap: 0.76, proud: [0.38, 0.58],
+                where: (x, y, z) => { const d = Math.hypot(x - p.cam[0], y - p.cam[1], z - p.cam[2]); return d < 36 && y > p.cam[1] - 22 && before(p, x, z, d) ? lerp(0.5, 1.9, sstep(4, 30, d)) : 0; },
+                look: () => ({ set: sharp, color: basalt(), moss: 0, dry: 0.12, foot: 0.3, wet: 0.28 }),
+            });
+            if (p.id === 'log') dress(3, {
+                eye: p.cam, level: 0.16, sizes: FULL ? [1.9, 1.1, 0.6] : [1.9, 1.1], grid: 0.45, gap: 0.92, proud: [0.34, 0.52],
+                where: (x, y, z) => { const d = Math.hypot(x - p.cam[0], y - p.cam[1], z - p.cam[2]); return d < 34 && before(p, x, z, d) && !(p.rex && Math.hypot(x - p.rex.x, z - p.rex.z) < 6.5) ? lerp(0.5, 1.25, sstep(4, 24, d)) : 0; },
+                look: (q, s) => { const c = SEDIMENT[bedAt(SEDIMENT, q.y)]; return { set: near(p, q, s), color: [c[2] * 0.74, c[3] * 0.72, c[4] * 0.72], moss: 0, dry: 1, foot: 0.7, wet: 0.28 }; },
+            });
+        }
+    }
+
     // ---- how they are drawn ------------------------------------------------------------------------------
-    const COUNT = rocks.length / 16, data = new Float32Array(rocks);
     const uEye = uniform(new THREE.Vector3());
     // a level is used up to so many times a rock's own size away
-    const reach = quality.post >= 3 ? 0.88 : quality.post >= 2 ? 0.8 : 0.5, TO = [20 * reach, 70 * reach, 460 * reach];
+    const reach = quality.post >= 3 ? 0.88 : quality.post >= 2 ? 0.8 : 0.5;
+    const stones = lay(scans, rocks, [20 * reach, 70 * reach, 460 * reach], [900, 2600, 9000], false);
+    const walls = crags.length ? lay(scans.crags, crags, FULL ? [9, 40, 420] : [4.5, 13, 300], [160, 1200, 1500], true) : null;
+    return { group, update: (camera) => { stones.update(camera); if (walls) walls.update(camera); }, clear, data: stones.data, crags, stats: { count: stones.count, levels: stones.levels, crags: crags.length / 16 } };
+
+    // `list`: sixteen numbers a rock. `crag`: these are set into a cliff, and are part of it.
+    function lay(scans, list, TO, ROOM, crag) {
+    const COUNT = list.length / 16, data = new Float32Array(list);
     const iA = attribute('iA', 'vec4'), iB = attribute('iB', 'vec4'), iC = attribute('iC', 'vec4'), iD = attribute('iD', 'vec4');
     const turn = (v, q) => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2.0));
 
@@ -335,7 +429,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
 
     const makeMaterial = (l) => {
         const mat = new THREE.MeshStandardNodeMaterial();
-        const vUV = varying(vec2(0), 'vRockUV'), vGround = varying(float(0), 'vRockGround'), vCut = varying(vec4(0), 'vRockCut');
+        const vUV = varying(vec2(0), 'vRockUV'), vGround = varying(float(0), 'vRockGround'), vCut = varying(vec4(0), 'vRockCut'), vOut = varying(float(0), 'vRockOut');
         const far = length(iA.xyz.sub(uEye)).div(iA.w);
         // (as with the plants: the coarser level is there in full before the finer one dissolves in front of it)
         const kIn = l > 0 ? varying(smoothstep(TO[l - 1] * 0.92, TO[l - 1], far)) : null, kOut = varying(float(1).sub(smoothstep(TO[l] * (l === 2 ? 0.7 : 1), TO[l] * 1.08, far)));
@@ -344,7 +438,8 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
             const t = textureLoad(scans.shapeTex, ivec2(i.mod(WIDTH), i.div(WIDTH))).toConst();
             const u = floor(t.w.div(4096)).toConst();
             vUV.assign(vec2(u, t.w.sub(u.mul(4096))).add(0.5).div(4096));
-            const b = built.element(int(iC.x.add(0.5))).toConst(), worn = wearN(t.xyz, b.xyz, b.w, iD.z);
+            const b = built.element(int(iC.x.add(0.5))).toConst(), worn = crag ? { q: t.xyz, cut: vec4(0) } : wearN(t.xyz, b.xyz, b.w, iD.z);
+            if (crag) vOut.assign(t.y.div(b.y));
             vCut.assign(worn.cut);
             const p = turn(worn.q, iB).toConst(), w = p.mul(iA.w).add(iA.xyz).toConst();
             normalLocal.assign(normalize(p));
@@ -369,7 +464,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
                 // the grain of the stone, finer than its own picture has it: looked at from the side it faces most
                 const an = abs(n), side = grain(), sum = an.x.add(an.y).add(an.z), px = an.x.div(sum), pz = px.add(an.z.div(sum));
                 const pick = (v) => select(side.lessThan(px), v.zy, select(side.lessThan(pz), v.xy, v.xz));
-                const at = pick(P).div(1.3), ax = pick(dFdx(P)).mul(bias / 1.3), ay = pick(dFdy(P)).mul(bias / 1.3), k = smoothstep(26.0, 9.0, dist).toConst();
+                const at = pick(P).div(1.3), ax = pick(dFdx(P)).mul(bias / 1.3), ay = pick(dFdy(P)).mul(bias / 1.3), k = smoothstep(26.0, 9.0, dist).mul(crag ? 1.45 : 1).toConst();
                 const gc = texture(ground.color, at).depth(int(LAYER.rock)).grad(ax, ay).rgb, gn = texture(ground.data, at).depth(int(LAYER.rock)).grad(ax, ay);
                 col.mulAssign(mix(vec3(1.0), vec3(dot(gc, vec3(0.333))).div(0.168), k.mul(0.6)));
                 const t = gn.xy.mul(2).sub(1).mul(k.mul(0.7)), T = normalize(cross(vec3(0.31, 0.9, 0.3), n)), B = cross(n, T);
@@ -382,17 +477,27 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
             rough.assign(mix(rough, 1.0, moss));
             // what the ground is made of lies on it and is splashed up its foot
             const dirt = mix(vec3(0.062, 0.046, 0.03), vec3(0.3, 0.225, 0.145), state.y).toConst();
+            if (crag) {
+                // Rain runs down it as it does down the wall it stands in: dark where it is wet longest, by the sea white with lime
+                // and what birds leave. (Along the face, so told by the way the whole piece looks.)
+                const face = turn(vec3(0, 1, 0), q).toConst(), along = P.x.mul(face.z).sub(P.z.mul(face.x)).div(max(length(face.xz), 0.3)).toConst(), steep = smoothstep(0.75, 0.35, n.y).toConst();
+                const run = texture(noiseTex, vec2(along, P.y.mul(0.07)).add(spot.mul(0.25)).div(5.3)).toConst(), sea = step(1.0, state.w).toConst();
+                col.mulAssign(mix(1.0, mix(0.58, 1.12, smoothstep(0.34, 0.6, run.r)), steep.mul(0.8)));
+                col.assign(mix(col, vec3(0.42, 0.4, 0.345).mul(c.g.mul(1.4).add(0.5)), smoothstep(0.55, 0.68, run.g).mul(steep).mul(sea).mul(smoothstep(6.0, 14.0, P.y)).mul(0.5)));
+                // where it goes into the wall there is a crack, with little light in it
+                ao.mulAssign(mix(0.4, 1.0, smoothstep(-0.12, 0.3, vOut.add(spot.sub(0.5).mul(0.2)))));
+            }
             const above = P.y.sub(vGround).toConst(), foot = min(size.mul(0.3), 0.22).toConst();
             col.assign(mix(col, dirt, smoothstep(0.7, 0.97, n.y).mul(spot).mul(state.y.mul(0.5).add(0.12)).mul(float(1).sub(moss))));
-            col.assign(mix(col, dirt.mul(0.75), smoothstep(foot, 0.0, above.add(spot.sub(0.5).mul(foot))).mul(0.62)));
+            col.assign(mix(col, dirt.mul(0.75), smoothstep(foot, 0.0, above.add(spot.sub(0.5).mul(foot))).mul(crag ? state.z.mul(0.62) : 0.62)));
             // and light reaches it less, the nearer the ground
-            ao.mulAssign(mix(0.42, 1.0, smoothstep(0.0, 1.0, above.div(min(size.mul(0.55), 0.6)).add(max(n.y, 0.0).mul(0.45)))));
+            ao.mulAssign(mix(crag ? mix(1.0, 0.42, state.z) : 0.42, 1.0, smoothstep(0.0, 1.0, above.div(min(size.mul(0.55), 0.6)).add(max(n.y, 0.0).mul(0.45)))));
             // the water keeps it dark as high as it reaches
             const wet = smoothstep(state.w.add(0.16), state.w.sub(0.08), P.y.add(spot.sub(0.5).mul(0.3))).toConst();
             col.mulAssign(mix(1.0, 0.42, wet)); rough.assign(mix(rough, 0.24, wet.mul(0.8)));
             col.assign(mix(col, vec3(0.03, 0.036, 0.016), smoothstep(0.1, -0.25, P.y).mul(0.6)));
             return mat4(vec4(col, rough), vec4(n, ao), vec4(0), vec4(0));
-        })().toVar('gRock');
+        })().toVar(crag ? 'gCrag' : 'gRock');
         mat.colorNode = look.element(0).rgb; mat.roughnessNode = look.element(0).a; mat.metalnessNode = float(0); matte(mat, look.element(0).a);
         mat.normalNode = look.element(1).xyz.transformDirection(cameraViewMatrix); mat.aoNode = look.element(1).w;
         return mat;
@@ -403,7 +508,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         for (let i = 0; i < tris * 3; i++) num[i * 3] = i;
         g.setAttribute('position', new THREE.BufferAttribute(num, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(tris * 9).fill(0.577), 3));
         // (what is near enough for a level is a small part of all there is)
-        const room = Math.min(COUNT, [900, 2600, 9000][l]), buf = new THREE.InstancedInterleavedBuffer(new Float32Array(room * 16), 16);
+        const room = Math.min(COUNT, ROOM[l]), buf = new THREE.InstancedInterleavedBuffer(new Float32Array(room * 16), 16);
         ['iA', 'iB', 'iC', 'iD'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)));
         g.instanceCount = 0; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
         const m = new THREE.Mesh(g, makeMaterial(l));
@@ -429,5 +534,6 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         }
         for (const v of levels) { v.m.visible = v.g.instanceCount > 0; v.range.count = v.g.instanceCount * 16; v.buf.updateRanges[0] = v.range; v.buf.needsUpdate = v.m.visible; }
     };
-    return { group, update, clear, data, stats: { count: COUNT, levels } };
+    return { update, data, levels, count: COUNT };
+    }
 }
