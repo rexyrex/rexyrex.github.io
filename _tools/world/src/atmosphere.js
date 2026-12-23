@@ -233,6 +233,9 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
     const uFogHeight = uniform(62.0);
     const uFogVeil = uniform(0.38);          // and the sea air a few hundred metres deep, damp and full of salt, that makes a mountain a mountain
     const TINT = vec3(0.5, 0.95, 1.95), SALT = vec3(0.84, 1.0, 1.2);      // how unevenly the air takes the three colours; salt takes them nearly alike
+    // The mist is the forest's breath and lies over the island. A ray that goes out over the sea would gather it for miles, and the
+    // sea be lost behind it long before the horizon: there is only so much of it in any direction.
+    const DAMP = 0.17;
     const airTau = (from, to) => {
         const v = to.sub(from), d = length(v), dy = v.y, a = from.y.div(uFogHeight).negate(), b = to.y.div(uFogHeight).negate();
         // integral of exp(-y/H) along the ray
@@ -243,9 +246,9 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
         // is left out, so that what is dark near by stays dark, from there it grows as the square of the distance, and past a
         // kilometre no more is added than the two above add. (From the clouds one looks down
         // through it the short way, and at a picture that should be clear.)
-        const deep = max(d.mul(exp(from.y.add(to.y).mul(-0.5 / 430))).sub(210), 0).div(320).toConst();
+        const deep = max(d.mul(exp(from.y.add(to.y).mul(-0.5 / 430))).sub(300), 0).div(640).toConst();
         const veil = float(1).sub(exp(deep.mul(deep).negate())).mul(uFogVeil).mul(smoothstep(1500.0, 500.0, from.y).mul(0.75).add(0.25));
-        return { thin: d.mul(uFogBase).mul(uHaze), veil: veil.mul(uHaze), mist: max(slab, 0.0).mul(d.div(d.add(70))).mul(uFogLow).mul(uHaze).add(float(salt * 1e-9).mul(1e-9)) };
+        return { thin: d.mul(uFogBase).mul(uHaze), veil: veil.mul(uHaze), mist: float(1).sub(exp(max(slab, 0.0).mul(d.div(d.add(70))).mul(uFogLow).div(-DAMP))).mul(DAMP).mul(uHaze).add(float(salt * 1e-9).mul(1e-9)) };
     };
     // `far`: 0 for what is near, 1 for what the air has all but hidden. What it is hidden by at the very last is the sky it
     // stands against: a horizon is where the two are the same.

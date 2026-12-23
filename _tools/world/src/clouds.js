@@ -253,8 +253,8 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
             } else { light.assign(lit(A, sunSteps)); reach.assign(A.reach.div(weight)); }
             // the air in front of it dims what is far off, blue first, and puts the sky's own light in its place;
             // the furthest melt into the horizon
-            const air = exp(vec3(1.3e-5, 1.9e-5, 3.2e-5).mul(reach).mul(smoothstep(4000.0, 22000.0, reach).mul(1.1).add(1.1)).negate());
-            const gone = saturate(through.sub(0.05).div(0.95)); through.assign(mix(gone, 1.0, smoothstep(17000.0, 44000.0, reach)));
+            const air = exp(vec3(1.3e-5, 1.9e-5, 3.2e-5).mul(reach).mul(smoothstep(6000.0, 34000.0, reach).mul(0.75).add(1.0)).negate());
+            const gone = saturate(through.sub(0.05).div(0.95)); through.assign(mix(gone, 1.0, smoothstep(26000.0, 45000.0, reach)));
             light.assign(mix(sky, light, air).mul(float(1).sub(through)));
         });
         return vec4(light, through);
