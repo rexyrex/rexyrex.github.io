@@ -160,7 +160,8 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
     const grit = (p, drift, churn) => texture3D(volume.tex, vec3(p.x.add(drift.x), p.y.sub(churn.mul(1.6)), p.z.add(drift.y)).div(FINE), 0);
     const curls = (f) => f.r.sub(0.62).mul(30).add(f.g.sub(0.62).mul(17)).add(f.b.sub(0.62).mul(9));
     // (where a cloud is growing its edge is as sharp as a wall; where it is dying the dry air has eaten into it, and it frays out)
-    const thick = (s, y, worn) => saturate(s.div(mix(13, 62, worn))).mul(mix(0.3, 1.0, smoothstep(-20.0, 260.0, y)));
+    // (`blur`: seen over so many metres, the edge is that much softer)
+    const thick = (s, y, worn, blur = 0) => saturate(s.add(blur * 0.45).div(mix(13, 62, worn).add(blur * 0.9))).mul(mix(0.3, 1.0, smoothstep(-20.0, 260.0, y)));
 
     const SIGMA = 0.07;                                           // how fast a dense cloud puts out light, per metre
     // `steps`, `sunSteps`: how finely; `jitter`: a number from 0 to 1. Returns light (rgb) and what still gets through (a)
@@ -219,12 +220,13 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
         If(weight.greaterThan(1e-5), () => {
             const lit = (h, sunSteps) => {
                 const all = max(h.at.w, 1e-9).toConst(), at = h.at.xyz.div(all).toConst(), what = h.what.div(all).toConst();
-                // toward the sun: a few strides, each longer than the last; and beyond them, what the clouds further up-sun take
+                // toward the sun: a few strides, each longer than the last and each looking less sharply: taken as all or nothing,
+                // three or four looks would leave a cloud three or four flat tones; and beyond them, what the clouds further up-sun take
                 const tau = float(0).toVar();
                 let d = 0, w = 14;
                 for (let k = 0; k < sunSteps; k++) {
                     const q = at.add(uSunDir.mul(d + w * 0.5)).toConst(), c = column(q.xz, drift).toConst(), b = body(q, c, drift, churn);
-                    tau.addAssign(thick(fine && k < 2 ? b.s.add(curls(grit(q, drift, churn)).mul(what.w)) : b.s, q.y, b.worn).mul(w)); d += w; w *= 2.05;
+                    tau.addAssign(thick(fine && k < 2 ? b.s.add(curls(grit(q, drift, churn)).mul(what.w)) : b.s, q.y, b.worn, w).mul(w)); d += w; w *= 2.05;
                 }
                 // (that shade has a soft edge: it falls through ragged tops, and the light bends round them inside the cloud)
                 tau.addAssign(smoothstep(-90.0, 260.0, what.y.sub(at.y)).pow(1.6).mul(230)); tau.mulAssign(SIGMA);
@@ -235,7 +237,10 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
                 const sun = lobe.mul(exp(tau.negate())).add(mid.mul(exp(tau.mul(-0.28)))).add(exp(tau.mul(-0.07)).mul(0.035));
                 // from the sky above, from the bright air all round, and a little off the sea below
                 const amb = skyLookup(vec3(0, 1, 0)).mul(mix(0.18, 0.62, h01)).add(skyLookup(vec3(rd.x, 0.25, rd.z)).mul(mix(0.16, 0.26, h01))).add(uSunColor.mul(vec3(0.021, 0.023, 0.024)).mul(mix(1.0, 0.5, h01))).mul(open);
-                return uSunColor.mul(sun).mul(mix(0.8, 1.0, open)).mul(1.55).add(amb);
+                // Daylight also soaks down through the cloud from its top. Under the middle of a big one little of it arrives, toward
+                // the rim and through the thin places more and more: that is what gives a base its shape
+                const above = max(what.x.sub(at.y), 0).mul(mix(1.35, 0.6, what.z)), soaked = uSunColor.mul(0.085).add(skyLookup(vec3(0, 1, 0)).mul(0.3)).mul(exp(above.mul(-1 / 210)));
+                return uSunColor.mul(sun).mul(mix(0.8, 1.0, open)).mul(1.55).add(amb).add(soaked.mul(h01.oneMinus()));
             };
             if (two) {
                 // (a heap too small to be seen goes in with the other)

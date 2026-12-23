@@ -13,11 +13,12 @@ import * as THREE from 'three/webgpu';
 import {
     Fn, uniform, texture, vec2, vec3, vec4, float, mix, max, min, abs, clamp, normalize, dot, pow, sqrt, exp, log2, reflect, length, sin, floor, fract, select,
     positionLocal, positionWorld, positionView, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, cameraNear, cameraFar, modelViewProjection, screenUV, viewportTexture, viewportDepthTexture,
-    saturate, perspectiveDepthToViewZ, Loop, If, Break, dFdx, dFdy,
+    saturate, perspectiveDepthToViewZ, Loop, If, Break, dFdx, dFdy, uniformArray, atan, int,
 } from 'three/tsl';
 import { smoothstep, time, grain } from './tsl.js';
 import { createWaves, SIZES, PER_OCTAVE } from './waves.js';
 import { createFoam } from './foam.js';
+import { LAKE, shapeHeight } from './island.js';
 
 const PI = Math.PI, WIND = [0.93, 0.367];
 const SURF = { period: 6.8, length: 17 };              // seconds between breakers, metres between them over the shallows
@@ -25,6 +26,21 @@ const SURF = { period: 6.8, length: 17 };              // seconds between breake
 // they break on: where each lies in the stack's own space, how much of the ring it throws back, how wide it is
 const RING = { k: 2.1, w: 5.6, stones: [[-7, 1.6, 0.6, 1.6], [7, -2.4, 0.55, 1.35], [-5.6, 4.6, 0.4, 0.8]] };
 const EDGE = 60000;                                    // how far out the sea is drawn
+
+// What stands round the lake, for the reflections that find nothing on the screen: in each direction from its middle the
+// trees behind the shore (how far off, how high) and the hill behind those (the same). Without it such a reflection would be
+// open sky, and next to one that did find the dark trees it shows as grain.
+const LINE = 96;
+const skylineOf = () => Array.from({ length: LINE }, (_, i) => {
+    const a = (i / LINE) * 2 * PI, cx = Math.cos(a), cz = Math.sin(a); let shore = 0, near = [LAKE.r, 8], far = [900, 5];
+    for (let d = 40; d < 1000; d += 6) {
+        const h = shapeHeight(LAKE.x + cx * d, LAKE.z + cz * d); if (!shore) { if (h > 0.6) shore = d; else continue; }
+        // (no tree has the height of the next, and none stands on the beach)
+        const top = h + (h > 1.5 && h < 90 ? 26 + 5 * Math.sin(i * 2.4) * Math.sin(i * 1.1 + 1) : 0), o = d < shore + 90 ? near : far;
+        if (top / d > o[1] / o[0]) { o[0] = d; o[1] = top; }
+    }
+    return new THREE.Vector4(near[0], near[1], far[0], far[1]);
+});
 
 export function createWater({ terrain, atmosphere, quality }) {
     const Q = quality.sea, fine = quality.post >= 2;
@@ -112,6 +128,18 @@ export function createWater({ terrain, atmosphere, quality }) {
     const uRipple = uniform(new THREE.Vector4(0, 0, 0, 0));
     const uPixel = uniform(0.0006);                    // how wide one pixel is at a metre
     const irrSky = vec3(...atmosphere.env.skyIrradiance);
+
+    // How much of a ray that leaves the lake at `from` is stopped by what stands round it (x), and whether that is the hill (y)
+    const uLine = uniformArray(skylineOf(), 'vec4');
+    const skyline = (from, dir, soft) => {
+        const c = from.sub(vec2(LAKE.x, LAKE.z)).toConst(), flat = max(length(dir.xz), 1e-3).toConst(), h = dir.xz.div(flat).toConst(), rise = dir.y.div(flat).toConst(), along = dot(c, h).toConst(), room = along.mul(along).sub(dot(c, c)).toConst();
+        const to = (R) => sqrt(max(room.add(R.mul(R)), 1)).sub(along).max(4), q = c.add(h.mul(to(float(LAKE.r)))), at = atan(q.y, q.x).div(2 * PI).add(1).mul(LINE).toConst();
+        const i = int(floor(at)).toConst(), L = mix(uLine.element(i.mod(LINE)), uLine.element(i.add(1).mod(LINE)), fract(at)).toConst();
+        const trees = L.y.div(to(L.x)).toConst(), hill = L.w.div(to(L.z)).toConst(), behindTrees = smoothstep(trees.add(soft), trees.sub(soft), rise).toConst(), behindHill = smoothstep(hill.add(soft), hill.sub(soft), rise);
+        // (from the river, outside the ring, only so much is known: it runs between banks)
+        const inside = smoothstep(1.08, 0.94, length(c).div(L.x)), any = mix(smoothstep(0.26, 0.07, rise), max(behindTrees, behindHill), inside);
+        return vec2(any, behindTrees.oneMinus().mul(inside));
+    };
 
     // Reflections of what is on screen: the mirrored ray is laid across the picture and followed in even steps until
     // it passes behind something. Each frame starts it a little differently, so the steps never show.
@@ -219,19 +247,24 @@ export function createWater({ terrain, atmosphere, quality }) {
         const face0 = normalize(vec3(slope.negate().add(toward.mul(lean)), 1).xzy).toConst(), d0 = dot(face0, V).toConst();
         // (the back of a wave, turned away from the eye, is not seen: the crest in front of it hides it. So a face never quite
         // turns its back but levels off edge-on; cut off there it would show as flat grey flakes)
-        const ndv = min(d0.add(sqrt(d0.mul(d0).add(0.022))).mul(0.5), 1.0).toConst(), face = normalize(face0.add(V.mul(ndv.sub(d0)))).toConst();
+        const level = (give) => min(d0.add(sqrt(d0.mul(d0).add(give))).mul(0.5), 1.0), ndv = level(0.022).toConst();
+        // (the lake has no waves to hide behind one another, and its mirror is not tipped up for them: the trees stay in it)
+        const face = normalize(face0.add(V.mul(level(mix(0.0012, 0.022, open)).sub(d0)))).toConst();
         const fres = pow(ndv.oneMinus(), exp(rough.mul(-2.69)).mul(5)).div(pow(rough, 1.5).mul(22.7).add(1)).mul(0.98).add(0.02).toVar();
         const R = reflect(V.negate(), face).toConst(), up = normalize(vec3(R.x, abs(R.y).add(0.01), R.z)).toConst();
         const sky = skyMirror(up, log2(rough.mul(quality.clouds.mapW / 5).add(1))).toVar();
         // (round the lake the horizon is trees, on screen or off it)
         const banks = vec3(0.030, 0.042, 0.018).mul(irrSky.add(uSunColor.mul(0.25))).mul(0.32);
-        sky.assign(mix(sky, banks, open.oneMinus().mul(smoothstep(0.26, 0.07, up.y)).mul(0.94)));
+        If(open.lessThan(0.997), () => {
+            const stop = skyline(xz, up, rough.mul(0.8).add(0.012)).toConst();
+            sky.assign(mix(sky, mix(banks, banks.mul(1.7).add(irrSky.mul(0.012)), stop.y), open.oneMinus().mul(stop.x).mul(0.96)));
+        });
         // (small machines do it for the lake alone, which is small and still, and seen from close by)
         if (Q.mirror) If(cameraPosition.y.lessThan(fine ? 260 : 40).and(dist.lessThan(fine ? 1400 : 260)).and(fres.greaterThan(fine ? 0.025 : 0.1)).and(open.lessThan(fine ? 2 : 0.5)), () => {
             // (what is left of the roughness is dealt out one facet a frame: over a few frames the image is drawn out
             // toward the eye, as reflections in ruffled water are)
             const g = quality.taa ? grain().toConst() : float(0.5), g2 = fract(g.mul(17.31).add(0.27));
-            const one = normalize(vec3(slope.negate().add(toward.mul(lean.add(g.add(g2).sub(1).mul(rough).mul(1.9)))), 1).xzy);
+            const one = normalize(vec3(slope.negate().add(toward.mul(lean.add(g.add(g2).sub(1).mul(rough).mul(1.35)))), 1).xzy);
             const m = mirror(one, fract(g.mul(7.7))).toConst();
             sky.assign(mix(sky, min(bare(picture(m.xy).rgb), vec3(12)), m.z.mul(smoothstep(260.0, 120.0, cameraPosition.y))));
         });
@@ -259,7 +292,9 @@ export function createWater({ terrain, atmosphere, quality }) {
         const daylight = irrSky.add(uSunColor.mul(uSunDir.y).mul(shade)).toConst();
         // Ground with water on it is dark: its grain is filled, and the light that would have left it goes round again. And
         // nothing shines down there: what the picture shows as a wet gleam on a rock is only a gleam in the open air.
-        under.assign(min(under.mul(mix(1.0, mix(0.6, 0.82, open), smoothstep(0.0, 0.05, film))), mix(under, daylight.mul(mix(0.07, 0.17, open)), smoothstep(0.0, 0.12, film))));
+        // (it is dimmed as a whole: held down one colour at a time, sand would turn all the colours of the rainbow at the edge)
+        under.mulAssign(mix(1.0, mix(0.6, 0.82, open), smoothstep(0.0, 0.05, film)));
+        const grey = vec3(0.3, 0.55, 0.15); under.mulAssign(mix(1.0, min(dot(daylight, grey).mul(mix(0.07, 0.17, open)).div(max(dot(under, grey), 1e-4)), 1.0), smoothstep(0.0, 0.12, film)));
         const soak = mix(vec3(0.46, 0.43, 0.62), vec3(0.33, 0.066, 0.042), open), scatter = mix(vec3(0.0105, 0.0135, 0.0065), vec3(0.0058, 0.0200, 0.0345), open).toVar();
         // (the surf keeps sand and air in the water over the shallows: there it is pale)
         const stir = smoothstep(90.0, 6.0, s.off).mul(open).toConst();
