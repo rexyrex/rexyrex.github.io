@@ -289,13 +289,15 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
         }
         // Stone that is not two cubes thick any way across is a blade or a spike, and would have fallen long ago. (Looked
         // at level by level: of the sixteen places in the ring two cubes off, the square corner of a block has five.
-        // Taken from its ends, a few times over: a long blade goes that way as well.)
-        for (let y = 1; y < ny; y++) for (let pass = 0, any = 1; any && pass < 5; pass++) {
+        // Taken from its ends, a few times over: a long blade goes that way as well. And from the top down, so that what
+        // only held up a blade goes with it.)
+        for (let y = ny - 1; y > 0; y--) for (let pass = 0, any = 1; any && pass < 5; pass++) {
             const base = y * SS; any = 0; gone.fill(0);
             for (let j = 2; j < S - 2; j++) for (let i = 2; i < S - 2; i++) {
                 const c = j * S + i, o = base + c; if (f[o] >= 0 || done[c] || (dd[o] === NONE && !firm[c])) continue;
-                let n = 0; for (let q = 0; q < 16 && n < 5; q++) if (f[o + ring[q]] < 0) n++;
-                if (n < 5) { gone[c] = 1; any = 1; }
+                let n = 0; for (let q = 0; q < 16 && n < 8; q++) if (f[o + ring[q]] < 0) n++;
+                // (and one that sticks out and is a single cube from top to bottom is a shelf nothing holds up)
+                if (n < 5 || (n < 8 && f[o - SS] >= 0 && (y + 1 >= ny || f[o + SS] >= 0))) { gone[c] = 1; any = 1; }
             }
             if (any) for (let c = 0; c < SS; c++) if (gone[c]) fall(base + c, c, y);
         }

@@ -91,7 +91,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
 
     // ---- where they lie ----------------------------------------------------------------------------------
     const rocks = [], clear = [];                // 16 numbers a rock, as the instances are laid out below
-    const rnd = mulberry32(9071);
+    const rnd = mulberry32(9071), lake = island.heightAt(VOLCANO.x, VOLCANO.z) + 1.7;
     const Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), NRM = new THREE.Vector3();
     const coastAt = (x, z) => Math.hypot(x * 0.93, z * 1.04) > 600;
     const stops = places.filter((p) => !p.aerial);
@@ -134,6 +134,8 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         if (vol > 0.42) c = v < 0.72 ? [0.062, 0.057, 0.055] : v < 0.9 ? [0.1, 0.09, 0.083] : [0.12, 0.062, 0.043];
         // (in the pit they are pieces of its walls, and as dusty)
         if (vol > 0.42 && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 74) c = [lerp(0.13, 0.22, v), lerp(0.1, 0.165, v), lerp(0.08, 0.125, v)];
+        // (further down they are as black as the wall they came off, and none lies where the lake would have it)
+        if (vol > 0.42 && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 74 && h < lake + 32) { if (h < lake + 5) return false; c = c.map((q) => q * 0.42); }
         const pit = vol > 0.42 && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 74, dry = cl(Math.max(strata, coast && h < 7 ? 0.8 : pit ? 0.55 : 0), 0, 1);
         const moss = cl((veg * 1.3 + island.wetAt(x, z) * 0.35 - 0.12) * (1 - strata) * (1 - vol) * (coast && h < 6 ? 0 : 1) * lerp(0.35, 1.25, w), 0, 1);
         rocks.push(x, y, z, s, Q.x, Q.y, Q.z, Q.w, shape, c[0] * bright, c[1] * bright, c[2] * bright, moss, dry, rnd(), coast ? 1.25 : 0.28);

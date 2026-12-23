@@ -363,7 +363,11 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         }
         const cav = mix(0.72, 1.06, smoothstep(0.08, 0.6, hgt));
         col.mulAssign(cav);
-        return mat4(vec4(col, rough), vec4(n, ao.mul(A.a)), vec4(hot, hgt, stone, mix(shade0, 1.0, stone)), vec4(0));
+        // (The sun's shadow is cast by the sides of things that look away from it, so in a notch of a wall that looks away
+        // as a whole the light would come through the rock: there only what lies open to the sky is let have any.)
+        const lee = cliff && sunDir ? mix(smoothstep(-0.32, -0.08, dot(lie, vec3(sunDir.x, sunDir.y, sunDir.z)))
+            .mul(smoothstep(-0.65, -0.4, dot(normalize(cliff.out.add(1e-5)), vec2(sunDir.x, sunDir.z).normalize())).max(float(1).sub(carved))), 1.0, smoothstep(0.35, 0.7, n0.y)) : float(1);
+        return mat4(vec4(col, rough), vec4(n, ao.mul(A.a)), vec4(hot, hgt, stone, mix(shade0, 1.0, stone).mul(lee)), vec4(0));
     })().toVar('gSurface');
     const c0 = core.element(0), c1 = core.element(1), c2 = core.element(2);
 
@@ -373,7 +377,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
     // (the inside of a cliff's skin is only ever seen through a crack, and is as dark as one)
     mat.normalNode = cliff ? c1.xyz.transformDirection(cameraViewMatrix).mul(faceDirection) : c1.xyz.transformDirection(cameraViewMatrix);
     mat.aoNode = cliff ? c1.w.mul(select(frontFacing, 1.0, 0.25)) : c1.w;
-    if (RELIEF) mat.receivedShadowNode = Fn(([lit]) => lit.mul(c2.w));
+    if (RELIEF || (cliff && sunDir)) mat.receivedShadowNode = Fn(([lit]) => lit.mul(c2.w));
     mat.envMapIntensity = 1;
     // A lake of lava lights the wall it stands against, and where the two touch the stone itself is hot, in its
     // cracks first (uLava.x: the lake's level, .y: how fiercely it burns; set by whoever owns the lake).
