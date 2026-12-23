@@ -169,10 +169,11 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const push = (i) => { const st = stones[i]; if (st.state !== 0) return; st.state = 1; st.w = 0.55; };
         const thud = (st) => { for (let k = 0; k < 12; k++) { const d = lerp(1.2, 3.0, rnd()), l = (rnd() - 0.5) * 1.6; dust.spawn(st.x + st.ox * d - st.oz * l, st.y + BURY + 0.2, st.z + st.oz * d + st.ox * l, st.ox * lerp(0.4, 1.6, rnd()) - st.oz * l * 0.5, lerp(0.3, 1.0, rnd()), st.oz * lerp(0.4, 1.6, rnd()) + st.ox * l * 0.5, lerp(0.7, 1.2, rnd())); } };
         const order = stones.map((q) => q.i); for (let i = order.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; const t = order[i]; order[i] = order[j]; order[j] = t; }
-        // (the ones it is seen from the side at come first, the ones it has to turn its back for come last. A stone that stands nearer
-        // the lens than the animal does would hide the head that pushes it: those it leaves alone unless they are asked for. A wide
+        // (it keeps to the ones it is seen from the side at. A stone that stands nearer the lens than the animal does would hide the
+        // head that pushes it, and for one straight behind it its own back would: those it leaves alone unless they are asked for.
+        // Four are enough to go round, the first is up again by the time the last has gone over. A wide
         // page has its panel on the right, so there it begins on the left; an upright one has room for its head on the right)
-        { const left = typeof innerWidth === 'number' && innerWidth < innerHeight ? -1 : 1, key = (i) => { const q = stones[i], a = Math.atan2(q.z - s.z, q.x - s.x) - toCam; return (Math.abs(Math.cos(a) + 0.35) * 4 | 0) * 2 + (Math.sin(a) * left > 0 ? 0 : 1); }, open = order.filter((i) => Math.cos(Math.atan2(stones[i].z - s.z, stones[i].x - s.x) - toCam) < 0.12); if (open.length) order.splice(0, n, ...open); order.sort((a, b) => key(a) - key(b)); }
+        { const left = typeof innerWidth === 'number' && innerWidth < innerHeight ? -1 : 1, key = (i) => { const q = stones[i], a = Math.atan2(q.z - s.z, q.x - s.x) - toCam; return (Math.abs(Math.cos(a) + 0.35) * 4 | 0) * 2 + (Math.sin(a) * left > 0 ? 0 : 1); }, seen = (i) => Math.cos(Math.atan2(stones[i].z - s.z, stones[i].x - s.x) - toCam), open = order.filter((i) => seen(i) < 0.12), side = open.filter((i) => seen(i) > -0.72); if (open.length) order.splice(0, n, ...(side.length > 3 ? side : open)); order.sort((a, b) => key(a) - key(b)); }
         const COIL = 0.52, faces = facesOf(cut.mesh.geometry, n);           // (COIL: how far from the stone the muzzle stops, before it goes for it)
         const run = (t, dt) => {
             for (const st of stones) {
