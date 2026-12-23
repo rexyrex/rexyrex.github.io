@@ -17,7 +17,8 @@ import { smoothstep } from './tsl.js';
 import { movesOnBones } from './motion.js';
 import { mulberry32, clamp as cl, lerp, smoothstep as sstep } from './noise.js';
 import { createFlock, wingStroke } from './pterosaur.js';
-import { buildBody, geometryOf, setFineness } from './bodies.js';
+import { air, buildBody, geometryOf, setFineness } from './bodies.js';
+import { createPrints } from './prints.js';
 import { rexSetup, rexMove, herdSetup, herdMove, MOOD, rexStance } from './gait.js';
 
 const norm3 = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
@@ -1037,10 +1038,14 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
     // the rex: one animal, moved to wherever the visitor is going
     const rex = spawn('rex', bodies.rex ? 1.14 : 1, { gait: 'idle', home: null });
     let rexPlace = -1;
+    // the share of the light that the ground at each stop throws back, by colour
+    const GROUND = { top: [0.105, 0.105, 0.045], typing: [0.115, 0.11, 0.05], balloons: [0.12, 0.115, 0.06], apps: [0.115, 0.11, 0.05], mac: [0.13, 0.12, 0.06], tesla: [0.13, 0.12, 0.06], music: [0.09, 0.12, 0.14], log: [0.40, 0.28, 0.17], contact: [0.42, 0.33, 0.21] };
+    const prints = rex.feet ? createPrints(rex, island, noiseTex, { air }) : null; let toSun = null; if (prints) group.add(prints.group);
+    let sunned = null; const lightRex = () => { const g = rex.species.material.ground, c = GROUND[places[rexPlace] && places[rexPlace].id]; if (g && sunned && c) g.value.setRGB(c[0] * sunned[0], c[1] * sunned[1], c[2] * sunned[2]); if (prints && g && sunned && c) { prints.land.value.copy(g.value); prints.rim.value = c[0] > 0.3 ? 1 : 0.35; } };        // (sand and gravel heap up round a foot, turf hardly)
     const setRex = (i) => {
         const p = places[i];
         if (!p || !p.rex) { rex.mesh.visible = false; rex.blob.visible = false; rexPlace = i; return; }
-        rex.mesh.visible = true; rex.blob.visible = true; rex.drop = 0; rex.act = { typing: p.pose === 'typing' ? 1 : 0, lunge: 0, step: 0, beat: p.id === 'music' ? 1 : 0, mood: p.id }; if (rex.feet) rexStance(rex, 0); rex.place(island, p.rex.x, p.rex.z, p.rex.heading); rexPlace = i;
+        rex.mesh.visible = true; rex.blob.visible = true; rex.drop = 0; rex.act = { typing: p.pose === 'typing' ? 1 : 0, lunge: 0, step: 0, beat: p.id === 'music' ? 1 : 0, mood: p.id }; if (rex.feet) rexStance(rex, 0); rex.place(island, p.rex.x, p.rex.z, p.rex.heading); rexPlace = i; lightRex();
     };
 
     // herds that walk a loop
@@ -1111,6 +1116,9 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
 
     const update = (t, dt, camera) => {
         const cx = camera.position.x, cz = camera.position.z;
+        // (the sky light's lower half is the sun on land that throws back 0.20, 0.19, 0.12 of it: see main.js)
+        if (!sunned && group.parent) group.parent.traverse((l) => { if (sunned || !l.isHemisphereLight) return; air.sky.value.copy(l.color).multiplyScalar(l.intensity); const g = air.land.value.copy(l.groundColor).multiplyScalar(l.intensity); sunned = [g.r / 0.20, g.g / 0.19, g.b / 0.12]; lightRex(); });
+        if (prints && !toSun && group.parent) group.parent.traverse((l) => { if (toSun || !l.isDirectionalLight || !l.castShadow) return; const d = l.position.clone().sub(l.target.position); toSun = [d.x, d.z]; });
         for (const h of herds) {
             const vis = Math.hypot(h.cx - cx, h.cz - cz) < h.range;
             for (const m of h.members) {
@@ -1121,7 +1129,7 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
         }
         for (const a of waders) { a.reach = 0.5 + 0.5 * Math.sin(t * 0.21 + a.seed * 20); a.animate(t, dt); a.fineness(camera); }
         for (const a of browsers) { a.reach = 0.25 + 0.25 * Math.sin(t * 0.13 + a.seed * 20); a.animate(t, dt); a.fineness(camera); }
-        if (rex.mesh.visible) { rex.animate(t, dt); if (!rex.grounded) { rex.settle(); rex.animate(t, 0); } rex.fineness(camera); }
+        if (rex.mesh.visible) { rex.animate(t, dt); if (!rex.grounded) { rex.settle(); rex.animate(t, 0); } rex.fineness(camera); } if (prints) prints.update(toSun);
         for (let i = 0; i < flock.length; i++) {
             const f = flock[i], a = f.ph + t * f.w * (60 / f.r) * 0.6;
             const x = f.cx + Math.cos(a) * f.r, z = f.cz + Math.sin(a) * f.r * 0.8;

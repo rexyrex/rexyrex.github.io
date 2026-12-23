@@ -164,8 +164,8 @@ function pterosaurGeometry(detail = 1) {
                 const chord = b[0] - tr[1], f = (z - ROOT) / (TIP - ROOT);
                 // it bellies upward under load, most just behind the arm
                 const B = Math.sin(Math.PI * Math.pow(u, 0.62)), dB = u > 0.02 ? Math.PI * 0.62 * Math.pow(u, -0.38) * Math.cos(Math.PI * Math.pow(u, 0.62)) : 0;
-                const belly = B * chord * 0.085 * (1 - 0.5 * f) + fr * fr * slack * 0.045 * chord * Math.pow(u, 1.3);
-                const scallop = fr * slack * 0.045 * chord * u * u * u;
+                const belly = B * chord * 0.085 * (1 - 0.5 * f) + fr * fr * slack * 0.022 * chord * Math.pow(u, 1.3);
+                const scallop = fr * slack * (0.016 + 0.02 * (0.5 + 0.5 * Math.sin(Math.floor(ph + 1e-6) * 2.4 + 0.7))) * chord * u * u * u;       // (no two alike: a row of equal ones is a saw)
                 // (and near the body it does not answer the stroke: it is fast to the flank and the leg)
                 const free = ease((z - 0.2) / 0.8);
                 row.push(v(lerp(b[0], tr[1], u) + scallop, lerp(b[1], tr[2], u) + belly, z * sg, MEMBRANE, f, u, 0.72 + 0.28 * Math.min(1, z / 0.7),
@@ -321,7 +321,7 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         let beak = mix(mix(K('#d0a548'), K('#94794a'), smoothstep(0.0, 0.4, along)), K('#2b211a'), smoothstep(0.45, 1.0, along));
         beak = mix(beak, K('#dcc691'), fall(-0.3, -0.9, w).mul(0.5).mul(fall(0.95, 0.5, along)));
         beak = mix(beak, K('#3a2c21'), smoothstep(0.72, 1.0, w).mul(0.55));
-        beak = beak.mul(mix(0.84, 1.08, fine.g)).mul(sin(P.x.mul(140.0).add(w.mul(3.0))).mul(0.04).add(1.0));
+        beak = beak.mul(mix(0.84, 1.08, fine.g));
         body = mix(body, beak, horn);
         // (the line of the mouth, from under the eye to the tip)
         const mouth = fall(0.07, 0.02, abs(w.add(0.22))).mul(smoothstep(1.0, 1.16, P.x)).mul(fall(0.985, 0.9, along));
@@ -389,18 +389,23 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         above = mix(above, K('#261f1b'), max(fall(0.2, 0.0, chordV), smoothstep(0.9, 1.0, chordV)).mul(0.7));
         above = mix(above, K('#2d221e'), fore.mul(0.6));
         // below: paler, the colour of the flank it joins
-        let below = mix(K('#644839'), K('#573f33'), tint);
+        let below = mix(K('#6a5446'), K('#5c483c'), tint);
         below = mix(below, K('#33251f'), tipDark.mul(0.7));
         below = mix(below, K('#3c2c25'), smoothstep(0.92, 1.0, chordV).mul(0.6));
         below = mix(below, K('#6b5443'), fall(0.16, 0.0, chordV).mul(0.4));
         let skin = mix(above, below, under).mul(mottle);
         skin = skin.mul(mix(1.0, ridge.mul(0.14).add(0.93), see));
-        skin = skin.mul(float(1).sub(vein.mul(mix(0.16, 0.3, under))));
+        skin = skin.mul(float(1).sub(vein.mul(mix(0.2, 0.5, under)))).mul(bundle.mul(under).mul(-0.25).add(1.0));
+        // (the crater's animals live over its smoke: soot settles in the folds behind the arm and along the fibres, in clouds)
+        if (glow) skin = mix(skin, vec3(dot(skin, vec3(0.3, 0.5, 0.2))).mul(vec3(1.0, 0.93, 0.87)), 0.62).mul(mix(0.5, 1.2, saturate(grain.r.mul(0.9).add(grainLay.mul(0.5)).sub(0.15))));
         // what comes through it: thin skin lets the light through gold, thick skin a little of it and red; the
         // fibres, the vessels and the pigment of the tip hold it back
-        let through = mix(vec3(0.088, 0.034, 0.0125), vec3(0.012, 0.0022, 0.001), pow(saturate(thick.add(mix(0.34, -0.10, grainLay)).add(fall(0.5, 0.1, chordV).mul(0.2))), 0.7));
+        let through = mix(vec3(0.150, 0.068, 0.028), vec3(0.016, 0.0034, 0.0015), pow(saturate(thick.add(mix(0.34, -0.10, grainLay)).add(fall(0.5, 0.1, chordV).mul(0.2))), 0.7));
         through = through.mul(mix(0.5, 1.28, grainLay)).mul(bundle.mul(-0.4).add(1.0)).mul(mix(1.0, ridge.mul(-0.3).add(1.15), see));
         through = through.mul(mix(vec3(1.0), vec3(0.34, 0.07, 0.03), vein)).mul(mix(1.0, 0.35, tipDark)).mul(mix(0.8, 1.12, grain.g));
+        // (soot stops most of it, and lies in clouds: the light finds the thin places between the fibres, and the fibres and
+        // vessels stand dark against it)
+        if (glow) through = through.mul(vec3(0.62, 0.66, 0.74)).mul(mix(0.12, 1.0, pow(saturate(grain.g.mul(0.75).add(grain.r.mul(0.45)).add(grainLay.mul(0.35)).sub(0.32)), 1.5))).mul(mix(0.35, 1.0, smoothstep(0.12, 0.55, chordV)));
         through = through.mul(mMem).add(K('#7a3a22').mul(mCrest).mul(smoothstep(0.25, 0.8, u)).mul(0.07)).mul(ax.w);
 
         let c = body;
@@ -459,7 +464,8 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
             const eye = normalize(cameraPosition.sub(positionWorld)), bounce = reflect(eye.negate(), normalWorld);
             const glance = pow(float(1).sub(saturate(dot(normalWorld, eye))), 4.0).mul(0.5).add(0.03);
             const mirror = saturate(bounce.y.negate().mul(1.5)).mul(glance);
-            shine = shine.add(vec3(gc.r, gc.g, gc.b).mul(reach).mul(glow.strength || 1).mul(c.mul(facing).add(through.mul(farFacing).mul(0.34)).add(mirror)));
+            // (the lake is not one colour: its cracks are yellow-white, its crust red, and its smoke sends the day back down)
+            shine = shine.add(vec3(mix(gc.r, 1, 0.12), mix(gc.g, 0.62, 0.42), mix(gc.b, 0.42, 0.42)).mul(reach).mul((glow.strength || 1) * 0.62).mul(c.mul(facing).add(through.mul(farFacing).mul(0.34)).add(mirror)));
         }
         m.emissiveNode = shine;
         material = m;
