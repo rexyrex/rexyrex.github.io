@@ -4,19 +4,16 @@
 // fire that burns by how recently the site was committed to. What moves and
 // acts at each stop lives in scenes.js.
 import * as THREE from 'three/webgpu';
-import {
-    Fn, attribute, uniform, texture, vec2, vec3, vec4, float, mix, max, min, abs, clamp, normalize, dot, pow, sin, cos, length, fract, floor,
-    positionLocal, normalLocal, positionGeometry, normalGeometry, positionWorld, cameraPosition, cameraViewMatrix, uv, saturate, instanceIndex, hash, exp, lights, materialColor, normalView, positionViewDirection,
-} from 'three/tsl';
+import { attribute, uniform, texture, vec2, vec3, vec4, float, mix, normalize, dot, pow, sin, cos, length, fract, positionLocal, uv } from 'three/tsl';
 import { smoothstep, time } from './tsl.js';
-import { mulberry32, lerp } from './noise.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mulberry32 } from './noise.js';
 import { SITES, VOLCANO } from './island.js';
 import { surfaces } from './kit.js';
 import { createLava } from './lava.js';
 import { createBalloons } from './balloons.js';
 import { createKeyboard } from './keyboard.js';
-import { createSparks, createFlame, ember, reliefNormal } from './fx.js';
+import { createOutpost } from './outpost.js';
+import { createCamp } from './camp.js';
 
 const col = (h) => { const c = new THREE.Color(h); return vec3(c.r, c.g, c.b); };
 
@@ -29,42 +26,6 @@ export function createProps({ island, places, quality, atmosphere, terrain, nois
     const clear = [];       // [x, z, r] kept free of plants
     let lavaAt = null;      // the middle of the lava lake, for whatever flies over it
 
-    // ---- shared looks
-    const stoneMat = (tint = '#6d675f') => {
-        const m = new THREE.MeshStandardNodeMaterial();
-        const P = positionWorld, n = normalLocal;
-        const t = texture(rockTex, P.xz.mul(0.37)).mul(abs(n.y)).add(texture(rockTex, P.zy.mul(0.37)).mul(abs(n.x))).add(texture(rockTex, P.xy.mul(0.37)).mul(abs(n.z)));
-        m.colorNode = col(tint).mul(mix(0.55, 1.2, t.b)).mul(mix(0.85, 1.1, texture(noiseTex, P.xz.mul(0.11)).r));
-        m.roughnessNode = float(0.88);
-        return m;
-    };
-    const woodMat = (tint = '#6b4f35') => {
-        const m = new THREE.MeshStandardNodeMaterial();
-        const g = texture(noiseTex, positionWorld.xy.mul(vec2(0.9, 0.12)).add(positionWorld.z.mul(0.31))).g;
-        m.colorNode = col(tint).mul(mix(0.6, 1.15, g));
-        m.roughnessNode = float(0.82);
-        return m;
-    };
-    // sawn boards: each a slightly different tone, a dark joint between them, grain along the board,
-    // grey where rain has run. `along` is the axis the boards run ("y" upright, "x"/"z" lying).
-    const plankMat = (tint = '#7a6148', along = 'y', width = 0.2) => {
-        const m = new THREE.MeshStandardNodeMaterial();
-        const P = positionWorld, n = normalLocal;
-        const across = along === 'y' ? mix(P.x, P.z, smoothstep(0.4, 0.6, abs(n.x))) : along === 'x' ? mix(P.z, P.y, smoothstep(0.4, 0.6, abs(n.y)).oneMinus().mul(0).add(0)) : P.x;
-        const run = along === 'y' ? P.y : along === 'x' ? P.x : P.z;
-        const u = across.div(width);
-        const id = floor(u), f = fract(u);
-        const tone = fract(sin(id.mul(12.9898)).mul(43758.5453));
-        const joint = smoothstep(0.0, 0.07, f).mul(smoothstep(1.0, 0.93, f));
-        const grain = texture(noiseTex, vec2(run.mul(0.55).add(id.mul(0.37)), across.mul(3.1))).g;
-        const weather = texture(noiseTex, vec2(across.mul(0.4), run.mul(0.09))).r;
-        const c = col(tint).mul(mix(0.72, 1.12, tone)).mul(mix(0.78, 1.08, grain));
-        m.colorNode = mix(c, col('#7d7a72').mul(mix(0.7, 1.0, grain)), smoothstep(0.45, 0.8, weather).mul(0.5)).mul(mix(0.3, 1.0, joint));
-        m.roughnessNode = float(0.86);
-        return m;
-    };
-    const plain = (hex, rough = 0.7, extra = {}) => new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(hex), roughness: rough, ...extra });
-    const add = (mesh, cast = true) => { mesh.castShadow = cast; mesh.receiveShadow = true; group.add(mesh); return mesh; };
     const ground = (x, z) => island.heightAt(x, z);
 
     // ---- particles: camera-facing puffs that rise, drift and fade ------------------
@@ -135,123 +96,17 @@ export function createProps({ island, places, quality, atmosphere, terrain, nois
 
     // ==== ranger outpost ===========================================================
     {
-        const s = SITES.mac, y = ground(s.x, s.z);
-        const post = woodMat('#5f4a36'), beam = woodMat('#6a543d'), boards = plankMat('#80684c', 'y', 0.19), deckM = plankMat('#6f5a43', 'z', 0.16), trim = woodMat('#3f3024');
-        const box = (w, h, d, mat, x, yy, z, rx = 0, ry = 0, rz = 0) => { const m = add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat)); m.position.set(s.x + x, y + yy, s.z + z); m.rotation.set(rx, ry, rz); return m; };
-        const H = 8.6, half = 1.7;
-        // four posts, splayed a little, each on a stone
-        for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-            const m = add(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.21, H + 0.3, 9), post));
-            m.position.set(s.x + dx * (half + 0.12), ground(s.x + dx * half, s.z + dz * half) + H / 2, s.z + dz * (half + 0.12)); m.rotation.set(dz * 0.028, 0, -dx * 0.028);
-            const f = add(new THREE.Mesh(new RoundedBoxGeometry(0.9, 0.5, 0.9, 2, 0.08), stoneMat('#77726a'))); f.position.set(s.x + dx * (half + 0.24), ground(s.x + dx * half, s.z + dz * half) + 0.08, s.z + dz * (half + 0.24)); f.rotation.y = rnd() * 0.6;
-        }
-        // girts at two heights, and a pair of crossed braces in every bay
-        for (const gy of [2.9, 5.8]) for (const [x, z, ry] of [[0, -half - 0.1, 0], [0, half + 0.1, 0], [-half - 0.1, 0, Math.PI / 2], [half + 0.1, 0, Math.PI / 2]]) box(half * 2 + 0.5, 0.15, 0.13, beam, x, gy, z, 0, ry);
-        for (const [y0, y1] of [[0.3, 2.85], [2.95, 5.75], [5.85, H - 0.1]]) {
-            const hh = y1 - y0, L = Math.hypot(hh, half * 2), ang = Math.atan2(hh, half * 2);
-            for (const [x, z, ry] of [[0, -half - 0.16, 0], [0, half + 0.16, 0], [-half - 0.16, 0, Math.PI / 2], [half + 0.16, 0, Math.PI / 2]]) for (const sgn of [1, -1]) box(L, 0.1, 0.07, beam, x + (ry ? sgn * 0.04 : 0), (y0 + y1) / 2, z + (ry ? 0 : sgn * 0.04), 0, ry, sgn * ang);
-        }
-        // deck on joists, a railing with posts
-        for (const dz of [-1.8, -0.6, 0.6, 1.8]) box(4.9, 0.18, 0.12, beam, 0, H - 0.02, dz);
-        box(5.0, 0.09, 5.0, deckM, 0, H + 0.12, 0);
-        for (const [x, z] of [[-2.4, -2.4], [0, -2.4], [2.4, -2.4], [-2.4, 0], [2.4, 0], [-2.4, 2.4], [2.4, 2.4]]) box(0.09, 1.05, 0.09, trim, x, H + 0.68, z);
-        for (const [x, z, ry, len] of [[0, -2.4, 0, 4.9], [-2.4, 0, Math.PI / 2, 4.9], [2.4, 0, Math.PI / 2, 4.9], [-1.5, 2.4, 0, 1.9], [1.5, 2.4, 0, 1.9]]) for (const ry2 of [1.18, 0.66]) box(len, 0.07, 0.07, trim, x, H + ry2, z, 0, ry);
-        // the cabin: board walls, a door, a glazed window that is lit from inside
-        box(3.1, 2.3, 3.1, boards, 0, H + 1.32, 0);
-        for (const [x, z] of [[-1.55, -1.55], [1.55, -1.55], [-1.55, 1.55], [1.55, 1.55]]) box(0.14, 2.34, 0.14, trim, x, H + 1.32, z);
-        box(0.86, 1.8, 0.06, plankMat('#5d4a37', 'y', 0.21), 0.6, H + 1.08, 1.57);
-        const glass = new THREE.MeshStandardNodeMaterial(); glass.colorNode = col('#141a1c'); glass.roughnessNode = float(0.08); glass.emissiveNode = col('#ffbf7a').mul(1.6).mul(smoothstep(0.75, 0.2, length(uv().sub(vec2(0.5, 0.35)))));
-        for (const [x, z, ry] of [[-1.56, 0, -Math.PI / 2], [-0.55, 1.56, 0]]) {
-            const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.8), glass); pane.position.set(s.x + x, y + H + 1.55, s.z + z); pane.rotation.y = ry; group.add(pane);
-            const c = Math.cos(ry), sn = Math.sin(ry);
-            for (const [ox, oy, w, h] of [[0, 0.44, 1.16, 0.09], [0, -0.44, 1.16, 0.09], [-0.54, 0, 0.09, 0.9], [0.54, 0, 0.09, 0.9], [0, 0, 0.05, 0.8], [0, 0, 1.0, 0.05]]) box(w, h, 0.08, trim, x + ox * c + 0.03 * sn, H + 1.55 + oy, z - ox * sn + 0.03 * c, 0, ry);
-        }
-        // roof: a low pyramid that overhangs, in dark shingle
-        const shingle = new THREE.MeshStandardNodeMaterial(); { const row = fract(positionWorld.y.mul(7.0)), tab = fract(positionWorld.x.add(positionWorld.z).mul(2.6).add(floor(positionWorld.y.mul(7.0)).mul(0.5))); shingle.colorNode = col('#3a3029').mul(mix(0.6, 1.0, smoothstep(0.0, 0.25, row))).mul(mix(0.8, 1.05, smoothstep(0.0, 0.08, tab))).mul(mix(0.85, 1.1, texture(noiseTex, positionWorld.xz.mul(0.9)).g)); shingle.roughnessNode = float(0.9); }
-        const roof = add(new THREE.Mesh(new THREE.ConeGeometry(3.25, 1.45, 4, 1), shingle)); roof.position.set(s.x, y + H + 3.2, s.z); roof.rotation.y = Math.PI / 4;
-        // a ladder up the south side: two rails and its rungs
-        { const lean = 0.11, len = H + 0.5; for (const dx of [-0.27, 0.27]) box(0.07, len, 0.07, beam, 1.5 + dx, H / 2 + 0.05, 2.62 + Math.sin(lean) * len / 2 - 0.2, lean, 0, 0); for (let i = 1; i < 23; i++) { const t = i / 23; box(0.5, 0.045, 0.045, trim, 1.5, t * len * Math.cos(lean) + 0.05, 2.62 + Math.sin(lean) * len * (1 - t) - 0.2 - Math.sin(lean) * len / 2 + Math.sin(lean) * len / 2); } }
-        // instruments: a mast with a spinning anemometer, a small solar panel
-        const steel = plain('#8b8f92', 0.45, { metalness: 0.7 });
-        const mast = add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 4.2, 6), steel)); mast.position.set(s.x + 2.2, y + H + 2.1, s.z - 2.2);
-        const vane = new THREE.Group(); vane.position.set(s.x + 2.2, y + H + 4.25, s.z - 2.2);
-        for (let i = 0; i < 3; i++) { const arm = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.025, 0.025), steel); arm.position.set(0.3, 0, 0); const cup = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8, 0, Math.PI), steel); cup.position.set(0.6, 0, 0); const h2 = new THREE.Group(); h2.add(arm, cup); h2.rotation.y = (i / 3) * 6.283; vane.add(h2); }
-        group.add(vane);
-        updates.push((t) => { vane.rotation.y = t * 4.1; });
-        clear.push([s.x, s.z, 6]);
+        const s = SITES.mac, hut = createOutpost({ x: s.x, z: s.z, ground, surf, noiseTex, terrain, atmosphere, fine: quality.post });
+        group.add(hut.group, hut.bank); updates.push(hut.update); clear.push([s.x, s.z, 6]);
     }
 
     // ==== base camp ================================================================
     const uFire = uniform(0.7);              // 0.25 embers .. 1 freshly fed
     {
-        const s = SITES.contact, y = ground(s.x, s.z);
-        // canvas: woven, creased where it was folded, and thin enough that the sun comes through it
-        const canvas = new THREE.MeshSSSNodeMaterial({ side: THREE.DoubleSide });
-        {
-            const weave = texture(noiseTex, positionWorld.xz.mul(1.3).add(positionWorld.y.mul(0.9))).g, thread = texture(noiseTex, positionLocal.zy.mul(vec2(9.0, 14.0))).g;
-            const folds = sin(positionLocal.z.mul(7.0).add(positionLocal.y.mul(2.4))).mul(0.5).add(0.5);
-            const stain = texture(noiseTex, positionLocal.zy.mul(0.35).add(0.3)).r;
-            // sewn from widths of cloth: a doubled seam every so often, darker and a little proud
-            const sz = fract(positionLocal.z.div(0.92).add(0.5)).sub(0.5).abs(), seam = smoothstep(0.035, 0.012, sz);
-            const cloth = col('#8f8262').mul(mix(0.74, 1.08, weave)).mul(mix(0.9, 1.05, thread)).mul(mix(0.8, 1.04, folds)).mul(mix(0.62, 1.0, smoothstep(0.0, 0.5, positionLocal.y))).mul(mix(0.7, 1.08, smoothstep(0.25, 0.75, stain))).mul(mix(1.0, 0.8, seam));
-            canvas.colorNode = cloth; canvas.roughnessNode = float(0.92);
-            // folds pulled from the ridge down to the pegs, and the cloth's own weave
-            const pull = sin(positionLocal.z.mul(4.7).add(positionLocal.y.mul(3.1)).add(sin(positionLocal.z.mul(1.3)).mul(2.0)));
-            canvas.normalNode = reliefNormal(pull.mul(0.034).add(folds.mul(0.016)).add(seam.mul(-0.006)));
-            canvas.thicknessColorNode = cloth.mul(vec3(1.5, 1.25, 0.8)); canvas.thicknessDistortionNode = float(0.25); canvas.thicknessAmbientNode = float(0.0);
-            canvas.thicknessAttenuationNode = float(1.0); canvas.thicknessPowerNode = float(2.5); canvas.thicknessScaleNode = float(1.1);
-        }
-        const rope = new THREE.LineBasicNodeMaterial({ color: 0xcfc6ac, transparent: true, opacity: 0.7 });
-        const tent = (x, z, ry, sc) => {
-            const g = new THREE.BufferGeometry();
-            const w = 1.35, l = 2.0, h = 1.45, sag = 0.2;
-            // Two cloth panels hung from a ridge line that dips between its poles; each sags between ridge and
-            // ground, is drawn into a scallop between its pegs, and wrinkles a little. A back wall; the door is open.
-            const NU = 14, NV = 8, v = [], idx = [];
-            const ridge = (u) => h - 0.13 * (1 - u * u);                                  // u: -1 .. 1 along the ridge
-            for (const sd of [-1, 1]) {
-                const base = v.length / 3;
-                for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
-                    const u = (i / NU) * 2 - 1, t = j / NV;
-                    const belly = Math.sin(Math.PI * t) * (0.6 + 0.4 * Math.cos((Math.PI * u) / 2)) * sag;
-                    const peg = 0.15 * Math.abs(Math.sin(Math.PI * 1.5 * (u + 1))) * t * t * t;           // lifted between the pegs
-                    const crease = (0.03 * Math.sin(u * 9 + t * 5 + sd) + 0.018 * Math.sin(u * 17 - t * 9 + 2 * sd)) * Math.sin(Math.PI * t);
-                    v.push(sd * (w * Math.pow(t, 0.96) + belly * 0.35 + crease), ridge(u) * (1 - t) - belly + peg + crease, u * l * (1 + 0.012 * Math.sin(t * 6 + sd) * (1 - u * u)));
-                }
-                for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = base + j * (NU + 1) + i, b = a + 1, c = a + NU + 1, d = c + 1; if (sd > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c); }
-            }
-            // the back wall hangs from the two panels' own back edges (copies of those points, so it keeps a crease there)
-            { const b0 = v.length / 3; v.push(0, 0, -l); const edge = (sd2) => { const base = sd2 < 0 ? 0 : (NU + 1) * (NV + 1), first = v.length / 3; for (let j = 0; j <= NV; j++) { const o = (base + j * (NU + 1)) * 3; v.push(v[o], v[o + 1], v[o + 2]); } return first; };
-                const eL = edge(-1), eR = edge(1); for (let j = 0; j < NV; j++) idx.push(b0, eL + j + 1, eL + j, b0, eR + j, eR + j + 1); }
-            g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v), 3));
-            g.setIndex(idx);
-            g.computeVertexNormals();
-            const cr = Math.cos(ry), sr = Math.sin(ry);
-            let y0 = ground(x, z); for (const [lx, lz] of [[-w, -l], [w, -l], [-w, l], [w, l], [0, -l], [0, l]]) y0 = Math.min(y0, ground(x + (lx * cr + lz * sr) * sc, z + (-lx * sr + lz * cr) * sc));
-            const m = add(new THREE.Mesh(g, canvas)); m.position.set(x, y0 - 0.03, z); m.rotation.y = ry; m.scale.setScalar(sc);
-            const c = Math.cos(ry), sn = Math.sin(ry);
-            const P = (lx, ly, lz) => [x + (lx * c + lz * sn) * sc, y0 + ly * sc, z + (-lx * sn + lz * c) * sc];
-            for (const lz of [-l, l]) { const pole = add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, (h + 0.12) * sc, 6), woodMat('#5b4631'))); const q = P(0, (h + 0.12) / 2, lz); pole.position.set(q[0], q[1], q[2]); }
-            const pts = []; for (const [ax, az, bx, bz] of [[0, l, 0, l + 1.7], [0, -l, 0, -l - 1.7], [-w, l, -w - 0.9, l + 0.5], [w, l, w + 0.9, l + 0.5], [-w, -l, -w - 0.9, -l - 0.5], [w, -l, w + 0.9, -l - 0.5]]) { pts.push(...P(ax, ax === 0 ? h : 0.02, az), ...P(bx, 0.0, bz)); }
-            const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pts), 3)); group.add(new THREE.LineSegments(lg, rope));
-            clear.push([x, z, 3.4 * sc]);
-        };
-        tent(s.x - 5.2, s.z - 2.6, 0.95, 1.1); tent(s.x - 10.4, s.z - 0.4, 0.55, 1.0);
-        // fire ring
-        const stone = stoneMat('#5d5852');
-        for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283, m = add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.2 + rnd() * 0.1, 1), stone)); m.position.set(s.x + Math.cos(a) * 0.75, y + 0.08, s.z + Math.sin(a) * 0.75); m.scale.y = 0.7; }
-        for (let i = 0; i < 4; i++) { const m = add(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 1.1, 7), woodMat('#3a2c20'))); m.position.set(s.x + Math.cos((i / 4) * 6.283 + 0.4) * 0.16, y + 0.2, s.z + Math.sin((i / 4) * 6.283 + 0.4) * 0.16); m.rotation.set(1.3, (i / 4) * 6.283, 0); }
-        // the fire: a sheet of flame that turns to the lens, a few loose tongues round it, sparks going up
-        group.add(createFlame({ origin: [s.x, y + 0.08, s.z], width: 2.0, height: 2.1, noiseTex, amount: uFire, gain: 2.0 }));
-        puffs({ count: 18, origin: [s.x, y + 0.2, s.z], height: 1.5, spread: 0.3, drift: [0.3, 0.1], size0: 0.5, size1: 0.1, life: 0.7, colorA: '#ffb54a', colorB: '#d93a06', glow: 0.7, opacity: 1, amount: uFire, flame: true });
-        group.add(createSparks({ count: 80, origin: [s.x, y + 0.5, s.z], radius: 0.26, height: 5.2, life: 2.4, size: 0.016, spread: 0.55, drift: [1.1, 0.4], gain: 16, amount: uFire, seed: 23 }));
-        puffs({ count: 18, origin: [s.x, y + 1.6, s.z], height: 22, spread: 0.6, drift: [16, 6], size0: 0.4, size1: 2.6, life: 9, colorA: '#55524e', colorB: '#7d7a75', glow: 0, opacity: 0.07, amount: uFire });
-        const light = new THREE.PointLight(0xff9040, 0, 26, 1.6); light.position.set(s.x, y + 0.9, s.z); group.add(light);
-        updates.push((t) => { light.intensity = (11 + 4 * Math.sin(t * 9.1) * Math.sin(t * 13.7)) * uFire.value; });
-        // crates and a log to sit on
-        const crate = new THREE.BoxGeometry(0.8, 0.6, 0.6);
-        for (const [dx, dz, ry] of [[-2.4, -3.3, 0.4], [-3.3, -2.9, 1.1]]) { const m = add(new THREE.Mesh(crate, plankMat('#7b6243', 'x', 0.15))); m.position.set(s.x + dx, ground(s.x + dx, s.z + dz) + 0.3, s.z + dz); m.rotation.y = ry; }
-        clear.push([s.x, s.z, 3.4]);
+        const s = SITES.contact, pl = places.find((p) => p.id === 'contact'), dx = s.x - pl.cam[0], dz = s.z - pl.cam[2], l = Math.hypot(dx, dz) || 1;
+        const camp = createCamp({ x: s.x, z: s.z, look: [dx / l, dz / l], ground, surf, kit, noiseTex, terrain, amount: uFire, quality });
+        group.add(camp.group); updates.push(camp.update); clear.push(...camp.clear);
+        puffs({ count: 18, origin: [s.x, ground(s.x, s.z) + 1.6, s.z], height: 22, spread: 0.6, drift: [16, 6], size0: 0.4, size1: 2.6, life: 9, colorA: '#55524e', colorB: '#7d7a75', glow: 0, opacity: 0.07, amount: uFire });
     }
 
     const _r = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3();

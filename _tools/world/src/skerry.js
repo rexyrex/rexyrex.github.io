@@ -6,7 +6,7 @@
 //
 // Everything is in the stack's own space: the origin in the middle under it, on the water's surface (y = 0).
 import * as THREE from 'three/webgpu';
-import { texture, attribute, uv, vec2, vec3, mix, abs, max, min, length, pow, saturate, positionGeometry, normalGeometry, transformNormalToView, normalize, float, cross } from 'three/tsl';
+import { texture, attribute, uv, vec2, vec3, mix, abs, max, min, length, pow, positionGeometry, normalGeometry, transformNormalToView, normalize, float, cross } from 'three/tsl';
 import { smoothstep } from './tsl.js';
 import { MOSS, ROCK, LICHEN, over, pattern } from './kit.js';
 
