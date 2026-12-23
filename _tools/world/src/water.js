@@ -290,7 +290,14 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
                 const dx = dFdx(xz).toConst(), dy = dFdy(xz).toConst();
                 turnsA.assign(log2(max(span.div(4.5), 1)).div(Math.log2(1.7))); turnsB.assign(clamp(log2(max(span.div(1.1), 1)).div(Math.log2(1.6)), 0, 6));
                 const turnsD = clamp(log2(max(span.div(0.14), 1)).div(Math.log2(1.6)), 0, 5).toConst();
-                A.assign(farther(0, xz, 37, 1.7, turnsA, dx, dy)); B.assign(farther(1, xz, -51, 1.6, turnsB, dx, dy)); D.assign(farther(2, xz, 23, 1.6, turnsD, dx, dy).mul(exp(turnsD.mul(-0.12))));
+                const lay = () => { A.assign(farther(0, xz, 37, 1.7, turnsA, dx, dy)); B.assign(farther(1, xz, -51, 1.6, turnsB, dx, dy)); };
+                // (Small machines read each sheet once where one look is enough: close by, where nothing is laid out larger yet, and from high
+                // above, where these waves count as roughness and hardly show.)
+                if (fine) { lay(); D.assign(farther(2, xz, 23, 1.6, turnsD, dx, dy).mul(exp(turnsD.mul(-0.12)))); }
+                else {
+                    If(max(turnsA, turnsB).greaterThan(0).and(V.y.lessThan(0.5)), lay).Else(() => { A.assign(pair(0, xz, 37, 1.7)); B.assign(pair(1, xz, -51, 1.31)); });
+                    D.assign(pair(2, xz, 23, 1.6));
+                }
             } else { A.assign(pair(0, xz, 37, 1.7)); B.assign(pair(1, xz, -51, 1.31)); D.assign(pair(2, xz, 23, 1.6)); }
         }).Else(() => { B.assign(pair(1, xz, -51, 1.31)); D.assign(pair(2, xz, 23, 1.6)); });
         // (what is left of each as shape)
@@ -587,7 +594,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
                 for (const [sx, sz, r] of STACKS) { const v = xz.sub(vec2(sx, sz)).toConst(), l = length(v).toConst(); near.assign(min(near, l.sub(r).sub(max(dot(v, wind).div(max(l, 1)), 0).mul(5)))); }
                 const rag = wide.b.sub(0.42).mul(34).add(web.b.sub(0.5).mul(9)).toConst(), pulse = sin(t.mul(0.75).add(wide.b.mul(9))).mul(2.5);
                 const out_ = near.add(rag).sub(pulse).toConst();
-                wash.assign(max(wash, smoothstep(13.0, 1.0, out_).mul(0.4).add(smoothstep(3.0, -3.0, out_).mul(0.2)).mul(whole.mul(-0.3).add(1))));
+                wash.assign(max(wash, smoothstep(13.0, -4.0, out_).mul(0.42).add(smoothstep(2.0, -8.0, out_).mul(0.12)).mul(whole.mul(-0.3).add(1))));
             });
             // the front of the sheet that runs up the sand pushes a thin line of froth before it, and leaves it there as it slides back
             // (seen from close by only: farther off it would draw an outline round every reef that comes near the surface)
