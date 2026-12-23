@@ -267,16 +267,17 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
         // colours, and only toward the rim of the picture, where the look slants, does the air gather again. (Even a tenth of the
         // sky's light laid over a wood is as much as the wood itself sends up.)
         const down = smoothstep(0.55, 0.92, dy.negate().div(max(d, 1e-3))).mul(smoothstep(250.0, 1100.0, from.y)).mul(0.85).oneMinus().toConst();
-        // (It is the woods that breathe most of it out. Past the shore the air is cleaner, and the sea shows its wind.)
-        const veil = float(1).sub(exp(deep.mul(deep).negate())).mul(uFogVeil).mul(above.mul(-0.5).add(1)).mul(down).mul(smoothstep(950.0, 2600.0, length(to.xz)).mul(-0.6).add(1));
+        // (It is the woods that breathe most of it out: past the shore the air is cleaner, and the sea shows its wind. That has to be so from the first
+        // water on. Did the air clear only farther out, the sea would be paler near the island than behind it, and a dark band lie under the horizon.)
+        const veil = float(1).sub(exp(deep.mul(deep).negate())).mul(uFogVeil).mul(above.mul(-0.5).add(1)).mul(down).mul(smoothstep(700.0, 1350.0, length(to.xz)).mul(-0.45).add(1));
         // (And far out at sea it is what the horizon goes under in: a white that takes all colours alike. Were it left to the clear air,
         // which takes the blue first, there would be a line of cyan along the edge of the sea.)
-        const sunk = d.div(17000).toConst();
+        const sunk = d.div(13000).toConst();
         // The clear air too is let in slowly: a wood four hundred metres off keeps its black, the hills behind it go blue.
         const clear = d.mul(d).div(d.add(700)).mul(down);
         // And the mist lies between the trunks. An eye among them looks along it, an eye over the crowns sees their tops, which stand out of it.
         const damp = slab.mul(above.mul(0.75).oneMinus()).mul(down);
-        return { thin: clear.mul(uFogBase).mul(uHaze), veil: veil.add(sunk.mul(sqrt(sunk))).mul(uHaze), mist: float(1).sub(exp(max(damp, 0.0).mul(d.div(d.add(70))).mul(uFogLow).div(-DAMP))).mul(DAMP).mul(uHaze).add(float(salt * 1e-9).mul(1e-9)) };
+        return { thin: clear.mul(uFogBase).mul(uHaze), veil: veil.mul(uHaze), mist: sunk.mul(sqrt(sunk)).mul(uHaze).add(float(1).sub(exp(max(damp, 0.0).mul(d.div(d.add(70))).mul(uFogLow).div(-DAMP))).mul(DAMP).mul(uHaze)).add(float(salt * 1e-9).mul(1e-9)) };
     };
     // `far`: 0 for what is near, 1 for what the air has all but hidden. What it is hidden by at the very last is the sky it
     // stands against: a horizon is where the two are the same.
