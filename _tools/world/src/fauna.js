@@ -16,6 +16,8 @@ import {
 import { smoothstep } from './tsl.js';
 import { mulberry32, clamp as cl, lerp, smoothstep as sstep } from './noise.js';
 import { createFlock, wingStroke } from './pterosaur.js';
+import { buildBody, geometryOf, setFineness } from './bodies.js';
+import { rexSetup, rexMove, herdSetup, herdMove } from './gait.js';
 
 const norm3 = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -829,6 +831,9 @@ function skinMaterial(def, noiseTex, hideTex, tier, eye, shadowBias) {
     return mat;
 }
 
+// (the layer that holds what only the sun sees; main.js lets the shadow cameras look at it)
+export const SHADOW_LAYER = 4;
+
 // ---- an individual -------------------------------------------------------------
 class Animal {
     constructor(species, scale = 1, seed = 1) {
@@ -841,13 +846,16 @@ class Animal {
         });
         this.bone = {}; species.bones.forEach((b, i) => { this.bone[b.name] = bones[i]; });
         this.rest = species.bones.map((b, i) => bones[i].position.clone());
-        this.mesh = new THREE.SkinnedMesh(species.geo, species.material);
+        this.mesh = new THREE.SkinnedMesh(species.sculpted ? geometryOf(species, 0) : species.geo, species.material);
         this.mesh.add(bones[0]);
         this.mesh.bind(new THREE.Skeleton(bones));
-        this.mesh.castShadow = true; this.mesh.receiveShadow = true;
+        this.mesh.castShadow = !species.sculpted; this.mesh.receiveShadow = true;
         this.mesh.scale.setScalar(scale);
         this.mesh.frustumCulled = false;
         this.root = bones[0]; this.rootRest = this.rest[0].clone();
+        // A sculpted animal's shadow is thrown by a coarser version of it, on the same bones, that only the sun sees:
+        // three cascades of the fine one would cost more than the animal itself, and no shadow shows the difference.
+        if (species.sculpted) { const c = new THREE.SkinnedMesh(geometryOf(species, 1), species.shade); c.bind(this.mesh.skeleton, this.mesh.bindMatrix); c.castShadow = true; c.frustumCulled = false; c.layers.set(SHADOW_LAYER); this.mesh.add(c); this.caster = c; this.lod = 0; if (species.key === 'rex') { rexSetup(this); this.move = rexMove; } else { herdSetup(this); this.move = herdMove; } }
         this.phase = seed * 6.283; this.speed = 0; this.gait = 'idle';
         this.x = 0; this.z = 0; this.heading = 0; this.drop = 0;
         // a soft pool of shade under the body: the contact the cast shadow alone does not give
@@ -861,7 +869,7 @@ class Animal {
 
     // place the animal on the ground at (x, z), facing `heading` (0 = north / -z, clockwise)
     place(island, x, z, heading, sink = 0) {
-        this.x = x; this.z = z; this.heading = heading;
+        this.x = x; this.z = z; this.heading = heading; this.island = island;
         const m = this.mesh;
         // model +x is forward; a heading of 0 must face -z
         m.rotation.set(0, Math.PI / 2 - heading, 0);
@@ -872,6 +880,8 @@ class Animal {
         m.position.set(x, y - sink, z);
         this.pitch = Math.atan2(hf - hb, 2 * L) * 0.6;
         this.grounded = false;
+        // (one that stands on its own feet is seated by them: see gait.js)
+        if (this.track) { m.position.y = hc - sink; if (!this.under) { this.under = true; this.tail.reset(); } } else if (this.feet) { this.feet.plant(); m.position.y = this.feet.level() - sink; this.tail.reset(); this.was = heading; this.rate = 0; this.grounded = true; }
         if (this.blob) {
             island.normalAt(x, z, _n3, 3);
             _nv.set(_n3[0], _n3[1], _n3[2]);
@@ -889,6 +899,7 @@ class Animal {
 
     // after a pose is set: lower or raise the body until the lowest toe is on the ground
     settle() {
+        if (this.feet) { this.grounded = true; return; }
         const d = this.species.def;
         this.mesh.updateMatrixWorld(true);
         let low = 1e9;
@@ -903,7 +914,25 @@ class Animal {
         this.grounded = true;
     }
 
+    // how far each bone's end has come across the picture since the last frame, in pixels, told to the skin (see bodies.js)
+    stirred(camera) {
+        const st = this.species.stir; if (!st) return; const S = this.species.bones, k = 700 / Math.tan((camera.fov * Math.PI) / 360) / Math.max(2, camera.position.distanceTo(this.mesh.position)), first = !this.ends; if (first) this.ends = new Float32Array(S.length * 3);
+        this.mesh.updateMatrixWorld(true);
+        for (let i = 0; i < S.length; i++) {
+            const b = S[i], q = this.ends, tip = b.tip || [b.x, b.y, b.z]; _v.set(tip[0] - b.x, tip[1] - b.y, tip[2] - b.z).applyMatrix4(this.bone[b.name].matrixWorld);
+            const d = Math.hypot(_v.x - q[i * 3], _v.y - q[i * 3 + 1], _v.z - q[i * 3 + 2]) * k; q[i * 3] = _v.x; q[i * 3 + 1] = _v.y; q[i * 3 + 2] = _v.z;
+            st.array[i] = first ? 0 : Math.min(1, Math.max(0, (d - 0.12) * 0.9));
+        }
+    }
+
+    // near, every triangle; further off the coarser cuts (which share its points, so that nothing moves when they change)
+    fineness(camera) {
+        if (!this.species.sculpted) return; const d = camera.position.distanceTo(this.mesh.position) / this.scale, near = this.species.def.near || 24, l = this.lod;
+        const want = d < near * (l > 0 ? 0.92 : 1.08) ? 0 : d < near * 3 * (l > 1 ? 0.92 : 1.08) ? 1 : 2; if (want !== l) { this.lod = want; setFineness(this.mesh.geometry, this.species, want); setFineness(this.caster.geometry, this.species, Math.min(2, want + 1)); }
+    }
+
     animate(t, dt) {
+        if (this.move) { this.move(this, t, dt); return; }
         const B = this.bone, d = this.species.def, key = this.species.key, s = this.seed;
         const walking = this.gait === 'walk';
         const f = walking ? this.freq : 0;
@@ -999,16 +1028,19 @@ class Animal {
     }
 }
 
+// what is different about the sculpted ones: how high the hip stands, and up to how many metres off they are drawn in full
+const SCULPTED = { rex: { hip: 3.05 }, hadro: { hip: 2.7, near: 40 }, trike: { hip: 2.0, near: 34 }, sauropod: { hip: 4.2, near: 60 } };
+
 // ---- the menagerie -------------------------------------------------------------
 // (shadowNormalBias: the sun's shadow.normalBias, as main.js sets it)
-export function createFauna({ island, places, quality, noiseTex, groundTex, sites, skin = null, shadowNormalBias = 0.35 }) {
+export function createFauna({ island, places, quality, noiseTex, groundTex, sites, bodies = {}, shadowNormalBias = 0.35 }) {
     const group = new THREE.Group(); group.name = 'fauna';
     const sp = {};
     const rnd = mulberry32(555);
     const animals = [];
     // one sheet of scales for all of them (the photograph of skin is no longer used: enlarged over an animal this size it was a blur)
     const hideTex = makeHideTexture(quality.post >= 2 ? 768 : 512, quality.light ? quality.light.aniso : 4);
-    const build = (key) => { if (!sp[key]) sp[key] = buildSpecies(SPECIES[key], quality, noiseTex, hideTex, key, shadowNormalBias); return sp[key]; };
+    const build = (key) => { if (!sp[key]) sp[key] = bodies[key] ? buildBody(bodies[key], { ...SPECIES[key], ...SCULPTED[key] }, key, quality, shadowNormalBias) : buildSpecies(SPECIES[key], quality, noiseTex, hideTex, key, shadowNormalBias); return sp[key]; };
     const spawn = (key, scale, opt = {}) => { const a = new Animal(build(key), scale, rnd()); Object.assign(a, opt); group.add(a.mesh); group.add(a.blob); animals.push(a); return a; };
 
     // the rex: one animal, moved to wherever the visitor is going
@@ -1017,7 +1049,7 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
     const setRex = (i) => {
         const p = places[i];
         if (!p || !p.rex) { rex.mesh.visible = false; rex.blob.visible = false; rexPlace = i; return; }
-        rex.mesh.visible = true; rex.blob.visible = true; rex.drop = 0; rex.act = { typing: p.pose === 'typing' ? 1 : 0, lunge: 0, step: 0 }; rex.place(island, p.rex.x, p.rex.z, p.rex.heading); rexPlace = i;
+        rex.mesh.visible = true; rex.blob.visible = true; rex.drop = 0; rex.act = { typing: p.pose === 'typing' ? 1 : 0, lunge: 0, step: 0, beat: p.id === 'music' ? 1 : 0 }; rex.place(island, p.rex.x, p.rex.z, p.rex.heading); rexPlace = i;
     };
 
     // herds that walk a loop
@@ -1027,6 +1059,7 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
         for (let i = 0; i < path.length; i++) { const a = path[i], b = path[(i + 1) % path.length]; total += Math.hypot(b[0] - a[0], b[1] - a[1]); seg.push(total); }
         const members = [];
         for (let i = 0; i < n; i++) { const s = lerp(scaleMin, scaleMax, rnd()); const a = spawn(key, s, { gait: 'walk' }); const stride = SPECIES[key].len * 0.3 * s; a.freq = speed / stride * 0.5; members.push({ a, off: (i / n) * Math.min(total * 0.5, n * SPECIES[key].len * 0.9) + rnd() * 6, lat: (rnd() - 0.5) * spread, sp: speed * lerp(0.92, 1.06, rnd()) }); }
+        const h = { path, total, seg }; for (const m of members) if (m.a.feet) m.a.track = (d, out) => way(h, m.lat, d, out);        // (its feet are set down along the same way)
         herds.push({ path, total, seg, members, cx: path.reduce((s, p) => s + p[0], 0) / path.length, cz: path.reduce((s, p) => s + p[1], 0) / path.length, range });
     };
     const P4 = [0, 0];
@@ -1038,6 +1071,9 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
         for (let k = 0; k < 2; k++) { const a = p0[k], b = p1[k], c = p2[k], e = p3[k]; out[k] = 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - e) * u * u + (3 * b - a - 3 * c + e) * u * u * u); }
         return out;
     };
+
+    // where one of the herd is after d metres of its way, `lat` to one side of it, and which way it faces
+    const W3 = [0, 0, 0], way = (h, lat, d, out) => { along(h, d, P4); const x0 = P4[0], z0 = P4[1]; along(h, d + 2.5, P4); const hx = P4[0] - x0, hz = P4[1] - z0, hl = Math.hypot(hx, hz) || 1; out[0] = x0 + (-hz / hl) * lat; out[1] = z0 + (hx / hl) * lat; out[2] = Math.atan2(hx, -hz); };
 
     // sauropods on the plain, along the trail
     addHerd('sauropod', quality.fauna >= 1 ? 5 : 3, [[-190, 196], [-90, 150], [20, 172], [130, 190], [210, 150], [150, 96], [20, 110], [-110, 120]], { speed: 1.5, scaleMin: 0.72, scaleMax: 1.08, spread: 22 });
@@ -1089,16 +1125,12 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
             for (const m of h.members) {
                 m.a.mesh.visible = vis; m.a.blob.visible = vis; if (!vis) continue;
                 const d = m.off + t * m.sp;
-                along(h, d, P4); const x0 = P4[0], z0 = P4[1]; along(h, d + 2.5, P4);
-                const hx = P4[0] - x0, hz = P4[1] - z0, hl = Math.hypot(hx, hz) || 1;
-                const x = x0 + (-hz / hl) * m.lat, z = z0 + (hx / hl) * m.lat;
-                m.a.place(island, x, z, Math.atan2(hx, -hz));
-                m.a.animate(t, dt);
+                m.a.gone = d; way(h, m.lat, d, W3); m.a.place(island, W3[0], W3[1], W3[2]); m.a.animate(t, dt); m.a.fineness(camera);
             }
         }
-        for (const a of waders) { a.reach = 0.5 + 0.5 * Math.sin(t * 0.21 + a.seed * 20); a.animate(t, dt); }
-        for (const a of browsers) { a.reach = 0.25 + 0.25 * Math.sin(t * 0.13 + a.seed * 20); a.animate(t, dt); }
-        if (rex.mesh.visible) { rex.animate(t, dt); if (!rex.grounded) { rex.settle(); rex.animate(t, 0); } }
+        for (const a of waders) { a.reach = 0.5 + 0.5 * Math.sin(t * 0.21 + a.seed * 20); a.animate(t, dt); a.fineness(camera); }
+        for (const a of browsers) { a.reach = 0.25 + 0.25 * Math.sin(t * 0.13 + a.seed * 20); a.animate(t, dt); a.fineness(camera); }
+        if (rex.mesh.visible) { rex.animate(t, dt); if (!rex.grounded) { rex.settle(); rex.animate(t, 0); } rex.fineness(camera); rex.stirred(camera); }
         for (let i = 0; i < flock.length; i++) {
             const f = flock[i], a = f.ph + t * f.w * (60 / f.r) * 0.6;
             const x = f.cx + Math.cos(a) * f.r, z = f.cz + Math.sin(a) * f.r * 0.8;
@@ -1112,8 +1144,11 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
         birds.commit();
     };
 
+    // where the rex puts its feet at each stop, so that nothing grows up through them: [x, z, radius, no shade]
+    const standing = []; if (rex.feet) for (const p of places) if (p.rex) { const h = p.rex.heading, fx = Math.sin(h), fz = -Math.cos(h); for (const f of rex.feet.f) { const ah = f.home[0] + 0.12, ou = f.home[1] * f.sd; standing.push([p.rex.x + fx * ah - fz * ou, p.rex.z + fz * ah + fx * ou, 0.42, false]); } }
+
     let tris = 0; for (const k of Object.keys(sp)) tris += sp[k].tris;
-    return { group, update, setRex, rex, animals, stats: { animals: animals.length, pterosaurs: NP, meshTris: tris, species: Object.fromEntries(Object.keys(sp).map((k) => [k, sp[k].tris])), buildMs: Object.fromEntries(Object.keys(sp).map((k) => [k, sp[k].ms])) }, get rexPlace() { return rexPlace; } };
+    return { group, update, setRex, rex, animals, standing, stats: { animals: animals.length, pterosaurs: NP, meshTris: tris, species: Object.fromEntries(Object.keys(sp).map((k) => [k, sp[k].tris])), buildMs: Object.fromEntries(Object.keys(sp).map((k) => [k, sp[k].ms])) }, get rexPlace() { return rexPlace; } };
 }
 
 const _v = new THREE.Vector3(), _nv = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _n3 = [0, 1, 0];

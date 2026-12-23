@@ -18,7 +18,7 @@ import { definePlaces, STOPS } from './places.js';
 import { createFootprints } from './footprint.js';
 import { createFlora } from './flora.js';
 import { createRocks, loadRocks } from './rocks.js';
-import { createFauna } from './fauna.js';
+import { createFauna, SHADOW_LAYER } from './fauna.js';
 import { createProps } from './props.js';
 import { createScenes } from './scenes.js';
 import { createDirector } from './director.js';
@@ -28,6 +28,7 @@ import { loadKit } from './kit.js';
 import { loadGround } from './ground.js';
 import { loadPlants } from './plants.js';
 import { createSunlight, softShadow, spreadShadows, paceShadows } from './light.js';
+import { loadBodies } from './bodies.js';
 import { createCover } from './cover.js';
 import { createMotes, setPixel } from './fx.js';
 import { time as islandClock } from './tsl.js';
@@ -46,6 +47,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     const rocksP = loadRocks({ base: assets.replace(/[^/]+\/$/, 'ground/'), size: flags.nophoto ? 0 : q.rocks });
     const plantsP = loadPlants({ base: assets.replace('/tex/', '/plants/'), size: flags.nophoto || flags.noplants ? 0 : q.plants || 0, aniso: q.light.aniso }).catch(() => null);
     const kitP = loadKit({ base: assets.replace(/tex\/$/, 'props/'), size: flags.nophoto ? 0 : q.photo }).catch(() => null);
+    const bodiesP = loadBodies({ base: flags.nophoto || !q.photo ? '' : assets.replace(/tex\/$/, 'animals/'), fine: q.post >= 2 }).catch(() => ({}));
     const usePost = q.post > 0 && !flags.nopost;
     const renderer = new THREE.WebGPURenderer({ canvas, antialias: !usePost && q.msaa > 1, samples: !usePost && q.msaa > 1 ? q.msaa : 0, forceWebGL, powerPreference: 'high-performance' });
     await renderer.init();
@@ -123,6 +125,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     sun.shadow.bias = -0.00035;
     sun.shadow.normalBias = +flags.nbias || 0.35;
     sun.shadow.camera.near = 1; sun.shadow.camera.far = 3000;
+    sun.shadow.camera.layers.enable(SHADOW_LAYER);
     const csm = new CSMShadowNode(sun, { cascades: q.cascades, maxFar: q.shadowFar, mode: 'practical', lightMargin: 600 });
     csm.fade = true;
     if (q.shadowTaps) sun.shadow.filterNode = softShadow(q.shadowTaps);
@@ -151,13 +154,13 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     flora.start(renderer, csm);
     sunlight.bakeCanopy(places.filter((p) => !p.aerial).map((p) => [p.site.x, p.site.z, 16, 38]));
     await say('Waking the animals', 0.88);
-    const fauna = createFauna({ island, places, quality: q, noiseTex, groundTex, sites: SITES, shadowNormalBias: sun.shadow.normalBias });
+    const fauna = createFauna({ island, places, quality: q, noiseTex, groundTex, sites: SITES, bodies: await bodiesP, shadowNormalBias: sun.shadow.normalBias });
     scene.add(fauna.group);
     scenes.attach(fauna);
     await say('Carving the stones', 0.89);
     await scenes.ready;
     // the low green over everything; it grows round whatever has been stood on the ground, so it comes last
-    footprints.mask([props.group, scenes.group], [[SITES.contact.x, SITES.contact.z, 1.3]]);
+    footprints.mask([props.group, scenes.group], [[SITES.contact.x, SITES.contact.z, 1.3]].concat(fauna.standing));
     const cover = createCover({ grove: flora.grove, island, quality: flags.nocover ? { ...q, blades: 0 } : q, atmosphere, terrain, noiseTex, footprints });
     scene.add(cover.group);
     // and what drifts in the air over it

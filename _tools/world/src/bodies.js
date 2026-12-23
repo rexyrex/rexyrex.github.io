@@ -1,0 +1,99 @@
+// The animals as they come from the sculptor's bench (assets/animals/, made by make.mjs): a skin of quantised points
+// and triangles in three finenesses, hung on bones, and the pictures painted for it. One half of the animal is stored;
+// the other is its mirror image, made here. A file that is missing, slow or undecodable leaves that kind of animal the
+// way fauna.js can build it by itself.
+import * as THREE from 'three/webgpu';
+import { attribute, texture, uv, vec2, vec4, float, normalize, sqrt, max, normalView, normalWorld, normalWorldGeometry, positionWorld, tangentView, bitangentView, clamp, dFdx, dFdy, dot, min, output, uniformArray, varying } from 'three/tsl';
+import { smoothstep } from './tsl.js';
+
+const VERSION = 1;
+const KINDS = ['rex', 'hadro', 'trike', 'sauropod'];
+
+const inTime = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('late')), ms))]);
+const bytes = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); };
+const picture = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
+
+// base: where the files are; fine: whole size, or half (phones). Resolves to { rex: { head, data, maps }, … }, without the ones that failed.
+export async function loadBodies({ base, fine = true, ms = 25000 } = {}) {
+    const out = {}; if (!base || typeof document === 'undefined' || typeof DecompressionStream === 'undefined' || typeof createImageBitmap === 'undefined') return out;
+    const t = fine ? '' : '-half', q = '?v=' + VERSION;
+    await Promise.all(KINDS.map(async (k) => {
+        try {
+            const [raw, colour, relief, surface] = await inTime(Promise.all([bytes(`${base}${k}${t}.body${q}`), ...['colour', 'relief', 'surface'].map((n) => picture(`${base}${k}-${n}${t}.webp${q}`))]), ms);
+            const len = new DataView(raw.buffer).getUint32(0, true); out[k] = { head: JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + len))), data: raw.subarray(4 + len), maps: { colour, relief, surface } };
+        } catch (e) { /* that animal is made the other way */ }
+    }));
+    return out;
+}
+
+// ---- points and triangles
+const other = (n) => (n.endsWith('L') ? n.slice(0, -1) + 'R' : n);
+function unpack({ head, data }) {
+    const n = head.n; let o = 0;
+    const r16 = (c) => { const a = new Uint16Array(c); let v = 0; for (let i = 0; i < c; i++) { const z = data[o + i] | (data[o + c + i] << 8); v = (v + ((z >> 1) ^ -(z & 1))) & 65535; a[i] = v; } o += c * 2; return a; };
+    const r8 = (c) => { const a = new Uint8Array(c); let v = 0; for (let i = 0; i < c; i++) { v = (v + data[o + i]) & 255; a[i] = v; } o += c; return a; };
+    const X = r16(n), Y = r16(n), Z = r16(n), U = r16(n), V = r16(n), nx = r8(n), ny = r8(n), ta = r8(n), bi = [r8(n), r8(n), r8(n), r8(n)], bw = [r8(n), r8(n), r8(n), r8(n)];
+    // the bones, and for each its fellow on the other side
+    const bones = []; for (const b of head.bones) bones.push({ name: b[0], parent: b[1], x: b[2], y: b[3], z: b[4], tip: b[5] });
+    const twin = bones.map((b, i) => i); for (let i = 0, k = bones.length; i < k; i++) { const b = bones[i]; if (!b.name.endsWith('L')) continue; twin[i] = bones.length; bones.push({ name: other(b.name), parent: b.parent && other(b.parent), x: b.x, y: b.y, z: -b.z, tip: [b.tip[0], b.tip[1], -b.tip[2]] }); }
+    const P = new Float32Array(n * 6), N = new Int8Array(n * 8), T = new Int8Array(n * 8), W = new Uint8Array(n * 8), B = new Uint8Array(n * 8), Q = new Uint16Array(n * 4), [lx, ly] = head.lo, un = head.unit;
+    const s8 = (v) => (v << 24) >> 24;
+    for (let i = 0; i < n; i++) {
+        const j = i + n, z = Z[i] * un; P[i * 3] = P[j * 3] = X[i] * un + lx; P[i * 3 + 1] = P[j * 3 + 1] = Y[i] * un + ly; P[i * 3 + 2] = z; P[j * 3 + 2] = -z;
+        let a = s8(nx[i]) / 127, b = s8(ny[i]) / 127, c = 1 - Math.abs(a) - Math.abs(b); if (c < 0) { const p = (1 - Math.abs(b)) * (a >= 0 ? 1 : -1), q = (1 - Math.abs(a)) * (b >= 0 ? 1 : -1); a = p; b = q; }
+        const l = Math.hypot(a, b, c); a /= l; b /= l; c /= l;
+        N[i * 4] = N[j * 4] = Math.round(a * 127); N[i * 4 + 1] = N[j * 4 + 1] = Math.round(b * 127); N[i * 4 + 2] = Math.round(c * 127); N[j * 4 + 2] = -N[i * 4 + 2];
+        // the direction the picture runs in, stored as an angle in the plane of the skin
+        const s = c >= 0 ? 1 : -1, k = -1 / (s + c), m = a * b * k, an = s8(ta[i]) / 256 * 6.283185307, ca = Math.cos(an), sa = Math.sin(an);
+        const tx = ca * (1 + s * a * a * k) + sa * m, ty = ca * s * m + sa * (s + b * b * k), tz = ca * -s * a + sa * -b;
+        T[i * 4] = T[j * 4] = Math.round(tx * 127); T[i * 4 + 1] = T[j * 4 + 1] = Math.round(ty * 127); T[i * 4 + 2] = Math.round(tz * 127); T[j * 4 + 2] = -T[i * 4 + 2]; T[i * 4 + 3] = 127; T[j * 4 + 3] = -127;
+        Q[i * 2] = Q[j * 2] = U[i]; Q[i * 2 + 1] = Q[j * 2 + 1] = V[i];
+        for (let q = 0; q < 4; q++) { const g = bi[q][i], w = bw[q][i]; B[i * 4 + q] = g; B[j * 4 + q] = twin[g]; W[i * 4 + q] = W[j * 4 + q] = w; }
+    }
+    // each fineness: the one half, then the other, turned round
+    let total = 0; for (const c of head.tris) total += c; const I = n * 2 > 65535 ? new Uint32Array(total * 6) : new Uint16Array(total * 6), range = []; let at = 0;
+    for (const c of head.tris) { const a = r16(c), b = r16(c), d = r16(c); range.push([at, c * 6]); for (let i = 0; i < c; i++) { I[at++] = a[i]; I[at++] = b[i]; I[at++] = d[i]; } for (let i = 0; i < c; i++) { I[at++] = a[i] + n; I[at++] = d[i] + n; I[at++] = b[i] + n; } }
+    const at4 = (a, k, norm = false) => new THREE.BufferAttribute(a, k, norm);
+    return { bones, range, attrs: { position: at4(P, 3), normal: at4(N, 4, true), tangent: at4(T, 4, true), uv: at4(Q, 2, true), skinIndex: at4(B, 4), skinWeight: at4(W, 4, true) }, index: new THREE.BufferAttribute(I, 1) };
+}
+
+// ---- the painted skin
+const map = (img, srgb, aniso) => { const t = new THREE.Texture(img); t.format = srgb ? THREE.RGBAFormat : THREE.RedFormat; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; t.needsUpdate = true; return t; };
+function skin(maps, quality, shadowBias, stir) {
+    const aniso = quality.light ? quality.light.aniso : 4, colour = map(maps.colour, true, aniso), relief = map(maps.relief, false, aniso), surface = map(maps.surface, false, aniso);
+    const mat = new THREE.MeshStandardNodeMaterial(), st = uv(), bias = quality.taa ? -0.7 : -0.25;
+    // (two pictures one above the other in each of the grey files: the relief's two slopes; roughness, and how much sky a spot sees)
+    const two = (tex) => { const s = vec2(st.x, st.y.mul(0.5)); return [texture(tex, s).bias(bias).r, texture(tex, s.add(vec2(0, 0.5))).bias(bias).r]; };
+    const [sx, sy] = two(relief), [rough, open] = two(surface);
+    mat.colorNode = texture(colour, st).bias(bias).rgb;
+    mat.metalnessNode = float(0); mat.aoNode = open;
+    const a = sx.mul(2).sub(1), b = sy.mul(2).sub(1);
+    const n = normalize(tangentView.mul(a).add(bitangentView.mul(b)).add(normalView.mul(sqrt(max(a.mul(a).add(b.mul(b)).oneMinus(), 0.04))))).toVar();
+    mat.normalNode = n;
+    // Scales smaller than a pixel each catch the sun by chance, and sparkle. What the pixel would see of them all together
+    // is a rougher surface, by as much as the slope changes from this pixel to the next. (Not the eye: it is wet and
+    // smooth, and its one highlight is what makes it alive.)
+    const nx = dFdx(n), ny = dFdy(n), spread = min(dot(nx, nx).add(dot(ny, ny)).mul(0.5), 0.2).mul(smoothstep(0.06, 0.14, rough)), r2 = clamp(rough, 0.04, 1).pow(2);
+    mat.roughnessNode = min(r2.mul(r2).add(spread), 1).pow(0.25);
+    // The sun's shadow is looked up a little way out along the normal, and three takes the normal the light sees: the one
+    // with every scale on it. Each scale then read the shadow somewhere else, and a shadow's edge came out hatched. Step
+    // back along the scaled normal and out along the smooth one instead.
+    mat.receivedShadowPositionNode = positionWorld.add(normalWorldGeometry.sub(normalWorld).mul(shadowBias));
+    // How fast each part of the animal crosses the picture goes out in the colour's fourth channel, 1 for what stands
+    // still: the picture is gathered over many frames (temporal.js), and a head that turns would trail its past behind it.
+    if (stir) { const b = attribute('skinIndex', 'uvec4'), w = attribute('skinWeight', 'vec4'), at = (c) => stir.element(b[c]).mul(w[c]); mat.outputNode = vec4(output.rgb, varying(at('x').add(at('y')).add(at('z')).add(at('w'))).oneMinus()); }
+    return mat;
+}
+
+// `def`: what fauna.js keeps for the kind (its length, the height of its hip…)
+export function buildBody(body, def, key, quality, shadowBias) {
+    const t0 = performance.now(), u = unpack(body), index = new Map(u.bones.map((b, i) => [b.name, i]));
+    const stir = quality.taa && key === 'rex' ? uniformArray(u.bones.map(() => 0), 'float') : null;
+    return { def, key, sculpted: true, bones: u.bones, index, attrs: u.attrs, indices: u.index, range: u.range, stir, material: skin(body.maps, quality, shadowBias, stir), shade: new THREE.MeshBasicNodeMaterial(), tris: u.range[0][1] / 3, verts: u.attrs.position.count, ms: Math.round(performance.now() - t0) };
+}
+// one animal's own view of the shared points: which fineness is drawn is its own affair
+export function geometryOf(sp, lod) {
+    const g = new THREE.BufferGeometry(); for (const k in sp.attrs) g.setAttribute(k, sp.attrs[k]); g.setIndex(sp.indices); const r = sp.range[Math.min(lod, sp.range.length - 1)]; g.setDrawRange(r[0], r[1]);
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, sp.def.hip, 0), sp.def.len); g.boundingBox = new THREE.Box3(new THREE.Vector3(-sp.def.len, -1, -sp.def.len), new THREE.Vector3(sp.def.len, sp.def.len, sp.def.len)); return g;
+}
+export const setFineness = (g, sp, lod) => { const r = sp.range[Math.min(lod, sp.range.length - 1)]; g.setDrawRange(r[0], r[1]); };
