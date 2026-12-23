@@ -48,7 +48,7 @@ export function createTimber({ surf, noiseTex, rnd, heat = uniform(0), moss = 0.
             c = mix(c, bk.rgb.mul(1.1).mul(bk.h.mul(0.8).add(0.35)), bark.mul(more.y.oneMinus()));
             // burnt: scales, each a pillow with a split round it; ash on what is most burnt, and the heat in the splits
             const sq = vec2(at.x.mul(13), at.y.mul(9).add(id.mul(3))).add(texture(noiseTex, at.mul(0.9)).rg.mul(1.6)), f = abs(fract(sq).sub(0.5)), split = smoothstep(0.36, 0.49, max(f.x, f.y)), burnt = smoothstep(0.15, 0.6, char.add(fib.g.sub(0.5).mul(0.5)));
-            const ash = smoothstep(0.58, 0.84, char.mul(0.55).add(cr.h.mul(0.3)).add(N.y.mul(0.2)).add(fib.r.sub(0.5).mul(0.5)));
+            const ash = smoothstep(0.74, 0.98, char.mul(0.55).add(cr.h.mul(0.3)).add(N.y.mul(0.2)).add(fib.r.sub(0.5).mul(0.5)));
             c = mix(c, mix(vec3(0.011, 0.01, 0.01), vec3(0.62, 0.56, 0.48), ash.mul(0.85)).mul(split.mul(0.55).oneMinus()), burnt);
             const plain = tint.mul(old.g.mul(0.35).add(0.82)), m = new THREE.MeshStandardNodeMaterial();
             m.colorNode = mix(plain, c, wood);
