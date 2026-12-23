@@ -41,8 +41,8 @@ export function createPrints(animal, island, noiseTex, cell = 0.5) {
         const behind = max(high(near(p.add(sun.mul(0.06)))).sub(h).sub(0.06 * SUN), high(near(p.add(sun.mul(0.12)))).sub(h).sub(0.12 * SUN)), shade = smoothstep(-0.004, 0.012, behind).toVar();
         const open = clamp(slope.mul(-1.25), -0.6, 0.30).mul(shade.oneMinus()).sub(shade.mul(0.62)).sub(smoothstep(0.03, -0.05, d).mul(0.10)).toVar();
         // and beside a foot that stands there, the dark under its edge, where neither the sun nor much of the sky comes in
-        const foot = exp(max(d, 0).mul(-15)).mul(0.80).add(exp(max(d, 0).mul(-4.2)).mul(0.24));
-        const stands = max(open.mul(smoothstep(0.0, 0.05, d)).mul(foot.oneMinus()).sub(foot), -0.92).mul(mix(held.x, held.y, clamp(k.z, 0, 1)));
+        const foot = exp(max(d, 0).mul(-17)).mul(0.60).add(exp(max(d, 0).mul(-4.2)).mul(0.24));
+        const stands = max(open.mul(smoothstep(0.0, 0.05, d)).mul(foot.oneMinus()).sub(foot), -0.74).mul(mix(held.x, held.y, clamp(k.z, 0, 1)));
         const say = mix(stands, open, old).mul(smoothstep(0.52, 0.26, d)).toVar();
         return vec4(land.mul(1.05 / Math.PI).mul(step(0.0, say)), abs(say));
     })();
