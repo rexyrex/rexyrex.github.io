@@ -83,6 +83,8 @@ export function createTerrain({ island, cliffs, rockTex, groundTex, noiseTex, at
         return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
     });
     const gridHeight = Fn(([xz]) => mipHeight(xz, int(0)).x);
+    // the lie of the land over some fifteen metres, without its bumps: what a wave feels of the bed
+    const broadHeight = Fn(([xz]) => mipHeight(xz, int(Math.max(0, Math.round(Math.log2(14 / cell))))).x);
 
     // the height of the finished ground, fine relief included, for things that plant themselves in a vertex
     // shader (the ground cover): the same sum the rings below make
@@ -180,7 +182,7 @@ export function createTerrain({ island, cliffs, rockTex, groundTex, noiseTex, at
     const infoBAt = (worldXZ) => texture(infoB, infoUV(worldXZ));
 
     const shadeAt = (x, z) => { const i = Math.min(N - 1, Math.max(0, Math.round((x + half) / cell))), j = Math.min(N - 1, Math.max(0, Math.round((z + half) / cell))); return sunVis[j * N + i] / 255; };
-    return { group, update, material: mat, ground, uLava, hTex, infoA, infoB, infoC, shadowTex, shadowData, gridHeight, groundHeight, sunVisAt, infoAAt, infoBAt, infoUV, shadeAt };
+    return { group, update, material: mat, ground, uLava, hTex, infoA, infoB, infoC, shadowTex, shadowData, gridHeight, broadHeight, groundHeight, sunVisAt, infoAAt, infoBAt, infoUV, shadeAt };
 }
 
 // (N+1)^2 vertices at integer coordinates centred on 0. `hole` leaves out the
