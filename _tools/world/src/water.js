@@ -428,8 +428,11 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
 
         // ---- the sun in it: how many facets are turned just so
         // (from high up a cloud's shadow on the sea is no black hole: light comes in under it from the bright water all round)
-        const H = normalize(V.add(uSunDir)).toConst(), want = H.xz.negate().div(H.y).sub(slope).toConst();
-        const ahead = dot(want, wind), side = dot(want, vec2(-WIND[1], WIND[0])), vd = lost.mul(1.16).add(0.0006), vs = lost.mul(0.84).add(0.0006);
+        // (The sun's road on the sea is the one place where the far waves are still seen, as flanks that flash and flanks that do not: for it
+        // they keep their slopes. And what is left as mere roughness is less than for the sky's light: else the road is a sheet of white
+        // from one side of the picture to the other, and has no edge to thin out toward.)
+        const H = normalize(V.add(uSunDir)).toConst(), want = H.xz.negate().div(H.y).sub(slope).sub(A.xy.mul(kA).mul(asA.oneMinus()).mul(0.9).add(B.xy.mul(kB).mul(asB.oneMinus()).mul(0.7)).mul(open).mul(aloft.oneMinus())).toConst();
+        const ahead = dot(want, wind), side = dot(want, vec2(-WIND[1], WIND[0])), calmer = mix(1.0, 0.5, open.mul(aloft.oneMinus())).toConst(), vd = lost.mul(1.16).mul(calmer).add(0.0006), vs = lost.mul(0.84).mul(calmer).add(0.0006);
         const facets = exp(ahead.mul(ahead).div(vd).add(side.mul(side).div(vs)).mul(-0.5)).div(sqrt(vd.mul(vs)).mul(2 * PI));
         const fh = pow(float(1).sub(saturate(dot(V, H))), 5).mul(0.98).add(0.02);
         // From high up the sea is not smooth. Its long waves show as faint lines, lighter on the side of the sun; and the sun in it is
