@@ -6,7 +6,7 @@
 import * as THREE from 'three/webgpu';
 import {
     dot, reflect, exp, fract, fwidth, dFdx, dFdy, normalWorld, positionWorld,
-    attribute, uniform, texture, vec2, vec3, float, mix, max, min, abs, sign, step, normalize, pow, sin, atan, length, floor, sqrt, cross,
+    attribute, uniform, uniformArray, texture, vec2, vec3, float, mix, max, min, abs, sign, step, normalize, pow, sin, atan, length, floor, sqrt, cross,
     positionLocal, positionGeometry, normalGeometry, cameraPosition, uv, saturate, select, varying, modelWorldMatrix, cameraProjectionMatrix, cameraViewMatrix, vec4, Fn,
 } from 'three/tsl';
 import { smoothstep, time } from './tsl.js';
@@ -146,8 +146,10 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             .multiply(mA.makeRotationY(st.twist)).multiply(mA.makeRotationZ(st.lean));
         const setStone = (i) => { const st = stones[i]; cut.setPose(i, poseOf(st, st.alpha)); if (footprints && st.mover >= 0) footprints.setFall(st.mover, st.alpha / st.lie); };
         for (let i = 0; i < n; i++) {
-            const th = toCam + gap + ((i + 0.5) / n) * (Math.PI * 2 - 2 * gap), ox = Math.cos(th), oz = Math.sin(th);
-            const x = s.x + ox * R, z = s.z + oz * R;
+            const at = toCam + gap + ((i + 0.5) / n) * (Math.PI * 2 - 2 * gap), x = s.x + Math.cos(at) * R, z = s.z + Math.sin(at) * R;
+            // (the ones at the horn's ends would stand with their narrow side to the lens: they are turned until their icon can be read)
+            const see = Math.atan2(pl.cam[2] - z, pl.cam[0] - x) - at, side = Math.atan2(Math.sin(see), Math.cos(see)), off = Math.abs(side) > Math.PI / 2 ? side - Math.sign(side) * Math.PI : side;
+            const th = at + Math.sign(off) * cl(Math.abs(off) - 0.72, 0, 0.62), ox = Math.cos(th), oz = Math.sin(th);
             stones.push({ i, id: (apps[i] && apps[i].id) || '', x, z, y: Math.min(ground(x, z), ground(x + ox, z + oz), ground(x - ox, z - oz)) - BURY, ox, oz, phi: Math.PI / 2 - th, hz: cut.stones[i].depth * 0.5, lie: cl(1.6 + Math.atan((ground(x + ox * 0.6, z + oz * 0.6) - ground(x + ox * 3.9, z + oz * 3.9)) / 3.3), 1.35, 1.85), alpha: 0, w: 0, state: 0, t: 0, rest: 0,
                 lean: (rnd() - 0.5) * 0.13, twist: (rnd() - 0.5) * 0.24 + (rnd() < 0.5 ? Math.PI : 0), glow: 0, glowTo: 0 });
             banks.ring(x, z, boxEdge(cut.stones[i].w * 1.05, cut.stones[i].depth, stones[i].phi + stones[i].twist), { wide: lerp(0.3, 0.6, drift()), high: lerp(0.06, 0.18, drift()), n: 30, rnd });
@@ -220,7 +222,17 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const guess = [pl.rex.x + F[0] * 4.7, pl.rex.z + F[1] * 4.7];
         clear.push([guess[0], guess[1], 4.4], [pl.rex.x + F[0] * 2, pl.rex.z + F[1] * 2, 3.2]);
 
-        const machine = createLaptop({ surf, noiseTex, quality, apps, icons, onIcon }), uScreen = machine.uScreen; laptop.add(machine.mesh);
+        // (chest, neck and head of the animal, as far as the screen can mirror them: see `follow`)
+        const beast = uniformArray(Array.from({ length: 6 }, () => new THREE.Vector4(0, -999, 0, 0.1)), 'vec4'), bv = new THREE.Vector3();
+        const machine = createLaptop({ surf, noiseTex, quality, atmosphere, beast, apps, icons, onIcon }), uScreen = machine.uScreen; laptop.add(machine.mesh);
+        // (the plain animal, the one without downloads, does not say where every bone ends: there the bar is a ball)
+        const follow = () => {
+            const rex = fauna.rex, here = fauna.rexPlace === pl.index, S = rex.mesh.scale.x || 1;
+            ['chest', 'neck', 'head'].forEach((name, i) => {
+                const b = here && rex.species.bones.find((q) => q.name === name), M = b && rex.bone[name].matrixWorld;
+                for (const end of [0, 1]) { const v = beast.array[i * 2 + end]; if (!M) { v.set(0, -999, 0, 0.1); continue; } if (end && b.tip) bv.set(b.tip[0] - b.x, b.tip[1] - b.y, b.tip[2] - b.z); else bv.set(0, 0, 0); bv.applyMatrix4(M); v.set(bv.x, bv.y, bv.z, [0.8, 0.62, 0.55, 0.45, 0.46, 0.24][i * 2 + end] * S); }
+            });
+        };
         // (no lamp for the screen's glow: a light that comes and goes with its prop changes the lighting
         // every shader in view was compiled for, and each of them is then compiled again on the spot)
         const mug = createMug({ noiseTex, quality }); desk.add(mug);
@@ -253,6 +265,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             show(near) { desk.visible = near; laptop.visible = near; },
             run(t) {
                 // a new app every few seconds, cross-faded
+                follow();
                 const HOLD = 4.2, FADE = 0.6, k = Math.floor(t / HOLD);
                 uScreen.value.set(k % SCREEN.count, (k + 1) % SCREEN.count, 0);
                 if (t - k * HOLD > HOLD - FADE) uScreen.value.z = ss(0, 1, (t - k * HOLD - (HOLD - FADE)) / FADE);
@@ -262,7 +275,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
 
     // ==== the roadster: flies the trail, low past the lens ============================
     // (`mid` and `half`: the box round it, in its own space)
-    const car = { pos: new THREE.Vector3(), near: false, mid: new THREE.Vector3(0, 0.62, 0), half: new THREE.Vector3(2.12, 0.66, 1.06) };
+    const car = { pos: new THREE.Vector3(), near: false, mid: new THREE.Vector3(0, 0.62, 0), half: new THREE.Vector3(2.12, 0.66, 1.06), hot: { at: new THREE.Vector3(), along: new THREE.Vector3(1, 0, 0), wide: 0.85 } };
     {
         const pl = P('tesla'), SCALE = 1.5;
         const g = new THREE.Group(); g.scale.setScalar(SCALE); group.add(g); car.group = g;
@@ -459,7 +472,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const rimPit = cut((x, y, z) => { if (y < 0.5) return false; const xf = screenX(z) - 0.03, xr = -0.86, u = (2 * (x - xr)) / (xf - xr) - 1; return Math.pow(Math.abs(u), 5) + Math.pow(Math.abs(z / 0.705), 5) < 1; });
         const shell = bag(), chassis = bag(), NONE = [0, 0, 0], NOZ = [-1.88, 0.262, 0.6];
         { const map = new Map(); for (let t = 0; t < tris.length; t++) { const k = tris[t]; let b = map.get(k); if (b === undefined) { b = shell.vert(sp[k * 3], sp[k * 3 + 1], sp[k * 3 + 2], sn[k * 3], sn[k * 3 + 1], sn[k * 3 + 2], NONE, NONE); map.set(k, b); } shell.ix.push(b); } }
-        const BLACK = lin('#0d0d0f'), VOID = [0.002, 0.002, 0.002], HOLE = [1, 1, 0], TRIM = lin('#17171a'), LEATHER = lin('#7b4a2a'), SUIT = lin('#e6e6e8'), ALLOY = lin('#c6c9ce'), STEEL = lin('#3a3c40'), MATT = [0.9, 0, 0], SATIN = [0.45, 0, 0], BRIGHT = [0.22, 1, 0];
+        const BLACK = lin('#0d0d0f'), VOID = [0.002, 0.002, 0.002], HOLE = [1, 1, 0], TRIM = lin('#17171a'), LEATHER = lin('#65402a'), SUIT = lin('#cfcfcb'), ALLOY = lin('#c6c9ce'), STEEL = lin('#3a3c40'), MATT = [0.9, 0, 0], SATIN = [0.45, 0, 0], BRIGHT = [0.22, 1, 0];
         const RB = (w, h, d, r, fine = Q >= 2 ? 2 : 1) => new RoundedBoxGeometry(w, h, d, fine, r);
         // the lip of each arch turned in; behind it a liner of moulded plastic, darker the deeper it lies, and what holds the
         // wheel: two wishbones, a drive shaft in its rubber boots, a coil spring round its damper
@@ -480,14 +493,14 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
                     chassis.tube(coil, 0.0075, 4, lin('#a8842a'), [0.45, 0.3, 0]);
                 }
                 // the caliper, which stays where it is while the disc turns in it
-                chassis.put(RB(0.075, 0.15, 0.05, 0.02, 1), at(A.x - 0.15 * Math.cos(0.5) * fw, A.y + 0.15 * Math.sin(0.5), sd * (k ? 0.812 : 0.784), 0, 0, k ? 0.5 : -0.5), lin('#b98a1e'), [0.4, 0.5, 0]);
+                chassis.put(RB(0.075, 0.15, 0.05, 0.02, 1), at(A.x - 0.15 * Math.cos(0.5) * fw, A.y + 0.15 * Math.sin(0.5), sd * (k ? 0.812 : 0.784), 0, 0, k ? 0.5 : -0.5), lin('#26282b'), [0.45, 0.5, 0]);
             }
         });
         // Under the floor, what a car carries there: the battery in its cast case, a subframe across each axle, the drive unit
         // between the rear wheels with cooling fins round it, brake and coolant pipes, the orange cable that carries the
         // current, and round every hover engine the collar it is bolted in by.
         {
-            const CAST = lin('#8b8e92'), MB = [0.52, 0.55, 0], FR = [0.6, 0.35, 0], y0 = FLOOR + 0.004;
+            const CAST = lin('#8b8e92'), MB = [0.52, 0.55, -0.05], FR = [0.6, 0.35, -0.05], y0 = FLOOR + 0.004;
             chassis.put(RB(1.5, 0.07, 0.72, 0.022, 2), at(0.03, y0 - 0.017, 0), CAST, MB);
             for (let i = -3; i <= 3; i++) chassis.put(RB(1.3 - Math.abs(i) * 0.015, 0.02, 0.042, 0.009, 1), at(0.03, y0 - 0.054, i * 0.092), CAST, MB);
             for (const sx of [1, -1]) chassis.put(RB(0.05, 0.022, 0.6, 0.009, 1), at(0.03 + sx * 0.69, y0 - 0.052, 0), CAST, MB);
@@ -497,8 +510,8 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
                 chassis.put(RB(0.66, 0.044, 0.06, 0.014, 1), at(-1.18, y0 - 0.002, sd * 0.43), ARM, FR);
                 chassis.tube([[0.9, y0 - 0.02, sd * 0.4], [0.8, y0 - 0.014, sd * 0.41], [0.55, y0 - 0.012, sd * 0.405], [-0.5, y0 - 0.012, sd * 0.405], [-0.78, y0 - 0.014, sd * 0.4], [-0.92, y0 - 0.03, sd * 0.33], [-1.02, y0 - 0.02, sd * 0.2]], 0.0095, 6, lin('#a9abae'), [0.35, 1, 0]);
             }
-            chassis.tube([[-0.68, y0 - 0.03, 0.12], [-0.79, y0 - 0.05, 0.13], [-0.92, y0 - 0.045, 0.1], [-1.03, y0 - 0.03, 0.06]], 0.017, 8, lin('#c8540f'), [0.55, 0, 0]);
-            chassis.tube([[-0.68, y0 - 0.03, 0.05], [-0.8, y0 - 0.05, 0.06], [-0.93, y0 - 0.045, 0.03], [-1.03, y0 - 0.03, 0.0]], 0.017, 8, lin('#c8540f'), [0.55, 0, 0]);
+            chassis.tube([[-0.68, y0 - 0.03, 0.12], [-0.79, y0 - 0.05, 0.13], [-0.92, y0 - 0.045, 0.1], [-1.03, y0 - 0.03, 0.06]], 0.017, 8, lin('#8f3a10'), [0.55, 0, -0.05]);
+            chassis.tube([[-0.68, y0 - 0.03, 0.05], [-0.8, y0 - 0.05, 0.06], [-0.93, y0 - 0.045, 0.03], [-1.03, y0 - 0.03, 0.0]], 0.017, 8, lin('#8f3a10'), [0.55, 0, -0.05]);
             const fins = []; for (let i = 0; i <= (Q >= 2 ? 16 : 10); i++) { const t = i / (Q >= 2 ? 16 : 10), e = Math.min(t, 1 - t); fins.push(new THREE.Vector2((e < 0.06 ? 0.06 + e : 0.125) + (e > 0.06 && i % 2 ? 0.014 : 0), t * 0.56 - 0.28)); }
             chassis.put(new THREE.LatheGeometry(fins, Q >= 2 ? 20 : 12), at(-1.2, 0.205, 0, Math.PI / 2), CAST, MB);
             // (the radiators in the nose breathe out here)
@@ -520,10 +533,10 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         // two seats
         for (const sd of [1, -1]) {
             const z = sd * 0.37;
-            chassis.put(RB(0.5, 0.12, 0.44, 0.05), at(-0.37, 0.37, z, 0, 0, 0.1), LEATHER, [0.55, 0, 0]);
-            chassis.put(RB(0.12, 0.62, 0.44, 0.055), at(-0.71, 0.7, z, 0, 0, 0.28), LEATHER, [0.55, 0, 0]);
-            chassis.put(RB(0.1, 0.19, 0.25, 0.045), at(-0.835, 1.03, z, 0, 0, 0.28), LEATHER, [0.55, 0, 0]);
-            for (const e of [1, -1]) chassis.put(RB(0.16, 0.5, 0.07, 0.03, 1), at(-0.655, 0.7, z + e * 0.21, 0, 0, 0.28), LEATHER, [0.5, 0, 0]);
+            chassis.put(RB(0.5, 0.12, 0.44, 0.05), at(-0.37, 0.37, z, 0, 0, 0.1), LEATHER, [0.5, 0, -0.2]);
+            chassis.put(RB(0.12, 0.62, 0.44, 0.055), at(-0.71, 0.7, z, 0, 0, 0.28), LEATHER, [0.5, 0, -0.2]);
+            chassis.put(RB(0.1, 0.19, 0.25, 0.045), at(-0.835, 1.03, z, 0, 0, 0.28), LEATHER, [0.5, 0, -0.2]);
+            for (const e of [1, -1]) chassis.put(RB(0.16, 0.5, 0.07, 0.03, 1), at(-0.655, 0.7, z + e * 0.21, 0, 0, 0.28), LEATHER, [0.45, 0, 0]);
             // and a hoop behind each
             const hoop = []; for (let i = 0; i <= 18; i++) { const a = (i / 18) * Math.PI, y = 0.95 + 0.14 * Math.sin(a); if (!i) hoop.push([-0.84, 0.76, z - 0.15]); hoop.push([-0.87 - 0.22 * (y - 0.85), y, z - 0.15 * Math.cos(a)]); if (i === 18) hoop.push([-0.84, 0.76, z + 0.15]); }
             chassis.tube(hoop, 0.021, Q >= 2 ? 10 : 6, ALLOY, BRIGHT);
@@ -538,11 +551,12 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         // the driver: white helmet, dark visor, harness, hands on the wheel
         {
             const z = -0.37, WHITE = lin('#f6f6f6'), GLOVE = lin('#141416');
-            chassis.put(RB(0.19, 0.44, 0.34, 0.085), at(-0.6, 0.7, z, 0, 0, 0.28), SUIT, [0.6, 0, 0]);
+            chassis.put(RB(0.19, 0.44, 0.34, 0.085), at(-0.6, 0.7, z, 0, 0, 0.28), SUIT, [0.8, 0, -0.35]);
             for (const e of [1, -1]) chassis.put(RB(0.02, 0.36, 0.045, 0.006, 1), at(-0.512, 0.745, z + e * 0.075, 0, 0, 0.28), lin('#16202e'), [0.55, 0, 0]);
             chassis.put(new THREE.SphereGeometry(0.135, Q >= 2 ? 20 : 16, Q >= 2 ? 13 : 10), at(-0.61, 1.035, z, 0, 0, 0, 1.1, 1, 0.96), WHITE, [0.16, 0, 0]);
             chassis.put(RB(0.15, 0.1, 0.2, 0.045, 1), at(-0.545, 0.955, z), WHITE, [0.16, 0, 0]);
-            chassis.put(new THREE.SphereGeometry(0.1385, 20, 6, Math.PI - 1.25, 2.5, 1.12, 0.5), at(-0.61, 1.035, z, 0, 0, 0, 1.1, 1, 0.96), lin('#050608'), [0.08, 0.9, 0]);
+            chassis.put(new THREE.SphereGeometry(0.1385, 20, 8, Math.PI - 1.35, 2.7, 1.0, 0.78), at(-0.61, 1.035, z, 0, 0, 0, 1.1, 1, 0.96), lin('#6b5a34'), [0.08, 1, 0]);
+            chassis.put(new THREE.TorusGeometry(0.1, 0.016, 6, 18), at(-0.605, 0.918, z, Math.PI / 2), lin('#55585c'), [0.4, 0.8, 0]);
             // the wheel, on its column
             const WX = 0.06, WY = 0.8;
             chassis.put(new THREE.TorusGeometry(0.155, 0.015, 8, Q >= 2 ? 28 : 18), at(WX, WY, z, 0, -Math.PI / 2, -0.38, 1, 1, 1, 'ZYX'), GLOVE, [0.5, 0, 0]);
@@ -551,10 +565,10 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             for (const e of [1, -1]) {
                 const arm = [], sh = [-0.575, 0.885, z + e * 0.17], el = [-0.3, 0.66, z + e * 0.235], ha = [WX - 0.005, WY + 0.02, z + e * 0.15];
                 for (let i = 0; i <= 8; i++) { const t = i / 8, a = (1 - t) * (1 - t), b = 2 * t * (1 - t), c = t * t; arm.push([sh[0] * a + el[0] * b + ha[0] * c, sh[1] * a + el[1] * b + ha[1] * c, sh[2] * a + el[2] * b + ha[2] * c]); }
-                chassis.put(new THREE.SphereGeometry(0.062, 10, 8), at(sh[0], sh[1], sh[2]), SUIT, [0.6, 0, 0]);
-                chassis.tube(arm, (t) => lerp(0.05, 0.03, t), 8, SUIT, [0.6, 0, 0]);
+                chassis.put(new THREE.SphereGeometry(0.062, 10, 8), at(sh[0], sh[1], sh[2]), SUIT, [0.8, 0, -0.35]);
+                chassis.tube(arm, (t) => lerp(0.05, 0.03, t), 8, SUIT, [0.8, 0, -0.35]);
                 chassis.put(new THREE.SphereGeometry(0.04, 10, 8), at(ha[0], ha[1], ha[2]), GLOVE, [0.6, 0, 0]);
-                chassis.tube([[-0.52, 0.46, z + e * 0.09], [-0.05, 0.53, z + e * 0.11], [0.2, 0.42, z + e * 0.1]], 0.07, 8, SUIT, [0.6, 0, 0]);
+                chassis.tube([[-0.52, 0.46, z + e * 0.09], [-0.05, 0.53, z + e * 0.11], [0.2, 0.42, z + e * 0.1]], 0.07, 8, SUIT, [0.8, 0, -0.35]);
             }
         }
         // mirrors on the doors: polished bullets on thin stalks, as an old racing roadster wears them
@@ -598,17 +612,18 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             const sky = atmosphere.skyMirror(dir, float(1));
             // (the forest: crowns of uneven height, their tops in the light and their feet dark; below it the ground, which is
             // looked up where the mirrored ray comes down, so that glades and shade slide along the car as it flies)
-            const az = atan(R.z, R.x.add(1e-6)), trees = uTrees.add(sin(az.mul(9.0)).mul(0.02)).add(sin(az.mul(23.0).add(1.7)).mul(0.012)).add(sin(az.mul(61.0)).mul(0.006));
+            const az = atan(R.z, R.x.add(1e-6)), trees = uTrees.add(sin(az.mul(9.0)).mul(0.02)).add(sin(az.mul(23.0).add(1.7)).mul(0.01));
             const crowns = texture(noiseTex, vec2(az.mul(1.9), R.y.mul(2.6))).g, wood = mix(vec3(0.012, 0.019, 0.01), vec3(0.062, 0.09, 0.026), smoothstep(0.38, 0.72, crowns).mul(smoothstep(trees.sub(0.16), trees, R.y).mul(0.75).add(0.25)));
             const hit = positionWorld.xz.add(R.xz.mul(uHigh.div(max(R.y.negate(), 0.07)))), glade = smoothstep(0.4, 0.56, texture(noiseTex, hit.mul(0.031)).r.mul(0.5).add(texture(noiseTex, hit.mul(0.14)).g.mul(0.5)));
-            const land = mix(vec3(0.022, 0.03, 0.014), vec3(0.125, 0.14, 0.05), glade);
-            const c = mix(mix(land, wood, smoothstep(-0.2, -0.05, R.y)).mul(daylight), sky, smoothstep(-0.018, 0.018, R.y.sub(trees)));
+            const land = mix(vec3(0.012, 0.017, 0.008), vec3(0.085, 0.098, 0.034), glade);
+            const over = max(fwidth(R.y), 0.01);
+            const c = mix(mix(land, wood, smoothstep(-0.3, -0.16, R.y)).mul(daylight), sky, smoothstep(over.negate(), over, R.y.sub(trees)));
             // the sun in it: a small hard highlight, widened where the surface turns faster than a pixel can show
             const H = normalize(atmosphere.uSunDir.add(V)), NdH = saturate(dot(N, H)), dx = dFdx(N), dy = dFdy(N);
             const a2 = min(dot(dx, dx).add(dot(dy, dy)).mul(0.5), 0.2).add(rough ** 4);
             const D = a2.div(NdH.mul(NdH).mul(a2.sub(1)).add(1).pow(2.0).mul(3.1416));
             const glint = min(sunLit.mul(D).mul(float(1).sub(saturate(dot(V, H))).pow(5.0).mul(1 - F0).add(F0)).mul(0.25).div(max(NdV, 0.3)).mul(smoothstep(0.0, 0.08, dot(N, atmosphere.uSunDir))), atmosphere.uSunColor.mul(most));
-            return { fres, shine: c.mul(fres).add(glint), mirror: c, glint };
+            return { fres, shine: mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))), 0.35).mul(fres).add(glint), mirror: c, glint };
         };
         // ---- paint: a red metallic under that clear coat, and everything that is let into the skin (lamps, grilles,
         // shut lines, the tray underneath) drawn on it by where a point is
@@ -661,13 +676,13 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             const lines = saturate(max(max(door, bonnet), lid));
             const plastic = saturate(max(sill, max(mouth, intake))).mul(float(1).sub(floor)), dark = saturate(plastic.add(floor)), coat = float(1).sub(dark);
             const slats = smoothstep(-0.2, 0.5, sin(p.y.mul(6.2832 / 0.03))).mul(smoothstep(0.33, 0.24, p.y));
-            const gl = gloss(0.1, 0.15, 1.6);
+            const gl = gloss(0.13, 0.12, 2.2);
             // (the flakes in it: each a tiny mirror lying a little askew, so near by the red is alive with sparks, and
             // the paint is darker where it is seen along itself than square on)
             const V0 = normalize(cameraPosition.sub(positionWorld)), N0 = normalize(normalWorld), face = saturate(dot(N0, V0));
             const grit = texture(noiseTex, vec2(p.x.add(p.y.mul(0.31)), p.z.sub(p.y.mul(0.87))).mul(9.0)).rgb.sub(0.5), near = smoothstep(0.012, 0.002, fwidth(p.x).add(fwidth(p.y)).add(fwidth(p.z)));
             const spark = pow(saturate(dot(normalize(N0.add(grit.mul(1.3))), normalize(atmosphere.uSunDir.add(V0)))), 220.0).mul(near).mul(smoothstep(0.0, 0.15, dot(N0, atmosphere.uSunDir)));
-            let c = mix(col('#4f020c'), col('#9c0a18'), face.mul(face)).mul(grit.x.mul(near).mul(0.5).add(1));
+            let c = mix(col('#30010a'), col('#7a0512'), face.mul(face)).mul(grit.x.mul(near).mul(0.5).add(1));
             c = mix(c, vec3(0.07, 0.002, 0.003), lensR);
             c = mix(c, vec3(0.014), lamp);
             c = mix(c, vec3(0.6, 0.62, 0.65), ring);
@@ -677,13 +692,15 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             c = mix(c, vec3(0.002), intake);
             const tunnel = smoothstep(-1.28, -1.4, p.x);
             let tray = mix(vec3(0.15, 0.154, 0.16), vec3(0.24, 0.245, 0.25), flange).mul(mudF.mul(0.35).add(0.8));
-            tray = mix(tray, vec3(0.012), max(trayLines, max(boltRim.sub(bolt), bore)).mul(0.9)); tray = mix(tray, vec3(0.4), max(bolt, screws)); tray = mix(mix(tray, vec3(0.13, 0.095, 0.062), mud.mul(bore.oneMinus()).mul(0.7)), vec3(0.03), tunnel).mul(under);
+            tray = mix(tray, vec3(0.012), max(trayLines, max(boltRim.sub(bolt), bore)).mul(0.9)); tray = mix(tray, vec3(0.4), max(bolt, screws)); tray = mix(mix(tray, vec3(0.13, 0.095, 0.062), mud.mul(bore.oneMinus()).mul(0.85)), vec3(0.03), tunnel).mul(under).mul(mix(vec3(1), vec3(0.8, 0.94, 0.62), saturate(normalWorld.y.negate())));
+            // (oil, blown back in streaks from where the drive unit sits)
+            tray = mix(tray, vec3(0.009, 0.008, 0.007), smoothstep(-0.75, -1.2, p.x).mul(smoothstep(0.5, 0.64, mudN.g.mul(0.7).add(mudF.mul(0.3)))).mul(0.8));
             c = mix(c, tray, floor);
             paint.colorNode = c;
             paint.roughnessNode = mix(mix(mix(float(0.31), float(0.2), max(lamp, lensR)), float(0.62), plastic), mix(mix(float(0.48), float(0.9), mud), float(0.9), tunnel), floor);
-            paint.metalnessNode = mix(mix(mix(float(0.78), float(0.9), lamp), intake, plastic), mix(mix(float(0.45), float(0.05), mud), float(0.0), tunnel), floor);
+            paint.metalnessNode = mix(mix(mix(float(0.62), float(0.9), lamp), intake, plastic), mix(mix(float(0.45), float(0.05), mud), float(0.0), tunnel), floor);
             paint.normalNode = reliefNormal(bolt.mul(0.004).sub(lines.mul(0.004)).mul(max(floor, coat)));
-            paint.emissiveNode = vec3(0.92, 0.96, 1.0).mul(beam.mul(1.6).add(brow.mul(3.2)).add(dash.mul(2.6))).add(vec3(1.0, 0.014, 0.01).mul(bar.mul(2.3).add(fog.mul(1.6)))).add(ION.mul(ion.mul(7.0).add(spill.mul(tray).mul(2.6)))).add(vec3(1.0, 0.34, 0.08).mul(smoothstep(0.012, 0.004, ed)).mul(floor).mul(2.0)).add(ION.mul(jetLight(p, n)).mul(c.add(0.015))).add(gl.shine.add(gl.mirror.mul(vec3(0.3, 0.012, 0.018))).mul(coat)).add(gl.mirror.mul(gl.fres.mul(0.5).add(0.05)).mul(floor).mul(under).mul(mud.mul(0.8).oneMinus())).add(sunLit.mul(vec3(0.5, 0.06, 0.05)).mul(spark).mul(coat));
+            paint.emissiveNode = vec3(0.92, 0.96, 1.0).mul(beam.mul(1.6).add(brow.mul(3.2)).add(dash.mul(2.6))).add(vec3(1.0, 0.014, 0.01).mul(bar.mul(2.3).add(fog.mul(1.6)))).add(ION.mul(ion.mul(7.0).add(spill.mul(tray).mul(2.6)))).add(vec3(1.0, 0.34, 0.08).mul(smoothstep(0.012, 0.004, ed)).mul(floor).mul(2.0)).add(ION.mul(jetLight(p, n)).mul(c.add(0.015))).add(gl.shine.add(gl.mirror.mul(mix(vec3(0.62, 0.02, 0.03), vec3(0.3, 0.008, 0.016), gl.fres)).mul(lines.mul(0.9).oneMinus())).mul(coat)).add(gl.mirror.mul(gl.fres.mul(0.5).add(0.05)).mul(floor).mul(under).mul(mud.mul(0.8).oneMinus())).add(sunLit.mul(vec3(0.5, 0.06, 0.05)).mul(spark).mul(coat));
         }
         add(new THREE.Mesh(shell.build(), paint), g);
         // everything that is not paint or glass: one material, told what it is at every corner
@@ -697,9 +714,19 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             const ribs = sin(r.mul(900)).mul(smoothstep(0.236, 0.24, r)).mul(smoothstep(0.288, 0.284, r)).mul(smoothstep(0.0015, 0.0006, fwidth(r))).mul(tyre);
             const dusty = texture(noiseTex, vec2(a.mul(0.48), r.mul(3.0).add(p.z.mul(2.0)))).g.mul(tyre);
             parts.colorNode = mix(t.mul(cut.mul(0.75).oneMinus()), vec3(0.15, 0.112, 0.074), smoothstep(0.35, 0.8, dusty).mul(0.2).add(tyre.mul(0.07)).mul(cut.mul(0.5).oneMinus()));
-            parts.roughnessNode = k.x; parts.metalnessNode = k.y;
-            parts.normalNode = reliefNormal(cut.mul(-0.006).add(ribs.mul(0.0007)), max(seen, 0.35));
-            parts.emissiveNode = t.mul(max(k.z, 0)).add(ION.mul(jetLight(p, normalGeometry)).mul(t.add(0.01)).mul(tyre.oneMinus()).mul(step(p.x, -0.9))); }
+            // (what is bright metal mirrors the same woods and sky as the paint does: a wheel is dark where it looks at the trees)
+            const gm = gloss(0.5, 0.2, 1.2), chrome = smoothstep(0.6, 1.0, k.y).mul(smoothstep(0.5, 0.25, k.x));
+            // leather is stitched in flutes and worn pale along them; cloth hangs in creases, grey in their folds
+            const hide = step(k.z, -0.1).mul(step(-0.3, k.z)), cloth = step(k.z, -0.3).mul(step(-0.5, k.z)), sit = abs(p.z).sub(0.37), flute = abs(fract(sit.div(0.052).add(0.5)).sub(0.5)).mul(smoothstep(0.15, 0.14, abs(sit))).mul(hide), soft = texture(noiseTex, vec2(p.x.add(p.z.mul(0.7)).mul(0.7), p.y.sub(p.z.mul(0.4)).mul(1.0))), fold = abs(soft.r.sub(0.5)).mul(5).min(1);
+            parts.colorNode = parts.colorNode.mul(mix(float(1), smoothstep(0.5, 0.38, flute).mul(0.55).add(0.45).mul(soft.g.mul(0.7).add(0.62)), hide)).mul(mix(vec3(1), vec3(0.62, 0.63, 0.66).add(fold.mul(0.38)).mul(soft.b.mul(0.25).add(0.86)), cloth));
+            // what hangs under the floor is as dirty as a road leaves it: dust baked on, oil run back from the drive unit, and
+            // deep shade wherever one thing sits on another. What light there is comes up off the grass, and is green
+            const low = step(k.z, -0.02).mul(step(-0.1, k.z)), grimeN = texture(noiseTex, vec2(p.x.mul(0.55), p.z.mul(1.7))), grimeF = texture(noiseTex, p.xz.mul(3.1)).g, oil = smoothstep(-0.7, -1.3, p.x).mul(smoothstep(0.5, 0.62, grimeN.g.mul(0.7).add(grimeF.mul(0.3)))).mul(low), dirt = smoothstep(0.36, 0.72, grimeN.r.mul(0.6).add(grimeF.mul(0.42))).mul(low);
+            const crease = mix(float(1), smoothstep(0.15, 0.085, p.y).mul(0.72).add(0.28), low), below = saturate(normalWorld.y.negate());
+            parts.colorNode = mix(mix(parts.colorNode, vec3(0.12, 0.092, 0.06), dirt.mul(0.75)), vec3(0.011, 0.01, 0.009), oil.mul(0.85)).mul(crease).mul(mix(vec3(1), vec3(0.8, 0.94, 0.62), below.mul(tyre.oneMinus())));
+            parts.roughnessNode = mix(mix(k.x, float(0.92), dirt), float(0.3), oil); parts.metalnessNode = k.y.mul(max(dirt, oil).mul(0.9).oneMinus()); parts.colorNode = parts.colorNode.mul(chrome.mul(0.72).oneMinus());
+            parts.normalNode = reliefNormal(cut.mul(-0.006).add(ribs.mul(0.0007)).add(flute.mul(flute).mul(-0.05)).add(fold.mul(cloth).mul(0.01)).add(soft.g.mul(hide).mul(0.004)), max(max(seen, 0.35), cloth.add(hide)));
+            parts.emissiveNode = t.mul(max(k.z, 0)).add(gm.mirror.mul(t).mul(chrome).mul(0.75)).add(gm.glint.mul(chrome).mul(0.5)).add(ION.mul(jetLight(p, normalGeometry)).mul(t.add(0.01)).mul(tyre.oneMinus()).mul(step(p.x, -0.9))); }
         add(new THREE.Mesh(chassis.build(), parts), g);
         // the glass: tinted, darker along its top; what is behind it shows through square on, and the sky lies on it
         // seen along it (its light is added to what is behind, which the tint has dimmed)
@@ -746,37 +773,40 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             const m = add(new THREE.Mesh(wheelGeo, parts), w); m.scale.set(k, k, kw); if (wz < 0) m.rotation.x = Math.PI;
             wheels.push(w);
         }
-        // ---- what comes out of the engines: a jet of ionised gas. Seen from the side it has a white-hot core that
-        // is pinched into a row of bright knots where the shocks cross, a blue sheath that widens and lets go, and
-        // it is never still. Each is one strip that turns about its own axis to face the lens; the four that hold the car up
-        // are short and faint
+        // ---- what comes out of the engines: a jet of ionised gas. Seen from the side it is a flame: a white-hot core that
+        // draws out to a point, a blue sheath round it that swells just behind the bell, tapers and is torn off, and it is
+        // never the same length twice. Each is one strip that turns about its own axis to face the lens. Looked at from in
+        // front a jet is a round thing and a strip cannot be one: each has a second quad, a disc that faces the lens, which
+        // takes over as the nozzle turns this way. The four that hold the car up are short and faint
         {
-            const jets = [], J = 6, quadG = new THREE.PlaneGeometry(2, 1, 1, 1).translate(0, 0.5, 0), jg = new THREE.InstancedBufferGeometry(); jg.index = quadG.index; jg.setAttribute('position', quadG.attributes.position); jg.setAttribute('uv', quadG.attributes.uv);
-            for (const sd of [1, -1]) jets.push([NOZ[0] - 0.05, NOZ[1], sd * NOZ[2], 0, 4.2, 0.32, 1]);
-            for (const sx of [1, -1]) for (const sz of [1, -1]) jets.push([0.03 + sx * 0.56, 0.17, sz * 0.575, 1, 0.75, 0.24, 0.16]);
-            const jA = new Float32Array(J * 4), jB = new Float32Array(J * 4); jets.forEach((j, i) => { jA.set(j.slice(0, 4), i * 4); jB.set([j[4], j[5], j[6], i * 0.37], i * 4); });
+            const jets = [], J = 12, quadG = new THREE.PlaneGeometry(2, 1, 1, 1).translate(0, 0.5, 0), jg = new THREE.InstancedBufferGeometry(); jg.index = quadG.index; jg.setAttribute('position', quadG.attributes.position); jg.setAttribute('uv', quadG.attributes.uv);
+            for (const disc of [0, 1]) {
+                for (const sd of [1, -1]) jets.push([NOZ[0] - 0.055, NOZ[1], sd * NOZ[2], 0, 2.5, disc ? 0.34 : 0.2, 1, disc]);
+                for (const sx of [1, -1]) for (const sz of [1, -1]) jets.push([0.03 + sx * 0.56, 0.13, sz * 0.575, 1, 0.5, disc ? 0.26 : 0.17, disc ? 0.6 : 0.2, disc]);
+            }
+            const jA = new Float32Array(J * 4), jB = new Float32Array(J * 4); jets.forEach((j, i) => { jA.set(j.slice(0, 4), i * 4); jB.set([j[4], j[5], j[6], (i % 6) * 0.37 + j[7] * 10], i * 4); });
             jg.setAttribute('jA', new THREE.InstancedBufferAttribute(jA, 4)); jg.setAttribute('jB', new THREE.InstancedBufferAttribute(jB, 4)); jg.instanceCount = J;
-            const a = attribute('jA', 'vec4'), b = attribute('jB', 'vec4'), axis = mix(vec3(-1, 0, 0), vec3(0, -1, 0), a.w);
+            const a = attribute('jA', 'vec4'), b = attribute('jB', 'vec4'), axis = mix(vec3(-1, 0, 0), vec3(0, -1, 0), a.w), disc = step(5, b.w);
             const from = modelWorldMatrix.mul(vec4(a.xyz, 1)).xyz, dir = normalize(modelWorldMatrix.mul(vec4(axis, 0)).xyz), s1 = positionGeometry.y, mid = from.add(dir.mul(s1.mul(b.x).mul(SCALE)));
-            const eye = normalize(cameraPosition.sub(mid)), side = normalize(cross(dir, eye).add(vec3(0, 1e-5, 0)));
+            const eye = normalize(cameraPosition.sub(mid)), side = normalize(cross(dir, eye).add(vec3(0, 1e-5, 0))), to = normalize(cameraPosition.sub(from)), flat = normalize(cross(vec3(0, 1, 0), to)), lift = cross(to, flat), turned = dot(dir, to);
+            const strip = mid.add(side.mul(positionGeometry.x.mul(b.y).mul(SCALE))), round = from.add(dir.mul(0.05)).add(to.mul(0.3)).add(flat.mul(positionGeometry.x).add(lift.mul(s1.sub(0.5).mul(2))).mul(b.y.mul(SCALE)));
             const jm = new THREE.NodeMaterial(); jm.transparent = true; jm.depthWrite = false; jm.side = THREE.DoubleSide; jm.blending = THREE.AdditiveBlending; jm.fog = false;
-            jm.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(mid.add(side.mul(positionGeometry.x.mul(b.y).mul(SCALE))), 1));
-            // (end on it is a round thing and a strip cannot be: what is left then is the glow in the bell)
-            const endOn = varying(smoothstep(0.985, 0.8, abs(dot(dir, eye)))), gain = varying(b.z), away = varying(smoothstep(370, 230, length(cameraPosition.sub(from)))), sd = varying(b.w), lng = varying(b.x);
+            jm.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(mix(strip, round, disc), 1));
+            const sideOn = mix(smoothstep(0.98, 0.75, abs(turned)), smoothstep(0.75, 0.25, abs(turned)), a.w);
+            const gain = varying(b.z.mul(mix(sideOn, smoothstep(0.1, 0.85, turned), disc))), away = varying(smoothstep(370, 230, length(cameraPosition.sub(from)))), sd = varying(b.w), lng = varying(b.x);
             jm.fragmentNode = Fn(() => {
-                const x = uv().x.sub(0.5).mul(2), s = uv().y, m = s.mul(lng), t = time;
-                const n1 = texture(noiseTex, vec2(m.mul(0.16).sub(t.mul(1.9)), x.mul(0.22).add(sd))).r.sub(0.5), n2 = texture(noiseTex, vec2(m.mul(0.6).sub(t.mul(4.7)), x.mul(0.7).add(sd.mul(3)))).g.sub(0.5);
-                const r = abs(x.add(n1.mul(s).mul(0.5)));                             // it wavers more the further it has come
-                const open = s.mul(0.62).add(0.3), sheath = exp(r.div(open).pow2().mul(-2.6)).mul(exp(m.mul(-1.05))).mul(n2.mul(1.3).add(1)).mul(n1.mul(1.4).add(1));
-                const core = exp(r.div(s.mul(0.16).add(0.12)).pow2().negate()).mul(exp(m.mul(-1.5))).mul(n2.mul(m).mul(1.6).add(1).max(0));
-                // the knots: each a lozenge drawn out along the stream. The first stands sharp at the mouth, the next few come at
-                // widening gaps, each softer and less steady than the last, and then the stream has torn them up
-                const k = sqrt(m.mul(9.5).add(0.25)).sub(0.5).add(n1.mul(m).mul(0.9)), i = floor(k), tri = abs(fract(k).sub(0.5)).mul(2).oneMinus();
-                const alive = sin(i.mul(37.0).add(sd.mul(50)).add(t.mul(i.mul(3.1).add(23)))).mul(0.3).add(0.7);
-                const knot = smoothstep(0.0, i.mul(0.12).add(0.5), tri.sub(r.div(s.mul(0.25).add(0.17)))).mul(exp(i.mul(-0.85))).mul(alive).mul(smoothstep(0.1, 0.35, k)).mul(step(i, 4.5));
-                const edge = smoothstep(1.0, 0.7, abs(x)).mul(smoothstep(1.0, 0.55, s)).mul(smoothstep(0.0, 0.006, s));
-                const c = mix(vec3(0.05, 0.17, 1.0), vec3(0.24, 0.1, 0.85), smoothstep(0.1, 0.8, s)).mul(sheath).mul(1.9).add(vec3(0.42, 0.7, 1.0).mul(core).mul(3.6)).add(vec3(0.8, 0.92, 1.0).mul(knot).mul(4.8));
-                return vec4(c.mul(edge).mul(gain).mul(endOn).mul(away).mul(sin(t.mul(61).add(sd.mul(20))).mul(0.06).add(0.94)), 1);
+                const x = uv().x.sub(0.5).mul(2), t = time, m = uv().y.mul(lng);
+                const n1 = texture(noiseTex, vec2(m.mul(0.21).sub(t.mul(1.7)), x.mul(0.16).add(sd))).r.sub(0.5), n2 = texture(noiseTex, vec2(m.mul(0.75).sub(t.mul(4.1)), x.mul(0.5).add(sd.mul(3)))).g.sub(0.5);
+                const pant = texture(noiseTex, vec2(t.mul(0.83).add(sd), sd)).b.mul(0.5).add(0.72);          // how far it reaches at this moment
+                const s = uv().y.div(pant), r = abs(x.add(n1.mul(s).mul(0.9)));
+                // the envelope: out of the bell, a little wider, then in to a point
+                const wide = smoothstep(-0.12, 0.13, s).mul(pow(saturate(s.oneMinus()), 0.8)).mul(0.8).add(0.02), edge = r.div(wide);
+                const sheath = smoothstep(1.0, 0.15, edge.add(n2.mul(s.mul(1.8).add(0.25)))).mul(exp(s.mul(-1.5)));
+                const core = smoothstep(1.0, 0.0, r.div(pow(saturate(s.mul(2.1).oneMinus()), 0.7).mul(0.34).add(0.001))).mul(smoothstep(0.48, 0.2, s));
+                const c = mix(vec3(0.07, 0.24, 1.0), vec3(0.3, 0.12, 0.8), smoothstep(0.15, 0.85, s.add(n1.mul(0.5)))).mul(sheath).mul(1.5).add(vec3(0.62, 0.82, 1.0).mul(core).mul(4.2)).mul(smoothstep(0.0, 0.012, uv().y)).mul(smoothstep(1.0, 0.85, abs(x)));
+                // and end on: a hot heart, the ring of the bell's mouth, a glow about it
+                const q = length(uv().sub(0.5).mul(2)), glow = vec3(0.7, 0.86, 1.0).mul(exp(q.mul(q).mul(-46))).mul(6).add(vec3(0.1, 0.3, 1.0).mul(exp(q.mul(q).mul(-9)).mul(1.5).add(exp(q.mul(-3.6)).mul(0.35)))).mul(smoothstep(1.0, 0.6, q));
+                return vec4(mix(c, glow, step(5, sd)).mul(gain).mul(away).mul(sin(t.mul(61).add(sd.mul(20))).mul(0.07).add(pant.mul(0.5)).add(0.42)), 1);
             })();
             const jet = new THREE.Mesh(jg, jm); jet.frustumCulled = false; jet.renderOrder = 23; jet.name = 'jets'; g.add(jet);
         }
@@ -784,16 +814,18 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const kick = sprites({ count: quality.post >= 2 ? 150 : 70, life: 2.9, accel: [0, 0.12, 0], size0: 0.7, size1: 3.8, tint: '#a39a8c', opacity: 0.13, order: 18 });
         let blown = 0;
         // the loop it flies, given as [ahead, to the right, above the eye] of this stop's camera
-        // (a lap it can be watched all the way round: out to the far side high, back past the lens low and slow)
-        const ctrl = [[66, 5, 9], [59, 21, 8], [41, 28, 5], [25, 21, 2.2], [15, 5, 0.3], [22, -11, 1.3], [40, -17, 4.4], [58, -11, 8]];
-        const pts = ctrl.map(([f, r, h]) => { const q = pl.at(f, r); return [q.x, Math.max(ground(q.x, q.z) + 3.4, pl.cam[1] + h), q.z]; });
+        // (A lap it can be watched all the way round, on a wide screen with the page's panel on its left as on an upright
+        // one with the panel below: long and narrow, straight ahead. It comes down towards the lens, takes the bend in
+        // front of it at the height of the eye, slowly, and goes back up the valley)
+        const ctrl = [[59, -3.7, 10], [58.7, 6.2, 8.7], [50, 10.3, 7], [32.2, 1.1, 1.5], [20.7, -0.1, 0.2], [21.4, -4.7, 0.2], [35.3, -2.6, 3.2], [51.7, -8.2, 7.1]];
+        const pts = ctrl.map(([f, r, h]) => { const q = pl.at(f, r); return [q.x, Math.max(ground(q.x, q.z) + 2.1, pl.cam[1] + h), q.z]; });
         const N = 720, tab = new Float32Array(N + 1), a = [0, 0, 0], b = [0, 0, 0];
         loopAt(pts, 0, a);
         for (let i = 1; i <= N; i++) {
             loopAt(pts, (i / N) * pts.length, b);
             const ds = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
             // unhurried where it can be seen well, quick round the back
-            const v = lerp(9.5, 27, ss(18, 58, Math.hypot(b[0] - pl.cam[0], b[2] - pl.cam[2])));
+            const v = lerp(4.2, 15, ss(22, 48, Math.hypot(b[0] - pl.cam[0], b[2] - pl.cam[2])));
             tab[i] = tab[i - 1] + ds / v;
             if (b[1] - ground(b[0], b[2]) < 22 && i % 12 === 0) clear.push([b[0], b[2], 8.5]);
             a[0] = b[0]; a[1] = b[1]; a[2] = b[2];
@@ -802,7 +834,8 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const uAt = (when) => { const tt = ((when % period) + period) % period; let lo = 0, hi = N; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (tab[mid] <= tt) lo = mid; else hi = mid; } return ((lo + (tt - tab[lo]) / (tab[hi] - tab[lo] || 1)) / N) * pts.length; };
         const p0 = [0, 0, 0], p1 = [0, 0, 0], p2 = [0, 0, 0], e = new THREE.Euler(0, 0, 0, 'YXZ');
         let bank = 0;
-        const START = period * 0.86;                 // so that it is already on its way in when the stop is reached
+        const START = -0.15;                         // (the stills, taken at five and a half seconds, find it in the bend)
+        const DRIFT = 0.55;                          // how far its tail hangs out near the lens: nose on, or tail on, one would see little of it
         sets.push({
             x: pl.cam[0], z: pl.cam[2], range: 460,
             show(near) { g.visible = near; car.near = near; },
@@ -810,14 +843,18 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
                 const u = uAt(t + START);
                 loopAt(pts, u, p0); loopAt(pts, u + 0.02, p1); loopAt(pts, u + 0.04, p2);
                 const dx = p1[0] - p0[0], dy = p1[1] - p0[1], dz = p1[2] - p0[2], hl = Math.hypot(dx, dz) || 1;
-                const yaw = Math.atan2(-dz, dx), yaw2 = Math.atan2(-(p2[2] - p1[2]), p2[0] - p1[0]);
-                const turn = wrap(yaw2 - yaw) / 0.02;                       // per unit of the loop: enough to tell which way and how hard
-                bank += (cl(-turn * 0.5, -0.75, 0.75) - bank) * Math.min(1, (dt || 0.016) * 3);
+                const way = Math.atan2(-dz, dx), yaw2 = Math.atan2(-(p2[2] - p1[2]), p2[0] - p1[0]);
+                const turn = wrap(yaw2 - way) / 0.02;                       // per unit of the loop: enough to tell which way and how hard
+                // It leans into its turns; but close to the lens it tips its open side towards whoever is watching, and
+                // however it turns there it never shows them more of its underside than a glimpse
+                const away = Math.hypot(p0[0] - pl.cam[0], p0[2] - pl.cam[2]), yaw = way - DRIFT * ss(52, 30, away), beside = ((pl.cam[0] - p0[0]) * Math.sin(yaw) + (pl.cam[2] - p0[2]) * Math.cos(yaw)) / away, show = ss(44, 27, away);
+                bank = lerp(cl(-turn * 0.5, -0.6, 0.6), 0.27 * cl(beside * 1.6, -1, 1), show);
                 const bob = 0.12 * Math.sin(t * 2.3);
                 g.position.set(p0[0], p0[1] + bob, p0[2]);
-                e.set(bank, yaw, Math.atan2(dy, hl) * 0.8 + 0.03 * Math.sin(t * 1.7));
+                e.set(bank, yaw, Math.atan2(dy, hl) * 0.8 + 0.03 * Math.sin(t * 1.7) + 0.09 * show);
                 g.quaternion.setFromEuler(e);
                 car.pos.copy(g.position);
+                car.hot.along.set(-6, 0, 0).applyQuaternion(g.quaternion); car.hot.at.set(-1.95 * SCALE, 0.3 * SCALE, 0).applyQuaternion(g.quaternion).add(g.position);
                 uHigh.value = Math.max(2, p0[1] - ground(p0[0], p0[2]));
                 uTrees.value = cl((14 - (p0[1] - ground(p0[0], p0[2]))) / 45, -0.12, 0.3);      // from up high the forest is below the horizon
                 {
@@ -850,8 +887,9 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
     {
         const pl = P('music'), sp = pl.speaker;
         const g = new THREE.Group(); group.add(g);
-        // toward the lens
-        const yaw = Math.atan2(pl.cam[0] - sp.x, pl.cam[2] - sp.z) + 0.18;
+        // It plays to the rex, half turned from the lens; and so the sun, which stands behind it and to the left, comes round
+        // the corner and rakes across its front
+        const yaw = Math.atan2(pl.cam[0] - sp.x, pl.cam[2] - sp.z) - 0.74;
         const HI = quality.post >= 2, MID = quality.post === 1;          // ultra and high; medium; otherwise low
         const TAU = Math.PI * 2, DEG = Math.PI / 180;
         const TOP = 0.72, SC = 1.45;                      // how far the rock stands out of the water; how large the stack is built
@@ -948,13 +986,17 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const RHO = 0.09, LIP = 0.14, BEV = 0.035, REC = 0.1, RIN = 0.12, FOOT = 0.07;
         // fin of what stands still: roughness, metalness, what it is (0 plain, 1 tolex, 2 the baffle's board, 3 plain and set
         // into the front, where the sun never comes), how much sky reaches it
-        const TOLEX = { c: lin('#1b1b1e'), f: [0.56, 0, 1, 1] }, BOARD = { c: lin('#18181b'), f: [0.82, 0, 2, 1] };
+        const TOLEX = { c: lin('#1b1b1e'), f: [0.56, 0, 1, 1] }, BOARD = { c: lin('#26262a'), f: [0.82, 0, 2, 1] };
         const CHROME = { c: lin('#cfd2d6'), f: [0.27, 1, 0, 1] }, ALU = { c: lin('#9fa3aa'), f: [0.36, 1, 3, 1] }, TRIM = { c: lin('#74777d'), f: [0.3, 1, 3, 1] };
         const CAST = { c: lin('#2b2d31'), f: [0.5, 0.6, 0, 1] }, RUBBER = { c: lin('#0c0c0d'), f: [0.85, 0, 0, 1] }, BLACK = { c: lin('#08080a'), f: [0.36, 0, 3, 1] }, BOLT = { c: lin('#18191c'), f: [0.42, 0.8, 3, 1] };
         const PAPER = lin('#3a3936'), DOME = lin('#9a9da2');
         const shaded = (fin, ao) => ({ c: fin.c, f: [fin.f[0], fin.f[1], fin.f[2], ao] });
         const SUB = { w: 2.5, h: 2.3, d: 1.9, y: FOOT, z: 0, grip: 0.42 }, TOPC = { w: 2.3, h: 2.5, d: 1.6, y: FOOT + 2.3 + 0.05, z: 0.15, grip: 0.5 };       // (its feet sit in cups in the top of the sub)
         for (const c of [SUB, TOPC]) { c.yc = c.y + c.h / 2; c.zb = c.z + c.d / 2 - REC; }
+        // The sun comes in over the edge of the box at a slant: what of the baffle and of the cones it reaches is worked
+        // out, since a shadow map knows nothing of a lip a hand deep. (in the stack's own space, per metre of depth)
+        const S0 = atmosphere.uSunDir.value, sz = S0.x * Math.sin(yaw) + S0.z * Math.cos(yaw), slant = [(S0.x * Math.cos(yaw) - S0.z * Math.sin(yaw)) / Math.max(sz, 0.05), S0.y / Math.max(sz, 0.05)];
+        const reached = (p, c, w, h, r) => { const q = abs(p.xy.add(vec2(...slant).mul(c.z.sub(p.z))).sub(c.xy)).sub(vec2(w, h)).add(r); return smoothstep(0.012, -0.012, length(max(q, 0)).add(min(max(q.x, q.y), 0)).sub(r)).mul(sz > 0.05 ? 1 : 0); };
 
         // a corner protector: a steel cap pressed to fit the corner, three rounded legs with a boss at the point, its
         // edge rolled under, a screw through each leg
@@ -1078,6 +1120,8 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             for (const sx of [-1, 1]) for (const sy of [-1, 1]) holes.push(port(SUB, 0.115, sx * 0.89, sy * 0.79));
             cabinet(SUB, holes);
             cabinet(TOPC, [driver(TOPC, 0.51, -0.5, 0.04, 0.085, 6), horn(TOPC, 0.42), meter(TOPC, 0.89)]);
+            // (a rubber mat between the two: without it the bright water shows through the crack)
+            put(body, raw(new THREE.BoxGeometry(SUB.w - 0.42, 0.07, TOPC.d - 0.3), RUBBER), T(0, SUB.y + SUB.h + 0.024, TOPC.z));
         }
         // (the whole shell is in the shadow map, the faces toward the sun too: with only the far ones in it the sun
         // would come in through the back and out at every hole in the baffle)
@@ -1126,7 +1170,8 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             const gap = mix(float(1), smoothstep(-0.3, 0.06, fp).mul(0.8).add(0.2), band);
             bodyM.aoNode = fA.w.mul(recess).mul(gap).mul(base);
             // (and the sun: the shadow map is too coarse for a gap a hand deep, and would let it in)
-            const sunny = step(fA.z, 1.5).mul(mix(float(1), smoothstep(0.06, 0.2, fp), band));
+            const open = reached(pg, vec3(0, mix(float(SUB.yc), float(TOPC.yc), up), mix(float(SUB.zb), float(TOPC.zb), up).add(REC)), mix(float(SUB.w), float(TOPC.w), up).div(2).sub(LIP), mix(float(SUB.h), float(TOPC.h), up).div(2).sub(LIP), RIN);
+            const sunny = mix(float(1), open, step(1.5, fA.z)).mul(mix(float(1), smoothstep(0.06, 0.2, fp), band));
             bodyM.receivedShadowNode = TSL.Fn(([shadow]) => shadow.mul(sunny));
             // where a handle is let in, the shell is not drawn
             const hole = (K) => { const d = abs(vec2(pg.z.sub(K.z), pg.y.sub(K.yc + K.grip))).sub(vec2(0.325 - 0.09, 0.195 - 0.09)); return length(max(d, 0.0)).add(min(max(d.x, d.y), 0.0)).sub(0.09); };
@@ -1146,7 +1191,9 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             liveM.roughnessNode = max(fA.x, paper.mul(0.82)).add(step(xA.y, -0.5).mul(fibre.g.mul(0.3))); liveM.metalnessNode = step(xA.y, -0.5);
             liveM.normalNode = reliefNormal(sin(ph).mul(0.0015).mul(ringed).add(fibre.g.mul(paper).mul(0.004)));
             liveM.aoNode = xA.x;
-            liveM.receivedShadowNode = TSL.Fn(([shadow]) => shadow.mul(0.0));           // set into the front: the sun never comes here
+            const pg = positionGeometry, deep = (a, b) => mix(float(a), float(b), upper);
+            const sunIn = reached(pg, vec3(0, deep(SUB.yc, TOPC.yc), deep(SUB.zb, TOPC.zb).add(REC)), deep(SUB.w, TOPC.w).div(2).sub(LIP), deep(SUB.h, TOPC.h).div(2).sub(LIP), RIN).mul(reached(pg, vec3(cen, deep(SUB.zb, TOPC.zb).add(0.02)), deep(0.86, 0.51), deep(0.86, 0.51), deep(0.86, 0.51)));
+            liveM.receivedShadowNode = TSL.Fn(() => sunIn);
             // a strip of light in the channel behind the surround: seen directly only down the channel, and everywhere
             // else as what it throws on the rubber and the cone
             const led = mix(col('#2fc8ff'), col('#66dcf6'), uGlow);
@@ -1160,7 +1207,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         // ---- the rock under it (skerry.js)
         const cyw = Math.cos(yaw), syw = Math.sin(yaw);
         // (it stands in open water: nothing grows there to be kept off it)
-        add(createSkerry({ kit, surf, rockTex, noiseTex, top: TOP, seat: [(SUB.w / 2) * SC, (SUB.d / 2) * SC], bed: (x, z) => ground(sp.x + x * cyw + z * syw, sp.z - x * syw + z * cyw), fine: quality.post }), g).userData.footprint = false;
+        add(createSkerry({ kit, surf, rockTex, noiseTex, swing: 0.92, top: TOP, seat: [(SUB.w / 2) * SC, (SUB.d / 2) * SC], bed: (x, z) => ground(sp.x + x * cyw + z * syw, sp.z - x * syw + z * cyw), fine: quality.post }), g).userData.footprint = false;
 
         // ---- drops: every bar the bass slaps the water against the rock in a handful of places and throws a fan of
         // drops from each, and the snare a few more. Where a drop is, is worked out from the count alone: thrown, it

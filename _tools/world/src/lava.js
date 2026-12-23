@@ -47,10 +47,10 @@ export function createLava({ island, terrain, quality, surf, noiseTex, uActivity
     const cover = float(y).sub(terrain.gridHeight(positionWorld.xz)).toVar();              // how deep it stands over the rock here
     // (it thins away to nothing at its shore: the ground far off is drawn in big triangles, and a lake that
     // ended in a line would end along their edges)
-    // (and how far off the shore is: the floor shelves gently in places, where the same depth means something else)
-    const dip = vec2(terrain.gridHeight(positionWorld.xz.add(vec2(1.5, 0))).add(cover).sub(y), terrain.gridHeight(positionWorld.xz.add(vec2(0, 1.5))).add(cover).sub(y)).div(1.5), offShore = cover.div(length(dip).max(0.12)).toVar();
     m.transparent = true; m.opacityNode = smoothstep(0.12, 0.7, cover); m.maskNode = cover.greaterThan(0.05);
 
+    // how far the wall is: its distance from the middle is measured once all the way round, and goes with the disc's rim
+    const shoreAt = attribute('shore', 'vec2'), wall = shoreAt.x.oneMinus().mul(shoreAt.y).sub(0.9);      // (the carved rock stands a stride in front of the land's own slope)
     const leaning = property('vec3', 'lavaLean');
     const lake = Fn(() => {
         // the whole skin drifts to the south-east, and swirls slowly as it goes
@@ -94,9 +94,13 @@ export function createLava({ island, terrain, quality, surf, noiseTex, uActivity
         const roil = texture(noiseTex, q.mul(0.09).add(sw.mul(3.0)).add(vec2(time.mul(0.021), time.mul(-0.034)))).g;
         const spill = smoothstep(0.62, 1.05, well.add(roil.mul(0.75)).sub(0.12)).mul(mix(1.0, 0.5, smoothstep(0.12, 0.75, dB.add(skin.x.sub(0.5).mul(0.5)))));
         const heat = max(max(seam.mul(mix(0.78, 1.0, open)), small.mul(0.86)), max(tear.mul(0.8), max(warm.mul(0.42).mul(mix(0.7, 1.2, skin.x)), spill.mul(mix(0.78, 1.0, roil))))).toVar();
-        // against the walls it is sucked under: a ragged bright line, spitting
-        const lick = texture(noiseTex, positionWorld.xz.mul(0.13).add(vec2(time.mul(0.05), time.mul(0.037)))).g, shore = smoothstep(1.5, 0.35, offShore.add(lick.sub(0.5).mul(2.2))).mul(smoothstep(0.42, 0.7, lick.add(life.mul(0.35)).sub(0.05)));
-        heat.assign(max(heat.mul(smoothstep(0.1, 0.9, cover)), shore.mul(0.93)));
+        // Against the walls most of the skin has frozen fast: a shelf of old crust, here three strides wide, there gone. The
+        // rafts scrape along its outer edge and tear a thin line open, in places only; and where there is no shelf the
+        // melt is sucked under at the rock itself, for a few metres, and then nothing again
+        const fast = texture(noiseTex, positionWorld.xz.mul(0.0173)), chip = texture(noiseTex, positionWorld.xz.mul(0.19)).rg.sub(0.5), lick = texture(noiseTex, positionWorld.xz.mul(0.071).add(vec2(time.mul(0.021), time.mul(0.013)))).g;
+        const shelf = smoothstep(0.42, 0.68, fast.g).mul(5.6).add(chip.x.mul(2.2)).add(chip.y.mul(1.1)).sub(0.35), on = smoothstep(-0.12, 0.12, shelf.sub(wall)), torn2 = exp(abs(shelf.sub(wall)).div(mix(0.05, 0.3, lick)).negate()).mul(smoothstep(0.4, 0.56, lick.mul(0.7).add(fast.b.mul(0.35))));
+        const under = smoothstep(1.7, 0.2, wall.add(chip.x.mul(2.4))).mul(smoothstep(0.42, 0.6, lick.mul(0.6).add(fast.r.mul(0.45)))).mul(on.oneMinus());
+        heat.assign(max(mix(heat.mul(smoothstep(0.1, 0.9, cover)), tear.mul(0.62).mul(smoothstep(0.5, 0.7, lick)), on), max(torn2.mul(mix(0.7, 0.95, lick)), under.mul(0.92))));
         leaning.assign(vec3(lean.x, 0, lean.y).mul(mix(0.3, 1.25, ropy)).add(vec3(sin(tile.mul(90)), 0, cos(tile.mul(70))).mul(ropy.oneMinus()).mul(0.16)).add(vec3(z3.x, 0, z3.y).mul(0.35)).add(vec3(z1.x, 0, z1.y).mul(0.35)).add(vec3(A.way.x, 0, A.way.y).mul(-0.22).mul(smoothstep(1.6, 0.0, dA))));
         const T = mix(float(640), float(1420), heat.pow(0.8));
         return vec4(T, dA, mix(mix(float(0.4), skin.x, 0.5), skin.x, ropy).mul(mix(tile.mul(1.1).add(0.4), 0.95, ropy)).mul(joint.mul(-0.85).add(1)), h.y).toVar();
@@ -110,7 +114,12 @@ export function createLava({ island, terrain, quality, surf, noiseTex, uActivity
     m.normalNode = toView(bent(vec3(0, 1, 0), leaning.add(L.x.mul(0)), 1.0));
     if (skyLights) m.lightsNode = lights(skyLights);                                       // (lit by the sky alone: the lamp that reddens the walls hangs right over it)
     m.emissiveNode = glowOf(L.x).mul(uActivity.mul(0.45).add(0.84));
-    const g = new THREE.CircleGeometry(58, 64); g.rotateX(-Math.PI / 2);
+    const RIM = 58, g = new THREE.CircleGeometry(RIM, fine ? 160 : 64); g.rotateX(-Math.PI / 2);
+    {
+        const gp = g.attributes.position, sh = new Float32Array(gp.count * 2); let mean = 0;
+        for (let i = 1; i < gp.count; i++) { const c = gp.getX(i) / RIM, e = gp.getZ(i) / RIM; let r = 12; while (r < RIM && ground(X + c * r, Z + e * r) < y) r += 0.25; sh[i * 2] = RIM / r; sh[i * 2 + 1] = r; mean += r / (gp.count - 1); }
+        sh[1] = mean; g.setAttribute('shore', new THREE.BufferAttribute(sh, 2));
+    }
     const mesh = new THREE.Mesh(g, m); mesh.position.set(X, y, Z); mesh.name = 'lake'; group.add(mesh);
 
     // ---- clots thrown up where it wells: flung, drawn out by their speed, going from yellow to a dull red as they fall

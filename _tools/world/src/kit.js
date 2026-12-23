@@ -35,6 +35,18 @@ const pack = (x, C, N, y, s, planes, outC, outN, at) => {
     }
 };
 
+// The camp fire, filmed: 96 moments of a flame that was worked out as burning gas (assets/props/flame.py), one second
+// of them being thirty, side by side on a sheet. What is kept is how much glowing soot a line of sight goes through.
+export const FLAME = { cols: 12, rows: 8, wide: 1.5, tall: 2.06 };
+export async function loadFlame({ base = '/assets/island/props/', size = 768 } = {}) {
+    if (!size || typeof document === 'undefined') return null;
+    const img = await fetchImage(`${base}flame-${size >= 768 ? 2 : 1}.webp?v=${VERSION}`, 20000), w = img.naturalWidth, h = img.naturalHeight;
+    if (!w || !h) return null;
+    const d = cut(canvasOf(), img, 0, 0, w, h), o = new Uint8Array(w * h); for (let i = 0; i < o.length; i++) o[i] = d[i * 4];
+    const t = new THREE.DataTexture(o, w, h, THREE.RedFormat, THREE.UnsignedByteType); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true;
+    return t;
+}
+
 // base: where the files are; size: 768 (large machines), 384 (phones), 0 (no kit)
 export async function loadKit({ base = '/assets/island/props/', size = 768 } = {}) {
     if (!size || typeof document === 'undefined') return null;
