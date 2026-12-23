@@ -249,13 +249,17 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
                 // (The sharp one is the silver lining, and belongs to an edge with nothing but sky behind it. Where one head stands in front of
                 // another, both would else be drawn round with a white line.)
                 const lobe = hg(mu, float(0.78)).mul(0.9).mul(silver).add(hg(mu, float(-0.25)).mul(0.25)), mid = hg(mu, float(0.42)).mul(0.55).add(0.078);
-                const sun = lobe.mul(exp(tau.negate())).add(mid.mul(exp(tau.mul(-0.28)))).add(exp(tau.mul(-0.07)).mul(0.035));
+                // (and it does not end where the rim does: part of it goes on inward and fades there, over the first billows)
+                const sun = lobe.mul(exp(tau.negate()).mul(0.62).add(exp(tau.mul(-0.33)).mul(0.3))).add(mid.mul(exp(tau.mul(-0.28)))).add(exp(tau.mul(-0.07)).mul(0.035));
                 // from the sky above, from the bright air all round, and a little off the sea below
                 const amb = skyLookup(vec3(0, 1, 0)).mul(mix(0.18, 0.62, h01)).add(skyLookup(vec3(rd.x, 0.25, rd.z)).mul(mix(0.16, 0.26, h01))).add(uSunColor.mul(vec3(0.021, 0.023, 0.024)).mul(mix(1.0, 0.5, h01))).mul(open);
                 // Daylight also soaks down through the cloud from its top. Under the middle of a big one little of it arrives, toward
                 // the rim and through the thin places more and more: that is what gives a base its shape
                 const above = max(what.x.sub(at.y), 0).mul(mix(1.35, 0.6, what.z)), soaked = uSunColor.mul(0.072).add(skyLookup(vec3(0, 1, 0)).mul(0.3)).mul(exp(above.mul(-1 / 270)));
-                return uSunColor.mul(sun).mul(mix(0.8, 1.0, open)).mul(1.55).add(amb).add(soaked.mul(h01.oneMinus()));
+                // A head in another's shade, or with the sun behind it, has only the sky's light, and that comes from all sides. What still shows its
+                // billows is how much of the sky each hollow between them sees: there that counts for more than on a side in the sun.
+                const dim = smoothstep(1.2, 5.0, tau).toConst(), hollow = mix(1.0, smoothstep(0.56, 0.84, what.z).mul(0.42).add(0.66), dim).toConst();
+                return uSunColor.mul(sun).mul(mix(0.8, 1.0, open)).mul(1.55).add(amb).add(soaked.mul(h01.oneMinus())).mul(hollow);
             };
             if (two) {
                 // (a heap too small to be seen goes in with the other)
