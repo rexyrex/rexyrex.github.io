@@ -363,8 +363,9 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     if (scans.crags && island.skin) {
         const box = scans.crags.box, K = island.skin, A = new THREE.Vector3();
         // `where(x, y, z)`: how large they may be there, against the largest (nought: none); `eye`: only what faces it is dressed; `level`: flat ground is
-        // left alone, but for corners sharper than this
-        const dress = (key, { eye, level = 0, sizes, grid, gap, proud, where, look }) => {
+        // left alone, but for corners sharper than this; `edge`: nothing is dressed but such corners; `lying`: how
+        // far they lie level, as the beds do, whichever way the wall looks
+        const dress = (key, { eye, level = 0, edge = -1, lying = 0, sizes, grid, gap, proud, where, look }) => {
             deal(3000 + key);
             const seen = new Set(), P = [], cells = new Map(), cell = sizes[0] * 0.8, at = (x, y, z) => Math.floor(x / cell) + ',' + Math.floor(y / cell) + ',' + Math.floor(z / cell);
             for (let i = 0; i < K.length; i += 6) {
@@ -383,11 +384,11 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
                 }
                 for (const p of [...P].sort((u, v) => v.corner * 2.4 + v.luck - u.corner * 2.4 - u.luck)) {
                     const s = size * p.k * lerp(0.78, 1.22, rnd()), dx = eye[0] - p.x, dy = eye[1] - p.y, dz = eye[2] - p.z, d = Math.hypot(dx, dy, dz);
-                    if (dx * p.f[0] + dy * p.f[1] + dz * p.f[2] < -0.3 * d || d < s * 1.6 + 0.5 || (level && p.f[1] > 0.72 && p.corner < level)) continue;
+                    if (dx * p.f[0] + dy * p.f[1] + dz * p.f[2] < -0.3 * d || d < s * 1.6 + 0.5 || p.corner < edge || (level && p.f[1] > 0.72 && p.corner < level)) continue;
                     if (done.some((q) => Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) < gap * (q.s + s) * 0.5)) continue;
                     done.push({ x: p.x, y: p.y, z: p.z, s });
                     const { set, color, moss, dry, foot, wet } = look(p, s), shape = set[Math.floor(rnd() * set.length)], h = box[shape].half[1];
-                    A.set(p.f[0] + (rnd() - 0.5) * 0.7, p.f[1] + (rnd() - 0.5) * 0.7, p.f[2] + (rnd() - 0.5) * 0.7).normalize();
+                    A.set(p.f[0] + (rnd() - 0.5) * 0.7, p.f[1] + (rnd() - 0.5) * 0.7, p.f[2] + (rnd() - 0.5) * 0.7).normalize(); if (lying) A.lerp(UP, lying).normalize();
                     Q.setFromUnitVectors(UP, A).multiply(Q2.setFromAxisAngle(UP, rnd() * 6.283));
                     const out = s * h * (2 * lerp(proud[0], proud[1], rnd()) - 1), bright = lerp(0.8, 1.2, rnd());
                     crags.push(p.x + A.x * out, p.y + A.y * out, p.z + A.z * out, s, Q.x, Q.y, Q.z, Q.w, shape, color[0] * bright, color[1] * bright, color[2] * bright, moss, dry, foot, wet);
@@ -410,14 +411,20 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         }
         for (const p of stops) {
             if (p.id === 'balloons') dress(1, {
-                eye: p.cam, sizes: FULL ? [4.2, 2.6, 1.6] : [4.4, 2.8], grid: 0.9, gap: FULL ? 0.95 : 1.05, proud: [0.42, 0.62],
+                eye: p.cam, sizes: FULL ? [4.2, 2.6, 1.6] : [4.4, 3.1], grid: 0.9, gap: FULL ? 0.95 : 1.05, proud: [0.42, 0.62],
                 where: (x, y, z) => (y > 0.5 && Math.hypot(x - STACKS[0][0], z - STACKS[0][1]) < 46 ? lerp(0.75, 1, sstep(60, 20, y)) : 0),
                 look: (q) => { const v = rnd(); return { set: angular, color: [lerp(0.17, 0.25, v), lerp(0.155, 0.215, v), lerp(0.135, 0.175, v)], moss: q.y > 9 ? 0.55 : 0, dry: 0.1, foot: 0, wet: 3.2 }; },
             });
             if (p.id === 'games') dress(2, {
-                eye: p.cam, level: FULL ? 0.02 : 0.15, sizes: FULL ? [1.5, 0.9, 0.5] : [1.15, 0.7], grid: 0.35, gap: 0.76, proud: [0.38, 0.58],
+                eye: p.cam, level: FULL ? 0.02 : 0.15, sizes: FULL ? [1.5, 0.9, 0.5] : [1.15, 0.7], grid: 0.35, gap: FULL ? 0.76 : 0.98, proud: [0.38, 0.58],
                 where: (x, y, z) => { const d = Math.hypot(x - p.cam[0], y - p.cam[1], z - p.cam[2]); return d < 36 && y > p.cam[1] - 22 && before(p, x, z, d) ? lerp(0.5, 1.9, sstep(4, 30, d)) : 0; },
                 look: () => ({ set: sharp, color: basalt(), moss: 0, dry: 0.12, foot: 0.3, wet: 0.28 }),
+            });
+            // (and along the walls across the valley, whose ledges the carving leaves as straight as if they were ruled, the edges only)
+            if (p.id === 'log') dress(4, {
+                eye: p.cam, edge: FULL ? 0.165 : 0.2, lying: 0.8, sizes: FULL ? [2.7, 1.7] : [2.8], grid: 1.3, gap: 1.25, proud: [0.12, 0.34],
+                where: (x, y, z) => { const d = Math.hypot(x - p.cam[0], z - p.cam[2]); return d > 40 && d < 290 && y > 9 && before(p, x, z, d) && fbm2(x / 23 + y / 40, z / 23, 2) > 0.02 ? lerp(0.6, 1.1, sstep(50, 200, d)) : 0; },
+                look: (q) => { const c = SEDIMENT[bedAt(SEDIMENT, q.y)]; return { set: sharp, color: [c[2] * 0.9, c[3] * 0.88, c[4] * 0.88], moss: 0, dry: 1, foot: 0.3, wet: 0.28 }; },
             });
             if (p.id === 'log') dress(3, {
                 eye: p.cam, level: 0.16, sizes: FULL ? [1.9, 1.1, 0.6] : [1.9, 1.1], grid: 0.45, gap: 0.92, proud: [0.34, 0.52],
@@ -432,7 +439,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     // a level is used up to so many times a rock's own size away
     const reach = quality.post >= 3 ? 0.88 : quality.post >= 2 ? 0.8 : 0.5;
     const stones = lay(scans, rocks, [20 * reach, 70 * reach, 460 * reach], [900, 2600, 9000], false);
-    const walls = crags.length ? lay(scans.crags, crags, FULL ? [9, 40, 420] : [4.5, 13, 300], [160, 1200, 1500], true) : null;
+    const walls = crags.length ? lay(scans.crags, crags, FULL ? [9, 40, 420] : [4.5, 8.5, 110], [160, 1200, 1500], true) : null;
     return { group, update: (camera) => { stones.update(camera); if (walls) walls.update(camera); }, clear, data: stones.data, crags, stats: { count: stones.count, levels: stones.levels, crags: crags.length / 16 } };
 
     // `list`: sixteen numbers a rock. `crag`: these are set into a cliff, and are part of it.
@@ -534,13 +541,16 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     });
 
     const last = new THREE.Vector3(1e9, 0, 0), STEPS = 1.5;
+    // (and the nearest of them first, for they hide one another)
+    const order = Uint32Array.from({ length: COUNT }, (_, i) => i), away = new Float32Array(COUNT), nearer = (a, b) => away[a] - away[b];
     const update = (camera) => {
         const c = camera.position; uEye.value.copy(c);
         if (c.distanceToSquared(last) < STEPS * STEPS) return;
         last.copy(c);
         for (const v of levels) v.g.instanceCount = 0;
-        for (let i = 0, o = 0; i < COUNT; i++, o += 16) {
-            const dx = data[o] - c.x, dy = data[o + 1] - c.y, dz = data[o + 2] - c.z, s = data[o + 3], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (crag) { for (let i = 0; i < COUNT; i++) away[i] = (data[i * 16] - c.x) ** 2 + (data[i * 16 + 1] - c.y) ** 2 + (data[i * 16 + 2] - c.z) ** 2; order.sort(nearer); }
+        for (let i = 0; i < COUNT; i++) {
+            const o = order[i] * 16, dx = data[o] - c.x, dy = data[o + 1] - c.y, dz = data[o + 2] - c.z, s = data[o + 3], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
             const near = (d - STEPS) / s, far = (d + STEPS) / s;
             if (near > TO[2] * 1.08) continue;
             for (let l = 0; l < 3; l++) {

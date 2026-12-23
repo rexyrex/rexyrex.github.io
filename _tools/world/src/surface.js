@@ -420,7 +420,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             // what the beds are made of, and no two blocks quite the same
             const pale = mix(vec3(0.17, 0.158, 0.142), vec3(0.235, 0.215, 0.185), nm.r).mul(mix(0.86, 1.1, fract(ly.x.mul(0.618))));
             // (a rock out in the sea is washed and bleached, and crusted with salt)
-            const bedC = mix(mix(pale.mul(mix(vec3(1.0), vec3(1.36, 1.32, 1.24), coast)), bs.rgb, isSed), mix(mix(mix(vec3(dot(bl.rgb, vec3(0.3, 0.6, 0.1))).mul(vec3(1.2, 0.97, 0.85)), bl.rgb, 0.45), vec3(0.094, 0.082, 0.073), dyke), mix(mix(mix(vec3(0.07, 0.064, 0.062), vec3(0.135, 0.082, 0.056), veins.x), vec3(0.165, 0.142, 0.118), veins.y.mul(0.7)), vec3(0.04, 0.037, 0.037), tongue.x), smoothstep(70.0, 90.0, vDist)), isLava).toConst();
+            const bedC = mix(mix(pale.mul(mix(vec3(1.0), vec3(1.36, 1.32, 1.24), coast)), bs.rgb, isSed), mix(mix(mix(vec3(dot(bl.rgb, vec3(0.3, 0.6, 0.1))).mul(vec3(1.2, 0.97, 0.85)), bl.rgb, 0.45), vec3(0.062, 0.055, 0.05), dyke), mix(mix(mix(vec3(0.07, 0.064, 0.062), vec3(0.135, 0.082, 0.056), veins.x), vec3(0.165, 0.142, 0.118), veins.y.mul(0.7)), vec3(0.04, 0.037, 0.037), tongue.x), smoothstep(70.0, 90.0, vDist)), isLava).toConst();
             // (The scan of the thin beds has a slate blue and a brick red of its own. Which colour a bed is, is said by the list of beds: from
             // the scan come the light and the dark, or a pillar of blue slate stands on a mesa of pink sandstone.)
             rc.assign(mix(rc, mean.mul(dot(rc, vec3(0.34)).div(dot(mean, vec3(0.34)))), isSed.mul(0.72)));

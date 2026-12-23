@@ -215,7 +215,7 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
     // (the camera on the crater's rim looks into it: the outside of the mountain is not its business)
     const eyes = places.filter((p) => !p.aerial).map((p) => ({ id: p.id, at: p.cam, reach: p.id === 'games' ? 114 : 1e9, x: p.site.x, z: p.site.z, way: [p.look[0] - p.cam[0], p.look[2] - p.cam[2]], rim: p.id === 'games' }));
     // (what is seen from within reach of a hand, and the stack, is dressed with scanned rock: rocks.js asks for the skin there)
-    const skin = [], dressed = (x, z) => lookedAt(x, z) || eyes.some((e) => (e.rim || e.id === 'log') && Math.hypot(x - e.at[0], z - e.at[2]) < 40);
+    const skin = [], dressed = (x, z) => (lookedAt(x, z) || eyes.some((e) => (e.rim || e.id === 'log') && Math.hypot(x - e.at[0], z - e.at[2]) < 40) ? 1 : eyes.some((e) => e.id === 'log' && Math.hypot(x - e.at[0], z - e.at[2]) < 300) ? 3 : 0);   // (every spot, or every third)
     const lookedAt = (x, z) => Math.hypot(x - STACKS[0][0], z - STACKS[0][1]) < 58;
     // (what lies behind the crest of the stacks, as seen from the cliff they are looked at from, is only ever seen from the air)
     const cliffTop = places.find((p) => p.id === 'balloons').cam, behind = (s, x, z) => { const a = s[0] - cliffTop[0], b = s[1] - cliffTop[2]; return ((x - s[0]) * a + (z - s[1]) * b) / Math.hypot(a, b) > 0.3 * s[2]; };
@@ -232,7 +232,7 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
             d = Math.min(d, q);
         }
         // (the stack that is looked at is cut to one size all over: its outline is all edge, and every seam in it would show)
-        for (let i = 0; i < 2; i++) if (Math.hypot(x - STACKS[i][0], z - STACKS[i][1]) < (i ? 40 : 58)) return behind(STACKS[i], x, z) ? Math.round(13 / scale) : i ? Math.round((scale > 1 ? 22 : 26) / scale) : Math.round((scale > 1 ? 23 : 33) / scale);   // (on a phone it may be coarse: little of it shows between the scans set into it)
+        for (let i = 0; i < 2; i++) if (Math.hypot(x - STACKS[i][0], z - STACKS[i][1]) < (i ? 40 : 58)) return behind(STACKS[i], x, z) ? Math.round(13 / scale) : i ? Math.round((scale > 1 ? 22 : 26) / scale) : Math.round((scale > 1 ? 20 : 33) / scale);   // (on a phone it may be coarse: little of it shows between the scans set into it)
         // (the canyon is all wall, and looked at from inside it)
         const more = d > 45 && island.strataAt(x, z) > 0.4 ? (scale > 1 ? (d < 75 ? 1.4 : 1) : d < 210 ? 1.25 : 1.4) : 1;
         return Math.max(5, Math.round(more * (d < 10 && scale === 1 ? (brink ? 54 : 38) : d < 45 ? 31 : d < (scale === 1 ? 118 : 96) ? 22 : d < 210 ? 12 : d < 400 ? 8 : 5) / scale));
@@ -490,7 +490,8 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
         // (what lies on a ledge lies on one that is still there)
         for (const i of lies) { const r = find(i); if (many[r] >= 90 || open[r]) ledges.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); }
         tris += ind.length / 3;
-        if (dressed(x0 + SIDE / 2, z0 + SIDE / 2)) for (let i = 0; i < root.length; i++) { const r = find(i); if ((many[r] >= 90 || open[r]) && within[i] !== undefined && nor[i * 4 + 3] > 20) skin.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], nor[i * 4] / 127, nor[i * 4 + 1] / 127, nor[i * 4 + 2] / 127); }
+        const every = dressed(x0 + SIDE / 2, z0 + SIDE / 2);
+        if (every) for (let i = 0; i < root.length; i += every) { const r = find(i); if ((many[r] >= 90 || open[r]) && within[i] !== undefined && nor[i * 4 + 3] > 20) skin.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], nor[i * 4] / 127, nor[i * 4 + 1] / 127, nor[i * 4 + 2] / 127); }
         const key = Math.floor((x0 + HALF) / (SIDE * TILE) + 0.01) + 64 * Math.floor((z0 + HALF) / (SIDE * TILE) + 0.01);
         let t = tiles.get(key); if (!t) { t = { pos: [], nor: [], out: [], ind: [] }; tiles.set(key, t); }
         const base = t.pos.length / 3;
