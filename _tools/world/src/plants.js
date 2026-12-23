@@ -4,7 +4,7 @@
 // and flora.js grows the plants it can draw by itself.
 import * as THREE from 'three/webgpu';
 
-const VERSION = 3;
+const VERSION = 3, SHAPES = 4;
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 const late = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('late')), ms))]);
 const picture = async (url) => { const img = new Image(); img.decoding = 'async'; img.src = url; await img.decode(); return img; };
@@ -57,7 +57,14 @@ async function carve(L, w, h, R, tiles, names) {
         };
         let was = 0, is = 0; for (let y = y0; y < y1; y += 5) for (let x = x0; x < x1; x += 5) { const o = (y * w + x) * 4; if (L[o + 3] > 127) { const g = lin[L[o + 1]]; was += g; is += g * at(x, y); } }
         const k = is > 0 ? Math.min(3, was / is) * 4096 : 4096;
-        for (let y = y0; y < y1; y++) { for (let x = x0; x < x1; x++) { const o = (y * w + x) * 4, q = at(x, y) * k; L[o] = out[Math.min(4096, lin[L[o]] * q * red) | 0]; L[o + 1] = out[Math.min(4096, lin[L[o + 1]] * q) | 0]; L[o + 2] = out[Math.min(4096, lin[L[o + 2]] * q * blue) | 0]; } if ((y & 127) === 127) await breathe(); }
+        // (The scan's own shade is a picture of half the size, and how thick the leaves stand changes over a dozen pixels:
+        // once for every four of them is as good as for each, and takes a third of the time.)
+        const row = new Float32Array(x1 + 2);
+        for (let y = y0; y < y1; y++) {
+            if (y === y0 || !(y & 1)) for (let x = x0 & ~1; x < x1; x += 2) row[x] = row[x + 1] = at(x + 0.5, (y & ~1) + 0.5) * k;
+            for (let x = x0, o = (y * w + x0) * 4; x < x1; x++, o += 4) { const q = row[x], a = lin[L[o]] * q * red, b = lin[L[o + 1]] * q, c2 = lin[L[o + 2]] * q * blue; L[o] = out[a > 4096 ? 4096 : a | 0]; L[o + 1] = out[b > 4096 ? 4096 : b | 0]; L[o + 2] = out[c2 > 4096 ? 4096 : c2 | 0]; }
+            if ((y & 127) === 127) await breathe();
+        }
     }
 }
 
@@ -145,7 +152,8 @@ function shapes(raw, thin) {
     for (const [name, H] of Object.entries(head.plants)) {
         // A fir's sprays are photographed lying flat, and flat they lie along its boughs: from the side one sees shelves.
         // Each is turned about its own stem, some one way and some the other, as twigs grow all round a bough.
-        const roll = /fir|young|spruce|giant|shore/.test(name) ? 1.8 : 0;
+        // (The more so in a broad crown, whose sprays are as long as a man: seen from the side, all level, they were streaks.)
+        const roll = /fir|young|spruce|giant|shore/.test(name) ? 1.8 : /ash|laurel|gnarl/.test(name) ? 2.6 : 0;
         const weight = (L, every = 1) => {
             const out = { leaf: null, wood: null, tris: 0 }, x = H.x / 32767, C = H.c, E = H.e;
             const flat = L.cards && !L.cards.rows, nC = L.cards ? Math.floor(L.cards.n / every) : 0, vC = flat ? 4 : L.cards ? (L.cards.rows + 1) * 3 : 0, nL = L.leaf ? L.leaf.v : 0, V = nC * vC + nL, I = nC * (flat ? 6 : L.cards ? L.cards.rows * 12 : 0) + (L.leaf ? L.leaf.n : 0);
@@ -205,7 +213,7 @@ export async function loadPlants({ base = '/assets/island/plants/', size = 1, an
     if (!size || typeof document === 'undefined' || typeof DecompressionStream === 'undefined') return null;
     // one dropped connection should not cost the visitor the whole forest: whatever fails is asked for once more
     const again = (get) => get().catch(() => new Promise((r) => { setTimeout(r, 400); }).then(get));
-    const file = () => fetch(`${base}plants.bin?v=${VERSION}`).then((r) => { if (!r.ok) throw new Error('no plants'); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); });
+    const file = () => fetch(`${base}plants.bin?v=${SHAPES}`).then((r) => { if (!r.ok) throw new Error('no plants'); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); });
     const [raw, tex] = await late(Promise.all([again(file), again(() => textures(base, size < 1 ? '-s' : '', aniso))]), 25000);
     const { plants, tiles, names } = shapes(raw, size < 1 ? 2 : 1), { data, width, height } = tex.leaves.image; await carve(data, width, height, tex.relief.image.data, tiles, names); await shrink(tex.leaves, tiles);
     // (a needle's own slope as well: averaged, a spray is a sheet of card, and all of it shines or none)
