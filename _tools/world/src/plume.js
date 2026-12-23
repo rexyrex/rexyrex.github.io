@@ -18,7 +18,7 @@ import { VOLCANO } from './island.js';
 import { WELLS } from './lava.js';
 
 const WIND = [0.93, 0.367];
-const HIGH = 620, CURVE = 7.0, WIDEN = 0.25, R0 = 15;          // how high it is followed; how upright it stands; how fast it widens; its width at the lake
+const HIGH = 620, CURVE = 7.0, WIDEN = 0.25, R0 = 15, LEAN = 1.5 / 7.0 ** 1.5;          // how high it is followed; how upright it stands; how fast it widens; its width at the lake
 
 // How far along the column a height is, each metre counted the shorter the wider the column has grown: what the pattern
 // is laid out by, so that a billow is as long as it is broad wherever it has got to, also where the column lies nearly
@@ -56,21 +56,24 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
     // Where a point is in the column's own terms, and how deep inside it (metres; below zero outside).
     // p: x = down the wind, y = up from the lake, z = across the wind
     const inside = (p, detail) => {
-        const y = max(p.y, 0.5), grow = sqrt(y.mul(WIDEN / R0).add(1)).toConst(), lean = sqrt(y).mul(1.5 / Math.pow(CURVE, 1.5));
-        const d = p.x.sub(pow(y.div(CURVE), 1.5)).div(sqrt(lean.mul(lean).add(1))).toConst(), wide = y.mul(WIDEN).add(R0).mul(mix(0.72, 1.0, activity)).mul(mix(0.5, 1.0, smoothstep(rim * 0.9, rim * 3.2, y))).toConst();
+        // (Measured square to the column, from the point of its axis that is nearest, and not from the one at the same height: where the
+        // column lies over on the wind the two are far apart, and a pattern laid out by height would be drawn into flat streaks.)
+        const y0 = max(p.y, 0.5).toConst(), l0 = sqrt(y0).mul(LEAN).toConst(), y = clamp(y0.add(p.x.sub(pow(y0.div(CURVE), 1.5)).mul(l0).div(l0.mul(l0).add(1))), 0.5, HIGH * 1.1).toConst();
+        const grow = sqrt(y.mul(WIDEN / R0).add(1)).toConst(), lean = sqrt(y).mul(LEAN).toConst(), al = inverseSqrt(lean.mul(lean).add(1)).toConst();
+        const d = p.x.sub(pow(y.div(CURVE), 1.5)).sub(p.y.sub(y).mul(lean)).mul(al).toConst(), wide = y.mul(WIDEN).add(R0).mul(mix(0.72, 1.0, activity)).mul(mix(0.5, 1.0, smoothstep(rim * 0.9, rim * 3.2, y))).toConst();
         // (it leaves the crater as a rope of smoke in the middle of it, with the sky all round, and opens out above the rim)
         // (the pattern rides up the column, and is stretched as the column is)
         const v = y.div(HIGH), up = v.mul(alongFit[3]).add(alongFit[2]).mul(v).add(alongFit[1]).mul(v).add(alongFit[0]).mul(v).sub(time.mul(6.5)), q = vec3(d.div(grow), up, p.z.div(grow)).toConst();
         const n = texture3D(noise, q.div(104), 0).toConst();
-        const s = wide.sub(length(vec2(d, p.z.add(n.a.sub(0.5).mul(wide).mul(0.5))))).add(n.r.sub(0.62).mul(1.7).add(n.g.sub(0.62).mul(0.75)).add(n.a.sub(0.5).mul(1.0)).mul(wide)).toVar();
+        const s = wide.sub(length(vec2(d, p.z.add(n.a.sub(0.5).mul(wide).mul(0.5))))).add(n.r.sub(0.62).mul(1.6).add(n.g.sub(0.62).mul(0.95)).add(n.b.sub(0.62).mul(0.25)).add(n.a.sub(0.5).mul(0.7)).mul(wide)).toVar();
         // (the small curls only matter where the edge is)
         if (detail) If(abs(s).lessThan(grow.mul(15)), () => { const f = texture3D(noise, q.div(31), 0); s.addAssign(f.r.sub(0.62).mul(11).add(f.g.sub(0.62).mul(9)).add(f.b.sub(0.62).mul(7)).mul(grow)); });
         // at the end of its life it comes apart
         s.subAssign(smoothstep(HIGH * 0.36, HIGH, y).mul(wide).mul(1.25));
         // (how thick it is well inside; toward its outline it thins out to nothing, over a good few metres)
-        const full = pow(grow, -1.45).mul(smoothstep(rim * 0.8, rim * 1.5, y)).mul(smoothstep(HIGH * 0.99, HIGH * 0.6, y)).toConst();
-        const body = smoothstep(0.0, 1.0, s.div(grow.mul(6.5))).mul(full);
-        return { s, body, full, grow, wide, d, lean, crease: n.r.mul(0.45).add(n.g.mul(0.55)) };
+        const full = pow(grow, -1.45).mul(smoothstep(rim * 0.84, rim * 1.42, p.y)).mul(smoothstep(HIGH * 0.99, HIGH * 0.6, y)).toConst();
+        const body = smoothstep(0.0, 1.0, s.div(grow.mul(mix(3.4, 7.5, smoothstep(rim * 1.2, HIGH * 0.7, y))))).mul(full);
+        return { s, body, full, grow, wide, d, lean, al, crease: n.r.mul(0.45).add(n.g.mul(0.55)) };
     };
 
     // What rises off the lake inside the crater: a thread of gas from each place where the lava wells up, that sways, widens
@@ -127,7 +130,7 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
             // known: that gives it a lit side and a shaded one. The billows that stand between are found by looking, each look
             // for a longer stretch than the last and so with a softer edge: read as all or nothing, two or three looks would
             // leave the smoke two or three flat tones, like torn paper.
-            const m = inside(here, false), al = inverseSqrt(m.lean.mul(m.lean).add(1)), sd = vec2(sun.x.sub(sun.y.mul(m.lean)).mul(al), sun.z).toConst(), at = vec2(m.d, here.z).toConst();
+            const m = inside(here, false), al = m.al, sd = vec2(sun.x.sub(sun.y.mul(m.lean)).mul(al), sun.z).toConst(), at = vec2(m.d, here.z).toConst();
             const A = max(dot(sd, sd), 0.06).toConst(), B = dot(at, sd).toConst(), out0 = sqrt(max(B.mul(B).sub(A.mul(dot(at, at).sub(m.wide.mul(m.wide)))), 0)).sub(B).div(A);
             const tau = clamp(out0, 0, m.wide.mul(3)).mul(m.full).mul(0.3).toVar(); let d = 0, w = quality.post >= 2 ? 9 : 13;
             for (let k = 0; k < TO_SUN; k++) { const c = inside(here.add(sun.mul(d + w * 0.5)), fine && k < 1); tau.addAssign(smoothstep(-0.9 * w, 1.3 * w, c.s).mul(c.full).mul(w * 0.85)); d += w; w *= quality.post >= 2 ? 2.1 : 2.6; }
