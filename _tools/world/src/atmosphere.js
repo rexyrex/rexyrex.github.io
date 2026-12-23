@@ -330,11 +330,12 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
         // (No edge and no grey base is ever that: from there some of the ring lies in the dark too. The ring is read off the small
         // picture of the sky that the water mirrors.)
         const lum = (c) => dot(c, vec3(0.25, 0.6, 0.15)), across = normalize(cross(dir, vec3(0, 1, 0.001))).toConst(), over = cross(across, dir).toConst(), wall = vec4(0, 0, 0, 1e6).toVar();
-        for (let k = 0; k < 8; k++) {
+        // (and in the open blue there is no cloud to have a pit)
+        If(s.open.lessThan(0.98), () => { for (let k = 0; k < 8; k++) {
             const a = (k + 0.5) * Math.PI / 4, c = skyMirror(normalize(dir.add(across.mul(Math.cos(a) * PIT)).add(over.mul(Math.sin(a) * PIT))), 0).toConst(), l = lum(c).toConst();
             wall.assign(select(l.lessThan(wall.w), vec4(c, l), wall));
-        }
-        const lit = mix(s.col, wall.rgb, smoothstep(0.03, 0.2, float(1).sub(lum(s.col).div(max(wall.w, 1e-4)))));
+        } });
+        const lit = mix(s.col, wall.rgb, smoothstep(0.03, 0.2, float(1).sub(lum(s.col).div(max(wall.w, 1e-4)))).mul(select(wall.w.lessThan(1e5), 1, 0)));
         return vec4(lit.add(sunGlow(mu).mul(s.open)), 1);
     })();
     domeMat.toneMapped = true;

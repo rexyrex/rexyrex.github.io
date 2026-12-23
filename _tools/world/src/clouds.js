@@ -18,7 +18,7 @@ import { mulberry32, fbm2, clamp as cl, smoothstep as ss } from './noise.js';
 import { dataTexture } from './textures.js';
 
 export const TILE = 12800, N = 512, BASE = 960, TOP = 900;         // the square of sky; the level clouds stand on, and the most they rise above it
-const FAR = 52000, EARTH = 6371000, ASIDE = 78, LOW = -78;         // how far a billow may swell sideways; how far a base may hang below its level
+const FAR = 52000, EARTH = 6371000, ASIDE = 62, LOW = -30;         // how far a billow may swell sideways; how far a base may hang below its level
 const WIND = [0.93, 0.367];                                        // the way everything here drifts: east-south-east
 const SPEED = 7;                                                   // metres a second
 const TWO_PI = 6.283185307179586;
@@ -164,14 +164,18 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
         const aside = vec2(n.r.sub(0.62).mul(1.3).add(n.b.sub(0.62).mul(1.2)), n.a.sub(0.5).mul(2.0).add(n.g.sub(0.62).mul(1.6))).toConst(), top = col.x.toVar();
         // (only where there is a flank: over the back of a cloud a place and the one beside it are as high as each other. And its shade does not ask.)
         const steep = smoothstep(18.0, 60.0, col.w.sub(col.x)).toConst();
-        if (!still) If(steep.greaterThan(0), () => { top.assign(texture(field.tex, p.xz.add(drift).add(aside.div(max(length(aside), 1)).mul(steep).mul(ASIDE * 0.9)).div(TILE)).level(0).x.sub(lessen(p.xz))); });
+        // (nor is it asked for where even the highest cloud round about would not reach: there the ray only wants to know how far it may go)
+        const might = col.w.sub(p.y).mul(0.62).add(n.r.sub(0.62).mul(165).add(n.g.sub(0.62).mul(78)).add(n.b.sub(0.62).mul(34)).add(n.a.sub(0.5).mul(90)).add(18).mul(col.y)).toConst();
+        if (!still) If(steep.greaterThan(0), () => { top.assign(col.w); If(might.greaterThan(-45), () => { top.assign(texture(field.tex, p.xz.add(drift).add(aside.div(max(length(aside), 1)).mul(steep).mul(ASIDE * 0.9)).div(TILE)).level(0).x.sub(lessen(p.xz))); }); });
         const torn = smoothstep(15.0, -50.0, top).mul(0.75).toConst();
         const swell = n.r.sub(0.62).mul(165).add(n.g.sub(0.62).mul(78)).add(n.b.sub(0.62).mul(34)).add(n.a.sub(0.5).mul(90)).add(torn.mul(24));
         // (the base is where rising air reaches its dew point: nearly level, and only a little ragged)
         // (Not on one level from end to end, though: seen from the side that is a line drawn with a ruler. And no hollow goes in deep, or it is a hole
         // punched into the grey.)
-        const on = p.xz.add(drift).mul(TWO_PI / TILE).toConst(), sag = sin(on.x.mul(9).add(on.y.mul(5))).add(sin(on.y.mul(14).sub(on.x.mul(6)).add(1.3))).mul(17);
-        const up = p.y.sub(sag).add(max(n.a, 0.37).sub(0.5).mul(150)).add(n.g.sub(0.5).mul(46)).add(n.b.mul(16));
+        const on = p.xz.add(drift).mul(TWO_PI / TILE).toConst(), sag = sin(on.x.mul(9).add(on.y.mul(5))).add(sin(on.y.mul(14).sub(on.x.mul(6)).add(1.3))).mul(12);
+        // (What hangs lower hangs the less the lower it would, and nothing comes down to LOW: there the rays begin, and would cut it off level. They begin no
+        // deeper than they must, for one that climbs slowly spends half its steps in the first few metres.)
+        const hang = sag.sub(max(n.a, 0.37).sub(0.5).mul(150)).sub(n.g.sub(0.5).mul(46)).sub(n.b.mul(16)).toConst(), up = p.y.sub(hang.div(max(hang.negate(), 0).div(36).add(1)));
         // (no billow stands out further than REACH: a ray strides across the air by that promise, and what broke it would be cut off sheer)
         return { s: min(min(top.sub(p.y).mul(0.62).add(swell.mul(col.y)), roomTo(p, col)), up.mul(0.62)), crease: n.g.mul(0.55).add(n.b.mul(0.45)), worn: max(smoothstep(0.42, 0.68, n.a), torn), up, torn, top, size: col.y, knob: n.r.mul(0.35).add(n.g.mul(0.4)).add(n.b.mul(0.25)) };
     };
@@ -211,9 +215,11 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
         const open = (far) => { if (two) gap.addAssign(select(first.lessThan(0), 0, far)); else gap.assign(1); };
         const forget = () => If(gap.greaterThan(0), () => { const keep = smoothstep(0.3, 0.8, weight).mul(0.96).add(0.04).toConst(); A.at.mulAssign(keep); A.what.mulAssign(keep); A.reach.mulAssign(keep); gap.assign(0); });
         If(t1.greaterThan(t0), () => {
-            Loop(steps, () => {
-                If(t.greaterThan(t1).or(through.lessThan(0.05)), () => { Break(); });
-                const px = max(t.mul(0.0025), float(10.5)).toConst();
+            // (A ray that has gone on for long without meeting anything runs along beside a cloud. The longer it does so, the longer are its strides: given up
+            // before it is through it would leave a slit there.)
+            Loop(steps, ({ i }) => {
+                If(t.greaterThan(t1).or(through.lessThan(0.08)), () => { Break(); });
+                const px = max(t.mul(0.0025), float(10.5)).toConst(), hurry = max(float(i).sub(steps * 0.4), 0).mul(5 / steps).add(1).toConst();
                 const p = ro.add(rd.mul(t)).toVar(); p.y.addAssign(t.mul(t).mul(0.5 / EARTH).sub(BASE));
                 const col = column(p.xz, drift).toConst();
                 const wide = mark ? t.mul(0.008).add(25).toConst() : float(0);
@@ -223,14 +229,15 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
                 If(clear.lessThan(0), () => { t.addAssign(max(clear.negate().mul(stride).div(max(max(flat, rd.y.mul(-1.9)), 0.35)), px.mul(1.5))); open(200); Continue(); });
                 const b = body(p, col, drift, churn), s = float(b.s).toVar(), crease = float(b.crease).toVar();
                 const near = fine ? smoothstep(18000.0, 3000.0, t).mul(mix(0.6, 1.0, col.y)).toConst() : float(0);
-                if (fine) If(s.greaterThan(-42).and(s.lessThan(70)), () => {
+                // (they reach out some twenty metres, over a torn edge twice that: farther off than that they change nothing)
+                if (fine) If(s.greaterThan(b.torn.mul(-26).sub(22)).and(s.lessThan(60)), () => {
                     const f = grit(p, drift, churn).toConst();
                     s.addAssign(curls(f).mul(near).mul(b.torn.mul(1.2).add(1))); crease.assign(mix(crease, crease.mul(0.5).add(f.r.mul(0.3)).add(f.g.mul(0.2)), near));
                 });
                 if (mark) If(mark.greaterThan(FAR).and(s.greaterThan(wide.negate())), () => { mark.assign(t); });
                 If(s.lessThanEqual(0), () => {
                     // (`s` counts the height, and beside a flank that says nothing of how near it is: there the strides are short)
-                    const far = max(min(s.negate().mul(stride).mul(steep.mul(-0.5).add(1)), select(col.w.greaterThan(p.y), t.mul(0.012).add(58), 1e5)), px.mul(1.7)).toConst(); t.addAssign(far); open(far); Continue();
+                    const far = max(min(s.negate().mul(stride).mul(steep.mul(-0.5).add(1)), select(col.w.greaterThan(p.y), t.mul(0.012).add(58).mul(hurry), 1e5)), px.mul(1.7).mul(hurry)).toConst(); t.addAssign(far); open(far); Continue();
                 });
                 const ds = min(px.mul(mix(3.2, 1.3, through)), t1.sub(t).add(1)).toConst();
                 const a = float(1).sub(exp(thick(s, p.y, b.worn).mul(ds).mul(smoothstep(20.0, 190.0, col.x).oneMinus().mul(steep).oneMinus()).mul(-SIGMA))).toConst(), w = a.mul(through).toConst();
@@ -300,13 +307,13 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
                 // (a heap too small to be seen goes in with the other)
                 const share = B.at.w.div(weight).toConst(), back = select(share.lessThan(0.06), 0, select(share.greaterThan(0.94), 1, share)).toConst();
                 If(back.lessThan(1), () => { light.addAssign(lit(A, sunSteps).mul(float(1).sub(back))); });
-                If(back.greaterThan(0), () => { light.addAssign(lit(B, sunSteps).mul(back)); });
+                If(back.greaterThan(0), () => { light.addAssign(lit(B, Math.max(2, sunSteps - 1)).mul(back)); });
                 reach.assign(A.reach.add(B.reach).div(weight));
             } else { light.assign(lit(A, sunSteps)); reach.assign(A.reach.div(max(A.at.w, 1e-9))); }
             // the air in front of it dims what is far off, blue first, and puts the sky's own light in its place;
             // the furthest melt into the horizon
             const air = exp(vec3(1.5e-5, 1.95e-5, 2.7e-5).mul(reach).mul(smoothstep(6000.0, 34000.0, reach).mul(0.75).add(1.0)).negate());
-            const gone = saturate(through.sub(0.05).div(0.95)); through.assign(mix(gone, 1.0, smoothstep(9000.0, 42000.0, reach)));
+            const gone = saturate(through.sub(0.08).div(0.92)); through.assign(mix(gone, 1.0, smoothstep(9000.0, 42000.0, reach)));
             light.assign(mix(sky, light, air).mul(float(1).sub(through)));
         });
         return vec4(light, through);
