@@ -67,13 +67,15 @@ function sediment(x, z, bend, back, noise) {
         if (coarse <= size * 0.75) {
             const c = blockAt(a / size + i * 5.1, b / size, 40 + i), id = c[2], n = Math.floor(id * 4096), e = (c[1] - c[0]) * size * 0.5, h5 = hash2(n, 5, 1), h6 = hash2(n, 6, 1);
             cut = (id - 0.5) * lerp(0.5, 2.3, firm) - (id < 0.27 * firm ? 1.5 : 0) + (c[3] * (h5 - 0.5) + c[4] * (h6 - 0.5)) * size * 0.4 - (0.35 + h5) * 1.25 * firm * (1 - smoothstep(0, 1.35, e)) ** 2;
+            // (cut in large cubes a block that stands out by itself is a box: there they keep closer together)
+            if (coarse > 1.1) cut *= 0.55;
         }
         // (a hard bed is worn round along its top and has lost its foot to the soft one under it)
         const worn = firm * (0.95 * (1 - smoothstep(0, 1.15, head - yb)) ** 2 + 0.6 * (1 - smoothstep(0, 0.8, yb - foot)) ** 2);
         // (and here and there a piece as big as a cart has dropped out of it, and left a hollow with an overhang)
         const lost = 1.6 * firm * smoothstep(0.08, 0.4, perlin2((x - z) * 0.17 + i * 5.7, (x + z) * 0.12 + y * 0.29));
         // (no wall is plumb: it leans a little out here and back there, and the courses it is laid in stand out by turns)
-        const course = yb / 1.7 + 0.5 * perlin2(x * 0.21, z * 0.21 + i), leans = (yb - mid) * 0.5 * perlin2((x - z) * 0.13 + i * 3.3, (x + z) * 0.13) + (coarse > 1.1 ? 0 : 0.75 * (hash2(Math.floor(course), i, 14) - 0.5));
+        const course = yb / 1.7 + 0.5 * perlin2(x * 0.21, z * 0.21 + i), leans = (yb - mid) * 0.8 * perlin2((x - z) * 0.13 + i * 3.3, (x + z) * 0.13) + (coarse > 1.1 ? 0 : 0.75 * (hash2(Math.floor(course), i, 14) - 0.5));
         proud = out - lost + leans + (cut - worn) * loose + (split(x, y, z, 2.1, 1.5 * firm) + split(x + 40, y, z, 1.2, 0.7 * firm) + chips(x, y, z)) * (0.4 + 0.6 * loose);
         return proud + (yb - mid) * sheer + big;
     };
@@ -192,6 +194,8 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
     for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
         const o = j * N + i; let k = 0, lo = H[o];
         for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const q = o + b * N + a; if (K[q] > k) k = K[q]; if (H[q] < lo) lo = H[q]; }
+        // (The great stack is parted by cracks deeper than that, and at the bottom of one the ground would show, pale and drawn out.)
+        if (k > 0.02 && i > 2 && j > 2 && i < N - 3 && j < N - 3 && Math.hypot(i * cell - HALF - STACKS[0][0], j * cell - HALF - STACKS[0][1]) < 50) for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (a * a + b * b < 10) lo = Math.min(lo, H[o + b * N + a]);
         // (where the ground is no steeper than gravel lies, a cell further on is hardly any lower)
         if (k > 0.02) { lo -= 1.2 * LOG_RIB(i * cell - HALF, j * cell - HALF); drawn[o] = lerp(H[o], lo, smoothstep(0.02, 0.5, k)); if (H[o] - drawn[o] > 0.02) inside[o] = 1; }
     }
@@ -225,7 +229,7 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
         // (the stack that is looked at is cut to one size all over: its outline is all edge, and every seam in it would show)
         for (let i = 0; i < 2; i++) if (Math.hypot(x - STACKS[i][0], z - STACKS[i][1]) < (i ? 40 : 58)) return behind(STACKS[i], x, z) ? Math.round(13 / scale) : i ? Math.round(26 / Math.pow(scale, 0.62)) : Math.round(33 / Math.pow(scale, 0.72));
         // (the canyon is all wall, and looked at from inside it)
-        const more = scale === 1 && d > 45 && island.strataAt(x, z) > 0.4 ? (d < 210 ? 1.25 : 1.4) : 1;
+        const more = d > 45 && island.strataAt(x, z) > 0.4 ? (scale > 1 ? (d < 75 ? 1.4 : 1) : d < 210 ? 1.25 : 1.4) : 1;
         return Math.max(5, Math.round(more * (d < 10 && scale === 1 ? 38 : d < 45 ? 31 : d < (scale === 1 ? 118 : 96) ? 22 : d < 210 ? 12 : d < 400 ? 8 : 5) / scale));
     };
     const worn = [], tiles = new Map(), tops = new Map(), ledges = [];         // (spots on the treads of the near cliffs, where what has fallen can lie)
@@ -443,7 +447,8 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
                 let i = inner.get(a); if (i !== undefined) return i;
                 i = pos.length / 3; inner.set(a, i);
                 for (let k = 0; k < 3; k++) pos.push(pos[a * 3 + k] - nor[a * 4 + k] / 127 * fold);
-                for (let k = 0; k < 4; k++) { nor.push(nor[a * 4 + k]); out.push(k < 3 ? out[a * 4 + k] : 127); }
+                // (what is folded in lies at the bottom of a crack, where hardly any of the sky is seen)
+                for (let k = 0; k < 4; k++) { nor.push(k < 3 ? nor[a * 4 + k] : 20); out.push(k < 3 ? out[a * 4 + k] : 127); }
                 return i;
             };
             for (const key of lone.keys()) { const a = Math.floor(key / V), b = key % V; if (!near(a) || !near(b)) continue; const c = deep(a), d = deep(b); ind.push(b, a, c, b, c, d); }
