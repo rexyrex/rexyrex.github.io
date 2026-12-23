@@ -69,7 +69,7 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
         keys.push({ ch: k.ch, at: -1e6, x, y: low, z, top: y + H });
         plots.push({ x, z, w, d, low, top: y + H }); clear.push([x, z, 1.6]);
         // soil has drifted up against some of them and been washed from others
-        banks.ring(x, z, boxEdge(w, d, -yaw), { n: long ? 64 : 26, rnd, wide: lerp(0.16, 0.62, rnd()), high: lerp(0.03, 0.2, rnd() ** 1.5) });
+        banks.ring(x, z, boxEdge(w, d, -yaw), { n: long ? 64 : 26, rnd, wide: lerp(0.16, 0.62, rnd()) * (quality.post >= 2 ? 1 : 0.4), high: lerp(0.03, 0.2, rnd() ** 1.5) * (quality.post >= 2 ? 1 : 0.6) });
         // (where nothing can grow up through it: its own outline and no more, so that grass comes up between the stones)
         const step = 0.62; for (let q = -(w - 1.05) / 2; q <= (w - 1.05) / 2 + 0.01; q += long ? (w - 1.05) / 14 : step * 0.92) for (const e of [-0.3, 0.3]) stands.push([x + q * cy - e * sy, z + q * sy + e * cy, 0.42]);
     });
@@ -144,7 +144,7 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
     // It goes out from bright to dark quickly: halfway between the two the letter would be just as light as the stone, and gone
     const G = vec3(0.1, 0.9, 0.06), out = max(inside(kp.xz).negate(), 0), rawTone = pattern(rockA.rgb, ROCK).mul(0.3).add(0.06);
     const line = smoothstep(0.044, 0.07, dep), near = exp(dep.sub(0.07).mul(38.0)).min(1), grit = pattern(rockA.rgb, ROCK), breath = smoothstep(0.2, 0.62, lit).mul(lit.mul(0.5).add(0.5)).add(lit.mul(0.05));
-    m.emissiveNode = mix(vec3(0.1, 0.95, 0.06), vec3(0.7, 1.0, 0.5), line.mul(line)).mul(line.pow(3).mul(12.0)).mul(grit.mul(0.35).add(0.7)).add(G.mul(rawTone).mul(grit.mul(grit)).mul(near.mul(11.0).add(1.1)).mul(inCut)).add(G.mul(look.rgb).mul(exp(out.mul(-15.0)).mul(1.9).add(exp(out.mul(-60.0)).mul(3.0))).mul(look.h.mul(0.8).add(0.55)).mul(top).mul(inCut.oneMinus())).mul(breath);
+    m.emissiveNode = mix(vec3(0.1, 0.95, 0.06), vec3(0.7, 1.0, 0.5), line.mul(line)).mul(line.pow(3).mul(12.0)).mul(grit.mul(0.35).add(0.7)).add(G.mul(rawTone).mul(grit.mul(grit)).mul(near.mul(11.0).add(3.0)).mul(inCut)).add(G.mul(look.rgb).mul(exp(out.mul(-7.5)).mul(2.6).add(exp(out.mul(-60.0)).mul(3.0))).mul(look.h.mul(0.8).add(0.55)).mul(top).mul(inCut.oneMinus())).mul(breath);
     // (the board is the size of a house: it is still a board from over the woods, and does not go before the clearing is small)
     thins(m, GONE * 0.88, GONE);
     const mesh = new THREE.Mesh(stones.geometry(), m); mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'keys'; mesh.userData.footprint = false; group.add(mesh);

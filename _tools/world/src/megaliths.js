@@ -107,12 +107,14 @@ export function createMegaliths({ count: n, surf, noiseTex, iconTex, cols, rows,
     const craze = smoothstep(0.05, 0.015, fineN.a).mul(smoothstep(0.45, 0.7, age.r)), chip = smoothstep(-0.02, -0.004, dist.add(fineN.g.sub(0.72).mul(0.07)).add(age.g.sub(0.5).mul(0.03)));
     // (gone: flaked off down to the stone. And where the sun and the rain come at the edge the colour has bleached and worn
     // down to the pale ground coat, with no sharp border to it)
-    const gone = smoothstep(0.64, 0.72, fineN.g.mul(0.6).add(age.g.mul(0.42)).add(A.h.sub(0.5).mul(0.3)).add(arris.mul(0.13)).add(lies.mul(-0.5)).add(smoothstep(-0.2, 0.0, dist).mul(0.07))).toVar(), bleach = smoothstep(-0.16, 0.0, dist.add(age.r.sub(0.5).mul(0.16)).add(fineN.r.sub(0.5).mul(0.05)));
+    const flat = dot(icon, vec3(0.3, 0.59, 0.11)), blue = smoothstep(0.04, 0.3, icon.b.sub(max(icon.g, icon.r.mul(0.75)))).toVar();
+    const gone = smoothstep(blue.mul(-0.05).add(0.64), blue.mul(-0.05).add(0.72), fineN.g.mul(0.6).add(age.g.mul(0.42)).add(A.h.sub(0.5).mul(0.3)).add(arris.mul(0.13)).add(lies.mul(-0.5)).add(smoothstep(-0.2, 0.0, dist).mul(0.07))).toVar(), bleach = smoothstep(-0.16, 0.0, dist.add(age.r.sub(0.5).mul(0.16)).add(fineN.r.sub(0.5).mul(0.05)));
     // It has stood in the weather for years: the colours have gone flat, dirt lies along the rim and in whatever is cut deep,
     // and mud has splashed the lower edge. It is dull, and it is lit by nothing but the day
     const rimShade = smoothstep(-0.075, -0.004, dist), nook = smoothstep(0.56, 0.9, abs(q.x).add(abs(q.y)).add(age.g.sub(0.5).mul(0.3)));     // (nook: the corners, that no rain washes)
     const dust = saturate(smoothstep(-0.13, 0.0, dist).mul(age.g.add(0.1)).mul(0.75).add(smoothstep(0.0, 0.12, lies).mul(0.6)).add(smoothstep(0.24, 0.5, q.y).mul(age.g.add(0.15)).mul(0.5)).add(age.r.sub(0.45).max(0).mul(0.6)).add(nook.mul(0.75)).add(0.075));
-    const flat = dot(icon, vec3(0.3, 0.59, 0.11)), paint = mix(mix(vec3(flat), icon, 0.62).mul(0.27).add(0.004), vec3(0.2, 0.19, 0.165), bleach.mul(0.5)).mul(pattern(A.rgb, ROCK).mul(0.65).add(0.35)), glaze = mix(paint, grey.rgb.mul(1.15), gone.mul(0.9));
+    // (blue and violet are the pigments that keep least in the open: they go grey, then green, and flake first)
+    const paint = mix(mix(vec3(flat), icon, mix(0.62, 0.3, blue)).mul(mix(vec3(1), vec3(0.88, 1.06, 0.86), blue)).mul(0.27).add(0.004), vec3(0.2, 0.19, 0.165), bleach.mul(0.5)).mul(pattern(A.rgb, ROCK).mul(0.65).add(0.35)), glaze = mix(paint, grey.rgb.mul(1.15), gone.mul(0.9));
     const enamel = mix(mix(glaze.mul(mix(1.0, 0.6, craze)), vec3(0.105, 0.085, 0.058), dust), vec3(0.075, 0.05, 0.034), chip).mul(rimShade.mul(-0.35).add(1)).mul(smoothstep(0.0, 0.16, lies).mul(-0.45).add(1));
     // (verdigris creeps: faint at first, thickest where the wet stands, along the lower rail and in the corners)
     const patina = smoothstep(0.3, 0.95, mid.r.mul(0.55).add(fineN.g.mul(0.3)).add(age.g.mul(0.2)).add(smoothstep(-0.2, 0.55, q.y).mul(0.16)).add(nook.mul(0.12))), bronze = mix(vec3(0.33, 0.2, 0.09), vec3(0.09, 0.15, 0.115), patina);
