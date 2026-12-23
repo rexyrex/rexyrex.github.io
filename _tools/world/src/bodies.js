@@ -8,7 +8,7 @@ import { smoothstep } from './tsl.js';
 import { movesOnBones } from './motion.js';
 import { getFile } from './fetch.js';
 
-const VERSION = 7;
+const VERSION = 8;
 const KINDS = ['rex', 'hadro', 'trike', 'sauropod'];
 
 const inTime = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('late')), ms))]);
@@ -71,14 +71,18 @@ function skin(maps, quality, shadowBias, tone = 1) {
     const two = (tex) => { const s = vec2(st.x, st.y.mul(0.5)); return [texture(tex, s).bias(bias).r, texture(tex, s.add(vec2(0, 0.5))).bias(bias).r]; };
     const [sx, sy] = two(relief), [rough, open] = two(surface);
     // whatever stands in the water is wet to a hand's breadth or two above it: darker, and shining (the sea and the lagoon both lie at 0)
-    const wet = smoothstep(0.80, 0.16, positionWorld.y.add(rough.mul(0.45)));
+    const wet = smoothstep(1.15, 0.30, positionWorld.y.add(rough.mul(0.55)));
+    const eye0 = smoothstep(0.115, 0.065, rough);
     // (the brow and the lid keep the sky off the upper half of the eye: lit all over, the ball is a bead)
     const lidded = mix(1, smoothstep(0.66, -0.05, normalWorldGeometry.y).mul(0.42).add(0.58), smoothstep(0.115, 0.065, rough));
     // (out where no shadow map reaches, the land wears the shade of its trees in its own colour. An animal among them has none, and stood
     // out as a pale ghost: it is given as much as it would have on the whole)
     const far = smoothstep(quality.shadowFar * 0.8, quality.shadowFar * 1.3, length(positionView)).mul(-0.52).add(1);
     const paint = texture(colour, st).bias(bias).rgb;
-    mat.colorNode = paint.mul(wet.mul(-0.55).add(1)).mul(lidded.mul(tone)).mul(far);
+    // (folds that are too fine for the slopes to be seen from twenty metres off are there as shade all the same: out there it is all that
+    // tells hide from cloth. So the further off, the more of it lies in the colour)
+    const worn = mix(1, clamp(open.mul(1.16), 0, 1).pow(2.4), smoothstep(6, 18, length(positionView)).mul(eye0.oneMinus()).mul(0.72));
+    mat.colorNode = paint.mul(worn).mul(wet.mul(-0.66).add(1)).mul(lidded.mul(tone)).mul(far);
     mat.metalnessNode = float(0);
     // the one thing on the animal that is as smooth as this is the ball of the eye
     const eye = smoothstep(0.115, 0.065, rough).toVar();
@@ -138,9 +142,11 @@ function skin(maps, quality, shadowBias, tone = 1) {
             r.indirectDiffuse.addAssign(diffuseColor.rgb.mul(ground.sub(air.land)).mul(down.mul(open).mul(ground.r.greaterThanEqual(0).select(1, 0)).mul(1 / Math.PI)));
             // (whatever stands about it in the sun lights its shaded side as well, bushes, grass and water, and the scene's sky light knows
             // nothing of what is that near)
-            r.indirectDiffuse.mulAssign(2.0);
+            // (from the sides, that is. What looks at the ground under the animal looks into its shade: lit like the flank, a belly is flat)
+            const star = ground.r.greaterThanEqual(0).select(1, 0).toVar();
+            r.indirectDiffuse.mulAssign(smoothstep(0.52, 0.94, down).mul(-1.05).add(star.mul(0.45).add(1.55)));
             // Straight under the animal the ground lies in its own shadow: the belly is darkest along its middle.
-            const star = ground.r.greaterThanEqual(0).select(1, 0).toVar(), above = down.oneMinus().mul(walls).mul(star).toVar();
+            const above = down.oneMinus().mul(walls).mul(star).toVar();
             r.indirectDiffuse.mulAssign(smoothstep(0.62, 1.0, down).mul(star).mul(-0.32).add(1).mul(above.mul(-0.7).add(1))); r.indirectDiffuse.addAssign(diffuseColor.rgb.mul(ground).mul(above.mul(open).mul(1 / Math.PI)));
             // (what looks down or into a groove mirrors the ground and the next scale, not the sky: without this a pale film lies over the shaded side)
             r.indirectSpecular.mulAssign(open.mul(smoothstep(-0.9, 0.35, normalWorld.y)).mul(0.85).add(0.15).mul(mix(max(sheen, graze.mul(0.8)), 0.12, eye))); r.directSpecular.mulAssign(mix(mix(glint, 0.7, graze.mul(stands)), 0.10, eye));
@@ -154,7 +160,7 @@ function skin(maps, quality, shadowBias, tone = 1) {
 // `def`: what fauna.js keeps for the kind (its length, the height of its hip…)
 export function buildBody(body, def, key, quality, shadowBias) {
     const t0 = performance.now(), u = unpack(body), index = new Map(u.bones.map((b, i) => [b.name, i]));
-    return { def, key, sculpted: true, bones: u.bones, index, attrs: u.attrs, indices: u.index, range: u.range, material: skin(body.maps, quality, shadowBias, key === 'sauropod' ? 0.72 : 1), shade: new THREE.MeshBasicNodeMaterial(), tris: u.range[0][1] / 3, verts: u.attrs.position.count, ms: Math.round(performance.now() - t0) };
+    return { def, key, sculpted: true, bones: u.bones, index, attrs: u.attrs, indices: u.index, range: u.range, material: skin(body.maps, quality, shadowBias, key === 'sauropod' ? 0.72 : key === 'hadro' ? 0.80 : key === 'rex' ? 1.07 : 1), shade: new THREE.MeshBasicNodeMaterial(), tris: u.range[0][1] / 3, verts: u.attrs.position.count, ms: Math.round(performance.now() - t0) };
 }
 // one animal's own view of the shared points: which fineness is drawn is its own affair
 export function geometryOf(sp, lod) {
