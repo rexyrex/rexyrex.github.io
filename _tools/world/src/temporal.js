@@ -147,8 +147,8 @@ export class Temporal extends THREE.Node {
             // (what moves changes its light and its shape as it goes: there the last few frames count)
             // (and below nought is what flies with the body but is only light on what lies behind it, a jet: no place in the old picture is its own)
             known.assign(min(known, select(told.lessThan(-0.1), float(1.5), select(kind.greaterThan(0.5), float(14), float(64)))));
-            // (nor does water ever lie still, though the place where it lies does: its short waves would run together)
-            If(told.greaterThan(0.85).and(told.lessThan(0.95)), () => { known.assign(min(known, 5)); });
+            // (nor does water ever lie still, or smoke, though the place where it is does: short waves would run together, and billows into streaks)
+            If(told.greaterThan(0.62).and(told.lessThan(0.95)), () => { known.assign(min(known, 5)); });
             // ---- together
             const gone = lost.or(swapped).toConst(), n = gone.select(float(0), known).toConst();
             const floorA = mix(this.keep, this.keep.mul(2.2), saturate(speed.mul(0.25)));
