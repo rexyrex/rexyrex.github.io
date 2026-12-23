@@ -160,7 +160,8 @@ export class Temporal extends THREE.Node {
     }
 
     // The finished colour at a pixel, in the scene's own light, with the slight softness of the averaging taken out
-    // again. Where a picture has only just begun to gather (round a wing that beats, behind a head that turns) an
+    // again (more of it on what moves on its own: that is gathered from fewer frames, and is what one looks at).
+    // Where a picture has only just begun to gather (round a wing that beats, behind a head that turns) an
     // edge still shows the steps of the few pixels it was drawn in: there it is smoothed along itself instead.
     resolved(sharp = 0.35) {
         const t = this.out, px = vec2(1).div(this.outSize), e = this.exposure;
@@ -168,7 +169,7 @@ export class Temporal extends THREE.Node {
         const l = (x, y) => t.sample(screenUV.add(vec2(x, y).mul(px))).x;
         const a = l(1, 0).toConst(), b = l(-1, 0).toConst(), d = l(0, 1).toConst(), g = l(0, -1).toConst();
         const lo = min(c.x, min(min(a, b), min(d, g))), hi = max(c.x, max(max(a, b), max(d, g)));
-        const y = clamp(c.x.add(c.x.mul(4).sub(a).sub(b).sub(d).sub(g).mul(sharp * 0.25)), mix(c.x, lo, 0.6), mix(c.x, hi, 0.6)).toConst();
+        const y = clamp(c.x.add(c.x.mul(4).sub(a).sub(b).sub(d).sub(g).mul(select(c4.a.greaterThan(1.99), float(Math.min(1, sharp * 2)), float(sharp)).mul(0.25))), mix(c.x, lo, 0.6), mix(c.x, hi, 0.6)).toConst();
         c.assign(vec3(y, c.yz.mul(y.div(max(c.x, 1e-4)))));
         If(young.greaterThan(0.01), () => {
             const step = max(this.outSize.x.div(this.inSize.x), 1.0).toConst(), h = step.mul(0.75).toConst();
