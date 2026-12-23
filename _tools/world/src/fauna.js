@@ -1054,11 +1054,11 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
         prints.update(toSun); if (fingers) fingers.update();
     };
     let fingers = null; const seat = (desk) => { fingers = createFingers(rex, desk); };       // (told by the desk itself, once it stands where the hands come down)
-    let sunned = null; const lightRex = () => { const g = rex.species.material.ground, c = GROUND[places[rexPlace] && places[rexPlace].id]; if (!sunned || !c) return; prints.land.value.setRGB(c[0] * sunned[0], c[1] * sunned[1], c[2] * sunned[2]); if (g) { g.value.copy(prints.land.value); rex.species.material.walls.value = places[rexPlace].id === 'log' ? 0.38 : 0; } prints.ground(places[rexPlace].id === 'contact' ? 1 : 0.35); };        // (sand and gravel heap up round a foot, turf hardly)
+    let sunned = null; const lightRex = () => { const g = rex.species.material.ground, c = GROUND[places[rexPlace] && places[rexPlace].id]; if (!sunned || !c) return; prints.land.value.setRGB(c[0] * sunned[0], c[1] * sunned[1], c[2] * sunned[2]); if (g) { g.value.copy(prints.land.value); rex.species.material.walls.value = places[rexPlace].id === 'log' ? 0.38 : 0; } prints.ground(places[rexPlace].id === 'contact' ? 1 : places[rexPlace].id === 'log' ? 0.45 : 0.35); };        // (sand and gravel heap up round a foot, turf hardly)
     const setRex = (i) => {
         const p = places[i];
         if (!p || !p.rex) { rex.mesh.visible = false; rex.blob.visible = false; rexPlace = i; return; }
-        rex.mesh.visible = true; rex.blob.visible = true; rex.drop = 0; rex.act = { typing: p.pose === 'typing' ? 1 : 0, lunge: 0, step: 0, beat: p.id === 'music' ? 1 : 0, mood: p.id }; rex.stop = i; if (soles) soles.at = -1; if (rex.feet) { rex.feet.o.sink = p.id === 'music' ? 0 : (GROUND[p.id] || [0])[0] > 0.3 ? 0.055 : 0.040; rexStance(rex, 0); } rex.place(island, p.rex.x, p.rex.z, p.rex.heading); rexPlace = i; lightRex();
+        rex.mesh.visible = true; rex.blob.visible = true; rex.drop = 0; rex.act = { typing: p.pose === 'typing' ? 1 : 0, lunge: 0, step: 0, beat: p.id === 'music' ? 1 : 0, mood: p.id }; rex.stop = i; if (soles) soles.at = -1; if (rex.feet) { rex.feet.o.sink = p.id === 'music' ? 0 : p.id === 'contact' ? 0.120 : (GROUND[p.id] || [0])[0] > 0.3 ? 0.095 : 0.075; rexStance(rex, 0); } rex.place(island, p.rex.x, p.rex.z, p.rex.heading); rexPlace = i; lightRex();
     };
 
     // herds that walk a loop
