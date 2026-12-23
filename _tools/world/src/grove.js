@@ -270,14 +270,14 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         const fine = K === 1 ? 14 : K >= 0.8 ? 11 : 8, W = K >= 0.8 ? 4096 : 2048, S = 4, big = K === 1 ? 2048 : 1536, most = big / S - 6, list = all.filter((k) => k.cls.far), frames = [];
         // how much room each needs; the strips of eight go on shelves, the tallest first, each on the first with room left
         const strips = [], shelves = []; let H = 0;
-        // (no taller than the shot it is made from, and no wider than an eighth of a shelf)
+        // (no taller and no wider than the shot it is made from, nor wider than an eighth of a shelf)
         for (const k of list) {
             const g = k.plant.lods[0], px = /ash|laurel/.test(k.name) ? fine * 1.3 : fine; let R = 0, T = 0;          // (the broad ones are planted larger than they were modelled)
             for (const q of [g.leaf, g.wood]) if (q) { const p = q.attributes.position.array; for (let i = 0; i < p.length; i += 3) { R = Math.max(R, Math.hypot(p[i], p[i + 2])); T = Math.max(T, p[i + 1]); } }
             R *= 1.02; T *= 1.01; k.far = { R, H: T, rings: [] };
             // (seen level with it a tree may be near, and fills the height of a screen; from steeply above it is far off, and small)
             RINGS.forEach((e, r) => {
-                const lo = -R * Math.sin(e) - 0.3, hi = T * Math.cos(e) + R * Math.sin(e), q = Math.min(px * [1.3, 1.12, 0.65][r], most / (hi - lo), (W / SIDES - 4) / (2 * R)), w = Math.max(24, Math.ceil(2 * R * q / 4) * 4), h = Math.max(24, Math.ceil((hi - lo) * q / 4) * 4);
+                const lo = -R * Math.sin(e) - 0.3, hi = T * Math.cos(e) + R * Math.sin(e), q = Math.min(px * [1.3, 1.12, 0.65][r], most / (hi - lo), Math.min(W / SIDES - 4, most) / (2 * R)), w = Math.max(24, Math.ceil(2 * R * q / 4) * 4), h = Math.max(24, Math.ceil((hi - lo) * q / 4) * 4);
                 strips.push({ k, r, e, w, h, lo, hi });
             });
         }

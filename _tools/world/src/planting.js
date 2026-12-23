@@ -165,7 +165,8 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
             if (!dapple && H(name) * s > limit) { const low = [...FERN, 'young0', 'young1', 'bush0', 'gnarl', 'shore0', 'laurel', 'spruce1', 'ash', 'spruce1'].filter((q) => H(q) * 0.5 < limit); if (!low.length) continue; name = low[Math.floor((r3 * 7.7 % 1) * 0.999 * low.length)]; s = Math.min(s0, limit / H(name)); if (s < 0.45) continue; }
             s *= (1 - 0.3 * salt) * (rocky ? lofty(x, z, h) : Math.min(1, lofty(x, z, h) * 1.25) * lerp(spread(x, z, site, r4 * 43.7 % 1), 1, sstep(60, 100, h) * 0.6)); if (name === 'snag') s *= lerp(0.42, 1, r3 * 5.7 % 1); const broad = /ash|laurel|gnarl/.test(name); if (nearCam(x, z, 170) && crowded(x, z, broad)) continue;
             const tall = H(name) * s;
-            if (sunlight && SHAPE[name]) sunlight.addTree(x, z, SHAPE[name], tall, Rad(name) * s * 1.05);
+            // (on open sand far from a stop none: see the shrubs further down)
+            if (sunlight && SHAPE[name] && !(h < 9 && beachy(x, z, h) && !nearCam(x, z, 200))) sunlight.addTree(x, z, SHAPE[name], tall, Rad(name) * s * 1.05);
             add(name, x, h - 0.12, z, s, r1 * 6.283 * 17 % 6.283, green(name, hue, x, z), lerp(0.84, 1.12, r3 * 7 % 1) * tone(name) * deepness(x, z) * damp(x, z, site, r2 * 29 % 1), rocky || (bank > 0.3 && r1 * 41 % 1 < 0.5) ? leaning(x, z, r4) : r4);
             if (!rocky) footing(x, z, h, s, r1 * 173 % 1);
             stood([x, h, z, Rad(name) * s, tall, broad]); shade(x, z, 0.7 * s);
