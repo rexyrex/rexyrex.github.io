@@ -30,6 +30,9 @@ const WORN = [SHAPE.hump, SHAPE.knob, SHAPE.cobble, SHAPE.hump, SHAPE.flag, SHAP
 const RIM = [[-6.6, 0.1, 1.1], [-4.9, 0.1, 1.3], [-3.7, 0.6, 0.45], [-2.9, 0, 0.95], [-2.0, 0.5, 0.4], [-0.9, -0.1, 1.15], [-0.1, 0.3, 0.5], [1.6, 0.1, 0.55], [2.3, 0, 1.25], [3.2, 0.5, 0.5], [4.3, 0.1, 1.0], [5.7, 0.1, 0.8], [0.75, 0, 0.75]];
 const LEDGE = [[306.4, 499, 0.9], [307.4, 495.8, 1.2], [306.6, 493.6, 0.7], [307.6, 491.2, 1.0], [306.8, 488.6, 1.3], [308, 486, 0.8]];
 
+// in the hollow below the canyon's stop, what has rolled down into it and stayed
+const HOLLOW = [[317.6, 489.2, 1.15], [313.4, 485.4, 0.7], [322.0, 485.4, 0.6], [311.2, 480.6, 0.55], [319.0, 479.0, 0.5]];
+
 export async function loadRocks({ base = '/assets/island/ground/', size = 512 } = {}) {
     if (!size || typeof document === 'undefined') return null;
     const q = '?v=' + VERSION;
@@ -194,6 +197,10 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     // The step between the two shelves of the canyon's stop is where a bed of stone comes out of the ground: it
     // has broken up where it lies
     for (const [x, z, s] of LEDGE) { put(x, z, s, [SHAPE.block, SHAPE.slab, SHAPE.split], { anywhere: true, sink: 0.34, tumble: 0.25 }); for (let k = 0; k < 9; k++) put(x + 0.4 + rnd() * 2.6, z + (rnd() - 0.5) * 3.4, broken(0.12, 0.6), FRESH, { anywhere: true, sink: 0.3, tumble: 0.7 }); }
+    for (const [x, z, s] of HOLLOW) {
+        put(x, z, s, [SHAPE.block, SHAPE.slab, SHAPE.split], { anywhere: true, sink: 0.3, tumble: 0.4 });
+        for (let k = 0; k < 14; k++) { const a = rnd() * 6.283, r = s * (0.8 + 2.6 * rnd() * rnd()); put(x + Math.cos(a) * r, z + Math.sin(a) * r, broken(0.07, 0.34), FRESH, { anywhere: true, sink: 0.35, tumble: 0.8 }); }
+    }
     // The crater's rim, to both sides of whoever stands on it: the edge is always breaking off
     for (const p of stops) if (p.id === 'games') {
         const a0 = Math.atan2(p.cam[2] - p.site.z, p.cam[0] - p.site.x), at = (a, r) => island.heightAt(p.site.x + Math.cos(a) * r, p.site.z + Math.sin(a) * r);

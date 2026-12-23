@@ -8,7 +8,7 @@
 import * as THREE from 'three/webgpu';
 import {
     Fn, If, uniformArray, texture, vec2, vec3, vec4, mat4, float, int, floor, fract, mix, max, min, abs, clamp, normalize, dot, pow, sqrt, exp, sin, cos, atan, sign,
-    positionWorld, cameraPosition, cameraViewMatrix, frontFacing, faceDirection, saturate, length, log2, step, dFdx, dFdy, select, renderGroup,
+    positionWorld, cameraPosition, cameraViewMatrix, frontFacing, saturate, length, log2, step, dFdx, dFdy, select, renderGroup,
 } from 'three/tsl';
 import { smoothstep } from './tsl.js';
 import { VOLCANO } from './island.js';
@@ -375,8 +375,11 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
     mat.roughnessNode = clamp(c0.a, 0.08, 1.0);
     mat.metalnessNode = float(0);
     // (the inside of a cliff's skin is only ever seen through a crack, and is as dark as one)
-    mat.normalNode = cliff ? c1.xyz.transformDirection(cameraViewMatrix).mul(faceDirection) : c1.xyz.transformDirection(cameraViewMatrix);
-    mat.aoNode = cliff ? c1.w.mul(select(frontFacing, 1.0, 0.25)) : c1.w;
+    // (but where it runs out over the slope it is the slope, from whichever side it is seen: over a brow one looks at
+    // the back of what lies beyond it)
+    const inner = cliff ? select(frontFacing, float(0), step(0.5, cliff.carved)) : null;
+    mat.normalNode = cliff ? c1.xyz.transformDirection(cameraViewMatrix).mul(float(1).sub(inner.mul(2.0))) : c1.xyz.transformDirection(cameraViewMatrix);
+    mat.aoNode = cliff ? c1.w.mul(mix(1.0, 0.25, inner)) : c1.w;
     if (RELIEF || (cliff && sunDir)) mat.receivedShadowNode = Fn(([lit]) => lit.mul(c2.w));
     mat.envMapIntensity = 1;
     // A lake of lava lights the wall it stands against, and where the two touch the stone itself is hot, in its
