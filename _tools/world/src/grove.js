@@ -397,9 +397,9 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         m.sunNode = max(lit, 0).mul(against.mul(0.5).add(1.12)).mul(mix(0.6, 1.22, smoothstep(-0.55, 0.65, drum))); m.fillNode = max(c0.sub(dot(lean, toS)), 0); m.sunV = sunDir3.transformDirection(cameraViewMatrix);
         // what sees much of the sun's round sees much of the sky; and it faces the way most of its light comes from
         const outward = varying(vec4(cos(iB.x), sin(iB.x), 0, 0)), wl2 = vec2(lean.x.mul(outward.x).add(lean.y.mul(outward.y)), lean.y.mul(outward.x).sub(lean.x.mul(outward.y)));
-        m.normalNode = normalize(vec3(wl2.x.mul(2.2), 0.55, wl2.y.mul(2.2)).add(varying(toEye).mul(0.25))).transformDirection(cameraViewMatrix); m.aoNode = saturate(c0.div(0.4)).pow(1.1).mul(1 - LEAST).add(LEAST);
+        m.normalNode = normalize(vec3(wl2.x.mul(2.2), 0.55, wl2.y.mul(2.2)).add(varying(toEye).mul(0.25))).transformDirection(cameraViewMatrix); m.aoNode = saturate(c0.div(0.4)).pow(1.1).mul(0.86 - LEAST).add(LEAST + 0.14);
         // (the further off, the more lit air there is between one row of trees and the next)
-        m.insideNode = smoothstep(0.36, 0.05, c0).mul(seenFrom.y.mul(0.5).add(1));
+        m.insideNode = smoothstep(0.32, 0.05, c0).mul(seenFrom.y.mul(0.5).add(1));
         m.roughnessNode = float(0.9); m.metalnessNode = float(0); m.envMapIntensity = 0.9;
         // Its own trunk and boughs are in the shadow maps too, close by, and the board stands in the middle of them: what
         // falls on it is looked up a crown's width nearer the sun, where only the shade of others arrives.

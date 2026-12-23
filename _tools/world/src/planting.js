@@ -69,7 +69,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
     const shoreOf = (x, z, h) => (h < 7 && Math.hypot(x * 0.93, z * 1.04) < 600 ? sstep(0.12, 0.35, island.wetAt(x, z)) : 0);
     const leaning = (x, z, r) => { const gx = island.heightAt(x + 4, z) - island.heightAt(x - 4, z), gz = island.heightAt(x, z + 4) - island.heightAt(x, z - 4), l = Math.hypot(gx, gz) || 1; let best = r, most = -1; for (let k = 0; k < 24; k++) { const w = (r + k * 0.381966) % 1, [a, t] = leanOf(w), q = -(Math.cos(a) * gx + Math.sin(a) * gz) / l * t; if (q > most) { most = q; best = w; } } return best; };
     // one stand is darker than the next, with its age, its soil and its kind
-    const deepness = (x, z) => cl(1 + 0.95 * fbm2(x / 88 - 17, z / 88 + 29, 3), 0.6, 1.4);
+    const deepness = (x, z) => cl(1 + 0.95 * fbm2(x / 88 - 17, z / 88 + 29, 3), 0.72, 1.4);
     // where a storm has been through: a hole in the wood a few trees wide, with one or two dead ones left standing in it
     const gapAt = (x, z) => sstep(0.24, 0.34, fbm2(x / 27 + 7, z / 27 - 13, 2));
     // What stops at the ground stands on it; what goes down behind nothing, to a green like its own, ends in mid-air. So
@@ -107,7 +107,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
     // between. All of a size they are moss on a model. (`r`: a throw of its own for each tree)
     const wild = (x, z) => sstep(150, 300, stops.reduce((m, p) => Math.min(m, Math.hypot(x - p.cam[0], z - p.cam[2])), 1e9));
     const spread = (x, z, site, r) => lerp(1, lerp(0.4, 1.12, Math.pow(r, 1.9)) * (1 + 0.3 * site.hollow), wild(x, z));
-    const damp = (x, z, site, r) => lerp(1, lerp(0.76, 1.24, r), nearCam(x, z, 60) ? 0 : 1) * (1 - 0.2 * site.hollow * wild(x, z));
+    const damp = (x, z, site, r) => lerp(1, lerp(0.84, 1.3, r), nearCam(x, z, 60) ? 0 : 1) * (1 - 0.2 * site.hollow * wild(x, z));
     // Toward the top of a mountain a wood gets lower, and ends as stubble: a full-grown fir on the skyline of the volcano
     // makes a hill of it.
     const lofty = (x, z, h) => lerp(1, lerp(1, 0.34, sstep(40, 120, h)), sstep(36, 72, stops.reduce((m, p) => Math.min(m, Math.hypot(x - p.cam[0], z - p.cam[2])), 1e9)));
@@ -225,7 +225,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
         for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
             const x = (i + rnd()) * step, z = (j + rnd()) * step, r1 = rnd(), r2 = rnd(), r3 = rnd(); if (Math.abs(x) > half - 20 || Math.abs(z) > half - 20) continue;
             const veg = island.vegAt(x, z); if (veg < 0.2 || r1 > sstep(0.2, 0.45, veg) * (0.3 + 0.7 * sstep(0.35, 0.6, 0.5 + 0.5 * fbm2(x / 16 + 5, z / 16, 2))) * lerp(1, 0.2, sstep(110, 270, aside(x, z)))) continue;
-            const h = island.heightAt(x, z); if (h < 0.6 || island.slopeAt(x, z) > 0.5 || island.strataAt(x, z) > 0.4 || island.volcanicAt(x, z) > 0.5 || island.trailAt(x, z) > 0.25 || beachy(x, z, h) || blocked(x, z, 2)) continue;
+            const h = island.heightAt(x, z); if (h < 0.6 || island.slopeAt(x, z) > 0.5 || island.strataAt(x, z) > 0.4 || island.volcanicAt(x, z) > 0.5 || island.trailAt(x, z) > 0.25 || (veg < 0.4 && beachy(x, z, h)) || blocked(x, z, 2)) continue;
             if (stops.some((p) => Math.hypot(x - p.cam[0], z - p.cam[2]) < 40 || Math.hypot(x - p.site.x, z - p.site.z) < 40)) continue;
             // (on a slope that a stop looks at, the floor of the wood is as plain to see from there as from the air)
             const seen = island.slopeAt(x, z) > 0.07 && stops.some((p) => { const dx = x - p.cam[0], dz = z - p.cam[2], d = Math.hypot(dx, dz); return d > 70 && d < 330 && (dx * p.fwd[0] + dz * p.fwd[1]) > 0.72 * d; });

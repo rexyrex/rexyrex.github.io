@@ -616,7 +616,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
                 // stands up in it are plants, or pictures of them, and not paint.
                 const down = dot(P.sub(cameraPosition), lie).negate().div(dist).toConst(), clear = smoothstep(0.12, 0.5, down).mul(smoothstep(0.72, 0.88, lie.y)).toConst();
                 const q = noise(pushed, 9.0).toConst(), thick = nm.r.mul(0.5).add(ns.g.mul(0.3)).add(q.g.sub(0.5).mul(clear).add(0.5).mul(0.36)).toConst(), mottle = q.a.sub(0.5).add(q.g.sub(0.5).mul(1.4)).mul(clear).toConst();
-                paint.assign(mix(leaf, vec3(0.034, 0.042, 0.013), 0.4).mul(mottle.mul(0.7).add(1.2)).mul(mix(1.0, 2.2, stand)));
+                paint.assign(mix(leaf, vec3(0.034, 0.042, 0.013), 0.4).mul(mottle.mul(0.7).add(1.2)).mul(mix(1.0, 3.0, stand)));
                 roof.assign(wood.mul(smoothstep(0.38, 0.74, thick)).mul(0.85)); open.assign(float(1).sub(mottle.negate().max(0).mul(0.8)));
                 // (and where it is thin the soil lies in the shade of what stands round it)
                 col.mulAssign(float(1).sub(wood.mul(smoothstep(0.5, 0.3, nm.g)).mul(0.3)));
