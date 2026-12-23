@@ -594,21 +594,46 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             if (sunDir) { const foot = smoothstep(0.1, 1.2, shaded).mul(smoothstep(9.0, 3.0, shaded)).mul(smoothstep(...(quality.treeShadows ? [quality.shadowFar * 0.66, quality.shadowFar * 0.82] : [60.0, 90.0]), dist)).mul(float(1).sub(carved)).toConst(); col.mulAssign(float(1).sub(foot.mul(mix(0.28, 0.12, stand)))); }
             // (Under a closed wood the light is even and dim and comes from every side: what makes it dark is the trees' own shade,
             // and painted dark as well its floor is a black hole between the crowns.)
-            // (drawn out here and pushed together there, with a stand of old broad ones among them, or they are pebbles)
-            const small = step(far, grainAt(9)).toConst(), size = mix(1.0, 0.25, small).toConst(), pushed = xz.add(vec2(nm.r, nm.g).add(vec2(nb.g, nb.b)).sub(1.0).mul(mix(12.0, 2.6, small))).toConst(), old = smoothstep(0.5, 0.7, nb.g.mul(0.5).add(nm.a.mul(0.5))).toConst();
-            const dome = (off) => { const at = pushed.div(size).add(off).toConst(), low = noise(at, 47.0).a, broad = noise(vec2(at.x.mul(0.8).sub(at.y.mul(0.6)), at.x.mul(0.6).add(at.y.mul(0.8))), 83.0).a; return max(low.mul(mix(0.95, 0.6, old)), broad.mul(mix(0.7, 1.1, old))); };
-            const top = dome(vec2(0.0)).toConst(), lean = vec2(dome(vec2(1.5, 0.0)), dome(vec2(0.0, 1.5))).sub(top).mul(mix(-3.2, -2.0, small)).toConst(), up = normalize(vec3(lean.x, 1.0, lean.y)).toConst();
-            const sunny = smoothstep(0.25, 1.0, sunDir ? dot(up, vec3(sunDir.x, sunDir.y, sunDir.z)) : up.y).mul(smoothstep(0.3, 0.75, top)).toConst();
             const leaf = mix(vec3(0.021, 0.05, 0.004), vec3(0.056, 0.074, 0.005), smoothstep(0.34, 0.66, nb.r.mul(0.5).add(nm.b.mul(0.5)))).mul(mix(0.6, 1.4, ns.b))
                 // (where the trees stand apart, it is scrub in the sun: lighter than any crown, and yellower)
-                .mul(mix(vec3(1.0), vec3(1.3, 1.42, 1.9), far.mul(float(1).sub(under(shaded))))).toConst();
-            // (near enough to tell one from the next they are bushes: no smooth hills but leaf and gap, no brighter than leaves are)
-            const ragged = noise(xz, 2.6).g.mul(0.6).add(noise(xz.yx, 0.9).g.mul(0.4)).toConst(), bush = mix(leaf, vec3(0.034, 0.042, 0.013), 0.45).mul(smoothstep(0.3, 0.68, ragged).mul(1.1).add(0.5)).mul(mix(0.85, 1.3, sunny)).mul(mix(1.0, 2.1, stand)).toConst();
-            // (and there the litter shows where none stands)
-            const roof = wood.mul(max(far, smoothstep(0.2, 0.5, top.add(ragged.sub(0.5).mul(0.35))).mul(0.85))).toConst();
-            col.mulAssign(float(1).sub(wood.mul(float(1).sub(far)).mul(smoothstep(0.42, 0.2, top)).mul(mix(0.4, 0.1, stand))));
-            col.assign(mix(col, mix(leaf.mul(mix(mix(0.3, 0.75, float(1).sub(under(shaded))), mix(1.9, 1.35, float(1).sub(under(shaded))), sunny)), bush, small), roof)); ao.assign(mix(ao, mix(mix(0.5, 0.95, small), 1.0, smoothstep(0.2, 0.7, top)), roof)); rough.assign(mix(rough, 0.95, roof)); hgt.assign(mix(hgt, 0.5, roof));
-            n.assign(normalize(mix(n, up, roof.mul(0.8))));
+                .mul(mix(vec3(1.0), vec3(1.3, 1.42, 1.9), far.mul(float(1).sub(under(shaded))))).mul(mix(vec3(1.0), vec3(0.62, 0.8, 1.1), smoothstep(0.1, 0.5, wet))).toConst();
+            // (a square of noise comes round again every few metres: it is laid with a slow shift, which bends the rows and leaves
+            // each bush its shape. A shift that changes from one bush to the next would draw them out into worms.)
+            const pushed = xz.add(vec2(nb.r, nb.b).sub(0.5).mul(46.0)).toConst(), old = smoothstep(0.5, 0.7, nb.g.mul(0.5).add(nm.a.mul(0.5))).toConst();
+            const roof = float(0).toVar(), paint = vec3(0).toVar(), open = float(1).toVar(), face = vec3(0, 1, 0).toVar();
+            If(grainAt(9).lessThan(far), () => {
+                // from the height of the map: crowns
+                const round = (at, size) => texture(noiseTex, at.div(size)).level(clamp(log2(span.div(size)), 0.0, 7.0)).a;
+                const dome = (off) => { const at = pushed.add(off).toConst(); return max(round(at, 29.0).mul(mix(0.95, 0.6, old)), round(vec2(at.x.mul(0.8).sub(at.y.mul(0.6)), at.x.mul(0.6).add(at.y.mul(0.8))), 67.0).mul(mix(0.72, 1.1, old))); };
+                const top = dome(vec2(0.0)).toConst(), lean = vec2(dome(vec2(1.3, 0.0)), dome(vec2(0.0, 1.3))).sub(top).mul(-2.8).toConst(), up = normalize(vec3(lean.x, 1.0, lean.y)).toConst();
+                const sunny = smoothstep(0.25, 1.0, sunDir ? dot(up, vec3(sunDir.x, sunDir.y, sunDir.z)) : up.y).mul(smoothstep(0.3, 0.75, top)).toConst(), sparse = float(1).sub(under(shaded)).toConst();
+                paint.assign(leaf.mul(mix(mix(0.3, 0.75, sparse), mix(1.9, 1.35, sparse), sunny))); open.assign(mix(0.5, 1.0, smoothstep(0.2, 0.7, top))); face.assign(up); roof.assign(wood);
+            }).Else(() => {
+                // Nearer than that one looks across the slope and not down on it. What is painted flat on it is foreshortened there into
+                // strokes; bushes stand up. So the line of sight is followed down through them, a slice at a time, and what
+                // it meets first is what is seen: a tuft's top in the light, its side darker the lower down, or the litter between.
+                // (Where the eye is almost level with the slope only the tops of row behind row are left to see, a pixel or two of each,
+                // and that is strokes again; and down a steep bank the noise, which is laid from above, is drawn out. There it is one
+                // soft cover, thicker here and thinner there.)
+                const V = P.sub(cameraPosition).div(dist).toConst(), down = dot(V, lie).negate().toConst(), back = V.xz.div(max(down, 0.12)).negate().toConst(), plain = max(smoothstep(0.42, 0.16, down).mul(0.8), smoothstep(0.86, 0.7, lie.y)).toConst();
+                const N = FULL ? 4 : 3, fine = max(sqrt(long.mul(across)).mul(300.0), dist.mul(0.03)).toConst(), want = mix(1.02, 0.8, smoothstep(0.3, 0.62, nm.r.mul(0.6).add(ns.g.mul(0.4)))).toConst();
+                const met = float(-1).toVar(), tone = float(0.5).toVar(), near = float(0).toVar(), jit = grainAt(10).toConst();
+                for (let i = 0; i < N; i++) {
+                    const up = float(N - i).sub(jit).div(N).toConst();
+                    If(met.lessThan(0.0), () => {
+                        const q = texture(noiseTex, pushed.add(back.mul(up.mul(1.3))).div(8.7)).level(clamp(log2(fine.div(8.7)), 0.0, 7.0)).toConst();
+                        const tall = q.a.mul(0.8).add(q.g.mul(0.6)).add(q.r.mul(0.2)).sub(want).mul(2.4).toConst();
+                        near.assign(tall); If(tall.greaterThan(up), () => { met.assign(up); tone.assign(q.g.mul(0.6).add(q.b.mul(0.4))); });
+                    });
+                }
+                const bush = step(0.0, met).toConst();
+                paint.assign(mix(leaf, vec3(0.034, 0.042, 0.013), 0.4).mul(mix(mix(0.75, 2.0, met.max(0.0)).mul(mix(0.7, 1.35, smoothstep(0.25, 0.7, tone))), 1.35, plain)).mul(mix(1.0, 1.9, stand)));
+                open.assign(mix(0.55, 1.0, met.max(0.0))); face.assign(normalize(vec3(V.x.mul(-0.5), 1.0, V.z.mul(-0.5)))); roof.assign(wood.mul(mix(bush, smoothstep(1.0, 0.82, want).mul(0.6), plain)));
+                // (and at their feet the litter lies in their shade)
+                col.mulAssign(float(1).sub(wood.mul(smoothstep(-0.5, 0.1, near)).mul(plain.oneMinus()).mul(0.35)));
+            });
+            col.assign(mix(col, paint, roof)); ao.assign(mix(ao, open, roof)); rough.assign(mix(rough, 0.95, roof)); hgt.assign(mix(hgt, 0.5, roof));
+            n.assign(normalize(mix(n, face, roof.mul(0.8))));
         });
         const cav = mix(0.72, 1.06, smoothstep(0.08, 0.6, hgt));
         col.mulAssign(cav);
