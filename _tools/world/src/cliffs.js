@@ -41,14 +41,14 @@ const block = (x, z, size, shift, seed, throwOut, fallen, crack) => {
 // off at heights of its own, its breaks aslant and its edges knocked off. Without this a cliff is made of boxes, however
 // the boxes are set. (`size`: metres across a piece; `deep`: how far one stands out before the next)
 const split = (x, y, z, size, deep) => {
-    if (coarse > size * 0.62) return 0;
+    if (coarse > size * 0.66) return 0;
     const c = blockAt((x + 0.4 * size * Math.sin(y * 0.62 + z * 0.31)) / size, (z + 0.4 * size * Math.sin(y * 0.53 - x * 0.27 + 2)) / size, 91), id = c[2], n = Math.floor(id * 4096), e = (c[1] - c[0]) * size * 0.5;
     const tall = size * (0.8 + 1.7 * hash2(n, 3, 9)), k = (y + (c[3] * (hash2(n, 4, 9) - 0.5) + c[4] * (hash2(n, 5, 9) - 0.5)) * size * 2.4) / tall + id * 9, j = Math.floor(k), f = k - j, h = hash2(n, j, 12);
     // (nor is the face of one plumb)
     return (h - 0.5) * deep + (f - 0.5) * tall * 0.55 * (hash2(n, j, 13) - 0.5) - (h < 0.14 ? 0.6 * deep : 0) - deep * 0.55 * (1 - smoothstep(0, 0.3 * size, Math.min(e, Math.min(f, 1 - f) * tall))) ** 2;
 };
 // (what has come off an edge has come off in chips of every size)
-const chips = (x, y, z) => (coarse > 1.2 ? 0 : 0.55 * perlin2((x + z) * 0.47 + 3, y * 0.6 + (x - z) * 0.31) + (coarse > 0.7 ? 0 : 0.34 * perlin2((x - z) * 1.1, y * 1.2 + (x + z) * 0.55)));
+const chips = (x, y, z) => (coarse > 1.2 ? 0 : 0.55 * perlin2((x + z) * 0.47 + 3, y * 0.6 + (x - z) * 0.31) + (coarse > 0.8 ? 0 : 0.34 * perlin2((x - z) * 1.1, y * 1.2 + (x + z) * 0.55)));
 
 function sediment(x, z, bend, back, noise) {
     const swells = 1.1 * fbm2(x / 31 + 3, z / 31, 2);
@@ -70,7 +70,11 @@ function sediment(x, z, bend, back, noise) {
         }
         // (a hard bed is worn round along its top and has lost its foot to the soft one under it)
         const worn = firm * (0.95 * (1 - smoothstep(0, 1.15, head - yb)) ** 2 + 0.6 * (1 - smoothstep(0, 0.8, yb - foot)) ** 2);
-        proud = out + (cut - worn) * loose + (split(x, y, z, 2.1, 1.5 * firm) + split(x + 40, y, z, 1.2, 0.7 * firm) + chips(x, y, z)) * (0.4 + 0.6 * loose);
+        // (and here and there a piece as big as a cart has dropped out of it, and left a hollow with an overhang)
+        const lost = 1.6 * firm * smoothstep(0.08, 0.4, perlin2((x - z) * 0.17 + i * 5.7, (x + z) * 0.12 + y * 0.29));
+        // (no wall is plumb: it leans a little out here and back there, and the courses it is laid in stand out by turns)
+        const course = yb / 1.7 + 0.5 * perlin2(x * 0.21, z * 0.21 + i), leans = (yb - mid) * 0.5 * perlin2((x - z) * 0.13 + i * 3.3, (x + z) * 0.13) + (coarse > 1.1 ? 0 : 0.75 * (hash2(Math.floor(course), i, 14) - 0.5));
+        proud = out - lost + leans + (cut - worn) * loose + (split(x, y, z, 2.1, 1.5 * firm) + split(x + 40, y, z, 1.2, 0.7 * firm) + chips(x, y, z)) * (0.4 + 0.6 * loose);
         return proud + (yb - mid) * sheer + big;
     };
 }
@@ -89,14 +93,14 @@ function flow(x, z, bend, back) {
         // (Along the crest the beds end in the weather and no longer in steps, one above the other like a stair: there the face
         // follows the ground, and what breaks its line is what has fallen out of it.)
         const crest = smoothstep(243, 258, y), torn = crest * (0.5 + 1.8 * perlin2((x + z) * 0.13, y * 0.19 + (x - z) * 0.05) + 1.4 * perlin2((x - z) * 0.31 + 9, y * 0.37)) + split(x, y, z, 2.4, 1.3) + chips(x, y, z);
-        const e = (yb - foot) / thick, sheer = (yb - foot - thick * 0.5) * back * (1 - 0.72 * crest) + torn, dyke = dykeAt(px, pz, y);
+        const e = (yb - foot) / thick, sheer = (yb - foot - thick * 0.5) * back * (1 - crest) + torn, dyke = dykeAt(px, pz, y);
         // (a dyke is harder than what it came up through, and stands out of the wall like the end of another one)
         if (dyke > 0) { proud = 1.1 + 0.5 * hash2(Math.floor(y / 1.3), 3, 7); return Math.min(REACH, proud + big * 0.5); }
-        if (hard < 0.45) { proud = -1.2 + lump * 0.5; return proud + sheer * 0.4 + big; }
+        if (hard < 0.45) { proud = (-1.2 + lump * 0.5) * (1 - 0.6 * crest); return proud + sheer * lerp(0.4, 1, crest) + big * (1 - 0.4 * crest); }
         // where a flow cooled slowly it is columns, each snapped off at a height of its own, and rubble above them,
         // where it cooled fast; others have only cracked into great blocks
         if (e + (id - 0.5) * 0.24 < top) { const snap = hash2(Math.floor(id * 4096), Math.floor(yb / tall + id * 9), i) - 0.5; proud = 0.5 + (id - 0.5) * 1.3 + snap * 1.1 - groove * 0.9; } else proud = (top ? -0.1 : 0.25) + lump;
-        return proud + sheer + big;
+        proud *= 1 - 0.6 * crest; return proud + sheer + big * (1 - 0.4 * crest);
     };
 }
 
@@ -219,8 +223,10 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
             d = Math.min(d, q);
         }
         // (the stack that is looked at is cut to one size all over: its outline is all edge, and every seam in it would show)
-        for (let i = 0; i < 2; i++) if (Math.hypot(x - STACKS[i][0], z - STACKS[i][1]) < (i ? 40 : 58)) return behind(STACKS[i], x, z) ? Math.round(13 / scale) : i ? Math.round(26 / Math.sqrt(scale)) : Math.round(33 / Math.sqrt(scale));
-        return Math.max(5, Math.round((d < 10 && scale === 1 ? 44 : d < 45 ? 31 : d < 118 ? 22 : d < 210 ? 12 : d < 400 ? 8 : 5) / scale));
+        for (let i = 0; i < 2; i++) if (Math.hypot(x - STACKS[i][0], z - STACKS[i][1]) < (i ? 40 : 58)) return behind(STACKS[i], x, z) ? Math.round(13 / scale) : i ? Math.round(26 / Math.pow(scale, 0.62)) : Math.round(33 / Math.pow(scale, 0.72));
+        // (the canyon is all wall, and looked at from inside it)
+        const more = scale === 1 && d > 45 && island.strataAt(x, z) > 0.4 ? (d < 210 ? 1.25 : 1.4) : 1;
+        return Math.max(5, Math.round(more * (d < 10 && scale === 1 ? 38 : d < 45 ? 31 : d < (scale === 1 ? 118 : 96) ? 22 : d < 210 ? 12 : d < 400 ? 8 : 5) / scale));
     };
     const worn = [], tiles = new Map(), tops = new Map(), ledges = [];         // (spots on the treads of the near cliffs, where what has fallen can lie)
     let tris = 0, over = [], row = [];                          // (the chunks of the row before, and of this one, as they came out)

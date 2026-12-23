@@ -291,13 +291,15 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     }
     // and at the foot of every wall there what has come down it: great blocks where they stopped, and rubble of every size banked
     // up against the rock behind them
-    for (const p of stops) if (p.id === 'log') for (let k = 0; k < 2600 * many; k++) {
+    for (const p of stops) if (p.id === 'log') for (let k = 0; k < 5200 * many; k++) {
         deal(2008, k);
         const t = 38 + 105 * rnd(), a = (rnd() - 0.42) * 1.25, c = Math.cos(a), q = Math.sin(a), x = p.cam[0] + (p.fwd[0] * c - p.fwd[1] * q) * t, z = p.cam[2] + (p.fwd[1] * c + p.fwd[0] * q) * t, h = island.heightAt(x, z);
         if (island.strataAt(x, z) < 0.4 || h < 2.5 || island.slopeAt(x, z) > 0.32) continue;
         let up = 0; for (let i = 0; i < 6; i++) up = Math.max(up, island.heightAt(x + Math.cos(i * 1.047) * 6, z + Math.sin(i * 1.047) * 6) - h);
-        if (up < 3.6 || fbm2(x / 13 + 8, z / 13, 2) < -0.12) continue;
-        if (rnd() < 0.3) cluster(x, z, broken(0.7, 3.2), 5, FRESH, { seen: true, sink: 0.36, tumble: 0.7 }); else put(x, z, broken(0.25, 1.1), FRESH, { seen: true, sink: 0.35, tumble: 0.8 });
+        if (up < 2.8 || fbm2(x / 13 + 8, z / 13, 2) < -0.2) continue;
+        // (it lies on what the carving has left of the ground there)
+        const l = island.leftAt && island.leftAt(x, z), at = l && l[1] - l[0] < 1.2 ? l[0] : null; if (l && at === null) continue;
+        put(x, z, rnd() < 0.24 ? broken(0.8, 3.4) : broken(0.28, 1.2), FRESH, { seen: true, sink: 0.36, tumble: 0.8, at });
     }
     // (and where the brow of the shelf breaks off, a piece of it)
     deal(2006);
