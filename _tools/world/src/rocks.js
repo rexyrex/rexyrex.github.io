@@ -377,8 +377,9 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
             }
             const round = (p, r, f) => { const n = Math.ceil(r / cell), a = Math.floor(p.x / cell), b = Math.floor(p.y / cell), c = Math.floor(p.z / cell); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) for (let k = -n; k <= n; k++) for (const q of cells.get((a + i) + ',' + (b + j) + ',' + (c + k)) || []) if (Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) < r) f(q); };
             const done = [];
-            // (Behind the brink of a wall a spot may lie within its plane and still hang over the shelf: `air` is how far the carving may have raised the ground. A phone's stack is cut too coarsely to tell.)
-            const air = grid < 0.8 ? 0.2 : FULL ? 3 : 1e9;
+            // (Behind the brink of a wall a spot may lie within its plane and still hang over the shelf: `air` is how far above the ground is too far.
+            // The stack's sides stand too far from where the height map has them for the ground to tell.)
+            const air = grid < 0.8 ? 0.2 : 1e9;
             // How far a spot stands out of the rock (less than nothing: it is inside), by the bit of skin nearest to it, or by the ground where no skin is near
             const outside = (b) => { let n = null, m = 1e9; round(b, sizes[0] * 0.8, (q) => { const l = (q.x - b.x) ** 2 + (q.y - b.y) ** 2 + (q.z - b.z) ** 2; if (l < m) { m = l; n = q; } }); const up = b.y - island.heightAt(b.x, b.z); return m > (grid * (FULL && grid < 0.8 ? 1.6 : 2.7)) ** 2 ? up : Math.max((b.x - n.x) * n.n[0] + (b.y - n.y) * n.n[1] + (b.z - n.z) * n.n[2], up - air); };
             sizes.forEach((size, tier) => {
