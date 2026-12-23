@@ -618,14 +618,19 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             // Every swell that meets a sea stack is thrown back white, and the foam drifts off in rags: a skirt round the rock some ten
             // metres wide, torn, with green water showing through, wider down the wind. It is thick and white at the foot of the rock and thins
             // outward till it is only a milky place in the water, and nowhere has it an edge like cut paper.
-            const skirt = float(0).toVar(), milky = float(0).toVar();
+            const skirt = float(0).toVar(), milky = float(0).toVar(), heaped = float(1).toVar();
             If(length(xz.sub(vec2(-750, -395))).lessThan(210), () => {
                 const near = float(1e3).toVar();
                 for (const [sx, sz, r] of STACKS) { const v = xz.sub(vec2(sx, sz)).toConst(), l = length(v).toConst(); near.assign(min(near, l.sub(r).sub(max(dot(v, wind).div(max(l, 1)), 0).mul(5)))); }
                 const rag = wide.b.sub(0.42).mul(34).add(web.b.sub(0.5).mul(9)).toConst(), pulse = sin(t.mul(0.75).add(wide.b.mul(9))).mul(2.5);
                 const out_ = near.add(rag).sub(pulse).toConst();
                 const much = smoothstep(14.0, -5.0, out_).mul(0.62).mul(whole.mul(-0.3).add(1)).toConst(), body = mix(lace.mul(0.6).add(web.a.mul(0.18)).add(wide.g.mul(0.22)), 0.5, whole.mul(0.55));
-                skirt.assign(smoothstep(much.oneMinus().sub(0.2), much.oneMinus().add(0.24), body).mul(smoothstep(12.0, -5.0, out_).mul(0.62).add(0.3)).mul(web.b.mul(0.5).add(0.72)));
+                skirt.assign(smoothstep(much.oneMinus().sub(0.2), much.oneMinus().add(0.24), body).mul(smoothstep(12.0, -3.0, out_).mul(0.55).add(0.42)).mul(web.b.mul(0.3).add(0.84)));
+                // It is a thick thing there, thrown up in heaps with hollows between them: each heap is lit on the side of the sun, and the hollow behind it lies in
+                // its shade, where the light comes through water and air and is a cold green grey.
+                const pile = (at) => texture(foam.tex, at.div(23)).b.mul(0.5).add(texture(foam.tex, at.div(8.3).add(0.37)).r.mul(0.32)).add(texture(foam.tex, at.div(3.7).add(0.11)).g.mul(0.18)), sunward = normalize(uSunDir.xz);
+                const high = pile(xz).toConst(), lee = high.sub(pile(xz.add(sunward.mul(0.9)))).mul(3.2).add(high.sub(pile(xz.add(sunward.mul(2.6)))).mul(1.7)).toConst();
+                heaped.assign(clamp(lee.add(high.sub(0.42).mul(0.9)).add(0.86), 0.34, 1.3));
                 milky.assign(smoothstep(19.0, -2.0, out_).mul(wide.b.mul(0.6).add(0.55)).mul(0.5));
             });
             // the front of the sheet that runs up the sand pushes a thin line of froth before it, and leaves it there as it slides back
@@ -663,6 +668,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
                 const deepIn = smoothstep(0.62, 0.3, heaps).max(smoothstep(0.42, 0.05, lift).mul(0.7)).mul(smoothstep(0.04, 0.3, lift)).mul(saturate(surf.mul(2))).toConst();
                 milk.assign(milk.mul(mix(vec3(1.04), vec3(0.46, 0.54, 0.6), deepIn)));
             });
+            milk.assign(milk.mul(mix(vec3(1), mix(vec3(0.72, 0.95, 0.98), vec3(1), smoothstep(0.3, 0.9, heaped)).mul(heaped), smoothstep(0.05, 0.4, skirt))));
             // (foam a moment old lies under a skin of water: a pale cloud round the white)
             col.assign(mix(col, milk.mul(vec3(0.42, 0.62, 0.62)), max(saturate(breakers).mul(0.2), milky)));
             col.assign(mix(col, milk, white.mul(0.94)));
