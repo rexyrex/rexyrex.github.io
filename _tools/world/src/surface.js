@@ -11,7 +11,7 @@ import {
     positionWorld, cameraPosition, cameraViewMatrix, frontFacing, saturate, length, log2, exp2, step, dFdx, dFdy, select, renderGroup,
 } from 'three/tsl';
 import { smoothstep } from './tsl.js';
-import { VOLCANO } from './island.js';
+import { VOLCANO, SITES } from './island.js';
 import { LAYER, patch, turn, readLayer, grainAt, matte } from './ground.js';
 import { createTracks } from './tracks.js';
 import { sward } from './sward.js';
@@ -201,7 +201,8 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
 
         // what has walked along the trail
         const print = float(0).toVar();
-        if (tracks) If(trail.greaterThan(0.03).and(dist.lessThan(150.0)), () => {
+        // (not round the stone keys: the herd does not pass there)
+        if (tracks) If(trail.greaterThan(0.03).and(dist.lessThan(150.0)).and(length(xz.sub(vec2(SITES.typing.x, SITES.typing.z))).greaterThan(60.0)), () => {
             const t = tracks(xz, Dx.xz, Dy.xz).toConst(), k = smoothstep(0.1, 0.6, trail).mul(smoothstep(150.0, 90.0, dist)).toConst();
             s.assign(s.mul(k.mul(-0.35).add(1.0)).add(t.xy.mul(k).mul(1.15))); print.assign(t.z.mul(k));
             col.mulAssign(float(1).sub(print.mul(0.42))); rough.assign(mix(rough, 0.62, print.mul(0.6))); ao.mulAssign(float(1).sub(print.mul(0.35)));
