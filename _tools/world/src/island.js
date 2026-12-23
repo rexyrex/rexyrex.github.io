@@ -71,6 +71,30 @@ const fromLedge = (x, z) => smoothstep(34, 70, Math.min(Math.hypot(x - 294, z - 
 const LOG_CREST = [[305, 487], [309, 477], [312, 472]];
 export const LOG_RIB = (x, z) => smoothstep(19, 12, Math.hypot(x - 309, z - 462)) * smoothstep(6, 9, Math.hypot(x - 322, z - 478)) * smoothstep(8, 13, Math.hypot(x - 294, z - 484));
 
+// How far from the lake's middle, as its shore goes: spits and bays, but for the piece of shore the lagoon's stop looks
+// out from, which stays where it was drawn.
+const byMusic = (x, z) => 1 - smoothstep(95, 170, Math.hypot(x - 384, z - 256));
+const lakeDist = (x, z) => {
+    const d = Math.hypot(x - LAKE.x, (z - LAKE.z) * 1.25) + 18 * fbm2(x / 95 + 7, z / 95, 3);
+    return d > 420 ? d : d + (1 - byMusic(x, z)) * (92 * fbm2(x / 118 + 2.4, z / 118 - 4, 2) + 15 * perlin2(x / 31, z / 31) + 14);
+};
+// The sea's bed. It shelves slowly here and falls away close to the shore there; off the wide shelves there are bars of
+// sand, banks of reef with channels between them, and pools. (`o`: metres from the shore)
+const seabed = (x, z, o) => {
+    const calm = 1 - 0.75 * smoothstep(210, 110, Math.hypot(x - 136, z - 800)), broad = fbm2(x / 260 + 11, z / 260 - 3, 3);
+    const w = lerp(1, lerp(0.5, 2.3, smoothstep(-0.32, 0.38, broad)), calm), q = o < 26 ? o : 26 + (o - 26) / w;
+    let h = -(0.05 * Math.min(q, 60) + 0.11 * Math.max(0, Math.min(q, 160) - 60) + (-SEA_FLOOR - 14) * smoothstep(120, 520, q));
+    if (o > 18 && o < 420 && h > -26) {
+        const open = smoothstep(18, 60, o) * calm;
+        h += open * 1.5 * smoothstep(0.1, 0.5, perlin2((x + z) / 90, (x - z) / 34 + 3 * perlin2(x / 120, z / 120))) * smoothstep(-9, -2, h);
+        const reef = smoothstep(0.02, 0.24, fbm2(x / 74 + 40, z / 74, 3)) * open * smoothstep(-22, -7, h);
+        if (reef > 0) { const cut = smoothstep(0.72, 0.9, ridged2(x / 52 + 6, z / 52, 2)), head = -1.5 - 1.6 * ridged2(x / 17, z / 17, 3) + 1.2 * perlin2(x / 6, z / 6); h = lerp(h, Math.max(h, head), reef * (1 - cut)); }
+        h -= open * 3.2 * smoothstep(0.25, 0.6, perlin2(x / 48 - 9, z / 48 + 2)) * (1 - reef);
+        h = Math.min(h, -0.9 * open - 0.4);
+    }
+    return h;
+};
+
 // The height of the island's large shapes at (x, z). Everything else in the
 // world reads the baked grid (heightAt), not this.
 export function shapeHeight(x, z) {
@@ -78,8 +102,7 @@ export function shapeHeight(x, z) {
     const s = shoreDist(x, z);
     let h;
     if (s < 0) {
-        const o = -s;
-        h = -(0.05 * Math.min(o, 60) + 0.11 * Math.max(0, Math.min(o, 160) - 60) + (SEA_FLOOR * -1 - 14) * smoothstep(120, 520, o));
+        h = seabed(x, z, -s);
     } else {
         // beaches of uneven width; here and there no beach at all, just rock rising from the water
         const bw = 12 + 46 * smoothstep(-0.2, 0.5, fbm2(x / 210 + 20, z / 210 - 7, 3));
@@ -235,17 +258,21 @@ export function shapeHeight(x, z) {
     // lake, and the river that feeds and drains it. Both sit at sea level, so
     // the one water surface serves the sea, the river and the lake.
     {
-        const dl = Math.hypot(x - LAKE.x, (z - LAKE.z) * 1.25) + 18 * fbm2(x / 95 + 7, z / 95, 3);
-        const lake = -5.2 * smoothstep(LAKE.r, LAKE.r * 0.25, dl) - 0.9 + 3.2 * smoothstep(LAKE.r * 0.82, LAKE.r * 1.25, dl) + 0.05 * Math.max(0, dl - LAKE.r * 1.25);
+        // (its bank is a mud flat a stone's throw wide in one place, and in the next the trees' roots hang over the water)
+        const dl = lakeDist(x, z), own = byMusic(x, z), flat = lerp(smoothstep(-0.25, 0.3, fbm2(x / 63 - 8, z / 63, 2)), 1, own);
+        let lake = -5.2 * smoothstep(LAKE.r, LAKE.r * 0.25, dl) - 0.9 + 3.2 * smoothstep(LAKE.r * lerp(0.97, 0.82, flat), LAKE.r * lerp(1.06, 1.25, flat), dl) + 0.05 * Math.max(0, dl - LAKE.r * 1.25);
+        // (where the river comes in it has dropped what it carried: bars of mud, just awash)
+        const delta = (1 - own) * smoothstep(74, 30, Math.hypot(x - 322, (z - 112) * 1.2)); if (delta > 0) lake += delta * Math.max(0, 0.35 - lake) * smoothstep(-0.05, 0.28, perlin2(x / 21, z / 11));
         const pr = polyDist(x, z, RIVER);
         const dr = pr[0] + 9 * perlin2(x / 46, z / 46) + 3 * perlin2(x / 13, z / 13);
         const tr = Math.min(1, pr[1] / 0.42);                       // 0 at the spring, 1 by the lake
         const half = 0.6 + 9.5 * Math.pow(tr, 0.8) * (0.75 + 0.5 * (0.5 + 0.5 * perlin2(x / 60 + 5, z / 60)));
-        const bank = 5 + 8 * tr;
-        const bed = -(0.25 + 1.5 * tr) + (2.3 + 1.5 * tr) * smoothstep(half, half + bank, dr) + 0.024 * Math.pow(Math.max(0, dr - half - bank), 1.28);
+        // (a bar of silt on one side, a cut bank on the other)
+        const bank = 2.5 + 3 * tr + (4 + 13 * tr) * smoothstep(-0.15, 0.4, perlin2(x / 37 + 2, z / 37));
+        const bed = -(0.25 + 1.5 * tr) + (2.3 + 1.5 * tr) * smoothstep(half, half + bank, dr) + 0.024 * Math.pow(Math.max(0, dr - half - 5 - 8 * tr), 1.28);
         // each only reshapes the ground near it, so hills further off keep their height (and the spring least of all,
         // or it would take the foot of the mountain away)
-        const wl = smoothstep(LAKE.r * 2.3, LAKE.r * 1.15, dl), near = smoothstep(0, 0.22, pr[1]), wr = smoothstep(lerp(105, 200, near), lerp(26, 70, near), dr);
+        const wl = smoothstep(LAKE.r * 2.3, LAKE.r * 1.15, dl), near = smoothstep(70, 250, Math.hypot(x - RIVER[0][0], z - RIVER[0][1])), wr = smoothstep(lerp(105, 200, near), lerp(26, 70, near), dr);
         if (wl > 0) h = lerp(h, smin(h, lake, 7), wl);
         if (wr > 0) h = lerp(h, smin(h, bed, 7), wr);
     }
@@ -396,7 +423,7 @@ export function createIsland(N = 1024) {
 
                 // moisture: lowlands, river and lake margins, sheltered ground
                 const dr = polyDist(x, z, RIVER)[0];
-                const dl = Math.hypot(x - LAKE.x, (z - LAKE.z) * 1.25) - LAKE.r;
+                const dl = lakeDist(x, z) - LAKE.r;
                 const wet = clamp(Math.max(smoothstep(110, 8, dr), smoothstep(90, 0, dl)) * smoothstep(-3, 0.4, h), 0, 1);
 
                 const dv = Math.hypot(x - VOLCANO.x, z - VOLCANO.z);

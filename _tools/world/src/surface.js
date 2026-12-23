@@ -89,7 +89,8 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         const forest = smoothstep(0.34, 0.66, veg.add(nm.g.sub(0.5).mul(0.3)).add(ns.r.sub(0.5).mul(0.2)));
         const cover = smoothstep(0.06, 0.3, veg.add(nm.g.sub(0.5).mul(0.3)).add(ns.r.sub(0.5).mul(0.26))).mul(float(1).sub(volcanic.mul(0.8))).mul(float(1).sub(strata.mul(0.85)));
         const beach = float(1).sub(smoothstep(2.4, 5.6, h.add(nb.r.sub(0.5).mul(2.2)).add(ns.r.sub(0.5).mul(1.3)).add(noise(xz, 1.9).g.sub(0.5).mul(1.1)))).mul(float(1).sub(strata.mul(0.6))).mul(coast).toConst();
-        const bank = wet.mul(smoothstep(2.5, 0.5, h.add(nm.r.sub(0.5).mul(1.6)))).mul(float(1).sub(coast)).toConst();
+        // (mud as far as the water comes and goes: a wide strip where the bank is a flat, and in the next bay hardly any)
+        const bank = wet.mul(smoothstep(mix(0.7, 2.3, smoothstep(0.42, 0.6, nb.g.mul(0.5).add(nm.r.mul(0.5)))), 0.25, h.add(nm.r.sub(0.5).mul(1.1)).add(ns.g.sub(0.5).mul(0.5)))).mul(float(1).sub(coast)).toConst();
         const dry = max(strata, smoothstep(0.25, 0.6, volcanic)).toConst();
         const stony = max(dry, max(smoothstep(0.58, 0.86, nm.b.mul(0.8).add(ns.a.mul(0.2)).add(ns.r.sub(0.5).mul(0.24))).mul(0.62), smoothstep(0.07, 0.2, slope).mul(smoothstep(0.35, 0.6, ns.r)))).toConst();
         const w = [];
@@ -102,7 +103,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         // (a trail is trodden down to bare earth, fine as flour, with what stones there were pushed to its sides)
         over(smoothstep(0.25, 0.75, trail.add(ns.g.sub(0.5).mul(0.4))).mul(float(1).sub(strata)).mul(0.92), LAYER.mud);
         over(bank.mul(0.95), LAYER.mud);
-        over(bank.mul(smoothstep(0.42, 0.62, nm.a.mul(0.5).add(ns.r.mul(0.5)))).mul(smoothstep(1.3, 0.3, h)), LAYER.pebbles);
+        over(bank.mul(smoothstep(0.5, 0.66, nm.a.mul(0.5).add(ns.r.mul(0.5)))).mul(smoothstep(1.0, 0.3, h)).mul(0.8), LAYER.pebbles);
         over(beach, LAYER.sand);
         // (what the swell sorts out of a beach lies in long patches near the water)
         over(beach.mul(smoothstep(0.58, 0.72, nm.r.mul(0.6).add(ns.a.mul(0.4)))).mul(smoothstep(1.7, 0.7, h)).mul(0.6), LAYER.pebbles);
@@ -122,8 +123,10 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         // smaller than a pixel by then, and what is wanted is that it goes on having patches.
         const zoom = floor(clamp(log2(dist.div(42.0)).mul(0.5), 0.0, 2.0).add(grainAt(1))).toConst(), grow = pow(4.0, zoom).toConst();
         const close = smoothstep(17.0, 9.0, dist).mul(float(1).sub(min(zoom, 1.0))).toConst();
+        // (Stones are stones at any size, but a leaf the size of a cow is not: of grass and litter only the patches are read.)
         const lay = (layer, tile, k) => {
-            const size = tile.mul(grow).toConst(), p = patch(xz.div(size).add(zoom.mul(0.37)), grainAt(k), 1.0).toVar(), dx = Dx.xz.div(size).toConst(), dy = Dy.xz.div(size).toConst();
+            const soft = select(layer.equal(LAYER.grass).or(layer.equal(LAYER.litter)), min(zoom, 1.0).mul(7.0).add(1.0), float(1)).toConst();
+            const size = tile.mul(grow).toConst(), p = patch(xz.div(size).add(zoom.mul(0.37)), grainAt(k), 1.0).toVar(), dx = Dx.xz.div(size).mul(soft).toConst(), dy = Dy.xz.div(size).mul(soft).toConst();
             if (RELIEF) If(close.greaterThan(0.01), () => {
                 const v = cameraPosition.sub(P).toConst(), low = float(0.62).sub(readLayer(ground.color, layer, p, dx, dy).a);
                 p.xy.subAssign(turn(v.xz.div(max(v.y, dist.mul(0.3))).mul(low).mul(deep.element(layer)).mul(close).div(size), p));
@@ -334,6 +337,9 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         // the bed of the sea and the lagoon
         const under = smoothstep(0.1, -0.7, h).toConst();
         col.assign(mix(col, mix(col.mul(1.35), vec3(0.32, 0.27, 0.18), 0.6).mul(mix(1.0, 0.45, smoothstep(-1.0, -14.0, h))), under.mul(loose)));
+        // (off the coast sea grass grows on the sand in dark meadows, and the reefs are brown with weed)
+        const meadow = smoothstep(0.52, 0.62, nb.r.mul(0.45).add(nm.r.mul(0.35)).add(ns.r.mul(0.2)).add(smoothstep(0.02, 0.09, slope).mul(0.09))).mul(smoothstep(-1.1, -2.2, h.add(nm.g.sub(0.5)))).mul(smoothstep(-19.0, -9.0, h)).mul(coast).toConst();
+        col.assign(mix(col, mix(vec3(0.03, 0.045, 0.022), vec3(0.07, 0.055, 0.03), nm.b), meadow.mul(0.86)));
 
         // ---- what stands on it ---------------------------------------------------------------------------
         if (footprints) {
