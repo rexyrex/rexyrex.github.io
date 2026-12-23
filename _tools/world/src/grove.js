@@ -19,7 +19,7 @@ import { timeWas, tellStep } from './breeze.js';
 // gives back a twenty-fifth of that as it came, uncoloured: next to the green and red a leaf scatters that is little, but
 // of blue it scatters next to none, and there it is most of what one sees. So the inside of a tree is a dim blue green, not
 // the brown black of the leaves' own colour in the dark.)
-const DEEP = vec3(1.3, 1.75, 3.4), LEAST = 0.13;           // (and never less than this much of the sky: a wood is dim inside and one can see into it)
+const DEEP = vec3(1.35, 1.65, 2.5), LEAST = 0.36;           // (and never less than this much of the sky: a wood is dim inside and one can see into it)
 class LeafLight extends THREE.PhysicalLightingModel {
     constructor(through, open, gloss, crown) { super(); this.through = through; this.open = open; this.gloss = gloss; this.crown = crown; }
     direct(data, builder) {
@@ -383,9 +383,12 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         // the sun, and what comes back from the land and sea on the other side of the sky
         const c0 = tl.r.div(LIT), lean = tl.gb.sub(0.5).div(LEAN), from = (az) => { const w = iB.x.add(az); return varying(vec2(cos(w), sin(w))); }, toS = from(sunAz), lit = c0.add(dot(lean, toS));
         // (against the sun it is the light that has come through the leaves that is seen, greener and yellower)
-        const seenFrom = varying(vec2(smoothstep(0.1, 0.9, dot(toEye, sunDir).negate()), smoothstep(90, 330, dist))), against = seenFrom.x;
+        const seenFrom = varying(vec4(smoothstep(0.1, 0.9, dot(toEye, sunDir).negate()), smoothstep(90, 330, dist), dot(boardR, sunDir), dot(toEye, sunDir))), against = seenFrom.x;
         const albedo = tc.rgb.mul(tc.rgb).mul(tint); m.leafNode = albedo.mul(mix(vec3(1), LEAFTINT, against.mul(0.75))); m.colorNode = vec4(albedo, 1);
-        m.sunNode = max(lit, 0).mul(against.mul(0.5).add(1.12)); m.fillNode = max(c0.sub(dot(lean, toS)), 0); m.sunV = sunDir3.transformDirection(cameraViewMatrix);
+        // A crown is round, and from far off that is what one sees of it: one side in the light and the other not. A mean over
+        // thousands of leaves that lie every way has lost that, so it is given back: the board is read as the front of a drum.
+        const across = on.x.mul(2).sub(1), drum = across.mul(seenFrom.z).add(sqrt(max(float(1).sub(across.mul(across)), 0)).mul(seenFrom.w)).add(on.y.sub(0.5).mul(0.5));
+        m.sunNode = max(lit, 0).mul(against.mul(0.5).add(1.12)).mul(mix(0.6, 1.22, smoothstep(-0.55, 0.65, drum))); m.fillNode = max(c0.sub(dot(lean, toS)), 0); m.sunV = sunDir3.transformDirection(cameraViewMatrix);
         // what sees much of the sun's round sees much of the sky; and it faces the way most of its light comes from
         const outward = varying(vec4(cos(iB.x), sin(iB.x), 0, 0)), wl2 = vec2(lean.x.mul(outward.x).add(lean.y.mul(outward.y)), lean.y.mul(outward.x).sub(lean.x.mul(outward.y)));
         m.normalNode = normalize(vec3(wl2.x.mul(2.2), 0.55, wl2.y.mul(2.2)).add(varying(toEye).mul(0.25))).transformDirection(cameraViewMatrix); m.aoNode = saturate(c0.div(0.4)).pow(1.1).mul(1 - LEAST).add(LEAST);
