@@ -206,12 +206,16 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
         const s = max(float(1).sub(mu), 0), rim = float(1 - Math.cos(0.00475)), x = saturate(s.div(rim));      // 0 at the middle, 1 at the limb
         const edge = smoothstep(1.06, 0.94, s.div(rim)), deep = sqrt(max(float(1).sub(x), 0));
         const disc = vec3(1).sub(vec3(0.42, 0.52, 0.66).mul(float(1).sub(deep))).mul(edge).mul(220);
-        return uSunColor.mul(disc.add(exp(s.mul(-5200)).mul(1.3)).add(exp(s.mul(-900)).mul(0.24)).add(exp(s.mul(-160)).mul(0.055)));
+        return uSunColor.mul(disc.add(exp(s.mul(-5200)).mul(1.3)).add(vec3(1.0, 0.9, 0.74).mul(exp(s.mul(-900)).mul(0.26).add(exp(s.mul(-210)).mul(0.075)))));
     };
 
     // everything overhead along a ray, clouds and all, without the disc
     const skyAlong = (ro, rd, opt) => {
-        const sky = skyLookup(rd).toVar(), clear = vec3(sky).toConst();
+        // One lobe stands for all the dust in the air when the light of the whole sky is worked out, and that is enough for a
+        // light; looked at, it lays a grey veil a hand wide round the sun. The dust that does this is coarse, and throws
+        // most of its light much closer to the disc (see sunGlow): out here the sky is still blue.
+        const off = max(dot(rd, uSunDir).oneMinus(), 0).toConst();
+        const sky = skyLookup(rd).mul(mix(vec3(1), vec3(0.50, 0.60, 0.77), exp(off.mul(-6.5)).mul(smoothstep(0.0, 0.016, off).mul(0.75).add(0.25)))).toVar(), clear = vec3(sky).toConst();
         const high = clouds.cirrus(ro, rd, opt.drift, clear).toConst();
         sky.assign(mix(sky, high.rgb, high.a));
         const low = clouds.march(ro, rd, { ...opt, sky: clear }).toConst();
@@ -299,7 +303,7 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
             const z = perspectiveDepthToViewZ(viewportDepthTexture(screenUV).r, cameraNear, cameraFar).negate(), ahead = normalize(positionView).z.negate();
             // (the sea past the far plane has no depth of its own, but it is certainly behind them)
             const limit = select(z.greaterThan(cameraFar.mul(0.9)), 1e6, z.div(max(ahead, 0.05)));
-            const c = clouds.march(cameraPosition, dir, { steps: quality.clouds.above, sunSteps: 3, limit, fine: quality.post >= 2, jitter: quality.taa ? grain() : float(0.5), two: quality.taa, drift: clouds.uDrift, churn: clouds.uChurn, sky: airColor(dir).thin });
+            const c = clouds.march(cameraPosition, dir, { steps: quality.clouds.above, sunSteps: 3, limit, fine: quality.post >= 1, jitter: quality.taa ? grain() : float(0.5), two: quality.taa, drift: clouds.uDrift, churn: clouds.uChurn, sky: airColor(dir).thin });
             out.assign(vec4(c.rgb, c.a.oneMinus()));
         });
         return out;

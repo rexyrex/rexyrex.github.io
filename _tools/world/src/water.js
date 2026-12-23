@@ -298,7 +298,8 @@ export function createWater({ terrain, atmosphere, quality }) {
         });
 
         // ---- the sun in it: how many facets are turned just so
-        const shade = terrain.sunVisAt(xz).mul(atmosphere.cloudShadow(P)).toConst();
+        // (from high up a cloud's shadow on the sea is no black hole: light comes in under it from the bright water all round)
+        const shade = mix(terrain.sunVisAt(xz).mul(atmosphere.cloudShadow(P)), 1.0, aloft.mul(open).mul(0.42)).toConst();
         const H = normalize(V.add(uSunDir)).toConst(), want = H.xz.negate().div(H.y).sub(slope).toConst();
         const down = dot(want, wind), side = dot(want, vec2(-WIND[1], WIND[0])), vd = lost.mul(1.16).add(0.0006), vs = lost.mul(0.84).add(0.0006);
         const facets = exp(down.mul(down).div(vd).add(side.mul(side).div(vs)).mul(-0.5)).div(sqrt(vd.mul(vs)).mul(2 * PI));

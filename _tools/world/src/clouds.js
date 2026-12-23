@@ -191,7 +191,9 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
                 const col = column(p.xz, drift).toConst();
                 const wide = mark ? t.mul(0.008).add(25).toConst() : float(0);
                 const clear = roomTo(p, col).add(wide).toConst();
-                If(clear.lessThan(0), () => { t.addAssign(max(clear.negate().mul(stride).div(max(flat, 0.35)), px.mul(1.5))); Continue(); });
+                // (a ray that comes down steeply from above falls toward the tops as fast as it goes along: it may leap no further
+                // than that, or it lands on the far side of a low cloud, and that cloud is dots)
+                If(clear.lessThan(0), () => { t.addAssign(max(clear.negate().mul(stride).div(max(max(flat, rd.y.mul(-1.15)), 0.35)), px.mul(1.5))); Continue(); });
                 const b = body(p, col, drift, churn), s = float(b.s).toVar(), crease = float(b.crease).toVar();
                 const near = fine ? smoothstep(18000.0, 3000.0, t).mul(mix(0.6, 1.0, col.y)).toConst() : float(0);
                 if (fine) If(s.greaterThan(-32).and(s.lessThan(70)), () => {
@@ -239,7 +241,7 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
                 const amb = skyLookup(vec3(0, 1, 0)).mul(mix(0.18, 0.62, h01)).add(skyLookup(vec3(rd.x, 0.25, rd.z)).mul(mix(0.16, 0.26, h01))).add(uSunColor.mul(vec3(0.021, 0.023, 0.024)).mul(mix(1.0, 0.5, h01))).mul(open);
                 // Daylight also soaks down through the cloud from its top. Under the middle of a big one little of it arrives, toward
                 // the rim and through the thin places more and more: that is what gives a base its shape
-                const above = max(what.x.sub(at.y), 0).mul(mix(1.35, 0.6, what.z)), soaked = uSunColor.mul(0.072).add(skyLookup(vec3(0, 1, 0)).mul(0.3)).mul(exp(above.mul(-1 / 210)));
+                const above = max(what.x.sub(at.y), 0).mul(mix(1.35, 0.6, what.z)), soaked = uSunColor.mul(0.072).add(skyLookup(vec3(0, 1, 0)).mul(0.3)).mul(exp(above.mul(-1 / 270)));
                 return uSunColor.mul(sun).mul(mix(0.8, 1.0, open)).mul(1.55).add(amb).add(soaked.mul(h01.oneMinus()));
             };
             if (two) {
