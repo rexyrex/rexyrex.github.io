@@ -18,7 +18,7 @@ import {
 import { smoothstep, time, grain } from './tsl.js';
 import { createWaves, SIZES, PER_OCTAVE } from './waves.js';
 import { createFoam } from './foam.js';
-import { LAKE, shapeHeight } from './island.js';
+import { LAKE, STACKS, shapeHeight } from './island.js';
 
 const PI = Math.PI, WIND = [0.93, 0.367];
 const SURF = { period: 6.8, length: 17, run: 0.3 };              // seconds between breakers, metres between them over the shallows
@@ -575,7 +575,19 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
                     brim.assign(mix(film, max(P.y.sub(terrain.gridHeight(xz.add(rag))), 0).add(film.mul(0.25)), far));
                     more.addAssign(min(far.mul(across.mul(1.5).add(0.8).add(min(steep, 2.0).mul(1.6))).mul(alive), 2.7));
                 });
-                wash.assign(smoothstep(more.mul(0.7), 0.03, brim).mul(0.34).add(smoothstep(more.mul(2.4), 0.2, brim).mul(0.17).mul(far.mul(0.7).add(1))).mul(mix(1.0, alive, far)).mul(open).mul(smoothstep(18.0, 3.0, s.off).mul(0.2).add(1)).mul(sin(t.mul(0.92).add(s.lag.mul(6.3))).mul(0.16).add(0.84)).mul(level.mul(0.5).add(0.5)));
+                // (Where rock goes straight down into the sea the swell has no beach to die on: it climbs the wall and falls back white, all along its foot.)
+                const wall = smoothstep(0.35, 1.1, steep).mul(smoothstep(20.0, 60.0, dist)).toConst();
+                more.addAssign(wall.mul(alive).mul(sin(t.mul(0.7).add(s.lag.mul(9))).mul(0.5).add(1.6)));
+                wash.assign(smoothstep(more.mul(0.7), 0.03, brim).mul(0.34).add(smoothstep(more.mul(2.4), 0.2, brim).mul(0.17).mul(far.mul(0.7).add(1))).mul(mix(1.0, alive, far)).mul(open).mul(smoothstep(18.0, 3.0, s.off).mul(0.2).add(1)).mul(sin(t.mul(0.92).add(s.lag.mul(6.3))).mul(0.16).add(0.84)).mul(level.mul(0.5).add(0.5)).mul(wall.mul(0.5).add(1)));
+            });
+            // Every swell that meets a sea stack is thrown back white, and the foam drifts off in rags: a skirt round the rock some ten
+            // metres wide, torn, with green water showing through, wider down the wind.
+            If(length(xz.sub(vec2(-750, -395))).lessThan(210), () => {
+                const near = float(1e3).toVar();
+                for (const [sx, sz, r] of STACKS) { const v = xz.sub(vec2(sx, sz)).toConst(), l = length(v).toConst(); near.assign(min(near, l.sub(r).sub(max(dot(v, wind).div(max(l, 1)), 0).mul(5)))); }
+                const rag = wide.b.sub(0.42).mul(34).add(web.b.sub(0.5).mul(9)).toConst(), pulse = sin(t.mul(0.75).add(wide.b.mul(9))).mul(2.5);
+                const out_ = near.add(rag).sub(pulse).toConst();
+                wash.assign(max(wash, smoothstep(13.0, 1.0, out_).mul(0.4).add(smoothstep(3.0, -3.0, out_).mul(0.2)).mul(whole.mul(-0.3).add(1))));
             });
             // the front of the sheet that runs up the sand pushes a thin line of froth before it, and leaves it there as it slides back
             // (seen from close by only: farther off it would draw an outline round every reef that comes near the surface)
