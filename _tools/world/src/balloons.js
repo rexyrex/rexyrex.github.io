@@ -6,11 +6,10 @@
 // and where each is at a moment is a function of the clock (on both sides: see `where`).
 import * as THREE from 'three/webgpu';
 import {
-    Fn, attribute, vec2, vec3, float, mix, max, min, abs, atan, reflect, normalize, dot, cross, sin, cos, pow, exp, length, saturate, texture, positionGeometry, normalGeometry, normalLocal, cameraPosition, cameraProjectionMatrix, screenSize, positionWorld, varying, output, vec4, uniform,
+    Fn, attribute, vec2, vec3, float, mix, max, min, atan, reflect, normalize, dot, cross, sin, cos, pow, exp, length, saturate, texture, positionGeometry, normalGeometry, normalLocal, cameraPosition, cameraProjectionMatrix, screenSize, positionWorld, varying, output, vec4, uniform,
 } from 'three/tsl';
 import { smoothstep, time, grain } from './tsl.js';
 import { mulberry32, lerp } from './noise.js';
-import { SITES } from './island.js';
 import { turned } from './shapes.js';
 import { thins } from './far.js';
 import { moves } from './motion.js';

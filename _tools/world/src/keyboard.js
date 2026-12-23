@@ -3,7 +3,7 @@
 // throws one wall's shadow on the other, and years of dirt lie at the bottom. A key that is struck lights up from there.
 import * as THREE from 'three/webgpu';
 import {
-    Fn, attribute, uniformArray, texture, vec2, vec3, vec4, float, mix, max, min, abs, normalize, dot, exp, length, saturate, normalGeometry, positionWorld, cameraPosition, varying, int, instanceIndex, positionGeometry, step,
+    Fn, attribute, uniformArray, texture, vec2, vec3, vec4, float, mix, max, min, normalize, dot, exp, length, saturate, normalGeometry, positionWorld, cameraPosition, varying, int, step,
 } from 'three/tsl';
 import { smoothstep } from './tsl.js';
 import { mulberry32, lerp } from './noise.js';
