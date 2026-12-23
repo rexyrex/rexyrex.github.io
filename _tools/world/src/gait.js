@@ -18,7 +18,7 @@ const blinkAt = (t, s) => { let c = 0; for (let j = 0; j < 2; j++) { const every
 // animal's own metres, from its middle). The ball is the joint the toes start from.
 export class Feet {
     constructor(animal, spec, o = {}) {
-        this.a = animal; this.o = { lift: 0.32, time: 0.55, far: 0.3, sink: 0.02, ...o }; const by = (n) => animal.species.bones[animal.species.index.get(n)];
+        this.a = animal; this.o = { lift: 0.32, time: 0.55, far: 0.3, sink: 0.02, roll: 0.75, ...o }; const by = (n) => animal.species.bones[animal.species.index.get(n)];
         this.f = spec.map((q) => {
             const [H, K, A, B] = [q.hip, q.knee, q.ankle, q.ball].map(by), sd = B.z < 0 ? -1 : 1;
             return { ...q, sd, H, K, A, B, l1: Math.hypot(K.x - H.x, K.y - H.y), l2: Math.hypot(A.x - K.x, A.y - K.y), a1: Math.atan2(K.y - H.y, K.x - H.x), a2: Math.atan2(A.y - K.y, A.x - K.x), tilt: Math.atan2((A.z - H.z), H.y - A.y), fx: A.x - B.x, fy: A.y - B.y, fz: A.z - B.z,
@@ -40,6 +40,15 @@ export class Feet {
         }
         if (!busy && worst) { const f = worst, h = this.a.heading; this.a.heading = h + rate * T * 0.8; this.spot(f, f.to, f.dx || 0, f.dz || 0); this.a.heading = h; f.from[0] = f.x; f.from[1] = f.z; f.from[2] = f.turn; f.y0 = f.y; f.t0 = t; }
     }
+    // The feet of an animal on the march, from nothing but how far it has come. track(d, out) says where on its way it is
+    // after d metres: [x, z, heading]. Each foot stands where the middle of its step falls and is carried to the next.
+    march(track, d, stride, duty) {
+        const s = this.a.scale; for (const f of this.f) {
+            const c = d / stride + f.beat, n = Math.floor(c), u = c - n, put = (m, out) => { track((m - f.beat + duty / 2) * stride, _w); const fx = Math.sin(_w[2]), fz = -Math.cos(_w[2]), ah = f.home[0] * s, ou = f.home[1] * f.sd * s; out[0] = _w[0] + fx * ah - fz * ou; out[1] = _w[1] + fz * ah + fx * ou; out[2] = _w[2]; };
+            if (f.n !== n) { f.n = n; put(n, f.to); } if (u < duty) { f.x = f.to[0]; f.z = f.to[1]; f.turn = f.to[2]; f.up = 0; if (f.step !== n) { f.step = n; this.ground(f, f.x, f.z); f.y1 = f.y; } }
+            else { if (f.step !== n + 0.5) { f.step = n + 0.5; f.y0 = this.a.island.heightAt(f.to[0], f.to[1]); put(n + 1, f.from); f.y1 = this.a.island.heightAt(f.from[0], f.from[1]); f.next = f.from.slice(); } const v = (u - duty) / (1 - duty), e = sstep(0, 1, v); f.x = lerp(f.to[0], f.next[0], e); f.z = lerp(f.to[1], f.next[1], e); f.turn = f.to[2] + wrap(f.next[2] - f.to[2]) * e; f.y = lerp(f.y0, f.y1, e); f.up = Math.sin(Math.PI * Math.pow(v, 0.8)); }
+        }
+    }
     // the joints of each leg, from where the body now is. `lean`: how far the foot's long bone follows the foot's place
     solve(lean = 0.38) {
         const a = this.a, B = a.bone, m = a.mesh, s = a.scale, h = a.heading, fx = Math.sin(h), fz = -Math.cos(h);
@@ -48,7 +57,7 @@ export class Feet {
             _m.identity(); for (let p = B[f.hip].parent; p && p.isBone; p = p.parent) { p.updateMatrix(); _m.premultiply(p.matrix); }
             const e = _m.elements, rz = Math.atan2(e[1], Math.hypot(e[0], e[2])), rx = Math.atan2(e[6], e[5]);
             const wx = f.x - m.position.x, wz = f.z - m.position.z, bx = (wx * fx + wz * fz) / s, bz = (-wx * fz + wz * fx) / s, by = (f.y - m.position.y) / s - this.o.sink + f.B.y + f.up * this.o.lift;
-            const back = cl(bx - f.B.x, -1.2, 1.2), phi = lean * back - f.up * 0.75, c = Math.cos(phi), n = Math.sin(phi);
+            const back = cl(bx - f.B.x, -1.2, 1.2), phi = lean * back - f.up * this.o.roll, c = Math.cos(phi), n = Math.sin(phi);
             // the ankle, seen from the hip
             _a.set(bx + f.fx * c - f.fy * n, by + f.fx * n + f.fy * c, bz + f.fz).applyMatrix4(_m.invert()).sub(B[f.hip].position);
             const roll = -(Math.atan2(_a.z, -_a.y) - f.tilt), dy = -Math.hypot(_a.y, _a.z), dx = _a.x, d = cl(Math.hypot(dx, dy), Math.abs(f.l1 - f.l2) * 1.02, (f.l1 + f.l2) * 0.998), dir = Math.atan2(dy, dx);
@@ -60,7 +69,7 @@ export class Feet {
         }
     }
 }
-const _s = [0, 0, 0], wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+const _s = [0, 0, 0], _w = [0, 0, 0], wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 
 // ---- a tail that comes after: each length of it follows the one before, late
 export class Tail {
@@ -122,4 +131,41 @@ export function rexMove(a, t, dt) {
     }
     B.jaw.rotation.set(0, 0, jaw); blink(a, t, s, 0.1);
     F.solve();
+}
+
+// ==== the plant-eaters ============================================================
+// stride: metres covered while each foot steps once; duty: how much of that a foot stands; low: how far the body sinks into
+// its knees when it walks; roll, lean: how much the long bone of the foot tips when it is lifted, and as it falls behind
+const HERD = {
+    hadro: { stride: 2.5, duty: 0.64, low: 0.05, lift: 0.26, roll: 0.75, lean: 0.36, tail: 5, home: [[0.42, 0.18], [0.16, -0.16]] },
+    trike: { stride: 1.7, duty: 0.68, low: 0.07, lift: 0.17, roll: 0.55, lean: 0.30, tail: 3, home: [[0.14, 0.12], [0.02, -0.06]] },
+    sauropod: { stride: 3.2, duty: 0.72, low: 0.16, lift: 0.34, roll: 0.42, lean: 0.24, tail: 5, home: [[0.22, 0.30], [0.05, -0.12]] },
+};
+// (a slow walk: left hind, left fore, right hind, right fore, a quarter of a step apart)
+export function herdSetup(a) {
+    const h = a.gaitOf = HERD[a.species.key], S = a.species.bones, at = (n) => S[a.species.index.get(n)], spec = [];
+    for (const [i, sd] of [[0, 'L'], [1, 'R']]) { const b = at('toe' + sd), q = at('fing' + sd); spec.push({ side: sd, hip: 'thigh' + sd, knee: 'shin' + sd, ankle: 'foot' + sd, ball: 'toe' + sd, beat: i * 0.5, idle: h.home[i][0], home: [b.x, Math.abs(b.z)] }, { side: sd, hip: 'arm' + sd, knee: 'fore' + sd, ankle: 'hand' + sd, ball: 'fing' + sd, back: true, beat: i * 0.5 + 0.22, idle: h.home[i][1], home: [q.x, Math.abs(q.z)] }); }
+    a.feet = new Feet(a, spec, { lift: h.lift, roll: h.roll, time: 0.9, far: 0.3 * a.species.def.hip / 2.7, sink: 0.015 }); a.tail = new Tail(a, h.tail); a.was = 0; a.rate = 0;
+}
+export function herdMove(a, t, dt) {
+    const B = a.bone, h = a.gaitOf, F = a.feet, s = a.seed, key = a.species.key, H = a.species.def.hip, walking = !!a.track, k = walking ? 1 : 0, r = a.root;
+    if (walking) F.march(a.track, a.gone, h.stride * a.scale, h.duty);
+    else {
+        // standing about: now and then a foot is put down somewhere else
+        for (const f of F.f) { const e = Math.floor(t / 23 + f.beat * 1.7), q = hash(e, s + f.beat * 9 + f.sd); f.dx = f.idle * (0.6 + 0.8 * q) + 0.10 * (q - 0.5); f.dz = 0.08 * (hash(e, s + 3 + f.beat) - 0.5); }
+        if (!F.set) { F.plant(); for (const f of F.f) { F.spot(f, _s, f.dx, f.dz); f.x = _s[0]; f.z = _s[1]; f.to[0] = f.x; f.to[1] = f.z; F.ground(f, f.x, f.z); } a.mesh.position.y = F.level(); } if (dt > 0) F.follow(t, 0, 0);
+    }
+    if (dt > 0) a.tail.step(dt);
+    const br = breathing(t, 5.2 + s, s), slow = Math.sin(t * 0.23 + s * 17), slow2 = Math.sin(t * 0.37 + s * 5.3), ph = walking ? (a.gone / (h.stride * a.scale)) * Math.PI * 2 : 0, reach = sstep(0.3, 0.8, a.reach || 0);
+    let back = 0, fore = 0; for (const f of F.f) if (f.back) fore += f.y / 2; else back += f.y / 2; const span = Math.abs(F.f[1].home[0] - F.f[0].home[0]) * a.scale, pitch = cl(Math.atan2(fore - back, span), -0.4, 0.4) * 0.85, dip = key === 'hadro' ? 0.10 * reach : key === 'trike' ? 0.05 * reach : 0;
+    r.position.set(a.rootRest.x, a.rootRest.y + (back - a.mesh.position.y) / a.scale - (k ? h.low : 0.012 * H) + k * 0.008 * H * Math.cos(ph * 2) + 0.003 * H * br, k * 0.016 * H * Math.sin(ph + 0.6) + (1 - k) * 0.008 * H * slow); r.position.x += Math.sin(pitch) * a.rootRest.y * 0.4;
+    r.rotation.set(-k * 0.022 * Math.sin(ph + 0.6), k * 0.035 * Math.sin(ph + 1.2), pitch - dip + k * 0.010 * Math.sin(ph * 2 + 1));
+    const sway = -k * 0.030 * Math.sin(ph + 1.2), chest = 1 + 0.022 * br; B.chest.rotation.set(0, sway, -dip * 0.6 + 0.004 * br); B.chest.scale.set(1, 1, chest);
+    const T = h.tail; for (let i = 1; i <= T; i++) B['tail' + i].rotation.set(0, a.tail.yaw(i) + (0.020 + 0.010 * i) * Math.sin(t * 0.55 - i * 0.7 + s * 3) + 0.03 * slow + k * 0.030 * Math.sin(ph + 0.9 - i * 0.55), (key === 'sauropod' ? 0.02 : -0.012) + 0.012 * Math.sin(t * 0.41 - i * 0.6 + s) - (i === 1 ? r.rotation.z * 0.6 : 0));
+    // ---- where it looks; how its neck goes down to the water or the ground, and how a long neck nods as it walks
+    const quiet = 1 - 0.75 * reach, yaw = (0.42 * glance(t, 9.3, s + 1, 0.28) + 0.05 * slow2) * quiet * (1 - 0.6 * k), nod = (0.14 * glance(t + 2, 8.7, s + 2, 0.28) + 0.03 * slow) * quiet, step = k * 0.02 * Math.sin(ph * 2 + 2.2);
+    if (key === 'hadro') { const sip = reach * 0.03 * Math.sin(t * 1.7); B.neck1.rotation.set(0, yaw * 0.35, -0.70 * reach + nod * 0.3 + step); B.neck2.rotation.set(0, yaw * 0.35, -0.62 * reach + nod * 0.3 + step); B.head.rotation.set(0.10 * glance(t + 5, 11, s + 4, 0.3) * quiet, yaw * 0.4, 0.42 * reach + 0.02 + nod * 0.5 - step * 2 + sip); }
+    else if (key === 'trike') { B.neck.rotation.set(0, yaw * 0.4, -0.30 * reach + nod * 0.3 + step - pitch * 0.3); B.head.rotation.set(0.05 * slow2, yaw * 0.5, -0.24 * reach + nod * 0.5 - step * 1.6 - pitch * 0.3); }
+    else { for (let i = 1; i <= 4; i++) B['neck' + i].rotation.set(0, yaw * 0.22 + 0.03 * Math.sin(t * 0.19 + i * 0.6 + s * 7) + k * 0.010 * Math.sin(ph - i * 0.5), -reach * 0.24 + nod * 0.12 + 0.012 * Math.sin(t * 0.27 + i + s * 3) + step * 0.35 - (i === 1 ? pitch * 0.7 : 0)); B.head.rotation.set(0, yaw * 0.4, reach * 0.55 + nod * 0.5 + 0.05 * slow2); }
+    F.solve(h.lean);
 }

@@ -86,7 +86,9 @@ static inline float tubeDist(const Prim& p, V q) {
     const auto n = p.nearest(q, [&](float d2, int i, float t) { return std::sqrt(d2) - (p.R[i] + (p.R[i + 1] - p.R[i]) * t); });
     const V r = q - n.c; const float ra = Prim::at(p.R, n), L = std::sqrt(n.d2);
     if (p.flat == 1) return L - ra;
-    const float c = dot(r, p.F[0]); const V s = r + p.F[0] * (c * (1 / p.flat - 1)); const float m = len(s); return m > 1e-6f ? (m - ra) * (L / m) : -ra * std::min(1.f, p.flat);
+    const float c = dot(r, p.F[0]); const V s = r + p.F[0] * (c * (1 / p.flat - 1)); const float m = len(s);
+    if (p.flat < 0.3f && m > 1e-6f) return (m - ra) * m / std::max(1e-6f, len(r + p.F[0] * (c * (1 / (p.flat * p.flat) - 1))));        // (a thin plate: by how fast that measure really changes, or the mesher takes it for thicker than it is)
+    return m > 1e-6f ? (m - ra) * (L / m) : -ra * std::min(1.f, p.flat);
 }
 static inline float loftDist(const Prim& p, V q) {
     // nearest point of the spine (a curve in the plane z = 0), then the section there
@@ -215,7 +217,7 @@ static Mesh mesh(const Sculpt& S, float cell) {
     const int G = 16; const float w = cell * G; const V a{S.lo.x - 0.05f, S.lo.y - 0.05f, -cell * 2.5f};           // (z = 0 falls in the middle of a layer of cells, so the midline is a clean cut)
     const int nx = (int)((S.hi.x - a.x + 0.05f) / w) + 1, ny = (int)((S.hi.y - a.y + 0.05f) / w) + 1, nz = (int)((S.hi.z - a.z + 0.05f) / w) + 1; const size_t NB = (size_t)nx * ny * nz;
     vector<float*> val(NB, nullptr); const int M = G + 1; std::atomic<int> live{0};
-    parallel((int)NB, [&](int b) { int bx = b % nx, by = (b / nx) % ny, bz = b / (nx * ny); const V o = a + V{bx * w, by * w, bz * w}; const float m = S.field(o + V{w / 2, w / 2, w / 2}); if (std::fabs(m) > w * 1.5f + 0.02f) return;
+    parallel((int)NB, [&](int b) { int bx = b % nx, by = (b / nx) % ny, bz = b / (nx * ny); const V o = a + V{bx * w, by * w, bz * w}; const float m = S.field(o + V{w / 2, w / 2, w / 2}); if (std::fabs(m) > w * 4.f + 0.02f) return;                 // (generous: near a thin plate or a tight blend the clay reports itself farther than it is)
         float* v = new float[M * M * M]; bool neg = false, pos = false; for (int k = 0; k < M; k++) for (int j = 0; j < M; j++) for (int i = 0; i < M; i++) { const float f = S.field(o + V{i * cell, j * cell, k * cell}); v[(k * M + j) * M + i] = f; (f < 0 ? neg : pos) = true; }
         if (neg && pos) { val[b] = v; live++; } else delete[] v; }, 8);
     Mesh out; vector<int> base(NB, -1); vector<vector<V>> bp(NB); vector<vector<int>> bid(NB);

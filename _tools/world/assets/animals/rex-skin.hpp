@@ -81,7 +81,7 @@ static void rexPaint(Dab& d) {
         V f = lowj ? mix(V{0.190f, 0.143f, 0.092f}, V{0.094f, 0.067f, 0.041f}, ss(-0.28f, -0.06f, j.y + 0.05f * w2)) : mix(V{0.104f, 0.072f, 0.043f}, V{0.033f, 0.027f, 0.0195f}, ss(0.10f, 0.44f, k.y + 0.09f * w1 + 0.06f * w2 + 0.20f * std::max(0.f, n.y) - 0.10f * ss(0.7f, 1.3f, k.x)));
         f = mix(f, V{0.118f, 0.052f, 0.025f}, 0.50f * browk * (1 - eyew)); f = mix(f, V{0.108f, 0.052f, 0.026f}, 0.40f * ss(0.12f, 0.03f, segDist(k, {0.62f, 0.44f, 0.2f}, {0.80f, 0.20f, 0.2f})));                    // rust on the brow, running down before the eye
         const float bar = ss(0.10f, 0.02f, segDist(k, {0.50f, 0.36f, 0.27f}, {0.26f, 0.10f, 0.36f}) - 0.03f + 0.05f * w2); f = mix(f, V{0.030f, 0.024f, 0.018f}, 0.65f * bar);       // a dark stripe from the eye down the cheek
-        f = f * (1 + 0.30f * w2 + 0.24f * w3) * (1 + 0.36f * one); f = mix(f, V{0.026f, 0.021f, 0.017f}, 0.88f * eyew); f = mix(f, V{0.062f, 0.046f, 0.036f}, 0.70f * lipw); c = mix(c, f, head);
+        f = f * (1 + 0.30f * w2 + 0.24f * w3) * (1 + 0.36f * one); f = mix(f, V{0.026f, 0.021f, 0.017f}, 0.88f * eyew); f = mix(f, V{0.040f, 0.030f, 0.023f}, 0.45f * lipw); c = mix(c, f, head);
     }
     // ---- legs: darker toward the ground, then the dust and mud of it
     c = mix(c, V{0.062f, 0.046f, 0.030f} * (1 + 0.3f * w2 + 0.3f * one), 0.72f * low); if (arm > 0) c = mix(c, V{0.088f, 0.063f, 0.039f} * (1 + 0.25f * w3 + 0.3f * one), 0.7f * arm);

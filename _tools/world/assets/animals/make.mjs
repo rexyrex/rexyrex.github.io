@@ -9,7 +9,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url)), out = resolve(here, '../../../../assets/island/animals'), argv = process.argv.slice(2), work = resolve(argv[0]);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 ? argv.splice(i, 2)[1] : d; }, only = argv.includes('--paint') ? argv.splice(argv.indexOf('--paint'), 1) : null;
-const SIZE = { rex: 2048 }, size = +opt('size', 0), Q = { rex: { colour: 88, relief: 80, surface: 72 } };
+const SIZE = { rex: 2048, hadro: 1024, trike: 1024, sauropod: 1024 }, size = +opt('size', 0), FAR = { colour: 80, relief: 70, surface: 66 }, Q = { rex: { colour: 88, relief: 80, surface: 72 }, hadro: FAR, trike: FAR, sauropod: FAR };
 const run = (c, a) => process.stdout.write(execFileSync(c, a, { cwd: here, encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'inherit'] }));
 mkdirSync(out, { recursive: true }); mkdirSync(work, { recursive: true });
 run('clang++', ['-std=c++20', '-O3', '-ffast-math', '-march=native', '-o', join(work, 'make'), 'make.cpp']);

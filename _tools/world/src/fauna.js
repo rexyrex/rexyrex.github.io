@@ -17,7 +17,7 @@ import { smoothstep } from './tsl.js';
 import { mulberry32, clamp as cl, lerp, smoothstep as sstep } from './noise.js';
 import { createFlock, wingStroke } from './pterosaur.js';
 import { buildBody, geometryOf, setFineness } from './bodies.js';
-import { rexSetup, rexMove } from './gait.js';
+import { rexSetup, rexMove, herdSetup, herdMove } from './gait.js';
 
 const norm3 = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -855,7 +855,7 @@ class Animal {
         this.root = bones[0]; this.rootRest = this.rest[0].clone();
         // A sculpted animal's shadow is thrown by a coarser version of it, on the same bones, that only the sun sees:
         // three cascades of the fine one would cost more than the animal itself, and no shadow shows the difference.
-        if (species.sculpted) { const c = new THREE.SkinnedMesh(geometryOf(species, 1), species.shade); c.bind(this.mesh.skeleton, this.mesh.bindMatrix); c.castShadow = true; c.frustumCulled = false; c.layers.set(SHADOW_LAYER); this.mesh.add(c); this.caster = c; this.lod = 0; if (species.key === 'rex') { rexSetup(this); this.move = rexMove; } }
+        if (species.sculpted) { const c = new THREE.SkinnedMesh(geometryOf(species, 1), species.shade); c.bind(this.mesh.skeleton, this.mesh.bindMatrix); c.castShadow = true; c.frustumCulled = false; c.layers.set(SHADOW_LAYER); this.mesh.add(c); this.caster = c; this.lod = 0; if (species.key === 'rex') { rexSetup(this); this.move = rexMove; } else { herdSetup(this); this.move = herdMove; } }
         this.phase = seed * 6.283; this.speed = 0; this.gait = 'idle';
         this.x = 0; this.z = 0; this.heading = 0; this.drop = 0;
         // a soft pool of shade under the body: the contact the cast shadow alone does not give
@@ -881,7 +881,7 @@ class Animal {
         this.pitch = Math.atan2(hf - hb, 2 * L) * 0.6;
         this.grounded = false;
         // (one that stands on its own feet is seated by them: see gait.js)
-        if (this.feet) { this.feet.plant(); m.position.y = this.feet.level() - sink; this.tail.reset(); this.was = heading; this.rate = 0; this.grounded = true; }
+        if (this.track) m.position.y = hc - sink; else if (this.feet) { this.feet.plant(); m.position.y = this.feet.level() - sink; this.tail.reset(); this.was = heading; this.rate = 0; this.grounded = true; }
         if (this.blob) {
             island.normalAt(x, z, _n3, 3);
             _nv.set(_n3[0], _n3[1], _n3[2]);
@@ -1028,8 +1028,8 @@ class Animal {
     }
 }
 
-// what is different about the sculpted ones: how high the hip stands
-const SCULPTED = { rex: { hip: 3.05 } };
+// what is different about the sculpted ones: how high the hip stands, and up to how many metres off they are drawn in full
+const SCULPTED = { rex: { hip: 3.05 }, hadro: { hip: 2.7, near: 40 }, trike: { hip: 2.0, near: 34 }, sauropod: { hip: 4.2, near: 60 } };
 
 // ---- the menagerie -------------------------------------------------------------
 // (shadowNormalBias: the sun's shadow.normalBias, as main.js sets it)
@@ -1059,6 +1059,7 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
         for (let i = 0; i < path.length; i++) { const a = path[i], b = path[(i + 1) % path.length]; total += Math.hypot(b[0] - a[0], b[1] - a[1]); seg.push(total); }
         const members = [];
         for (let i = 0; i < n; i++) { const s = lerp(scaleMin, scaleMax, rnd()); const a = spawn(key, s, { gait: 'walk' }); const stride = SPECIES[key].len * 0.3 * s; a.freq = speed / stride * 0.5; members.push({ a, off: (i / n) * Math.min(total * 0.5, n * SPECIES[key].len * 0.9) + rnd() * 6, lat: (rnd() - 0.5) * spread, sp: speed * lerp(0.92, 1.06, rnd()) }); }
+        const h = { path, total, seg }; for (const m of members) if (m.a.feet) m.a.track = (d, out) => way(h, m.lat, d, out);        // (its feet are set down along the same way)
         herds.push({ path, total, seg, members, cx: path.reduce((s, p) => s + p[0], 0) / path.length, cz: path.reduce((s, p) => s + p[1], 0) / path.length, range });
     };
     const P4 = [0, 0];
@@ -1070,6 +1071,9 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
         for (let k = 0; k < 2; k++) { const a = p0[k], b = p1[k], c = p2[k], e = p3[k]; out[k] = 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - e) * u * u + (3 * b - a - 3 * c + e) * u * u * u); }
         return out;
     };
+
+    // where one of the herd is after d metres of its way, `lat` to one side of it, and which way it faces
+    const W3 = [0, 0, 0], way = (h, lat, d, out) => { along(h, d, P4); const x0 = P4[0], z0 = P4[1]; along(h, d + 2.5, P4); const hx = P4[0] - x0, hz = P4[1] - z0, hl = Math.hypot(hx, hz) || 1; out[0] = x0 + (-hz / hl) * lat; out[1] = z0 + (hx / hl) * lat; out[2] = Math.atan2(hx, -hz); };
 
     // sauropods on the plain, along the trail
     addHerd('sauropod', quality.fauna >= 1 ? 5 : 3, [[-190, 196], [-90, 150], [20, 172], [130, 190], [210, 150], [150, 96], [20, 110], [-110, 120]], { speed: 1.5, scaleMin: 0.72, scaleMax: 1.08, spread: 22 });
@@ -1121,15 +1125,11 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
             for (const m of h.members) {
                 m.a.mesh.visible = vis; m.a.blob.visible = vis; if (!vis) continue;
                 const d = m.off + t * m.sp;
-                along(h, d, P4); const x0 = P4[0], z0 = P4[1]; along(h, d + 2.5, P4);
-                const hx = P4[0] - x0, hz = P4[1] - z0, hl = Math.hypot(hx, hz) || 1;
-                const x = x0 + (-hz / hl) * m.lat, z = z0 + (hx / hl) * m.lat;
-                m.a.place(island, x, z, Math.atan2(hx, -hz));
-                m.a.animate(t, dt);
+                m.a.gone = d; way(h, m.lat, d, W3); m.a.place(island, W3[0], W3[1], W3[2]); m.a.animate(t, dt); m.a.fineness(camera);
             }
         }
-        for (const a of waders) { a.reach = 0.5 + 0.5 * Math.sin(t * 0.21 + a.seed * 20); a.animate(t, dt); }
-        for (const a of browsers) { a.reach = 0.25 + 0.25 * Math.sin(t * 0.13 + a.seed * 20); a.animate(t, dt); }
+        for (const a of waders) { a.reach = 0.5 + 0.5 * Math.sin(t * 0.21 + a.seed * 20); a.animate(t, dt); a.fineness(camera); }
+        for (const a of browsers) { a.reach = 0.25 + 0.25 * Math.sin(t * 0.13 + a.seed * 20); a.animate(t, dt); a.fineness(camera); }
         if (rex.mesh.visible) { rex.animate(t, dt); if (!rex.grounded) { rex.settle(); rex.animate(t, 0); } rex.fineness(camera); rex.stirred(camera); }
         for (let i = 0; i < flock.length; i++) {
             const f = flock[i], a = f.ph + t * f.w * (60 / f.r) * 0.6;

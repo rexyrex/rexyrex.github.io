@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { attribute, texture, uv, vec2, vec4, float, normalize, sqrt, max, normalView, normalWorld, normalWorldGeometry, positionWorld, tangentView, bitangentView, clamp, output, uniformArray, varying } from 'three/tsl';
 
 const VERSION = 1;
-const KINDS = ['rex'];
+const KINDS = ['rex', 'hadro', 'trike', 'sauropod'];
 
 const inTime = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('late')), ms))]);
 const bytes = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); };

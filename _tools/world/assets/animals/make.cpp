@@ -2,8 +2,7 @@
 // make bake <animal> <dir> <size>   the skin painted into that layout, and everything written out for the web
 #include "look.hpp"
 #include "skin.hpp"
-#include "rex.hpp"
-#include "rex-skin.hpp"
+#include "all.hpp"
 #include <chrono>
 
 static double now() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
@@ -11,8 +10,6 @@ static double T0 = now(); static void say(const char* what, size_t n = 0) { prin
 template <class T> static void dump(const string& f, const vector<T>& v) { FILE* o = fopen(f.c_str(), "wb"); fwrite(v.data(), sizeof(T), v.size(), o); fclose(o); }
 template <class T> static vector<T> slurp(const string& f) { FILE* o = fopen(f.c_str(), "rb"); if (!o) { fprintf(stderr, "no %s\n", f.c_str()); exit(1); } fseek(o, 0, SEEK_END); vector<T> v(ftell(o) / sizeof(T)); rewind(o); if (fread(v.data(), sizeof(T), v.size(), o) != v.size()) exit(1); fclose(o); return v; }
 static void gray(const string& f, const vector<uint8_t>& p, int w, int h, int ch) { FILE* o = fopen(f.c_str(), "wb"); fprintf(o, "P%d\n%d %d\n255\n", ch == 1 ? 5 : 6, w, h); fwrite(p.data(), 1, p.size(), o); fclose(o); }
-
-static Animal pick(const string& n) { if (n == "rex") return rexAnimal(); fprintf(stderr, "no such animal: %s\n", n.c_str()); exit(1); }
 
 static void stageMesh(const Animal& A, const string& dir) {
     Sculpt S = A.sculpt(); S.index(); Mesh m = half(mesh(S, A.cell)); say("fine triangles", m.I.size() / 3);
