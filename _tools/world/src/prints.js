@@ -32,7 +32,7 @@ export function createPrints(animal, island, noiseTex, cell = 0.5) {
     const pos = new THREE.BufferAttribute(new Float32Array(N * n * 3), 3), at = new THREE.BufferAttribute(new Float32Array(N * n * 2), 2), lit = new THREE.BufferAttribute(new Float32Array(N * n * 4), 4);
     for (let q = 0; q < N; q++) for (let i = 0; i < U - 1; i++) for (let j = 0; j < V - 1; j++) { const a = q * n + i * V + j; idx.push(a, a + 1, a + V, a + 1, a + V + 1, a + V); }
     g.setAttribute('position', pos); g.setAttribute('at', at); g.setAttribute('lit', lit); g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); g.setDrawRange(0, 0);
-    const land = uniform(new THREE.Color(0, 0, 0)), rim = uniform(1), held = uniform(new THREE.Vector2(1, 1));
+    const land = uniform(new THREE.Color(0, 0, 0)), rim = uniform(1), held = uniform(new THREE.Vector2(1, 1)), stony = uniform(0);
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -20 });
     // `lit`: the way to the sun in the foot's own frame, whose print it is (0 and 1: a foot that stands there; 2: nobody's any more), how deep
     const look = Fn(() => {
@@ -57,8 +57,11 @@ export function createPrints(animal, island, noiseTex, cell = 0.5) {
         // and beside a foot that stands there, the dark under its edge, where neither the sun nor much of the sky comes in
         // (and the first hand's breadth of the shadow it throws, from the toe itself on: a shadow map begins its own a little way off)
         const cast = smoothstep(0.05, -0.04, min(near(p.add(sun.mul(0.10))), near(p.add(sun.mul(0.24))).add(0.035)));
-        const foot = max(exp(under.mul(mix(-16, -34, sunny))).mul(0.62).add(exp(under.mul(-2.6)).mul(mix(0.42, 0.40, sunny))), cast.mul(0.66));
-        const stands = max(open.mul(smoothstep(0.0, 0.05, d)).mul(foot.oneMinus()).sub(foot), -0.90).mul(mix(held.x, held.y, clamp(k.z, 0, 1)));
+        // (gravel does not close round a toe as turf and sand do: a dark that is deepest at the edge is an ink line there, drawn along each
+        // toe. What a foot on stones has is the shade under its arch, and a faint wide one round the whole of it)
+        const arch = exp(dot(p.sub(vec2(0.10, 0)), p.sub(vec2(0.10, 0))).mul(-3.2)).mul(0.44).add(exp(max(d, 0).mul(-2.0)).mul(0.17));
+        const foot = mix(max(exp(under.mul(mix(-16, -34, sunny))).mul(0.62).add(exp(under.mul(-2.6)).mul(mix(0.42, 0.40, sunny))), cast.mul(0.66)), arch, stony).toVar();
+        const stands = max(open.mul(smoothstep(0.0, 0.05, d)).mul(stony.mul(-0.75).add(1)).mul(foot.oneMinus()).sub(foot), -0.90).mul(mix(held.x, held.y, clamp(k.z, 0, 1)));
         // (an old print has slumped and the wind has been over it: drawn as sharply as a fresh one, a row of them is creased cloth)
         const say = mix(stands, open.mul(0.74), old).mul(mix(smoothstep(1.0, 0.3, d), smoothstep(0.56, 0.26, d), old)).toVar();
         return vec4(land.mul(1.05 / Math.PI).mul(step(0.0, say)), abs(say));
@@ -89,7 +92,7 @@ export function createPrints(animal, island, noiseTex, cell = 0.5) {
     return {
         group, land,
         // `v`: how much of a rim this ground can hold (sand all of it, turf little); on sand the way it came shows as well
-        ground(v) { rim.value = v; sand = v > 0.9; stood = null; },
+        ground(v) { rim.value = v; sand = v > 0.9; stony.value = v > 0.4 && !sand ? 1 : 0; stood = null; },
         // toSun: the level direction to the sun, (x, z)
         update(toSun) {
             const wet = animal.feet.f.some((f) => f.y < -0.12); group.visible = animal.mesh.visible && !wet; if (!group.visible) { treadNowhere(); return; } const s = animal.scale;
