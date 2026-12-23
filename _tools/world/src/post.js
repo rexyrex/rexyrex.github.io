@@ -98,6 +98,28 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
         lit = lit.mul(mix(occ, 1.0, max(sunlit.mul(0.55), away)));
     }
 
+    // ---- the last hand's breadth of a shadow. The shadow maps are read a little off the surface (see spreadShadows),
+    // so the shade of a toe, a pebble or a blade begins a step away from it. From each point near the lens a few
+    // steps are taken toward the sun through the picture itself: whatever stands in the way there throws the rest.
+    // (Only what still looks sunlit is darkened: a place already in the shade loses nothing twice.)
+    if (quality.touchSun) {
+        const N = quality.touchSun, { uSunDir } = atmosphere;
+        const thrown = Fn(() => {
+            const dir = rayOf(screenUV), t = reach(screenUV, dir).toConst(), near = smoothstep(75.0, 40.0, t).toConst(), hit = float(0).toVar();
+            If(near.greaterThan(0.0), () => {
+                const P = uEye.add(dir.mul(t.mul(0.9985))).toConst(), span = clamp(t.mul(0.035), 0.3, 1.1).toConst(), turn = grain().toConst();
+                for (let k = 0; k < N; k++) {
+                    const s = turn.add(k).div(N).pow(1.4), v = P.add(uSunDir.mul(s.mul(span))).sub(uEye).toConst(), z = dot(v, uFwd).toConst();
+                    const at = vec2(dot(v, uRight).div(z.mul(uTan.x)).mul(0.5).add(0.5), float(0.5).sub(dot(v, uUp).div(z.mul(uTan.y)).mul(0.5)));
+                    const gap = z.add(perspectiveDepthToViewZ(texture(depth, at).level(0).r, uNear, uFar)).toConst();
+                    hit.assign(max(hit, smoothstep(0.0, 0.03, gap.sub(t.mul(0.0012))).mul(smoothstep(0.55, 0.35, gap)).mul(smoothstep(1.0, 0.7, s))));
+                }
+            });
+            return hit.mul(near);
+        })();
+        lit = lit.mul(mix(1.0, quality.touchSunDeep || 0.42, thrown.mul(smoothstep(0.7, 2.6, dot(color.rgb, LUMA)))));
+    }
+
     // ---- sunbeams
     if (quality.shafts) {
         const N = quality.shafts, REACH = 1400;

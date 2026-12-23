@@ -97,6 +97,8 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     {
         const si = atmosphere.env.skyIrradiance, ti = atmosphere.env.irradiance;
         const sky = new THREE.Color(si[0], si[1], si[2]), bounce = new THREE.Color(ti[0] * 0.2, ti[1] * 0.19, ti[2] * 0.12);
+        // (a camera set for this sun shows such a shade less blue than it is measured: pale stone in it is grey, not slate)
+        { const y = sky.r * 0.2126 + sky.g * 0.7152 + sky.b * 0.0722; sky.lerp(new THREE.Color(y * 1.03, y, y * 0.93), 0.4); }
         hemi = new THREE.HemisphereLight(sky, bounce, q.gi ? 2.4 : 2.05);
         scene.add(hemi);
         // And what comes back off the sea and the sunlit land on the far side: low, warm, weak, from opposite
