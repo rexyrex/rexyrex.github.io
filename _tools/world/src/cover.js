@@ -16,7 +16,7 @@ import {
     Fn, attribute, uniform, texture, vec2, vec3, vec4, float, int, mix, max, min, abs, clamp, normalize, dot, pow, sin, cos, length, fract, step, saturate,
     positionGeometry, cameraViewMatrix, varying, fwidth, screenCoordinate,
 } from 'three/tsl';
-import { smoothstep, time } from './tsl.js';
+import { smoothstep, time, grain } from './tsl.js';
 import { mulberry32 } from './noise.js';
 
 export function createCover({ island, quality, atmosphere, terrain, noiseTex, footprints }) {
@@ -120,8 +120,8 @@ export function createCover({ island, quality, atmosphere, terrain, noiseTex, fo
     const alpha = saturate(outline.div(edge).add(0.5));
     mat.opacityNode = alpha;
     // (the same screen pattern the trees dissolve with)
-    const grainN = fract(float(52.9829189).mul(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715)))));
-    if (quality.msaa > 1) { mat.alphaToCoverage = true; mat.maskNode = alpha.greaterThan(0.02).and(vAlive.greaterThan(grainN)); } else mat.maskNode = outline.greaterThan(0.0).and(vAlive.greaterThan(grainN));
+    const grainN = grain();
+    if (quality.taa) mat.maskNode = alpha.greaterThan(grainN).and(vAlive.greaterThan(grainN)); else if (quality.msaa > 1) { mat.alphaToCoverage = true; mat.maskNode = alpha.greaterThan(0.02).and(vAlive.greaterThan(grainN)); } else mat.maskNode = outline.greaterThan(0.0).and(vAlive.greaterThan(grainN));
 
     const tint = Fn(() => {
         const hue = fract(s.y.mul(7.0).add(s.z.mul(3.0)));

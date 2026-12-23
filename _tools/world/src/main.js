@@ -73,7 +73,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
 
     // ---- light
     await say('Lighting the sky', 0.66);
-    const sunDir = new THREE.Vector3(-0.86, 0.3, -0.36).normalize();
+    const sunDir = new THREE.Vector3(-0.86, flags.sun || 0.5, -0.36).normalize();
     const atmosphere = createAtmosphere({ sunDir, noiseTex, quality: q, salt: +flags.salt || 0 });
     scene.add(atmosphere.dome);
     scene.fogNode = atmosphere.fogNode;
@@ -188,8 +188,11 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     let last = performance.now(), clockT = 0, running = false, frozen = false;
     const target = new THREE.Vector3(), _dir = new THREE.Vector3();
     const baseExposure = renderer.toneMappingExposure; let evNow = 0;
-    const frame = () => {
-        const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
+    // (`step`: a given length of time instead of the real one; `draw`: false moves the world on without a picture)
+    const frame = (step = 0, draw = true) => {
+        const now = performance.now(), dt = step || Math.min(0.1, (now - last) / 1000); last = now;
+        // (several frames inside one of the browser's: three has to be told that each is a new one)
+        if (step) { const nf = renderer._nodes && renderer._nodes.nodeFrame; if (nf) { nf.update(); renderer.info.reset(); renderer.info.frame = nf.frameId; } }
         if (!frozen) clockT += dt;
         islandClock.value = clockT;
         resize();
@@ -210,6 +213,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
         sun.target.position.copy(camera.position);
         sun.position.copy(camera.position).addScaledVector(sunDir, 1500);
         sunlight.update(renderer, camera);
+        if (!draw) return;
         if (post) {
             // how much of what the lens sees lies in the long shadow of a hill: here, and where it is pointed
             camera.getWorldDirection(_dir);
@@ -299,6 +303,8 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
         thaw() { frozen = false; },
         // for stills: let the clock run from one moment to another (so what is thrown, knocked or sprayed is in flight), then hold it
         play(from, to) { clockT = from; frozen = false; return new Promise((done) => { const tick = () => { if (clockT >= to) { frozen = true; clockT = to; done(to); } else setTimeout(tick, 16); }; tick(); }); },
+        // the same, as fast as the machine can go: the world is stepped, and only the last `tail` steps are drawn
+        run(from, to, { dt = 1 / 60, tail = 45 } = {}) { clockT = from; frozen = false; const n = Math.max(1, Math.round((to - from) / dt)); for (let k = 0; k < n; k++) frame(dt, k >= n - tail); clockT = to; frozen = true; return to; },
         setJourney(i, j, u) { const v = director.preview(i, j, u); manual = v; },
         specimens(x, z, dx, dz) { return flora.specimens(x, z, dx, dz); },
         info() { const r = renderer.info.render; return { calls: r.drawCalls, tris: r.triangles, fps: +perf.fps.toFixed(1), scale: +perf.scale.toFixed(2), flora: flora.stats, fauna: fauna.stats, cover: cover.stats }; },

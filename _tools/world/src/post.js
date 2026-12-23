@@ -17,7 +17,8 @@ import {
     Fn, pass, uniform, vec2, vec3, vec4, float, mix, max, min, clamp, dot, pow, length, normalize, abs, exp, sqrt, sin, cos, floor, fract, saturate,
     screenUV, screenCoordinate, renderOutput, Loop, If, texture, rtt, perspectiveDepthToViewZ, interleavedGradientNoise,
 } from 'three/tsl';
-import { smoothstep, time } from './tsl.js';
+import { smoothstep, time, grain, grainSeed } from './tsl.js';
+import { Temporal } from './temporal.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 
@@ -25,7 +26,10 @@ const LUMA = vec3(0.2126, 0.7152, 0.0722);
 
 export function createPost({ renderer, scene, camera, quality, atmosphere, sunlight, director = null }) {
     const pipeline = new THREE.RenderPipeline(renderer);
-    const scenePass = pass(scene, camera, { samples: quality.msaa > 1 ? quality.msaa : 0 });
+    // (gathered over time, the scene is drawn once a pixel, or less: `scale` of the finished picture's size)
+    let scale = quality.taa ? quality.taa : 1;
+    const scenePass = pass(scene, camera, { samples: !quality.taa && quality.msaa > 1 ? quality.msaa : 0 });
+    scenePass.setResolutionScale(scale);
     const color = scenePass.getTextureNode('output');
     const depth = scenePass.getTextureNode('depth');
 
@@ -47,7 +51,7 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
     // ---- ambient occlusion: creases and contact, at half size
     if (quality.ao) {
         const aoPass = ao(depth, null, camera);
-        aoPass.resolutionScale = 0.5; aoPass.samples.value = quality.ao;
+        aoPass.resolutionScale = quality.aoRes || 0.5; aoPass.samples.value = quality.ao; if (quality.taa) aoPass.useTemporalFiltering = true;
         aoPass.radius.value = 1.1; aoPass.thickness.value = 1.4; aoPass.distanceExponent.value = 1.4; aoPass.distanceFallOff.value = 0.6; aoPass.scale.value = 1.15;
         const occ = aoPass.getTextureNode().r;
         // (shade takes more from dim surfaces than from sunlit ones: it is skylight that a crease loses)
@@ -75,7 +79,7 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
             If(dir.y.lessThan(-1e-4), () => { end.assign(min(end, uEye.y.div(dir.y.negate()))); });       // nothing to light under the sea
             If(dir.y.greaterThan(1e-4), () => { end.assign(min(end, over.negate().div(dir.y))); });         // (negative from above TOP: the ray is empty)
             const len = max(end.sub(start), 0.0).mul(over.lessThanEqual(0.0).or(dir.y.lessThan(-1e-4)).select(1.0, 0.0));
-            const jitter = interleavedGradientNoise(screenCoordinate.xy);
+            const jitter = grain();
             // (the thin air crossed on the way down to the layer has already dimmed what comes back through it)
             const acc = float(0).toVar(), tau = float(start.mul(uFogBase).mul(uHaze)).toVar();
             Loop(N, ({ i }) => {
@@ -126,6 +130,16 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
         lit = lit.add(beams());
     }
 
+    // ---- gathered over time
+    let temporal = null, small = null;
+    if (quality.taa) {
+        small = rtt(vec4(lit, 1), null, null, { resolutionScale: scale, depthBuffer: false });
+        temporal = new Temporal(small, depth, camera, float(0.35));
+        const gathered = temporal.getTextureNode();
+        lit = Fn(() => temporal.resolved(quality.sharp ?? 0.35))();
+        lit.gathered = gathered;
+    }
+
     // ---- depth of field
     const uFocus = uniform(new THREE.Vector2(1 / 400, 0.0));     // 1 / distance in focus, aperture
     let image = lit, dofBlur = null;
@@ -140,7 +154,7 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
         const blurred = rtt(Fn(() => {
             const c = base.sample(screenUV);
             const sum = vec3(c.rgb).toVar(), ws = float(1).toVar();
-            const turn = interleavedGradientNoise(screenCoordinate.xy).mul(6.2831853);
+            const turn = grain().mul(6.2831853);
             Loop(TAPS, ({ i }) => {
                 const k = float(i).add(0.5).div(TAPS), r = sqrt(k), a = float(i).mul(2.39996323).add(turn);
                 const s = base.sample(screenUV.add(vec2(cos(a).div(aspect), sin(a)).mul(r).mul(c.a)));
@@ -234,5 +248,13 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
     };
     // compiles the scene's pipelines for this pass without blocking the thread
     const compile = () => scenePass.compileAsync(renderer);
-    return { pipeline, update, uExposure, uWarm, uFocus, compile, render: () => pipeline.render() };
+    let seed = 0;
+    const render = () => {
+        if (!temporal) { pipeline.render(); return; }
+        seed = (seed + 1) % 64; grainSeed.value = seed;
+        temporal.begin(renderer, scale); pipeline.render(); temporal.end();
+    };
+    // draws the scene smaller (or larger again) inside the same finished picture
+    const setScale = (k) => { if (!temporal || Math.abs(k - scale) < 1e-3) return; scale = k; scenePass.setResolutionScale(k); small.setResolutionScale(k); };
+    return { pipeline, update, uExposure, uWarm, uFocus, compile, temporal, setScale, render };
 }

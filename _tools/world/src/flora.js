@@ -10,7 +10,7 @@ import {
     Fn, attribute, uniform, texture, vec2, vec3, vec4, float, mix, max, min, abs, clamp, normalize, dot, pow, sin, cos, length, fract, log2,
     positionLocal, normalLocal, positionWorld, cameraPosition, cameraViewMatrix, uv, saturate, fwidth, screenCoordinate, varying, step,
 } from 'three/tsl';
-import { smoothstep, time } from './tsl.js';
+import { smoothstep, time, grain } from './tsl.js';
 import { mulberry32, hash2, clamp as cl, lerp, smoothstep as sstep, fbm2, perlin2 } from './noise.js';
 import { WORLD } from './island.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -628,7 +628,7 @@ export function createFlora({ island, places, quality, atmosphere, terrain, nois
         // (`last`: nothing takes its place, so it goes gradually, over the whole width)
         const kOut = to > 0 ? varying(float(1).sub(smoothstep(to * (last ? 0.94 : 1), to * 1.06, d))) : null;
         // (interleaved gradient noise for the threshold)
-        const n = fract(float(52.9829189).mul(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715)))));
+        const n = grain();
         let show = null;
         if (kIn) show = kIn.greaterThan(float(1).sub(n));
         if (kOut) show = show ? show.and(kOut.greaterThan(n)) : kOut.greaterThan(n);
@@ -673,8 +673,8 @@ export function createFlora({ island, places, quality, atmosphere, terrain, nois
         const occl = mix(0.52, 1.0, aux.y);
         mat.colorNode = vec4(tint.mul(mix(occl, 1.0, 0.25)), 1);
         mat.opacityNode = alpha;
-        const cut = quality.msaa > 1 ? alpha.greaterThan(0.02) : araw.greaterThan(0.4), cutShadow = araw.greaterThan(shadowCut);
-        if (quality.msaa > 1) mat.alphaToCoverage = true;
+        const cut = quality.taa ? alpha.greaterThan(grain()) : quality.msaa > 1 ? alpha.greaterThan(0.02) : araw.greaterThan(0.4), cutShadow = araw.greaterThan(shadowCut);
+        if (quality.msaa > 1 && !quality.taa) mat.alphaToCoverage = true;
         const seen = fade ? cut.and(fade.show) : cut;
         mat.maskNode = lens && fade ? seen.and(smoothstep(2.5, 9.0, length(positionWorld.sub(uEye))).greaterThan(fade.n)) : seen;
         mat.maskShadowNode = fade ? cutShadow.and(fade.show) : cutShadow;
@@ -817,8 +817,8 @@ export function createFlora({ island, places, quality, atmosphere, terrain, nois
                 const kind = k.slice(0, -1), variant = +k.slice(-1), list = cell[k];
                 // Trees throw no shadow of their own: with the sun this low a stand of conifers would put every
                 // clearing in the dark. The ground under the canopy is shaded by the island's occlusion map.
-                addBatch(species[kind][variant], nearMat, list, { near: 0, far: NEAR + 10, cast: false });
-                const mv = species[kind + 'Mid']; addBatch(mv[variant % mv.length], midMat, list, { near: 0, far: MID + 30, cast: false });
+                addBatch(species[kind][variant], nearMat, list, { near: 0, far: NEAR + 10, cast: !!quality.treeShadows });
+                const mv = species[kind + 'Mid']; addBatch(mv[variant % mv.length], midMat, list, { near: 0, far: MID + 30, cast: !!quality.treeShadows, shadowTo: quality.shadowFar + 90 });
                 const ref = { conifer: 30, broadleaf: 18, palm: 11, treeFern: 4.5 }[kind] / ({ conifer: [27, 36, 20], broadleaf: [16, 21, 11], palm: [9, 13], treeFern: [3.4, 5.6] }[kind][variant]);
                 for (let i = 0; i < list.length; i += 8) far[kind].push(list[i], list[i + 1], list[i + 2], list[i + 3] / ref * ({ palm: 0.61, treeFern: 0.6 }[kind] || 1), list[i + 4], list[i + 5], list[i + 6], list[i + 7]);
             }

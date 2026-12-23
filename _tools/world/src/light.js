@@ -157,7 +157,8 @@ export function createSunlight({ atmosphere, terrain, island, noiseTex, quality,
             const foot = P.xz.sub(vec2(azX, azZ).mul(max(above, 0.0).mul(RUN)));
             // (in shade if the shade there stands higher than this point does: so the forest floor, a trunk and an
             // animal under the trees are, and the crowns that cast it are not)
-            const forest = saturate(texture(terrain.shadowTex, terrain.infoUV(foot)).level(0).a.sub(max(above, 0.0)).div(5.0));
+            // (near the camera, where the trees are in the shadow maps, their real shadows take over from this)
+            const forest = saturate(texture(terrain.shadowTex, terrain.infoUV(foot)).level(0).a.sub(max(above, 0.0)).div(5.0)).mul(quality.treeShadows && !air ? smoothstep(quality.shadowFar * 0.72, quality.shadowFar * 0.94, dist) : 1.0);
             // (beyond a few hundred metres the flecks have averaged out: the shade is simply partial)
             k.assign(mix(float(1), 0.4, forest));
             If(forest.greaterThan(0.004).and(dist.lessThan(260.0)), () => {
