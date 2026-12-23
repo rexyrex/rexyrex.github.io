@@ -216,7 +216,7 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
             // (A ray that has gone on for long without meeting anything runs along beside a cloud. The longer it does so, the longer are its strides: given up
             // before it is through it would leave a slit there.)
             Loop(steps, ({ i }) => {
-                If(t.greaterThan(t1).or(through.lessThan(0.05)), () => { Break(); });
+                If(t.greaterThan(t1).or(through.lessThan(0.08)), () => { Break(); });
                 const px = max(t.mul(0.0025), float(10.5)).toConst(), hurry = max(float(i).sub(steps * 0.4), 0).mul(5 / steps).add(1).toConst();
                 const p = ro.add(rd.mul(t)).toVar(); p.y.addAssign(t.mul(t).mul(0.5 / EARTH).sub(BASE));
                 const col = column(p.xz, drift).toConst();
@@ -227,7 +227,8 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
                 If(clear.lessThan(0), () => { t.addAssign(max(clear.negate().mul(stride).div(max(max(flat, rd.y.mul(-1.9)), 0.35)), px.mul(1.5))); open(200); Continue(); });
                 const b = body(p, col, drift, churn), s = float(b.s).toVar(), crease = float(b.crease).toVar();
                 const near = fine ? smoothstep(18000.0, 3000.0, t).mul(mix(0.6, 1.0, col.y)).toConst() : float(0);
-                if (fine) If(s.greaterThan(-42).and(s.lessThan(70)), () => {
+                // (they reach out some twenty metres, over a torn edge twice that: farther off than that they change nothing)
+                if (fine) If(s.greaterThan(b.torn.mul(-26).sub(22)).and(s.lessThan(60)), () => {
                     const f = grit(p, drift, churn).toConst();
                     s.addAssign(curls(f).mul(near).mul(b.torn.mul(1.2).add(1))); crease.assign(mix(crease, crease.mul(0.5).add(f.r.mul(0.3)).add(f.g.mul(0.2)), near));
                 });
@@ -304,13 +305,13 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
                 // (a heap too small to be seen goes in with the other)
                 const share = B.at.w.div(weight).toConst(), back = select(share.lessThan(0.06), 0, select(share.greaterThan(0.94), 1, share)).toConst();
                 If(back.lessThan(1), () => { light.addAssign(lit(A, sunSteps).mul(float(1).sub(back))); });
-                If(back.greaterThan(0), () => { light.addAssign(lit(B, sunSteps).mul(back)); });
+                If(back.greaterThan(0), () => { light.addAssign(lit(B, Math.max(2, sunSteps - 1)).mul(back)); });
                 reach.assign(A.reach.add(B.reach).div(weight));
             } else { light.assign(lit(A, sunSteps)); reach.assign(A.reach.div(max(A.at.w, 1e-9))); }
             // the air in front of it dims what is far off, blue first, and puts the sky's own light in its place;
             // the furthest melt into the horizon
             const air = exp(vec3(1.5e-5, 1.95e-5, 2.7e-5).mul(reach).mul(smoothstep(6000.0, 34000.0, reach).mul(0.75).add(1.0)).negate());
-            const gone = saturate(through.sub(0.05).div(0.95)); through.assign(mix(gone, 1.0, smoothstep(9000.0, 42000.0, reach)));
+            const gone = saturate(through.sub(0.08).div(0.92)); through.assign(mix(gone, 1.0, smoothstep(9000.0, 42000.0, reach)));
             light.assign(mix(sky, light, air).mul(float(1).sub(through)));
         });
         return vec4(light, through);
