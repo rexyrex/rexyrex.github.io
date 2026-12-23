@@ -55,15 +55,23 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
             If(t.greaterThan(t1).or(through.lessThan(0.03)), () => { Break(); });
             const p = ro.add(rd.mul(t)).toConst(), c = inside(p, fine), step = max(t.mul(0.0035), c.grow.mul(4.5)).toConst();
             If(c.s.lessThanEqual(0), () => { t.addAssign(max(c.s.mul(-0.62), step)); Continue(); });
-            const take = float(1).sub(exp(c.body.mul(thick).mul(step).negate())).toConst(), w = take.mul(through).toConst();
+            // (the last step ends where the rock begins, not somewhere inside it)
+            const take = float(1).sub(exp(c.body.mul(thick).mul(min(step, t1.sub(t))).negate())).toConst(), w = take.mul(through).toConst();
             weight.addAssign(w);
-            // (one of the points along the ray is lit, chosen by its share: see clouds.js)
-            // (the first of them is always taken, however faint: a ray that chose nothing would be lit at no distance at all)
-            const share = select(weight.greaterThan(w), w.div(max(weight, 1e-30)), 1).toConst();
-            If(luck.lessThanEqual(share), () => { luck.assign(luck.div(max(share, 1e-30))); here.assign(p); fold.assign(c.crease); reach.assign(t); }).Else(() => { luck.assign(luck.sub(share).div(max(float(1).sub(share), 1e-6))); });
+            if (quality.taa) {
+                // (one of the points along the ray is lit, chosen by its share: see clouds.js)
+                // (the first of them is always taken, however faint: a ray that chose nothing would be lit at no distance at all)
+                const share = select(weight.greaterThan(w), w.div(max(weight, 1e-30)), 1).toConst();
+                If(luck.lessThanEqual(share), () => { luck.assign(luck.div(max(share, 1e-30))); here.assign(p); fold.assign(c.crease); reach.assign(t); }).Else(() => { luck.assign(luck.sub(share).div(max(float(1).sub(share), 1e-6))); });
+            } else {
+                // (where no frames are gathered nothing would even out that choice, and it would show as rings on the crater
+                // wall: there the middle of all of them is lit)
+                here.addAssign(p.mul(w)); fold.addAssign(c.crease.mul(w)); reach.addAssign(t.mul(w));
+            }
             through.mulAssign(float(1).sub(take)); t.addAssign(step);
         });
         If(weight.greaterThan(1e-4), () => {
+            if (!quality.taa) { here.divAssign(weight); fold.divAssign(weight); reach.divAssign(weight); }
             const tau = float(0).toVar(); let d = 0, w = 13;
             for (let k = 0; k < TO_SUN; k++) { tau.addAssign(inside(here.add(sun.mul(d + w * 0.5)), fine && k < 2).body.mul(w)); d += w; w *= 1.9; }
             tau.mulAssign(thick);

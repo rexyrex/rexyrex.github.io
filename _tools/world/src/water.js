@@ -23,7 +23,7 @@ const PI = Math.PI, WIND = [0.93, 0.367];
 const SURF = { period: 6.8, length: 17 };              // seconds between breakers, metres between them over the shallows
 const EDGE = 60000;                                    // how far out the sea is drawn
 
-export function createWater({ terrain, atmosphere, quality, sunlight }) {
+export function createWater({ terrain, atmosphere, quality }) {
     const Q = quality.sea, fine = quality.post >= 2;
     const waves = createWaves({ quality, wind: WIND }), foam = createFoam(quality.texSize);
     // What is already drawn, and how far away it is, as the water finds them. One capture of each, read as

@@ -113,5 +113,5 @@ export function createWaves({ quality, wind = [0.93, 0.367], swell = [0.62, 0.78
         for (let c = 0; c < n; c++) { uSheet.value = c; renderer.setRenderTarget(sheets[c]); quadB.render(renderer); }
         renderer.setRenderTarget(prev);
     };
-    return { spec, tex: sheets.map((r) => r.texture), update, S, K };
+    return { tex: sheets.map((r) => r.texture), update, S, K };
 }
