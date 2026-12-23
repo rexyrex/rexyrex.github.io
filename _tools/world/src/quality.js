@@ -8,7 +8,7 @@ export const TIERS = {
         name: 'ultra', islandN: 1024, clipN: 256, clipLevels: 8, clipCell: 0.5, clipShadowTo: 3,
         skyW: 128, skyH: 96, texSize: 512, maxDpr: 2, maxPixels: 2560 * 1440 * 1.15, msaa: 4, taa: 1,
         shadowSize: 3072, cascades: 3, shadowFar: 320, shadowTaps: 6, shadowEvery: [1, 2, 4], treeShadows: 1, flora: 1, fauna: 1, post: 3, photo: 768, plants: 1, ground: 1024, rocks: 512, cliffs: 1,
-        light: { waves: 512, aniso: 8, dapple: 1, caustics: 2 }, sea: { size: 256, waves: 64, twice: true, grid: [1.04, 200], mirror: 30 }, clouds: { direct: 1, noise: 128, steps: 54, sun: 4, above: 44, mapW: 1024, mapH: 256, mapSteps: 40, mapSun: 3, mapFine: false, strips: 4 }, shafts: 22, shaftRes: 0.4, ao: 9, touchSun: 10, gi: 12, dof: 1, blades: 1, motes: 7000,
+        light: { waves: 512, aniso: 8, dapple: 1, caustics: 2 }, sea: { size: 256, waves: 64, twice: true, grid: [1.04, 200], mirror: 30 }, clouds: { direct: 1, noise: 128, steps: 46, sun: 4, above: 44, mapW: 1024, mapH: 256, mapSteps: 40, mapSun: 3, mapFine: false, strips: 4 }, shafts: 22, shaftRes: 0.4, ao: 9, touchSun: 10, gi: 12, dof: 1, blades: 1, motes: 7000,
     },
     high: {
         name: 'high', islandN: 1024, clipN: 192, clipLevels: 8, clipCell: 0.5, clipShadowTo: 3,
