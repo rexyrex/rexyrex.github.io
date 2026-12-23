@@ -213,6 +213,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
         sun.target.position.copy(camera.position);
         sun.position.copy(camera.position).addScaledVector(sunDir, 1500);
         sunlight.update(renderer, camera);
+        atmosphere.update(renderer, camera, clockT);
         if (!draw) return;
         if (post) {
             // how much of what the lens sees lies in the long shadow of a hill: here, and where it is pointed
