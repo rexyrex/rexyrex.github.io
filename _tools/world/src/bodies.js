@@ -3,7 +3,8 @@
 // the other is its mirror image, made here. A file that is missing, slow or undecodable leaves that kind of animal the
 // way fauna.js can build it by itself.
 import * as THREE from 'three/webgpu';
-import { attribute, texture, uv, vec2, vec4, float, normalize, sqrt, max, normalView, normalWorld, normalWorldGeometry, positionWorld, tangentView, bitangentView, clamp, output, uniformArray, varying } from 'three/tsl';
+import { attribute, texture, uv, vec2, vec4, float, normalize, sqrt, max, normalView, normalWorld, normalWorldGeometry, positionWorld, tangentView, bitangentView, clamp, dFdx, dFdy, dot, min, output, uniformArray, varying } from 'three/tsl';
+import { smoothstep } from './tsl.js';
 
 const VERSION = 1;
 const KINDS = ['rex', 'hadro', 'trike', 'sauropod'];
@@ -65,9 +66,15 @@ function skin(maps, quality, shadowBias, stir) {
     const two = (tex) => { const s = vec2(st.x, st.y.mul(0.5)); return [texture(tex, s).bias(bias).r, texture(tex, s.add(vec2(0, 0.5))).bias(bias).r]; };
     const [sx, sy] = two(relief), [rough, open] = two(surface);
     mat.colorNode = texture(colour, st).bias(bias).rgb;
-    mat.roughnessNode = clamp(rough, 0.04, 1); mat.metalnessNode = float(0); mat.aoNode = open;
+    mat.metalnessNode = float(0); mat.aoNode = open;
     const a = sx.mul(2).sub(1), b = sy.mul(2).sub(1);
-    mat.normalNode = normalize(tangentView.mul(a).add(bitangentView.mul(b)).add(normalView.mul(sqrt(max(a.mul(a).add(b.mul(b)).oneMinus(), 0.04)))));
+    const n = normalize(tangentView.mul(a).add(bitangentView.mul(b)).add(normalView.mul(sqrt(max(a.mul(a).add(b.mul(b)).oneMinus(), 0.04))))).toVar();
+    mat.normalNode = n;
+    // Scales smaller than a pixel each catch the sun by chance, and sparkle. What the pixel would see of them all together
+    // is a rougher surface, by as much as the slope changes from this pixel to the next. (Not the eye: it is wet and
+    // smooth, and its one highlight is what makes it alive.)
+    const nx = dFdx(n), ny = dFdy(n), spread = min(dot(nx, nx).add(dot(ny, ny)).mul(0.5), 0.2).mul(smoothstep(0.06, 0.14, rough)), r2 = clamp(rough, 0.04, 1).pow(2);
+    mat.roughnessNode = min(r2.mul(r2).add(spread), 1).pow(0.25);
     // The sun's shadow is looked up a little way out along the normal, and three takes the normal the light sees: the one
     // with every scale on it. Each scale then read the shadow somewhere else, and a shadow's edge came out hatched. Step
     // back along the scaled normal and out along the smooth one instead.
