@@ -161,7 +161,8 @@ export function paintedSurface({ mat, rockTex, groundTex, noiseTex, infoA, infoB
     const normalWorld = Fn(() => {
         const fade = smoothstep(420.0, 60.0, dist);
         const g1 = gr.rg.mul(2).sub(1), g2 = grFar.rg.mul(2).sub(1), r0 = rkFar.rg.mul(2).sub(1);
-        const flat = g1.mul(0.16).mul(fade).add(g2.mul(0.16)).add(r0.mul(0.22)).mul(float(1).sub(rockW.mul(0.6)));
+        // (its grit is half pebbles: on a beach they would stand in the sand like blisters)
+        const flat = g1.mul(0.16).mul(fade).mul(float(1).sub(beachW.mul(smoothstep(12.0, 4.0, dist).mul(-0.35).add(1)))).add(g2.mul(0.16)).add(r0.mul(0.22)).mul(float(1).sub(rockW.mul(0.6)));
         const ry = rkY.rg.mul(2).sub(1), rx = rkX.rg.mul(2).sub(1), rz = rkZ.rg.mul(2).sub(1);
         const s = rockW.mul(1.5).mul(mix(0.45, 1.0, fade));
         const n = vec3(n0).toVar();

@@ -4,7 +4,7 @@
 // wall, and the only places where one piece of the scan meets another are the joints themselves.
 //
 // The same sum is written twice, for the processor and for the shader. They must stay the same.
-import { Fn, vec2, vec4, ivec2, float, uint, floor, fract, select, min } from 'three/tsl';
+import { Fn, vec2, vec4, float, uint, floor, fract, select, min, sin } from 'three/tsl';
 import { hash2 } from './noise.js';
 
 // The blocks are the cells round a scatter of points, one point to a square: gives how far off the nearest and
@@ -70,3 +70,23 @@ export const layerN = Fn(([u]) => {
 export const blockSize = (thick, i) => (1.5 + 0.5 * Math.min(thick, 9)) * (0.7 + 1.1 * hash2(i, 11, 4) ** 2);
 export const blockSizeN = (thick, i) => min(thick, 9.0).mul(0.5).add(1.5).mul(hashed(i, float(11), float(4)).pow(2).mul(1.1).add(0.7));
 export const COLUMN = 2.35;                      // metres across a column of the lava flows
+
+// Nothing in a sea cliff is evenly spaced. The layers crowd together here and draw apart there (`swell`: height
+// in layers -> the same, unevenly), and the joints lean, each layer's its own way, and run closer or wider as
+// they go (`jog`: a place -> the place its block is looked up at, all in metres of the slab's own size).
+export const swell = (u, x, z) => u + 0.62 * Math.sin(0.8 * u + 0.05 * x - 0.04 * z);
+export const swellN = (u, p) => u.add(sin(u.mul(0.8).add(p.x.mul(0.05)).sub(p.y.mul(0.04))).mul(0.62));
+export const LEANS = 0.42, JOG = 1.6, WAVE = 0.33;
+const _j = [0, 0];
+export function jog(x, z, y, i) {
+    const a = x + y * LEANS * (hash2(i, 21, 4) - 0.5), b = z + y * LEANS * (hash2(i, 22, 4) - 0.5);
+    _j[0] = a + JOG * Math.sin(WAVE * b + i * 1.7); _j[1] = b + JOG * Math.sin(WAVE * a + i * 2.3);
+    return _j;
+}
+// (the shader wants the lean by itself as well, to lay its picture along it, and the way back from a block's middle)
+export const leanN = Fn(([i]) => vec2(hashed(i, float(21), float(4)), hashed(i, float(22), float(4))).sub(0.5).mul(LEANS));
+export const jogN = (p, i) => p.add(vec2(sin(p.y.mul(WAVE).add(i.mul(1.7))), sin(p.x.mul(WAVE).add(i.mul(2.3)))).mul(JOG));
+export const unjogN = (q, i) => { let p = q; for (let k = 0; k < 3; k++) p = q.sub(vec2(sin(p.y.mul(WAVE).add(i.mul(1.7))), sin(p.x.mul(WAVE).add(i.mul(2.3)))).mul(JOG)).toConst(); return p; };
+// a few great masses, some middling, and clusters of small ones
+export const slabSize = (thick, i) => (1.2 + 0.42 * Math.min(thick, 9)) * (0.62 + 2.3 * hash2(i, 11, 4) ** 3);
+export const slabSizeN = (thick, i) => min(thick, 9.0).mul(0.42).add(1.2).mul(hashed(i, float(11), float(4)).pow(3).mul(2.3).add(0.62));
