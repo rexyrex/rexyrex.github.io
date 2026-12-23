@@ -64,6 +64,11 @@ function shoreDist(x, z) {
 const tableland = (x, z) => 74 + 20 * fbm2(x / 150 + 4, z / 150, 2) + 3 * fbm2(x / 27, z / 27, 3);
 const fromLedge = (x, z) => smoothstep(34, 70, Math.min(Math.hypot(x - 294, z - 484), Math.hypot(x - 322, z - 478), Math.hypot(x - 376, z - 262) - 50));
 
+// The gravel slope to the left of that ledge, close under the camera (cliffs.js carves it as well, though it is not
+// steep). It keeps clear of where the camera and the animal stand.
+const LOG_CREST = [[305, 487], [309, 477], [312, 472]];
+export const LOG_RIB = (x, z) => smoothstep(19, 12, Math.hypot(x - 309, z - 462)) * smoothstep(6, 9, Math.hypot(x - 322, z - 478)) * smoothstep(8, 13, Math.hypot(x - 294, z - 484));
+
 // The height of the island's large shapes at (x, z). Everything else in the
 // world reads the baked grid (heightAt), not this.
 export function shapeHeight(x, z) {
@@ -146,7 +151,8 @@ export function shapeHeight(x, z) {
                 const lean = 1 + 0.25 * Math.cos(an - sx), c = cells(x / (r * 0.44) + sx, z / (r * 0.44), 17);
                 // (a pillar stands or has gone as a whole: cut off where the outline happens to run, what is left of it is a blade)
                 const qc = Math.hypot(x + c[3] * r * 0.44 - sx, z + c[4] * r * 0.44 - sz) / (r * 0.86), qe = 0.35 * q + 0.65 * Math.max(qc, q * 0.8);
-                const lost = (0.06 + 0.42 * c[2] * c[2]) * smoothstep(0.12, 0.62, qc);
+                // (the outer ones more of it: it narrows toward the top)
+                const lost = (0.06 + 0.42 * c[2] * c[2]) * smoothstep(0.12, 0.62, qc) + 0.2 * smoothstep(0.42, 0.85, qc);
                 const pillar = top * lean * (1 - lost) * smoothstep(1.0, 0.86, qe) + 2 * fbm2(x / 9 + sx, z / 9, 3) * smoothstep(1.0, 0.7, q);
                 // a low broken shelf at its foot, awash
                 // (which falls away into deep water well inside the reach of this stack, and not in a ring:
@@ -183,9 +189,20 @@ export function shapeHeight(x, z) {
             const dc = polyDist(x, z, CANYON)[0];
             // the walls stand back in bays with buttresses between them (not where the stop's camera looks in from),
             // and what has fallen off them lies in fans along their feet
-            const bay = smoothstep(38, 80, Math.hypot(x - 300, z - 484)), wall = 20 + 7 * perlin2(x / 37, z / 37) + bay * (11 * smoothstep(0.42, 0.8, ridged2(x / 41 + 3, z / 41, 2)) - 2);
+            const bay = smoothstep(38, 80, Math.hypot(x - 300, z - 484)), wall = 20 + 7 * perlin2(x / 37, z / 37) + bay * (11 * smoothstep(0.42, 0.8, ridged2(x / 41 + 3, z / 41, 2)) - 2)
+                // (and well back where the mesa's shadow falls across the floor: a nose standing in it was a black wedge in
+                // the middle of the view)
+                + 19 * smoothstep(38, 16, Math.hypot(x - 430, (z - 484) * 0.8));
             const fan = (1.6 + 5 * smoothstep(-0.1, 0.5, fbm2(x / 26 + 8, z / 26, 2))) * smoothstep(wall - 11, wall - 1, dc) * bay;
             h = lerp(h, Math.min(h, 3.2 + 0.9 * fbm2(x / 12, z / 12, 2) + 0.03 * dc + fan), m * smoothstep(wall + 9, wall - 4, dc));
+            // the slope above the ledge comes up in low steps, where one bed after another crops out of its own gravel
+            const rib = LOG_RIB(x, z);
+            if (rib > 0) { const w = 1.3 * fbm2(x / 13 + 2, z / 13, 2), q2 = (h + w) / 2.8, g = q2 - Math.floor(q2); h = lerp(h, (Math.floor(q2) + smoothstep(0.55, 0.92, g)) * 2.8 - w - 0.5, rib); }
+            // (its crest is kept low, or in the afternoon sun the animal below it would stand in its shadow)
+            h -= 2.1 * smoothstep(7.5, 2.5, polyDist(x, z, LOG_CREST)[0]);
+            // (nor does the knob on the wall across from it stand so high that the tip of its shadow lies, a black shape
+            // by itself, on the lit wall behind)
+            h -= 3.6 * smoothstep(14, 5, Math.hypot(x - 349, z - 452));
         }
     }
 

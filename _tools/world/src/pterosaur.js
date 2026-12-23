@@ -16,7 +16,7 @@
 // Model space: +x forward (beak), +y up, +z the animal's right. Metres; the
 // half span is about 3.9 m at scale 1.
 import * as THREE from 'three/webgpu';
-import {
+import { output,
     attribute, texture, uniform, varying, vec2, vec3, vec4, float, mix, max, min, abs, sign, normalize, pow, sin, cos, length, dot, cross, select, saturate, clamp, floor,
     dFdx, dFdy, fwidth, reflect, faceDirection,
     positionGeometry, normalGeometry, positionWorld, positionView, positionViewDirection, normalView, normalWorld, cameraPosition, cameraViewMatrix, lights,
@@ -275,6 +275,8 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         const [wp, wn] = wing(positionGeometry, normalGeometry);
         const m = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide });
         m.positionNode = tf(wp.mul(iA.w)).add(iA.xyz);
+        // (it flies: what the gathering of frames remembers behind it, and of where its wings were, is not to be mixed in)
+        m.outputNode = vec4(output.rgb, 0);
 
         // ---- skin, all of it in the rest pose so it moves with the animal
         const K = (h) => { const c = new THREE.Color(h); return vec3(c.r, c.g, c.b); };
