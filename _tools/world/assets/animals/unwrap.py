@@ -27,6 +27,20 @@ for i in np.unique(isle):
 me.uv_layers[0].data.foreach_set('uv', uv.astype(np.float32).ravel()); me.update()
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
 bpy.ops.uv.select_all(action='SELECT') if bpy.ops.uv.select_all.poll() else None
-print(bpy.ops.uv.pack_islands(udim_source='CLOSEST_UDIM', rotate=True, rotate_method='ANY', scale=True, merge_overlap=False, margin_method='FRACTION', margin=0.004, shape_method='CONCAVE'))
-bpy.ops.object.mode_set(mode='OBJECT'); out = get(); a = area(out.astype(np.float64)); print('used %.1f %% of the picture, range' % (100 * np.abs(a).sum()), out.reshape(-1, 2).min(0), out.reshape(-1, 2).max(0), 'flipped', (a < 0).sum())
-out.astype(np.float32).tofile(d + '/uv.f32')
+# How full the square gets is luck: it depends on which way round the pieces lie to begin with. So several ways are tried,
+# and the fullest is kept, because every scale on the animal is that much sharper for it.
+def turned(k):
+    rng = np.random.default_rng(k); t = uv.copy()
+    for i in np.unique(isle):
+        m = isle == i; h = 0 if k == 0 else rng.uniform(0, 2 * np.pi); c, s = np.cos(h), np.sin(h); t[m] = t[m] @ np.array([[c, s], [-s, c]])
+    return t
+best = None
+for k in range(int(os.environ.get('PACKS', '10'))):
+    bpy.ops.object.mode_set(mode='OBJECT'); me.uv_layers[0].data.foreach_set('uv', turned(k).astype(np.float32).ravel()); me.update(); bpy.ops.object.mode_set(mode='EDIT')
+    for how in ('ANY', 'AXIS_ALIGNED'):
+        bpy.ops.uv.pack_islands(udim_source='CLOSEST_UDIM', rotate=True, rotate_method=how, scale=True, merge_overlap=False, margin_method='FRACTION', margin=0.004, shape_method='CONCAVE')
+        bpy.ops.object.mode_set(mode='OBJECT'); out = get(); a = area(out.astype(np.float64)); used = np.abs(a).sum(); inside = out.min() >= -1e-4 and out.max() <= 1.0001; bpy.ops.object.mode_set(mode='EDIT')
+        print('try %d %s: used %.1f %%' % (k, how, 100 * used), '' if inside else 'outside', flush=True)
+        if inside and (best is None or used > best[0]): best = (used, out, (a < 0).sum())
+bpy.ops.object.mode_set(mode='OBJECT'); print('kept: used %.1f %% of the picture, flipped %d' % (100 * best[0], best[2]))
+best[1].astype(np.float32).tofile(d + '/uv.f32')

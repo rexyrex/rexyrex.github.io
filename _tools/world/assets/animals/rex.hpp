@@ -95,9 +95,10 @@ static void rexMouth(Sculpt& S) {
     S.tube({{0.26f, 0.03f, 0.282f}, {0.38f, 0.0f, 0.270f}, {0.46f, -0.03f, 0.256f}}, {0.09f, 0.075f, 0.050f}, O{.k = 0.06f, .flat = 0.5f});
 }
 
-// where the teeth stand, back to front (skull space; the jaw's in the closed position)
-static const vector<V> GUM_UP{{0.52f, 0.045f, 0.205f}, {0.70f, 0.012f, 0.180f}, {0.90f, -0.004f, 0.160f}, {1.08f, 0.006f, 0.142f}, {1.21f, 0.036f, 0.116f}, {1.30f, 0.070f, 0.074f}, {1.335f, 0.084f, 0.f}};
-static const vector<V> GUM_LO{{0.54f, -0.118f, 0.178f}, {0.72f, -0.142f, 0.150f}, {0.92f, -0.150f, 0.128f}, {1.10f, -0.130f, 0.106f}, {1.21f, -0.098f, 0.074f}, {1.265f, -0.080f, 0.f}};
+// where the teeth stand, back to front (skull space; the jaw's in the closed position): far enough in that the shut lips
+// cover them
+static const vector<V> GUM_UP{{0.52f, 0.050f, 0.188f}, {0.70f, 0.020f, 0.162f}, {0.90f, 0.006f, 0.142f}, {1.08f, 0.014f, 0.125f}, {1.20f, 0.042f, 0.101f}, {1.282f, 0.074f, 0.064f}, {1.315f, 0.087f, 0.f}};
+static const vector<V> GUM_LO{{0.54f, -0.124f, 0.164f}, {0.72f, -0.150f, 0.137f}, {0.92f, -0.158f, 0.115f}, {1.10f, -0.138f, 0.094f}, {1.20f, -0.106f, 0.065f}, {1.25f, -0.088f, 0.f}};
 
 static void rexMouthInside(Sculpt& S) {
     typedef Sculpt::Opt O;
@@ -127,7 +128,7 @@ static vector<Part> rexParts(int far = 0) {
             float L = up ? (t < 0.86f ? 0.050f + 0.108f * std::pow(std::sin(3.14159f * std::pow(t / 0.90f, 1.25f)), 0.85f) : 0.072f) : 0.045f + 0.066f * std::pow(std::sin(3.14159f * std::min(1.f, std::pow(t, 0.85f) * 0.97f + 0.02f)), 0.8f);
             L *= 0.80f + 0.34f * j; const bool young = j2 < 0.16f && t < 0.85f; if (young) L *= 0.55f; const float r = cl(0.011f + L * 0.145f, 0.014f, 0.031f) * (young ? 0.8f : 1.f), front = ss(0.8f, 1.f, t);
             const V outw = unit(V{tan.z, 0, -tan.x} * (tan.x > 0 ? -1.f : 1.f)); (void)outw; const V o{front * 0.8f, 0, 1 - front};
-            const V d = unit(V{0.10f + 0.22f * front + 0.10f * (j3 - 0.5f), sg, 0} + o * (up ? 0.10f + 0.06f * (j - 0.5f) : 0.02f)); const float sunk = 0.030f;
+            const V d = unit(V{0.10f + 0.22f * front + 0.10f * (j3 - 0.5f), sg, 0} + o * (up ? 0.02f + 0.05f * (j - 0.5f) : 0.f)); const float sunk = 0.030f;
             const V base = q + V{0, sg * 0.022f, 0} - d * sunk;
             out.push_back(horn(T.T(base), dir(d), (L + sunk) * HEAD, r * HEAD, dir(V{-0.30f + 0.10f * front, 0, -0.03f}), dir(V{1, 0, 0}), 1.22f, fewer(7, 3), fewer(10, 4), 0.70f, up ? "head" : "jaw", TOOTH));
         }
