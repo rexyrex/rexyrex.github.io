@@ -103,8 +103,15 @@ export function createBalloons({ island, places, quality, atmosphere, noiseTex }
     // cliff one stands on is dark under the sky, but powdery rubber mirrors no edges: a line there would read as a seam round its belly)
     const low = atmosphere.skyMirror(normalize(vec3(R.x, max(R.y, 0.02), R.z)), float(1)), inland = smoothstep(0.1, -0.35, R.x.mul(fx).add(R.z.mul(fz)));
     const over = mix(mix(sea, low, smoothstep(-0.6, 0.3, R.y)), mix(vec3(0.014, 0.018, 0.01).mul(sun), low, smoothstep(-0.5, 0.7, R.y)), inland), dry = smoothstep(-1.3, -1.0, y).mul(0.8).add(0.2);
+    // What gives it its form: the thin crown turned to the sun lets the most through, the flank turned from it and the underside keep more
+    // of it back and are the deeper for it, the thick rubber at the neck most of all. (Light held back by rubber loses its pale part first.)
+    const lit = smoothstep(-0.7, 0.92, dot(nW, normalize(S.add(vec3(0, 0.55, 0)).add(v.mul(0.5))))), form = lit.mul(0.8).add(0.2).mul(mix(float(0.85), float(1), smoothstep(-1.15, -0.35, y))), deep = pow(max(tint, 0.004), vec3(lit.oneMinus().mul(0.25))).mul(form).mul(1.95);
+    // (a faint broad band of the bright horizon across it, and under it the sea's cool light)
+    const band = atmosphere.skyMirror(normalize(vec3(R.x, 0.1, R.z)), float(5)).mul(exp(R.y.sub(0.08).div(0.32).pow2().negate())).mul(0.02).add(sea.mul(smoothstep(0.1, -0.8, nW.y)).mul(0.05)).mul(dry);
     m.colorNode = tint.mul(0.1).add(0.008);
-    m.emissiveNode = through.mul(fill).mul(inside).add(behind.mul(clear).mul(inside)).add(twice.mul(sun).mul(pow(entry, 6.0).mul(0.75).add(pow(entry, 1.8).mul(0.34))).mul(inside)).add(blaze.mul(sun).mul(rim).mul(0.2).mul(inside)).add(tint.mul(sun).mul(wrap.mul(wrap)).mul(0.012)).add(over.mul(fres).mul(dry));
+    // (all that comes through the rubber, held under what the eye can still tell apart: where the sun enters it is many times the rest)
+    const come = through.mul(fill).add(behind.mul(clear)).add(twice.mul(sun).mul(pow(entry, 6.0).mul(0.75).add(pow(entry, 1.8).mul(0.34)))).mul(inside), most = sun.r.mul(0.115);
+    m.emissiveNode = come.mul(most).div(max(come.r, come.g, come.b).add(most)).mul(deep).add(blaze.mul(sun).mul(rim).mul(0.14).mul(inside)).add(tint.mul(sun).mul(wrap.mul(wrap)).mul(0.004)).add(over.mul(fres).mul(dry)).add(band);
     m.roughnessNode = mix(float(0.13), float(0.4), smoothstep(-0.9, -1.35, y)); m.envMap = atmosphere.env.tex; m.envMapIntensity = 0.25;
     thins(m, GONE * 0.62, GONE);
     if (quality.taa) moves(m, stands(tiltAt(was), a.xyz.add(driftAt(was))), stands(tilt, here));
