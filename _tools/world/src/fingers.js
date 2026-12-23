@@ -7,7 +7,7 @@ import { smoothstep } from './tsl.js';
 import { Wd, Dp, BT } from './desk.js';
 
 // each finger from its knuckle to the point of its claw, and the palm behind them, from the wrist, as the left hand is sculpted
-const LINES = [[[0.10, -0.080, -0.042], [0.285, -0.225, -0.086]], [[0.10, -0.100, 0.045], [0.285, -0.260, 0.066]], [[-0.04, -0.02, 0], [0.12, -0.09, 0]]], THICK = [0.034, 0.034, 0.058];
+const LINES = [[[0.10, -0.080, -0.050], [0.391, -0.213, -0.148]], [[0.10, -0.110, 0.045], [0.275, -0.381, 0.117]], [[-0.04, -0.02, 0], [0.12, -0.09, 0]]], THICK = [0.034, 0.034, 0.058];
 
 export function createFingers(animal, desk) {
     const lines = []; for (const sd of ['L', 'R']) LINES.forEach(([a, b], i) => { const side = (p) => new THREE.Vector3(p[0], p[1], sd === 'L' ? p[2] : -p[2]); lines.push({ bone: animal.bone['hand' + sd], a: side(a), b: side(b), r: THICK[i], from: uniform(new THREE.Vector3(0, 9, 0)), to: uniform(new THREE.Vector3(0, 9, 0)) }); });

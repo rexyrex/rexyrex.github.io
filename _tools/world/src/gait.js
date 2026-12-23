@@ -97,6 +97,19 @@ export function blink(a, t, s, droop = 0) {
     const c = Math.max(droop, blinkAt(t, s)); for (const sd of ['L', 'R']) { const b = a.bone['lid' + sd]; if (!b) return; const q = a.species.bones[a.species.index.get('lid' + sd)]; _ax.set(q.tip[0] - q.x, q.tip[1] - q.y, q.tip[2] - q.z).normalize(); b.quaternion.setFromAxisAngle(_ax, (sd === 'L' ? 1 : -1) * 1.22 * c); }
 }
 
+// Where the eyes are turned: to whoever is looking, as far as an eye turns in its socket, or, at a desk, to what is on the screen.
+// They go there in one jump and rest, then go off for a moment and come back: an eye that slides, or never moves, is glass.
+const _d = new THREE.Vector3(), _h = new THREE.Matrix4(), TURN = 0.36;
+export function look(a, t, s, desk) {
+    if (!a.bone.eyeL || !a.eye) return; const head = a.bone.head; _h.copy(head.matrixWorld).invert();
+    for (const sd of ['L', 'R']) {
+        const b = a.bone['eye' + sd], q = a.species.bones[a.species.index.get('eye' + sd)], n = sd === 'L' ? 1 : -1; _ax.set(q.tip[0] - q.x, q.tip[1] - q.y, q.tip[2] - q.z).normalize();
+        if (desk) _d.set(0.88, -0.36, 0.30 * n); else { _d.copy(a.eye).applyMatrix4(_h).sub(b.position).normalize(); if (_d.dot(_ax) < 0.25) _d.set(0.72, 0, 0.70 * n); }        // (whom this eye cannot see at all it does not look for)
+        _d.x += 0.16 * glance(t, 3.1, s + 8, 0.04); _d.y += 0.10 * glance(t + 1, 4.3, s + 9, 0.04); _d.normalize();
+        const far = Math.acos(cl(_d.dot(_ax), -1, 1)); _q.setFromUnitVectors(_ax, _d); b.quaternion.identity().slerp(_q, Math.min(1, TURN / Math.max(far, 1e-4)));
+    }
+}
+
 // ==== the Tyrannosaurus ===========================================================
 export function rexSetup(a) {
     // (a hand ends at the point of its lower claw, and that is what the desk is set under: with the middle of the hand for its end the claws stand in the metal)
@@ -175,14 +188,14 @@ export function rexMove(a, t, dt) {
     } else a.gap = 9;
     if (k > 0.001) {                                                   // reared up at a desk, tapping, its head on one side to see the screen
         r.rotation.z += 0.25 * k; r.position.y += 0.04 * k; r.position.x += 0.10 * k; B.tail1.rotation.z -= 0.13 * k; B.tail2.rotation.z -= 0.14 * k; B.tail3.rotation.z -= 0.02 * k; B.tail4.rotation.z += 0.08 * k;
-        const g = 0.05 * glance(t, 3.7, s + 5, 0.12); B.chest.rotation.z -= 0.05 * k; B.neck.rotation.set(0, lerp(B.neck.rotation.y, -0.42 + 0.02 * slow, k), lerp(B.neck.rotation.z, 0.15, k)); B.neck2.rotation.set(0.05 * k, lerp(B.neck2.rotation.y, -0.24 + 0.02 * slow2, k), lerp(B.neck2.rotation.z, -0.07, k)); B.neck3.rotation.set(0.08 * k, lerp(B.neck3.rotation.y, 0.08, k), lerp(B.neck3.rotation.z, -0.27, k)); B.head.rotation.set(0.16 * k, lerp(B.head.rotation.y, 0.54 + g, k), lerp(B.head.rotation.z, -0.36 + 0.4 * g, k));
+        const g = 0.05 * glance(t, 3.7, s + 5, 0.12); B.chest.rotation.z -= 0.05 * k; B.neck.rotation.set(0, lerp(B.neck.rotation.y, -0.42 + 0.02 * slow, k), lerp(B.neck.rotation.z, 0.15, k)); B.neck2.rotation.set(0.05 * k, lerp(B.neck2.rotation.y, -0.24 + 0.02 * slow2, k), lerp(B.neck2.rotation.z, -0.07, k)); B.neck3.rotation.set(0.08 * k, lerp(B.neck3.rotation.y, 0.30, k), lerp(B.neck3.rotation.z, -0.27, k)); B.head.rotation.set(0.16 * k, lerp(B.head.rotation.y, 0.32 + g, k), lerp(B.head.rotation.z, -0.36 + 0.4 * g, k));
         const tap = (o) => Math.pow(Math.max(0, Math.sin(t * 11 + o)), 2), tl = tap(0), tr = tap(2.4 + Math.sin(t * 1.7));
         for (const [sd, p] of [['L', tl], ['R', tr]]) { B['arm' + sd].rotation.z = lerp(B['arm' + sd].rotation.z, 0.62 + 0.05 * p, k); B['fore' + sd].rotation.z = lerp(B['fore' + sd].rotation.z, 0.12 + 0.10 * p, k); B['hand' + sd].rotation.z = lerp(B['hand' + sd].rotation.z, -0.62 - 0.235 * p, k); B['hand' + sd].rotation.y = (sd === 'L' ? -0.5 : 0.5) * k; B['arm' + sd].rotation.x = (sd === 'L' ? -0.34 : 0.34) * k; }            // (the elbows out and the hands turned in, so that from the lens arm, hand and both fingers are seen apart)
         jaw = lerp(jaw, 0.170 + 0.02 * g, k);
     }
     // (At the desk its arms are a fifth longer than they ought to be. The whole joke hangs on them, and from ten metres off nobody has measured.)
     for (const sd of ['L', 'R']) B['arm' + sd].scale.setScalar(1 + 0.2 * k);
-    B.jaw.rotation.set(0, 0, jaw); blink(a, t, s, 0.02);
+    B.jaw.rotation.set(0, 0, jaw); blink(a, t, s, 0.02); look(a, t, s, k > 0.5);
     // The thigh that carries the weight swells to the side, and the shank under it does not (a swelling along the axis the knee
     // turns about is undone exactly by the joint below).
     for (const f of F.f) { const load = 1 + 0.15 * cl(0.5 + side * f.sd * 3.6, 0, 1) * (1 - f.up), H = B[f.hip], K = B[f.knee]; if (f.kz === undefined) f.kz = K.position.z; H.scale.z = load; K.scale.z = 1 / load; K.position.z = f.kz / load; }
