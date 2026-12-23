@@ -4,7 +4,7 @@
 // and flora.js grows the plants it can draw by itself.
 import * as THREE from 'three/webgpu';
 
-const VERSION = 3;
+const VERSION = 3, SHAPES = 4;
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 const late = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('late')), ms))]);
 const picture = async (url) => { const img = new Image(); img.decoding = 'async'; img.src = url; await img.decode(); return img; };
@@ -145,7 +145,8 @@ function shapes(raw, thin) {
     for (const [name, H] of Object.entries(head.plants)) {
         // A fir's sprays are photographed lying flat, and flat they lie along its boughs: from the side one sees shelves.
         // Each is turned about its own stem, some one way and some the other, as twigs grow all round a bough.
-        const roll = /fir|young|spruce|giant|shore/.test(name) ? 1.8 : 0;
+        // (The more so in a broad crown, whose sprays are as long as a man: seen from the side, all level, they were streaks.)
+        const roll = /fir|young|spruce|giant|shore/.test(name) ? 1.8 : /ash|laurel|gnarl/.test(name) ? 2.6 : 0;
         const weight = (L, every = 1) => {
             const out = { leaf: null, wood: null, tris: 0 }, x = H.x / 32767, C = H.c, E = H.e;
             const flat = L.cards && !L.cards.rows, nC = L.cards ? Math.floor(L.cards.n / every) : 0, vC = flat ? 4 : L.cards ? (L.cards.rows + 1) * 3 : 0, nL = L.leaf ? L.leaf.v : 0, V = nC * vC + nL, I = nC * (flat ? 6 : L.cards ? L.cards.rows * 12 : 0) + (L.leaf ? L.leaf.n : 0);
@@ -205,7 +206,7 @@ export async function loadPlants({ base = '/assets/island/plants/', size = 1, an
     if (!size || typeof document === 'undefined' || typeof DecompressionStream === 'undefined') return null;
     // one dropped connection should not cost the visitor the whole forest: whatever fails is asked for once more
     const again = (get) => get().catch(() => new Promise((r) => { setTimeout(r, 400); }).then(get));
-    const file = () => fetch(`${base}plants.bin?v=${VERSION}`).then((r) => { if (!r.ok) throw new Error('no plants'); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); });
+    const file = () => fetch(`${base}plants.bin?v=${SHAPES}`).then((r) => { if (!r.ok) throw new Error('no plants'); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); });
     const [raw, tex] = await late(Promise.all([again(file), again(() => textures(base, size < 1 ? '-s' : '', aniso))]), 25000);
     const { plants, tiles, names } = shapes(raw, size < 1 ? 2 : 1), { data, width, height } = tex.leaves.image; await carve(data, width, height, tex.relief.image.data, tiles, names); await shrink(tex.leaves, tiles);
     // (a needle's own slope as well: averaged, a spray is a sheet of card, and all of it shines or none)
