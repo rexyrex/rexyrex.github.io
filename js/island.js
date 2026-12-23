@@ -33,7 +33,7 @@
     var detailCtl = d.getElementById('detailCtl'), detailSel = d.getElementById('detailSel');
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var ORDER = ['off', 'low', 'medium', 'high', 'ultra'];
-    var BUILD = '4';                             // of /js/world.js; the <head> script in index.html knows it too
+    var BUILD = '5';                             // of /js/world.js; the <head> script in index.html knows it too
     var world = null, flying = false, here = -1, flyTimer = 0;
     var settled = false, userMoved = false;      // the address bar is left alone until the first position is known
 
