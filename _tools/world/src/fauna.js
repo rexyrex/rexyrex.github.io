@@ -1139,7 +1139,7 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
                 const d = m.off + t * m.sp;
                 m.a.gone = d; way(h, m.lat, d, W3); m.a.place(island, W3[0], W3[1], W3[2]); m.a.animate(t, dt); m.a.fineness(camera);
                 // (out where no shadow map reaches, the pool of shade is all the shadow it has: darker there, and on the side away from the sun)
-                const off = sstep(quality.shadowFar * 0.8, quality.shadowFar * 1.1, Math.hypot(cx - W3[0], camera.position.y - m.a.mesh.position.y, cz - W3[1])), b = m.a.blob.position; m.a.deep.value = 0.2 + 0.45 * off; if (off > 0 && toSun) { const k = off * m.a.species.def.hip * m.a.scale / Math.hypot(toSun[0], toSun[1]); b.x -= toSun[0] * k; b.z -= toSun[1] * k; b.y += 1.2 * off; }
+                const off = sstep(quality.shadowFar * 0.8, quality.shadowFar * 1.1, Math.hypot(cx - W3[0], camera.position.y - m.a.mesh.position.y, cz - W3[1])), b = m.a.blob.position; m.a.deep.value = 0.2 + 0.58 * off; m.a.blob.scale.setScalar(1 + 0.5 * off); if (off > 0 && toSun) { const k = off * m.a.species.def.hip * m.a.scale / Math.hypot(toSun[0], toSun[1]); b.x -= toSun[0] * k; b.z -= toSun[1] * k; b.y += 1.2 * off; }
             }
         }
         for (const a of waders) { a.reach = 0.5 + 0.5 * Math.sin(t * 0.21 + a.seed * 20); a.animate(t, dt); a.fineness(camera); }

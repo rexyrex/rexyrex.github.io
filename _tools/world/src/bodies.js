@@ -3,7 +3,7 @@
 // the other is its mirror image, made here. A file that is missing, slow or undecodable leaves that kind of animal the
 // way fauna.js can build it by itself.
 import * as THREE from 'three/webgpu';
-import { texture, uv, uniform, vec2, vec3, float, normalize, sqrt, max, mix, length, cross, reflect, normalView, normalWorld, normalWorldGeometry, normalViewGeometry, positionWorld, positionViewDirection, cameraViewMatrix, diffuseColor, tangentView, bitangentView, clamp, dFdx, dFdy, dot, min, pow } from 'three/tsl';
+import { texture, uv, uniform, vec2, vec3, float, normalize, sqrt, max, mix, length, cross, reflect, normalView, normalWorld, normalWorldGeometry, normalViewGeometry, positionWorld, positionView, positionViewDirection, cameraViewMatrix, diffuseColor, tangentView, bitangentView, clamp, dFdx, dFdy, dot, min, pow } from 'three/tsl';
 import { smoothstep } from './tsl.js';
 import { movesOnBones } from './motion.js';
 
@@ -73,7 +73,10 @@ function skin(maps, quality, shadowBias, tone = 1) {
     const wet = smoothstep(0.80, 0.16, positionWorld.y.add(rough.mul(0.45)));
     // (the brow and the lid keep the sky off the upper half of the eye: lit all over, the ball is a bead)
     const lidded = mix(1, smoothstep(0.66, -0.05, normalWorldGeometry.y).mul(0.42).add(0.58), smoothstep(0.115, 0.065, rough));
-    mat.colorNode = texture(colour, st).bias(bias).rgb.mul(wet.mul(-0.55).add(1)).mul(lidded.mul(tone));
+    // (out where no shadow map reaches, the land wears the shade of its trees in its own colour. An animal among them has none, and stood
+    // out as a pale ghost: it is given as much as it would have on the whole)
+    const far = smoothstep(quality.shadowFar * 0.8, quality.shadowFar * 1.3, length(positionView)).mul(-0.52).add(1);
+    mat.colorNode = texture(colour, st).bias(bias).rgb.mul(wet.mul(-0.55).add(1)).mul(lidded.mul(tone)).mul(far);
     mat.metalnessNode = float(0);
     // the one thing on the animal that is as smooth as this is the ball of the eye
     const eye = smoothstep(0.115, 0.065, rough).toVar();
