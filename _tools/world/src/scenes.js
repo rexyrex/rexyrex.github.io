@@ -5,7 +5,7 @@
 // pterosaurs wheeling on the heat over the crater.
 import * as THREE from 'three/webgpu';
 import {
-    dot, reflect, exp, fract, fwidth, dFdx, dFdy, normalWorld, positionWorld,
+    dot, reflect, exp, fract, fwidth, log2, dFdx, dFdy, normalWorld, positionWorld,
     attribute, uniform, uniformArray, texture, vec2, vec3, float, mix, max, min, abs, sign, step, normalize, pow, sin, atan, length, floor, sqrt, cross,
     positionLocal, positionGeometry, normalGeometry, cameraPosition, uv, saturate, select, varying, modelWorldMatrix, cameraProjectionMatrix, cameraViewMatrix, vec4, Fn,
 } from 'three/tsl';
@@ -497,7 +497,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const rimPit = cut((x, y, z) => { if (y < 0.5) return false; const xf = screenX(z) - 0.03, xr = -0.86, u = (2 * (x - xr)) / (xf - xr) - 1; return Math.pow(Math.abs(u), 5) + Math.pow(Math.abs(z / 0.705), 5) < 1; });
         const shell = bag(), chassis = bag(), NONE = [0, 0, 0], NOZ = [-1.88, 0.262, 0.6];
         { const map = new Map(); for (let t = 0; t < tris.length; t++) { const k = tris[t]; let b = map.get(k); if (b === undefined) { b = shell.vert(sp[k * 3], sp[k * 3 + 1], sp[k * 3 + 2], sn[k * 3], sn[k * 3 + 1], sn[k * 3 + 2], NONE, NONE); shell.fl.push(sf[k * 3], sf[k * 3 + 1], sf[k * 3 + 2]); map.set(k, b); } shell.ix.push(b); } }
-        const BLACK = lin('#0d0d0f'), VOID = [0.002, 0.002, 0.002], HOLE = [1, 1, 0], TRIM = lin('#17171a'), LEATHER = lin('#65402a'), SUIT = lin('#cfcfcb'), ALLOY = lin('#c6c9ce'), STEEL = lin('#3a3c40'), MATT = [0.9, 0, 0], SATIN = [0.45, 0, 0], BRIGHT = [0.22, 1, 0];
+        const BLACK = lin('#0d0d0f'), VOID = [0.002, 0.002, 0.002], HOLE = [1, 1, 0], TRIM = lin('#17171a'), LEATHER = lin('#4a3022'), SUIT = lin('#b4b3ac'), ALLOY = lin('#c6c9ce'), STEEL = lin('#3a3c40'), MATT = [0.9, 0, 0], SATIN = [0.45, 0, 0], BRIGHT = [0.22, 1, 0];
         const RB = (w, h, d, r, fine = Q >= 2 ? 2 : 1) => new RoundedBoxGeometry(w, h, d, fine, r);
         // the lip of each arch turned in; behind it a liner of moulded plastic, darker the deeper it lies, and what holds the
         // wheel: two wishbones, a drive shaft in its rubber boots, a coil spring round its damper
@@ -651,19 +651,23 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             const sky = atmosphere.skyMirror(dir, float(1));
             // (the forest: crowns of uneven height, their tops in the light and their feet dark; below it the ground, which is
             // looked up where the mirrored ray comes down, so that glades and shade slide along the car as it flies)
-            // (on a curved panel a whole stretch of forest is drawn together into a few pixels: there its crowns are one soft edge)
-            const az = atan(R.z, R.x.add(1e-6)), wide = fwidth(R.x).add(fwidth(R.z)), fine = smoothstep(0.03, 0.006, wide), trees = uTrees.add(sin(az.mul(9.0)).mul(0.022).add(sin(az.mul(23.0).add(1.7)).mul(0.013)).add(texture(noiseTex, vec2(az.mul(2.7), 0.37)).r.sub(0.5).mul(0.12)).mul(fine));
-            const crowns = mix(float(0.55), texture(noiseTex, vec2(az.mul(1.9), R.y.mul(2.6))).g, fine), wood = mix(vec3(0.012, 0.019, 0.01), vec3(0.062, 0.09, 0.026), smoothstep(0.38, 0.72, crowns).mul(smoothstep(trees.sub(0.16), trees, R.y).mul(0.75).add(0.25)));
+            // (the trees stand thirty strides off, no further: from one end of the car to the other it is not the same ones that are
+            // mirrored, and so their tops run along a door as a line of single crowns and gaps, not as one stroke of a ruler)
+            const az = atan(R.z, R.x.add(1e-6)).add(dot(positionWorld.xz, normalize(vec2(R.z.negate(), R.x).add(1e-5))).div(30)), clump = texture(noiseTex, vec2(az.mul(0.41), 0.37)).r, spire = texture(noiseTex, vec2(az.mul(0.85), 0.61)).level(max(log2(fwidth(az).mul(0.85 * 256)), 1.4)).g, trees = uTrees.add(smoothstep(0.3, 0.7, clump).mul(0.2)).add(spire.sub(0.5).mul(0.42)).sub(0.03);
+            const crowns = texture(noiseTex, vec2(az.mul(1.9), R.y.mul(2.6))).g, wood = mix(vec3(0.008, 0.013, 0.007), vec3(0.05, 0.075, 0.022), smoothstep(0.38, 0.72, crowns).mul(smoothstep(trees.sub(0.22), trees, R.y).mul(0.75).add(0.1)));
             const hit = positionWorld.xz.add(R.xz.mul(uHigh.div(max(R.y.negate(), 0.07)))), glade = mix(float(0.42), smoothstep(0.36, 0.62, texture(noiseTex, hit.mul(0.017)).r), smoothstep(0.02, 0.1, R.y.negate()).mul(0.55));
             const land = mix(vec3(0.012, 0.017, 0.008), vec3(0.085, 0.098, 0.034), glade);
             const over = max(fwidth(R.y).mul(1.5), 0.022);
-            const c = mix(mix(land, wood, smoothstep(-0.3, -0.16, R.y)).mul(daylight), sky, smoothstep(over.negate(), over, R.y.sub(trees)));
+            const open = smoothstep(over.negate(), over, R.y.sub(trees)), under = smoothstep(-0.12, -0.34, R.y), c = mix(mix(wood, land, under).mul(daylight), sky, open);
+            // (what the flakes under the coat throw back is red whatever falls on them: a blue sky leaves a red paint red. And over grass
+            // the light from below is green, and lies as a green sheen on whatever leans that way)
+            const light = dot(c, vec3(0.3, 0.5, 0.2)), base = mix(c.r, light, 0.55).mul(mix(1.0, 0.36, under)), grass = land.mul(vec3(0.4, 1.25, 0.45)).mul(daylight).mul(under).mul(0.14);
             // the sun in it: a small hard highlight, widened where the surface turns faster than a pixel can show
             const H = normalize(atmosphere.uSunDir.add(V)), NdH = saturate(dot(N, H)), dx = dFdx(N), dy = dFdy(N);
             const a2 = min(dot(dx, dx).add(dot(dy, dy)).mul(0.5), 0.2).add(rough ** 4);
             const D = a2.div(NdH.mul(NdH).mul(a2.sub(1)).add(1).pow(2.0).mul(3.1416));
             const glint = min(sunLit.mul(D).mul(float(1).sub(saturate(dot(V, H))).pow(5.0).mul(1 - F0).add(F0)).mul(0.25).div(max(NdV, 0.3)).mul(smoothstep(0.0, 0.08, dot(N, atmosphere.uSunDir))), atmosphere.uSunColor.mul(most));
-            return { fres, shine: mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))), 0.35).mul(fres).add(glint), mirror: c, glint };
+            return { fres, shine: mix(c, vec3(light), open.mul(0.45)).mul(fres).add(glint).add(grass), mirror: c, base, glint };
         };
         // ---- paint: a red metallic under that clear coat, and everything that is let into the skin (lamps, grilles,
         // shut lines, the tray underneath) drawn on it by where a point is
@@ -672,7 +676,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const jetLight = (p, n) => { const to = vec3(NOZZLE[0] - 0.22, NOZZLE[1], NOZZLE[2]).sub(vec3(p.x, p.y, abs(p.z))), d2 = dot(to, to).add(0.012); return saturate(dot(vec3(n.x, n.y, n.z.mul(sign(p.z))), normalize(to)).mul(0.8).add(0.25)).div(d2).mul(0.4); };
         // (and of the four it stands on: each throws its light up under the floor, round the sills and on the tyre next to it. The jet
         // is as long as an arm, so what lights is its upper part, a little below the bell)
-        const liftLight = (p, n) => { const to = vec3(sign(p.x).mul(0.57), -0.03, 0.575).sub(vec3(p.x, p.y, abs(p.z))), d2 = dot(to, to).add(0.03); return saturate(dot(vec3(n.x, n.y, n.z.mul(sign(p.z))), normalize(to)).mul(0.65).add(0.35)).div(d2).mul(0.24); };
+        const liftLight = (p, n) => { const to = vec3(sign(p.x).mul(0.57), -0.03, 0.575).sub(vec3(p.x, p.y, abs(p.z))), d2 = dot(to, to).add(0.03); return saturate(dot(vec3(n.x, n.y, n.z.mul(sign(p.z))), normalize(to)).mul(0.65).add(0.35)).div(d2).mul(0.42); };
         const paint = new THREE.MeshStandardNodeMaterial();
         {
             const p = positionGeometry, n = normalGeometry, az = abs(p.z);
@@ -734,7 +738,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             const lines = saturate(max(max(max(max(door, bonnet), lid), bumper), bezel.mul(0.8)));
             const plastic = saturate(max(sill, max(mouth, intake))).mul(float(1).sub(floor)), dark = saturate(plastic.add(floor)), coat = float(1).sub(dark);
             const slats = smoothstep(-0.2, 0.5, sin(p.y.mul(6.2832 / 0.03))).mul(smoothstep(0.33, 0.24, p.y));
-            const gl = gloss(0.13, 0.1, 5, modelWorldMatrix.mul(vec4(attribute('flow', 'vec3'), 0)).xyz);
+            const gl = gloss(0.065, 0.075, 16, modelWorldMatrix.mul(vec4(attribute('flow', 'vec3'), 0)).xyz);
             // (the flakes in it are too small to be seen one by one; the paint is darker where it is seen along itself than square on)
             const N0 = normalize(normalWorld), face = saturate(dot(N0, V0));
             const grit = texture(noiseTex, vec2(p.x.add(p.y.mul(0.31)), p.z.sub(p.y.mul(0.87))).mul(9.0)).rgb.sub(0.5), near = smoothstep(0.012, 0.002, fwidth(p.x).add(fwidth(p.y)).add(fwidth(p.z)));
@@ -756,7 +760,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             paint.roughnessNode = mix(mix(mix(float(0.31), float(0.2), max(lamp, lensR)), float(0.62), plastic), mix(mix(float(0.48), float(0.9), mud), float(0.9), tunnel), floor);
             paint.metalnessNode = mix(mix(mix(float(0.62), float(0.9), lamp), intake.mul(0.3), plastic), mix(mix(float(0.45), float(0.05), mud), float(0.0), tunnel), floor);
             paint.normalNode = reliefNormal(bolt.mul(0.004).sub(lines.mul(0.004)).sub(cup.sub(grip).mul(0.006)).mul(max(floor, coat)));
-            paint.emissiveNode = vec3(0.92, 0.96, 1.0).mul(beam.mul(2.6).add(brow.mul(2.2)).add(dash.mul(2.6))).add(vec3(1.0, 0.014, 0.01).mul(bar.mul(2.3).add(fog.mul(1.6)))).add(ION.mul(ion.mul(7.0).add(spill.mul(tray).mul(2.6)))).add(vec3(1.0, 0.34, 0.08).mul(smoothstep(0.012, 0.004, ed)).mul(floor).mul(2.0)).add(ION.mul(jetLight(p, n).add(liftLight(p, n))).mul(c.add(0.03))).add(gl.shine.add(gl.mirror.mul(mix(vec3(0.95, 0.03, 0.045), vec3(0.4, 0.01, 0.02), gl.fres)).mul(max(max(lines, cup), max(max(lensR, niche), lamp)).mul(0.97).oneMinus())).mul(coat).mul(lines.mul(0.8).oneMinus())).add(gl.mirror.mul(grip).mul(0.35)).add(gl.mirror.mul(gl.fres.mul(0.5).add(0.05)).mul(floor).mul(under).mul(mud.mul(0.8).oneMinus()));
+            paint.emissiveNode = vec3(0.92, 0.96, 1.0).mul(beam.mul(2.6).add(brow.mul(2.2)).add(dash.mul(2.6))).add(vec3(1.0, 0.014, 0.01).mul(bar.mul(2.3).add(fog.mul(1.6)))).add(ION.mul(ion.mul(7.0).add(spill.mul(tray).mul(2.6)))).add(vec3(1.0, 0.34, 0.08).mul(smoothstep(0.012, 0.004, ed)).mul(floor).mul(2.0)).add(ION.mul(jetLight(p, n).add(liftLight(p, n))).mul(c.add(0.03))).add(gl.shine.add(gl.base.mul(mix(vec3(0.86, 0.018, 0.024), vec3(0.4, 0.008, 0.012), gl.fres)).mul(max(max(lines, cup), max(max(lensR, niche), lamp)).mul(0.97).oneMinus())).mul(coat).mul(lines.mul(0.8).oneMinus())).add(gl.mirror.mul(grip).mul(0.35)).add(gl.mirror.mul(gl.fres.mul(0.5).add(0.05)).mul(floor).mul(under).mul(mud.mul(0.8).oneMinus()));
         }
         add(new THREE.Mesh(shell.build(), paint), g);
         // everything that is not paint or glass: one material, told what it is at every corner
@@ -855,7 +859,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             const strip = mid.add(side.mul(positionGeometry.x.mul(b.y).mul(SCALE))), round = from.add(dir.mul(0.05)).add(to.mul(0.3)).add(flat.mul(positionGeometry.x).add(lift.mul(s1.sub(0.5).mul(2))).mul(b.y.mul(SCALE)));
             const jm = new THREE.NodeMaterial(); jm.transparent = true; jm.depthWrite = false; jm.side = THREE.DoubleSide; jm.forceSinglePass = true; jm.blending = THREE.AdditiveBlending; jm.fog = false;
             // (it is light laid over the picture, but the picture under it is gathered over many frames, and a jet is gone from there long
-            // before: so it takes away from the fourth channel, which marks that place as something that moves, see temporal.js)
+            // before: so it turns the fourth channel to below nought, which marks that place as such, see temporal.js)
             if (quality.taa) { jm.blending = THREE.CustomBlending; jm.blendSrc = jm.blendDst = THREE.OneFactor; jm.blendSrcAlpha = THREE.ZeroFactor; jm.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; }
             jm.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(mix(strip, round, disc), 1));
             const sideOn = mix(smoothstep(0.98, 0.75, abs(turned)), smoothstep(0.75, 0.25, abs(turned)), a.w);
@@ -866,17 +870,20 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
                 const n1 = texture(noiseTex, vec2(m.mul(0.21).sub(t.mul(1.7)), x.mul(0.1).add(sd))).level(3).r.sub(0.5), n2 = texture(noiseTex, vec2(m.mul(0.4).sub(t.mul(3.1)), x.mul(0.2).add(sd.mul(3)))).level(3).g.sub(0.5);
                 const pant = texture(noiseTex, vec2(t.mul(0.83).add(sd), sd)).b.mul(0.5).add(0.72);          // how far it reaches at this moment
                 const s = uv().y.div(pant), r = abs(x.add(n1.mul(s).mul(0.9)));
-                // the envelope: out of the bell, a little wider, then in to a point
-                const wide = smoothstep(-0.12, 0.13, s).mul(pow(saturate(s.oneMinus()), 0.8)).mul(0.8).add(0.02), edge = r.div(wide);
-                const soft = saturate(edge.mul(0.62).add(n2.mul(s.mul(1.2).add(0.15))).oneMinus()), sheath = soft.mul(soft).mul(exp(s.mul(-1.9))).mul(smoothstep(1.0, 0.55, s)).mul(1.5);
-                // (not brighter than it needs to be to read as white: the lens blurs what is behind the car, the jets with it, and what is many
-                // times brighter than its surroundings comes out of that as grit)
-                const core = smoothstep(1.0, 0.0, r.div(pow(saturate(s.mul(1.6).oneMinus()), 0.7).mul(0.5).add(0.001))).mul(smoothstep(0.62, 0.12, s));
-                const c = mix(vec3(0.1, 0.36, 1.0), vec3(0.07, 0.2, 0.9), smoothstep(0.1, 0.8, s)).mul(sheath).mul(1.7).add(vec3(0.6, 0.82, 1.0).mul(core).mul(3.2)).mul(smoothstep(0.0, 0.012, uv().y)).mul(smoothstep(1.0, 0.85, abs(x)));
+                // The envelope: out of the bell, a little wider, then in to a point. The sheath is thin gas, and there is more of it along
+                // the line of sight at its rim than in its middle
+                const wide = smoothstep(-0.12, 0.13, s).mul(pow(saturate(s.oneMinus()), 0.8)).mul(0.62).add(0.02), edge = r.div(wide).add(n2.mul(s.mul(1.6).add(0.12)));
+                const soft = saturate(edge.mul(0.62).oneMinus()), rim = exp(edge.sub(0.82).mul(4.2).pow2().negate()), sheath = soft.mul(soft).mul(0.75).add(rim.mul(0.4)).mul(exp(s.mul(-2.7))).mul(smoothstep(1.0, 0.45, s));
+                // What comes out of a nozzle faster than sound does not come out evenly: it swells and is squeezed again, over and over, and
+                // each time it is squeezed it glows. A row of bright knots, pointed at both ends, each fainter and closer than the last
+                const row = pow(s.max(0), 0.86).mul(7.2).sub(0.42), knot = row.sub(row.add(0.5).floor()).toVar(), slim = float(0.34).mul(saturate(s.mul(1.25).oneMinus()));
+                const diamond = smoothstep(1.0, 0.1, r.div(slim.add(0.001)).add(abs(knot).mul(2.3))).mul(exp(s.mul(-2.6))).mul(smoothstep(0.85, 0.5, s));
+                const core = smoothstep(1.0, 0.0, r.div(slim.mul(0.85).add(0.001))).mul(exp(s.mul(-4.6))).mul(smoothstep(0.7, 0.2, s));
+                const c = mix(vec3(0.17, 0.42, 1.0), vec3(0.17, 0.2, 0.9), smoothstep(0.1, 0.7, s)).mul(sheath).mul(1.7).add(vec3(0.62, 0.78, 1.0).mul(core).mul(2.6)).add(vec3(0.86, 0.9, 1.0).mul(diamond).mul(4.2)).mul(smoothstep(0.0, 0.012, uv().y)).mul(smoothstep(1.0, 0.85, abs(x)));
                 // and end on: a hot heart, the ring of the bell's mouth, a glow about it
                 const q = length(uv().sub(0.5).mul(2)), glow = vec3(0.7, 0.86, 1.0).mul(exp(q.mul(q).mul(-46))).mul(6).add(vec3(0.1, 0.3, 1.0).mul(exp(q.mul(q).mul(-9)).mul(1.5).add(exp(q.mul(-3.6)).mul(0.35)))).mul(smoothstep(1.0, 0.6, q));
                 const shine = mix(c, glow, step(5, sd)).mul(gain).mul(away).mul(sin(t.mul(61).add(sd.mul(20))).mul(0.07).add(pant.mul(0.5)).add(0.42));
-                return vec4(shine, quality.taa ? saturate(shine.b.mul(40)) : float(1));
+                return vec4(shine, quality.taa ? saturate(shine.b.mul(9)).mul(2) : float(1));
             })();
             const jet = new THREE.Mesh(jg, jm); jet.frustumCulled = false; jet.renderOrder = 23; jet.name = 'jets'; g.add(jet);
         }
