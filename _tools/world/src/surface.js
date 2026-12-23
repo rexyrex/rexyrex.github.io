@@ -555,7 +555,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             const far = smoothstep(420.0, 1000.0, dist).toConst(), wood = max(stand, smoothstep(480.0, 900.0, dist).mul(0.85)).mul(smoothstep(0.18, 0.46, veg.add(nm.g.sub(0.5).mul(0.3)))).mul(smoothstep(60.0, 150.0, dist)).mul(float(1).sub(max(carved, stone))).mul(float(1).sub(smoothstep(0.1, 0.4, trail))).mul(float(1).sub(smoothstep(0.2, 0.5, strata))).mul(float(1).sub(max(beach, bank))).mul(float(1).sub(smoothstep(0.35, 0.7, volcanic))).toConst();
             // The shade in that map is thin near the foot of what throws it, and beyond the reach of the shadow maps there is no
             // other: a tree standing by itself would hover. So it is made up for here.
-            if (sunDir) { const foot = smoothstep(0.1, 1.2, shaded).mul(smoothstep(9.0, 3.0, shaded)).mul(smoothstep(...(quality.treeShadows ? [quality.shadowFar * 0.66, quality.shadowFar * 0.82] : [60.0, 90.0]), dist)).mul(float(1).sub(carved)).toConst(); col.mulAssign(float(1).sub(foot.mul(mix(0.3, 0.5, stand)))); }
+            if (sunDir) { const foot = smoothstep(0.1, 1.2, shaded).mul(smoothstep(9.0, 3.0, shaded)).mul(smoothstep(...(quality.treeShadows ? [quality.shadowFar * 0.66, quality.shadowFar * 0.82] : [60.0, 90.0]), dist)).mul(float(1).sub(carved)).toConst(); col.mulAssign(float(1).sub(foot.mul(mix(0.28, 0.36, stand)))); }
             // (drawn out here and pushed together there, with a stand of old broad ones among them, or they are pebbles)
             const small = step(far, grainAt(9)).toConst(), size = mix(1.0, 0.25, small).toConst(), pushed = xz.add(vec2(nm.r, nm.g).add(vec2(nb.g, nb.b)).sub(1.0).mul(mix(12.0, 2.6, small))).toConst(), old = smoothstep(0.5, 0.7, nb.g.mul(0.5).add(nm.a.mul(0.5))).toConst();
             const dome = (off) => { const at = pushed.div(size).add(off).toConst(), low = noise(at, 47.0).a, broad = noise(vec2(at.x.mul(0.8).sub(at.y.mul(0.6)), at.x.mul(0.6).add(at.y.mul(0.8))), 83.0).a; return max(low.mul(mix(0.95, 0.6, old)), broad.mul(mix(0.7, 1.1, old))); };
@@ -567,7 +567,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             // (and there the litter shows where none stands)
             const roof = wood.mul(max(far, smoothstep(0.2, 0.5, top.add(ragged.sub(0.5).mul(0.35))).mul(0.85))).toConst();
             col.mulAssign(float(1).sub(wood.mul(float(1).sub(far)).mul(smoothstep(0.42, 0.2, top)).mul(0.4)));
-            col.assign(mix(col, mix(leaf.mul(mix(0.3, 1.9, sunny)), bush, small), roof)); ao.assign(mix(ao, mix(mix(0.35, 0.7, small), 1.0, smoothstep(0.2, 0.7, top)), roof)); rough.assign(mix(rough, 0.95, roof)); hgt.assign(mix(hgt, 0.5, roof));
+            col.assign(mix(col, mix(leaf.mul(mix(0.3, 1.9, sunny)), bush, small), roof)); ao.assign(mix(ao, mix(mix(0.5, 0.75, small), 1.0, smoothstep(0.2, 0.7, top)), roof)); rough.assign(mix(rough, 0.95, roof)); hgt.assign(mix(hgt, 0.5, roof));
             n.assign(normalize(mix(n, up, roof.mul(0.8))));
         });
         const cav = mix(0.72, 1.06, smoothstep(0.08, 0.6, hgt));

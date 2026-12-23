@@ -54,7 +54,7 @@ for name, H in head['plants'].items():
             if lift[1] > 0: up = np.clip((p[bole, 1] - 0.8 * tall) / (mids[-1, 1] - 0.8 * tall), 0, 1); p[bole] += up[:, None] * lift
         # ---- boughs that carry nothing get what hangs three deep elsewhere
         if fir and c and l == 0:
-            spare = np.argsort(ca[:, 0] + rng.uniform(0, 12, len(ca))); used = 0; most = int(c['n'] * 0.16); bare = []
+            spare = np.argsort(ca[:, 0] + rng.uniform(0, 12, len(ca))); used = 0; most = int(c['n'] * 0.24); bare = []
             for q in np.unique(part[~bole]):
                 v = np.where(part == q)[0]; d = np.hypot(*(p[v][:, [0, 2]] - stem(p[v][:, 1])).T); a, b = p[v][d < np.quantile(d, 0.15) + 1e-6].mean(0), p[v][d > np.quantile(d, 0.85) - 1e-6].mean(0); far = np.linalg.norm(b - a)
                 if far < 0.7 or a[1] < 0.12 * tall: continue
@@ -68,6 +68,12 @@ for name, H in head['plants'].items():
                     if np.linalg.norm(mid - z, axis=1).min() < 0.3: continue
                     s = spare[used]; used += 1; e = 1 if j % 2 else -1; Y = unit(along * 0.8 + side * e * rng.uniform(0.4, 0.95) + np.array([0, -0.25, 0]) * rng.uniform(0.2, 1.2)); X = unit(np.cross(Y, [0, 1, 0] + side * e * rng.uniform(-0.3, 0.4))); Z = np.cross(X, Y); cp[s] = z; cq[s] = quat(np.stack([X, Y, Z], 1)[None])[0]; cs[s] = np.median(cs) * rng.uniform(0.75, 1.1); ca[s, 0] = 190; mid[s] = z + Y * 0.5 * np.array(TOP)[ck[s]] * cs[s]
             print(name, 'bare boughs', sum(b[3].mean() >= 0.42 for b in bare), 'of', len(bare), '; sprays moved', used, 'of', c['n'])
+        # (and what is bare still has snapped off, close to the bole)
+        if fir:
+            if l == 0: green = mid.copy()
+            for q in np.unique(part[~bole]):
+                v = np.where(part == q)[0]; d = np.hypot(*(p[v][:, [0, 2]] - stem(p[v][:, 1])).T); a = p[v][d < np.quantile(d, 0.15) + 1e-6].mean(0); b = p[v][d > np.quantile(d, 0.85) - 1e-6].mean(0)
+                if np.linalg.norm(b - a) > 0.7 and np.mean([np.linalg.norm(green - (a + (b - a) * t), axis=1).min() for t in (0.45, 0.6, 0.75, 0.9, 1)]) > 0.5: p[v] = a + (p[v] - a) * rng.uniform(0.16, 0.4)
         # ---- they sag, and lift again at the tip
         def sag(q, wood):
             o = stem(q[:, 1]); d = np.hypot(q[:, 0] - o[:, 0], q[:, 2] - o[:, 1]); r = np.interp(q[:, 1] / tall, [0, 0.35, 1], [1, 1, 0.35]) * wide; t = np.clip(d / r, 0, 1.3); dy = -np.sin(np.pi * np.clip(t, 0, 1.15)) * 0.085 * r * np.clip(q[:, 1] / 2, 0, 1); return dy if not wood else np.where(bole, 0, dy)
