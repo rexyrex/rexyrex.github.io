@@ -297,6 +297,16 @@ export function shapeHeight(x, z) {
 // ---- the baked island ---------------------------------------------------------
 // height: Float32 N*N (row = z). info A: normal.x, normal.z, vegetation, ao.
 // info B: volcanic, strata, trail, wet.
+// Round the stone keys the grass is worn away by whoever comes to use them, and there is a path to them out of the wood.
+// (The board lies turned: keyboard.js says how far. Its middle is a little nearer the camera than the site.)
+const YAW = 0.67, WAY = [[6, -6], [11, -13], [12, -22], [19, -31], [22, -44]];
+function trodden(x, z) {
+    const dx = x - SITES.typing.x, dz = z - SITES.typing.z; if (Math.abs(dx) > 60 || Math.abs(dz) > 60) return 0;
+    const u = dx * Math.cos(YAW) + dz * Math.sin(YAW), v = -dx * Math.sin(YAW) + dz * Math.cos(YAW), a = Math.abs(u) - 10.6, b = Math.abs(v - 1.4) - 5.4;
+    const off = Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0), stray = 1.3 * perlin2(x / 6, z / 6) + 0.5 * perlin2(x / 2.3, z / 2.3);
+    return 0.85 * Math.max(smoothstep(2.6, 0.7, Math.abs(off - 1.3) + stray), smoothstep(2.4, 0.7, polyDist(u, v, WAY)[0] + stray) * smoothstep(46, 34, Math.hypot(dx, dz)));
+}
+
 export function createIsland(N = 1024) {
     const height = new Float32Array(N * N);
     const cell = WORLD / (N - 1);
@@ -462,7 +472,7 @@ export function createIsland(N = 1024) {
                 const dlog = Math.hypot(x - SITES.log.x, z - SITES.log.z);
                 const strata = smoothstep(275, 130, dlog);
                 const dt = polyDist(x, z, TRAIL)[0];
-                const trail = smoothstep(4.6, 1.2, dt + 1.6 * perlin2(x / 9, z / 9));
+                const trail = Math.max(smoothstep(4.6, 1.2, dt + 1.6 * perlin2(x / 9, z / 9)), trodden(x, z));
 
                 // vegetation: wants soil, water and shelter; hates salt, ash and steep rock
                 const patches = 0.5 + 0.5 * fbm2(x / 120 + 30, z / 120 - 8, 4);
@@ -501,7 +511,9 @@ export function createIsland(N = 1024) {
     island.aoAt = (x, z) => sampleInfo(island.infoA, 3, x, z);
     island.volcanicAt = (x, z) => sampleInfo(island.infoB, 0, x, z);
     island.strataAt = (x, z) => sampleInfo(island.infoB, 1, x, z);
-    island.trailAt = (x, z) => sampleInfo(island.infoB, 2, x, z);
+    // (what is trodden round the keys is for the ground and the grass to show. Where things are planted is dealt by chance, one after
+    // another, and one left out there would move all the others on the island.)
+    island.trailAt = (x, z) => (Math.hypot(x - SITES.typing.x, z - SITES.typing.z) < 45 ? 0 : sampleInfo(island.infoB, 2, x, z));
     island.wetAt = (x, z) => sampleInfo(island.infoB, 3, x, z);
 
     // walk from (x, z) along (dx, dz) until the ground crosses `level`
