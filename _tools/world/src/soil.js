@@ -30,7 +30,7 @@ export function createBanks({ terrain, surf, noiseTex, tone = 0.45, moss = 0.5, 
             // (a blade is written as more than the bank can be: 2 at its root, 3 at its tip. They stand in tufts, not in a row)
             for (let j = 0, a0 = 0, s0 = 0; j < grass; j++) {
                 if (j % 9 === 0) { a0 = rnd() * 6.283; s0 = 0.02 + 0.16 * rnd() ** 2; }
-                const a = a0 + (rnd() - 0.5) * 0.24, r = edge(a) + s0 + 0.1 * (rnd() - 0.3), tall = lerp(0.14, 0.42, rnd() ** 1.3), w = lerp(0.007, 0.014, rnd()), t = rnd() * 6.283, bx = Math.cos(t) * w, bz = Math.sin(t) * w, l = tall * lerp(0.1, 0.7, rnd()), u = a + (rnd() - 0.5) * 2.2, lx = Math.cos(u) * l, lz = Math.sin(u) * l, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, q = P.length / 3;
+                const a = a0 + (rnd() + rnd() - 1) * 0.2, r = edge(a) + s0 + 0.12 * (rnd() - 0.3), tall = lerp(0.07, 0.46, rnd() ** 1.5), w = lerp(0.005, 0.012, rnd()), t = rnd() * 6.283, bx = Math.cos(t) * w, bz = Math.sin(t) * w, l = tall * lerp(0.05, 0.95, rnd()), u = a + (rnd() - 0.5) * 3.4, lx = Math.cos(u) * l, lz = Math.sin(u) * l, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, q = P.length / 3;
                 P.push(X - bx, -0.03, Z - bz, X + bx, -0.03, Z + bz, X - bx * 0.8 + lx * 0.35, tall * 0.62, Z - bz * 0.8 + lz * 0.35, X + bx * 0.8 + lx * 0.35, tall * 0.62, Z + bz * 0.8 + lz * 0.35, X + lx, tall, Z + lz);
                 for (let k = 0; k < 5; k++) N.push(0, 1, 0); K.push(2, 2, 2.62, 2.62, 3); I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2, q + 2, q + 3, q + 4);
             }
@@ -69,7 +69,7 @@ export function createBanks({ terrain, surf, noiseTex, tone = 0.45, moss = 0.5, 
             // (trodden and dripped on, the last hand's breadth is bare packed earth, and in the angle under the thing it is dark)
             const near = sk.add(nn.b.sub(0.5).mul(0.25)), foot = smoothstep(0.7, 0.93, near), blade = smoothstep(1.4, 1.6, sk), tip = saturate(sk.sub(2)), crumb = smoothstep(4, 4.5, sk), pale = saturate(sk.sub(5));
             const soil = mix(look.rgb, e.rgb.mul(tone * 0.62), smoothstep(0.55, 0.85, near).mul(0.8)).mul(foot.mul(0.6).oneMinus());
-            g.colorNode = mix(mix(soil, mix(vec3(0.02, 0.034, 0.008), mix(vec3(0.062, 0.098, 0.018), vec3(0.15, 0.14, 0.05), smoothstep(0.45, 0.75, nn.b)), tip), blade), mix(vec3(0.045, 0.031, 0.02), vec3(0.17, 0.15, 0.12), pale.mul(pale)).mul(nn.g.mul(0.6).add(0.7)), crumb); g.aoNode = mix(mix(foot.mul(0.7).oneMinus(), tip.mul(0.6).add(0.4), blade), float(0.7), crumb); g.roughnessNode = mix(float(0.95), float(0.6), blade.sub(crumb)); g.side = THREE.DoubleSide; g.normalNode = toView(mix(bent(vec3(0, 1, 0), look.bend, 0.9), normalGeometry, crumb));
+            g.colorNode = mix(mix(soil, mix(vec3(0.02, 0.034, 0.008), mix(vec3(0.07, 0.135, 0.014), vec3(0.17, 0.165, 0.04), smoothstep(0.5, 0.75, nn.b)), tip), blade), mix(vec3(0.045, 0.031, 0.02), vec3(0.17, 0.15, 0.12), pale.mul(pale)).mul(nn.g.mul(0.6).add(0.7)), crumb); g.aoNode = mix(mix(foot.mul(0.7).oneMinus(), tip.mul(0.6).add(0.4), blade), float(0.7), crumb); g.roughnessNode = mix(float(0.95), float(0.6), blade.sub(crumb)); g.side = THREE.DoubleSide; g.normalNode = toView(mix(bent(vec3(0, 1, 0), look.bend, 0.9), normalGeometry, crumb));
             g.maskNode = smoothstep(0.02, 0.5, sk.add(look.h.sub(0.55).mul(0.5))).greaterThan(grain());
             const m = new THREE.Mesh(b.geometry(), g); m.receiveShadow = true; m.name = 'banks'; m.userData.footprint = false; return m;
         },

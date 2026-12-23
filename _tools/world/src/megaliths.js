@@ -100,7 +100,7 @@ export function createMegaliths({ count: n, surf, noiseTex, iconTex, cols, rows,
     // ---- The plate: the icon the right way round from either side. It is cut into the same stone, what is pale in it standing up
     // and what is dark sunk, and painted; the paint has gone from the edges first and holds longest where it lies deep
     const q = vec2(pg.x.mul(sign(n0.z)), pg.y.sub(ic.w).negate()).div(ICON), inner = 236 / 256;
-    const read = (dx, dy) => texture(iconTex, vec2(ic.x, ic.y).add(clamp01(q.add(vec2(dx, dy)).add(0.5)).mul(inner).add(10 / 256)).div(vec2(cols, rows))).rgb, high = (c) => dot(c, vec3(0.3, 0.59, 0.11)), E = 0.0125;
+    const read = (dx, dy) => texture(iconTex, vec2(ic.x, ic.y).add(clamp01(q.add(vec2(dx, dy)).add(0.5)).mul(inner).add(10 / 256)).div(vec2(cols, rows))).bias(-0.7).rgb, high = (c) => dot(c, vec3(0.3, 0.59, 0.11)), E = 0.0125;
     const icon = read(0, 0).toVar(), hE = high(read(E, 0)).toVar(), hW = high(read(-E, 0)).toVar(), hS = high(read(0, E)).toVar(), hN = high(read(0, -E)).toVar(), h0 = high(icon).toVar();
     const slope = vec2(hE.sub(hW), hS.sub(hN)).toVar(), lies = hE.add(hW).add(hS).add(hN).mul(0.25).sub(h0).toVar(), arris = smoothstep(0.03, 0.2, length(slope)).toVar();          // (lies: above nought in a hollow, below it on an edge)
     const age = texture(noiseTex, q.mul(1.1).add(seed.mul(9.0))), fineN = texture(noiseTex, q.mul(4.3).add(seed.mul(3.0)));
@@ -126,8 +126,8 @@ export function createMegaliths({ count: n, surf, noiseTex, iconTex, cols, rows,
     const wave = mix(look.bend.mul(lost.mul(0.8).add(0.25)).add(vec3(fineN.r.sub(0.5), fineN.b.sub(0.5), 0).mul(0.5)), look.bend.mul(0.55).add(vec3(slope.x.mul(sign(n0.z)).negate(), slope.y, 0).mul(1.5)), isEnamel);
     m.normalNode = toView(M3(bent(n0, mix(look.bend.mul(mix(1.0, 0.45, dressed)).add(stroke), wave, isPlate), 1.0)));
     // (its shaded side does not only see the blue of the sky: the sunlit ground before it throws its own warm light on it, most low down)
-    const wn = M3(n0), bounce = atmosphere.uSunColor.mul(atmosphere.uSunDir.y.max(0.1)).mul(vec3(0.115, 0.095, 0.048)).mul(wn.y.mul(-0.35).add(0.5)).mul(smoothstep(4.4, 0.2, off).mul(0.6).add(0.4)).mul(smoothstep(0.35, -0.25, dot(wn, atmosphere.uSunDir)));
-    m.emissiveNode = icon.mul(isEnamel).mul(chip.oneMinus()).mul(lit.mul(0.9)).add(m.colorNode.mul(bounce).mul(0.32));
+    const wn = M3(n0), bounce = atmosphere.uSunColor.mul(atmosphere.uSunDir.y.max(0.1)).mul(vec3(0.115, 0.095, 0.048)).mul(wn.y.mul(-0.35).add(0.5)).mul(smoothstep(4.4, 0.2, off).mul(0.6).add(0.4)).mul(smoothstep(0.5, -0.2, dot(wn, atmosphere.uSunDir)).mul(0.7).add(0.3));
+    m.emissiveNode = icon.mul(isEnamel).mul(chip.oneMinus()).mul(lit.mul(0.9)).add(m.colorNode.mul(bounce).mul(0.62));
     // (while a stone goes over or is set up again it tells the picture, which is gathered over many frames, where it was a frame ago)
     if (quality.taa) { const uW = uniformArray(were, 'mat4'), uB = uniformArray(stir, 'float'); moves(m, uW.element(who).mul(vec4(positionGeometry, 1)).xyz, uM.element(who).mul(vec4(positionGeometry, 1)).xyz); m.outputNode = vec4(output.rgb, step(varying(uB.element(who)), 0.5)); }
     const mesh = new THREE.Mesh(all.geometry(), m); mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'megaliths';

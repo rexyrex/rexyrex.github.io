@@ -55,7 +55,7 @@ function createFire({ origin, radius: R, height: H, noiseTex, flame, amount, ton
             // (in the sun it is thin, but soot it is all the same: against bright sand it shows by what it takes away as much as by what it gives)
             // (a flame is a skin and not a body: where it is folded one looks through it edge on, and there it is brightest)
             const core = smoothstep(0.52, 0.02, y.add(abs(x).mul(0.75))), fold = smoothstep(0.03, 0.42, abs(a.sub(b))), deep = smoothstep(0.12, 0.6, v.mul(fold.mul(0.6).add(0.6)).sub(y.mul(0.22)).add(core.mul(0.34)));
-            const c = mix(mix(vec3(1.0, 0.2, 0.014), vec3(1.0, 0.46, 0.075), deep), vec3(1.0, 0.8, 0.42), core.mul(deep)), thick = v.mul(smoothstep(0.03, 0.45, v).mul(0.85).add(0.15)).mul(fold.mul(0.55).add(0.55)).mul(mix(1.0, 0.6, smoothstep(0.1, 0.85, y)));
+            const c = mix(mix(vec3(1.0, 0.2, 0.014), vec3(1.0, 0.46, 0.075), deep), vec3(1.0, 0.73, 0.32), core.mul(deep)), thick = v.mul(smoothstep(0.03, 0.45, v).mul(0.85).add(0.15)).mul(fold.mul(0.55).add(0.55)).mul(mix(1.0, 0.6, smoothstep(0.1, 0.85, y)));
             return vec4(c.mul(thick.mul(deep.mul(1.3).add(0.75))).mul(core.mul(4.2).add(1.35)).mul(alight), min(thick.mul(core.mul(0.7).add(0.7)), 0.93).mul(alight));
         })();
     } else m.fragmentNode = Fn(() => {
