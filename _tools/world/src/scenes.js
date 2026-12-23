@@ -225,11 +225,12 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         // (chest, neck and head of the animal, as far as the screen can mirror them: see `follow`)
         const beast = uniformArray(Array.from({ length: 6 }, () => new THREE.Vector4(0, -999, 0, 0.1)), 'vec4'), bv = new THREE.Vector3();
         const machine = createLaptop({ surf, noiseTex, quality, atmosphere, beast, apps, icons, onIcon }), uScreen = machine.uScreen; laptop.add(machine.mesh);
+        // (the plain animal, the one without downloads, does not say where every bone ends: there the bar is a ball)
         const follow = () => {
             const rex = fauna.rex, here = fauna.rexPlace === pl.index, S = rex.mesh.scale.x || 1;
             ['chest', 'neck', 'head'].forEach((name, i) => {
                 const b = here && rex.species.bones.find((q) => q.name === name), M = b && rex.bone[name].matrixWorld;
-                for (const end of [0, 1]) { const v = beast.array[i * 2 + end]; if (!M) { v.set(0, -999, 0, 0.1); continue; } if (end) bv.set(b.tip[0] - b.x, b.tip[1] - b.y, b.tip[2] - b.z); else bv.set(0, 0, 0); bv.applyMatrix4(M); v.set(bv.x, bv.y, bv.z, [0.8, 0.62, 0.55, 0.45, 0.46, 0.24][i * 2 + end] * S); }
+                for (const end of [0, 1]) { const v = beast.array[i * 2 + end]; if (!M) { v.set(0, -999, 0, 0.1); continue; } if (end && b.tip) bv.set(b.tip[0] - b.x, b.tip[1] - b.y, b.tip[2] - b.z); else bv.set(0, 0, 0); bv.applyMatrix4(M); v.set(bv.x, bv.y, bv.z, [0.8, 0.62, 0.55, 0.45, 0.46, 0.24][i * 2 + end] * S); }
             });
         };
         // (no lamp for the screen's glow: a light that comes and goes with its prop changes the lighting
