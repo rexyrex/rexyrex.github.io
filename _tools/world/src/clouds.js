@@ -18,7 +18,7 @@ import { mulberry32, fbm2, clamp as cl, smoothstep as ss } from './noise.js';
 import { dataTexture } from './textures.js';
 
 export const TILE = 12800, N = 512, BASE = 960, TOP = 900;         // the square of sky; the level clouds stand on, and the most they rise above it
-const FAR = 52000, EARTH = 6371000, ASIDE = 62, LOW = -52;         // how far a billow may swell sideways; how far a base may hang below its level
+const FAR = 52000, EARTH = 6371000, ASIDE = 62, LOW = -30;         // how far a billow may swell sideways; how far a base may hang below its level
 const WIND = [0.93, 0.367];                                        // the way everything here drifts: east-south-east
 const SPEED = 7;                                                   // metres a second
 const TWO_PI = 6.283185307179586;
@@ -173,7 +173,9 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
         // (Not on one level from end to end, though: seen from the side that is a line drawn with a ruler. And no hollow goes in deep, or it is a hole
         // punched into the grey.)
         const on = p.xz.add(drift).mul(TWO_PI / TILE).toConst(), sag = sin(on.x.mul(9).add(on.y.mul(5))).add(sin(on.y.mul(14).sub(on.x.mul(6)).add(1.3))).mul(12);
-        const up = p.y.sub(sag).add(max(n.a, 0.37).sub(0.5).mul(150)).add(n.g.sub(0.5).mul(46)).add(n.b.mul(16));
+        // (What hangs lower hangs the less the lower it would, and nothing comes down to LOW: there the rays begin, and would cut it off level. They begin no
+        // deeper than they must, for one that climbs slowly spends half its steps in the first few metres.)
+        const hang = sag.sub(max(n.a, 0.37).sub(0.5).mul(150)).sub(n.g.sub(0.5).mul(46)).sub(n.b.mul(16)).toConst(), up = p.y.sub(hang.div(max(hang.negate(), 0).div(36).add(1)));
         // (no billow stands out further than REACH: a ray strides across the air by that promise, and what broke it would be cut off sheer)
         return { s: min(min(top.sub(p.y).mul(0.62).add(swell.mul(col.y)), roomTo(p, col)), up.mul(0.62)), crease: n.g.mul(0.55).add(n.b.mul(0.45)), worn: max(smoothstep(0.42, 0.68, n.a), torn), up, torn, top, size: col.y, knob: n.r.mul(0.35).add(n.g.mul(0.4)).add(n.b.mul(0.25)) };
     };
