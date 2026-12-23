@@ -338,7 +338,9 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
     {
         const over = positionWorld.y.sub(uLava.x), inside = smoothstep(72.0, 60.0, length(positionWorld.xz.sub(vec2(VOLCANO.x, VOLCANO.z))));
         // (close over it fiercely, and faintly all the way up: the whole pit is one lamp shade)
-        const glow = exp(max(over, 0.0).div(-4.5)).add(exp(max(over, 0.0).div(-40.0)).mul(0.07)).mul(inside), touch = smoothstep(2.6, 0.0, over).mul(inside).mul(smoothstep(0.55, 0.2, c2.y));
+        // (unevenly: there is more open melt under one stretch of the wall than under the next)
+        const lit = texture(noiseTex, positionWorld.xz.mul(0.0173)).g, open = smoothstep(0.66, 0.36, lit), high = texture(noiseTex, positionWorld.xz.mul(0.083)).g.mul(2.2).add(0.2);
+        const glow = exp(max(over, 0.0).div(-4.5)).mul(open.mul(0.75).add(0.35)).add(exp(max(over, 0.0).div(-40.0)).mul(0.07)).mul(inside), touch = smoothstep(high, 0.0, over).mul(inside).mul(smoothstep(0.62, 0.1, c2.y)).mul(open).mul(0.6);
         mat.emissiveNode = vec3(1.0, 0.24, 0.04).mul(c0.rgb.mul(glow).mul(2.2).add(touch.mul(touch).mul(0.8))).mul(c2.x).mul(uLava.y);
     }
 }
