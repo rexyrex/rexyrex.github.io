@@ -11,17 +11,20 @@ import { TIERS, ORDER } from './quality.js';
 import { createIsland, SITES, WORLD } from './island.js';
 import { makeRockTexture, makeGroundTexture, makeNoiseTexture, makeWaterTexture } from './textures.js';
 import { createAtmosphere } from './atmosphere.js';
-import { createTerrain } from './terrain.js';
+import { createTerrain, layRelief } from './terrain.js';
+import { carveCliffs } from './cliffs.js';
 import { createWater } from './water.js';
 import { definePlaces, STOPS } from './places.js';
 import { createFootprints } from './footprint.js';
 import { createFlora } from './flora.js';
+import { createRocks, loadRocks } from './rocks.js';
 import { createFauna } from './fauna.js';
 import { createProps } from './props.js';
 import { createScenes } from './scenes.js';
 import { createDirector } from './director.js';
 import { createPost } from './post.js';
 import { loadPhotos } from './photos.js';
+import { loadGround } from './ground.js';
 import { loadPlants } from './plants.js';
 import { createSunlight, softShadow, spreadShadows, paceShadows } from './light.js';
 import { createCover } from './cover.js';
@@ -37,7 +40,9 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
 
     await say('Waking the renderer', 0.02);
     // the photographs come down while the island is being raised
-    const photosP = loadPhotos({ base: assets, size: flags.nophoto ? 0 : q.photo }).catch(() => ({ flora: null, ground: null, skin: null }));
+    const photosP = loadPhotos({ base: assets, size: flags.nophoto ? 0 : q.photo }).catch(() => ({ flora: null, skin: null }));
+    const scansP = loadGround({ base: assets.replace(/[^/]+\/$/, 'ground/'), size: flags.nophoto ? 0 : q.ground }).catch(() => null);
+    const rocksP = loadRocks({ base: assets.replace(/[^/]+\/$/, 'ground/'), size: flags.nophoto ? 0 : q.rocks });
     const plantsP = loadPlants({ base: assets.replace('/tex/', '/plants/'), size: flags.nophoto || flags.noplants ? 0 : q.plants || 0, aniso: q.light.aniso }).catch(() => null);
     const usePost = q.post > 0 && !flags.nopost;
     const renderer = new THREE.WebGPURenderer({ canvas, antialias: !usePost && q.msaa > 1, samples: !usePost && q.msaa > 1 ? q.msaa : 0, forceWebGL, powerPreference: 'high-performance' });
@@ -97,10 +102,13 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     }
 
     await say('Developing the photographs', 0.68);
-    const photos = await photosP;
+    const photos = await photosP, ground = await scansP, rockScans = await rocksP;
     // (what stands on the ground is not known yet, but the ground's shader needs the map it will be drawn into)
     const footprints = createFootprints({ island, count: STOPS });
-    const terrain = createTerrain({ island, rockTex, groundTex, noiseTex, atmosphere, quality: q, sunDir, photo: photos.ground, footprints });
+    layRelief(island, rockTex, groundTex);
+    const places = definePlaces(island);
+    const cliffs = await carveCliffs({ island, noiseTex, places, quality: q, pause: () => say('Carving the cliffs', 0.7) });
+    const terrain = createTerrain({ island, cliffs, rockTex, groundTex, noiseTex, atmosphere, quality: q, sunDir, ground, footprints });
     scene.add(terrain.group);
 
     const sun = new THREE.DirectionalLight(0xffffff, 1);
@@ -124,16 +132,18 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     const water = createWater({ waterTex, terrain, atmosphere, quality: q, sunlight });
     scene.add(water.mesh);
 
-    const places = definePlaces(island);
     footprints.place(places);
     await say('Setting the scene', 0.72);
     const props = createProps({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, skyLights: [sun, hemi] });
     scene.add(props.group);
     const scenes = createScenes({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, water, apps, skyLights: [sun, hemi], lava: props.lava, footprints });
     scene.add(scenes.group);
+    // (before the plants, which leave the large ones room)
+    const rocks = rockScans && !flags.bare ? createRocks({ island, places, quality: q, terrain, noiseTex, scans: rockScans, ground, footprints, keepClear: props.clear.concat(scenes.clear) }) : null;
+    if (rocks) scene.add(rocks.group);
     await say('Planting the forest', 0.78);
     const scans = await plantsP;
-    const flora = createFlora({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, keepClear: props.clear.concat(scenes.clear), bare: !!flags.bare, photo: photos.flora, scans, sunDir, sunlight, footprints });
+    const flora = createFlora({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, keepClear: props.clear.concat(scenes.clear, rocks ? rocks.clear : []), stones: !rocks, bare: !!flags.bare, photo: photos.flora, scans, sunDir, sunlight, footprints });
     scene.add(flora.group);
     flora.start(renderer, csm);
     sunlight.bakeCanopy(places.filter((p) => !p.aerial).map((p) => [p.site.x, p.site.z, 16, 38]));
@@ -216,7 +226,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
         atmosphere.dome.scale.setScalar(camera.far * 0.9);
         terrain.update(camera);
         water.update(camera, renderer);
-        flora.update(camera);
+        flora.update(camera); if (rocks) rocks.update(camera);
         footprints.update(camera); cover.update(camera);
         motes.update(camera); setPixel(camera, renderer);
         scenes.update(clockT, frozen ? 0 : dt, camera);
@@ -259,7 +269,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     const pose = (i) => {
         director.jumpTo(i); director.update(0, clockT); camera.updateMatrixWorld();
         atmosphere.dome.position.copy(camera.position); atmosphere.dome.scale.setScalar(camera.far * 0.9);
-        terrain.update(camera); water.update(camera, renderer); flora.update(camera); footprints.update(camera); cover.update(camera); motes.update(camera); scenes.update(clockT, 0, camera); fauna.update(clockT, 0, camera); props.update(clockT, 0, camera);
+        terrain.update(camera); water.update(camera, renderer); flora.update(camera); if (rocks) rocks.update(camera); footprints.update(camera); cover.update(camera); motes.update(camera); scenes.update(clockT, 0, camera); fauna.update(clockT, 0, camera); props.update(clockT, 0, camera);
     };
     if (post && post.compile && !flags.syncwarm) {
         // First everything at once, hidden or not, in view or not: anything left out here would be
@@ -294,7 +304,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     await say('Ready', 1);
 
     const world = {
-        renderer, scene, camera, island, atmosphere, terrain, water, sun, sunlight, cover, quality: q, SITES, places, flora, fauna, props, scenes, director, perf, photos: { flora: !!photos.flora, ground: !!photos.ground, skin: !!photos.skin },
+        renderer, scene, camera, island, atmosphere, terrain, water, sun, sunlight, cover, quality: q, SITES, places, flora, fauna, props, scenes, director, perf, photos: { flora: !!photos.flora, ground: !!ground, skin: !!photos.skin },
         backend: renderer.backend && renderer.backend.isWebGPUBackend ? 'webgpu' : 'webgl2',
         plants: scans ? 'scanned' : 'painted',
         frame,
