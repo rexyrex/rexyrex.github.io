@@ -43,11 +43,12 @@ export function createPrints(animal, island, noiseTex, cell = 0.5) {
         // (in sand and gravel the hollow is wider than the foot that stands in it: its wall has slid down round the toes)
         const wide = smoothstep(0.05, 0.07, deep).mul(old.oneMinus()).mul(0.055).toVar();
         // how high the ground stands there: the floor of the print, then the rim, higher where the sand happened to give
-        const high = (at) => { const d = at.sub(wide), e = d.sub(0.085).div(0.07); return deep.mul(exp(e.mul(e).negate()).mul(rough.mul(0.75).add(0.08)).mul(rim).sub(smoothstep(-0.055, 0.03, d).oneMinus())); };
+        const high = (at) => { const d = at.sub(wide), e = d.sub(0.085).div(0.07); return deep.mul(exp(e.mul(e).negate()).mul(rough.mul(0.85).add(0.22)).mul(rim).sub(smoothstep(-0.055, 0.03, d).oneMinus())); };
         const d = near(p).toVar(), h = high(d).toVar(), by = 0.028;
         const fore = near(p.add(sun.mul(by))).toVar(), aft = near(p.sub(sun.mul(by))).toVar(), slope = high(fore).sub(high(aft)).div(by * 2).toVar();
-        // (1 on that side of a toe which the sun shines on: there it is only the narrowest line that is dark)
-        const sunny = smoothstep(0.0, 0.7, fore.sub(aft).div(by * 2)).toVar();
+        // (1 on that side of a toe which the sun shines on: there the dark is only a line, and that well in under the toe. The land
+        // is not as even as the sheet, and wherever a little of the sole's own ground looks out it must be in the sun)
+        const sunny = smoothstep(-0.2, 0.5, fore.sub(aft).div(by * 2)).toVar(), under = max(d.add(sunny.mul(0.045)), 0).toVar();
         // the near wall of the print, or its rim, keeps the sun from the floor behind it
         const behind = max(high(near(p.add(sun.mul(0.06)))).sub(h).sub(0.06 * SUN), high(near(p.add(sun.mul(0.12)))).sub(h).sub(0.12 * SUN)), shade = smoothstep(-0.004, 0.012, behind).toVar();
         // (that wall is in the open only behind an old print: where the foot still stands the toe fills the hollow, and a dark wedge on
@@ -56,7 +57,7 @@ export function createPrints(animal, island, noiseTex, cell = 0.5) {
         // and beside a foot that stands there, the dark under its edge, where neither the sun nor much of the sky comes in
         // (and the first hand's breadth of the shadow it throws, from the toe itself on: a shadow map begins its own a little way off)
         const cast = smoothstep(0.05, -0.04, min(near(p.add(sun.mul(0.10))), near(p.add(sun.mul(0.24))).add(0.035)));
-        const foot = max(exp(max(d, 0).mul(mix(-26, -60, sunny))).mul(0.80).add(exp(max(d, 0).mul(-7)).mul(mix(0.20, 0.06, sunny))), cast.mul(0.62));
+        const foot = max(exp(under.mul(mix(-26, -50, sunny))).mul(0.74).add(exp(under.mul(-7)).mul(mix(0.20, 0.10, sunny))), cast.mul(0.62));
         const stands = max(open.mul(smoothstep(0.0, 0.05, d)).mul(foot.oneMinus()).sub(foot), -0.90).mul(mix(held.x, held.y, clamp(k.z, 0, 1)));
         const say = mix(stands, open, old).mul(smoothstep(0.56, 0.26, d)).toVar();
         return vec4(land.mul(1.05 / Math.PI).mul(step(0.0, say)), abs(say));

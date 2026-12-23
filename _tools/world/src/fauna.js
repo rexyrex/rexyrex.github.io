@@ -1056,7 +1056,7 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
     const setRex = (i) => {
         const p = places[i];
         if (!p || !p.rex) { rex.mesh.visible = false; rex.blob.visible = false; rexPlace = i; return; }
-        rex.mesh.visible = true; rex.blob.visible = true; rex.drop = 0; rex.act = { typing: p.pose === 'typing' ? 1 : 0, lunge: 0, step: 0, beat: p.id === 'music' ? 1 : 0, mood: p.id }; rex.stop = i; if (soles) soles.at = -1; if (rex.feet) { rex.feet.o.sink = p.id === 'music' ? 0 : (GROUND[p.id] || [0])[0] > 0.3 ? 0.090 : 0.070; rexStance(rex, 0); } rex.place(island, p.rex.x, p.rex.z, p.rex.heading); rexPlace = i; lightRex();
+        rex.mesh.visible = true; rex.blob.visible = true; rex.drop = 0; rex.act = { typing: p.pose === 'typing' ? 1 : 0, lunge: 0, step: 0, beat: p.id === 'music' ? 1 : 0, mood: p.id }; rex.stop = i; if (soles) soles.at = -1; if (rex.feet) { rex.feet.o.sink = p.id === 'music' ? 0 : (GROUND[p.id] || [0])[0] > 0.3 ? 0.075 : 0.045; rexStance(rex, 0); } rex.place(island, p.rex.x, p.rex.z, p.rex.heading); rexPlace = i; lightRex();
     };
 
     // herds that walk a loop
