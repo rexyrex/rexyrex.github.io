@@ -204,7 +204,9 @@ export function shapeHeight(x, z) {
                 const lost = (0.06 + 0.42 * c[2] * c[2]) * smoothstep(0.12, 0.62, qc) + 0.2 * smoothstep(0.42, 0.85, qc) + 0.34 * c[2] * smoothstep(0.4, 0.8, qc) * Math.max(0, -Math.sin(an));
                 // (and none was cut off with a saw: each head falls away to a side of its own, and its corners have gone)
                 const w1 = c[2] * 43.7 % 1 * 6.283, fell = r > 20 ? smoothstep(2.5, 9, ds) * (5 * Math.max(0, (c[3] * Math.cos(w1) + c[4] * Math.sin(w1)) * 1.7 + 0.35) + 5.5 * smoothstep(0.42, 0.04, c[1] - c[0]) ** 2 + 4 * Math.max(0, 0.2 + perlin2(x / 5.3 + sz, z / 5.3))) : 0;
-                const pillar = (top * lean * (1 - lost) - fell) * smoothstep(1.0, 0.86, qe) + 2 * fbm2(x / 9 + sx, z / 9, 3) * smoothstep(1.0, 0.7, q);
+                // (the last of them, in the middle, stands up as a broken tooth and no table: notched, and lower to seaward)
+                const crown = r > 20 ? smoothstep(13, 5, ds) * (6.5 * perlin2(x / 6.3 + 3, z / 6.3 + sz) + 3.2 * perlin2(x / 2.7, z / 2.7 + 7) - 0.32 * Math.max(0, dx - sx + SITES.balloons.x)) : 0;
+                const pillar = (top * lean * (1 - lost) - fell + crown) * smoothstep(1.0, 0.86, qe) + 2 * fbm2(x / 9 + sx, z / 9, 3) * smoothstep(1.0, 0.7, q);
                 // a low broken shelf at its foot, awash
                 // (which falls away into deep water well inside the reach of this stack, and not in a ring:
                 // a shelf that ended where the arithmetic does showed from the air as a pale disc)
@@ -464,8 +466,8 @@ export function createIsland(N = 1024) {
                 veg *= 1 - strata * 0.82;
                 veg *= 1 - smoothstep(150, 250, h);
                 // clearings where something stands
-                veg *= clearing(x, z, SITES.typing, 34, 64);
-                veg *= clearing(x, z, SITES.apps, 30, 58);
+                veg *= clearing(x, z, SITES.typing, 34, 64, 30);
+                veg *= clearing(x, z, SITES.apps, 30, 58, 30);
                 veg *= clearing(x, z, SITES.contact, 26, 60);
                 veg *= 1 - smoothstep(26, 6, dt) * 0.85;
                 // the open plain the herds use
@@ -521,7 +523,9 @@ const RISE = (() => {
 const benched = (z) => { let i = 0; while (i < RISE.length - 2 && RISE[i + 1][0] <= z) i++; const a = RISE[i], b = RISE[i + 1]; return a[1] + (b[1] - a[1]) * (z - a[0]) / (b[0] - a[0]); };
 
 const _n = [0, 0, 0];
-const clearing = (x, z, site, r0, r1) => smoothstep(r0, r1, Math.hypot(x - site.x, z - site.z) + 20 * fbm2(x / 44 + site.x, z / 44, 3));
+// (`bays`: how far the open ground runs in among the trees here and there. A wood does not end in a circle, and from
+// the height of the map a round glade is a hole punched in it)
+const clearing = (x, z, site, r0, r1, bays = 0) => smoothstep(r0, r1, Math.hypot(x - site.x, z - site.z) + 20 * fbm2(x / 44 + site.x, z / 44, 3) - (bays ? bays * Math.max(0, fbm2(x / 27 + site.z, z / 27, 3) + 0.04) * 3 : 0));
 
 function boxBlur(src, N, r) {
     const tmp = new Float32Array(N * N), out = new Float32Array(N * N);

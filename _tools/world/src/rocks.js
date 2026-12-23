@@ -53,7 +53,7 @@ const RIM = [[-6.6, 0.1, 1.1], [-4.9, 0.1, 1.3], [-3.7, 0.6, 0.45], [-2.9, 0, 0.
 const LEDGE = [[306.4, 499, 0.9], [307.4, 495.8, 1.2], [306.6, 493.6, 0.7], [307.6, 491.2, 1.0], [306.8, 488.6, 1.3], [308, 486, 0.8]];
 
 // in the hollow below the canyon's stop, what has rolled down into it and stayed
-const HOLLOW = [[317.6, 489.2, 1.15], [313.4, 485.4, 0.7], [322.0, 485.4, 0.6], [311.2, 480.6, 0.55], [319.0, 479.0, 0.5]];
+const HOLLOW = [[317.6, 489.2, 1.0, true], [313.4, 485.4, 0.7], [322.0, 485.4, 0.6], [311.2, 480.6, 0.55], [319.0, 479.0, 0.5]];
 
 export async function loadRocks({ base = '/assets/island/ground/', size = 512 } = {}) {
     if (!size || typeof document === 'undefined') return null;
@@ -234,8 +234,9 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     // has broken up where it lies
     deal(2002);
     for (const [x, z, s] of LEDGE) { put(x, z, s, [SHAPE.block, SHAPE.slab, SHAPE.split], { anywhere: true, sink: 0.34, tumble: 0.25 }); for (let k = 0; k < 9; k++) put(x + 0.4 + rnd() * 2.6, z + (rnd() - 0.5) * 3.4, broken(0.12, 0.6), FRESH, { anywhere: true, sink: 0.3, tumble: 0.7 }); }
-    for (const [x, z, s] of HOLLOW) {
-        put(x, z, s, [SHAPE.block, SHAPE.slab, SHAPE.split], { anywhere: true, sink: 0.3, tumble: 0.4 });
+    for (const [x, z, s, old] of HOLLOW) {
+        // (the one nearest the lens has lain there longest: worn round, and half buried in what has washed up against it)
+        put(x, z, s, old ? [SHAPE.hump] : [SHAPE.block, SHAPE.slab, SHAPE.split], { anywhere: true, sink: old ? 0.52 : 0.4, tumble: old ? 0.15 : 0.4 });
         for (let k = 0; k < 14; k++) { const a = rnd() * 6.283, r = s * (0.8 + 2.6 * rnd() * rnd()); put(x + Math.cos(a) * r, z + Math.sin(a) * r, broken(0.07, 0.34), FRESH, { anywhere: true, sink: 0.35, tumble: 0.8 }); }
     }
     // The crater's rim, to both sides of whoever stands on it: the edge is always breaking off
@@ -288,6 +289,18 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         if (island.strataAt(x, z) < 0.4 || island.heightAt(x, z) < 6 || island.slopeAt(x, z) < 0.04 || fbm2(x / 19 + 3, z / 19, 2) < -0.1) continue;
         cluster(x, z, broken(0.55, 2.6), 2, FRESH, { seen: true, sink: 0.34, tumble: 0.6 });
     }
+    // and at the foot of every wall there what has come down it: great blocks where they stopped, and rubble of every size banked
+    // up against the rock behind them (on a phone the great ones, mostly: the rest would be a pixel or two each)
+    for (const p of stops) if (p.id === 'log') for (let k = 0; k < (many < 1 ? 500 : 5200); k++) {
+        deal(2008, k);
+        const t = 38 + 105 * rnd(), a = (rnd() - 0.42) * 1.25, c = Math.cos(a), q = Math.sin(a), x = p.cam[0] + (p.fwd[0] * c - p.fwd[1] * q) * t, z = p.cam[2] + (p.fwd[1] * c + p.fwd[0] * q) * t, h = island.heightAt(x, z);
+        if (island.strataAt(x, z) < 0.4 || h < 2.5 || island.slopeAt(x, z) > 0.32) continue;
+        let up = 0; for (let i = 0; i < 6; i++) up = Math.max(up, island.heightAt(x + Math.cos(i * 1.047) * 6, z + Math.sin(i * 1.047) * 6) - h);
+        if (up < 2.8 || fbm2(x / 13 + 8, z / 13, 2) < -0.2) continue;
+        // (it lies on what the carving has left of the ground there)
+        const l = island.leftAt && island.leftAt(x, z), at = l && l[1] - l[0] < 1.2 ? l[0] : null; if (l && at === null) continue;
+        put(x, z, rnd() < (many < 1 ? 0.5 : 0.24) ? broken(0.8, 3.4) : broken(0.28, 1.2), FRESH, { seen: true, sink: 0.36, tumble: 0.8, at });
+    }
     // (and where the brow of the shelf breaks off, a piece of it)
     deal(2006);
     put(326.7, 495.6, 1.25, [SHAPE.block], { at: 42.9, anywhere: true, sink: 0.35, tumble: 0.2 });
@@ -311,7 +324,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     const COUNT = rocks.length / 16, data = new Float32Array(rocks);
     const uEye = uniform(new THREE.Vector3());
     // a level is used up to so many times a rock's own size away
-    const reach = quality.post >= 3 ? 0.88 : quality.post >= 2 ? 0.8 : 0.55, TO = [20 * reach, 70 * reach, 460 * reach];
+    const reach = quality.post >= 3 ? 0.88 : quality.post >= 2 ? 0.8 : 0.5, TO = [20 * reach, 70 * reach, 460 * reach];
     const iA = attribute('iA', 'vec4'), iB = attribute('iB', 'vec4'), iC = attribute('iC', 'vec4'), iD = attribute('iD', 'vec4');
     const turn = (v, q) => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2.0));
 
