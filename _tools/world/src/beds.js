@@ -18,12 +18,23 @@ const stack = (y0, y1, seed, next) => {
 // Cream and ochre sandstone in thick banks, thin dark mudstones between them, now and then an iron-red band.
 const CREAM = [0.36, 0.285, 0.2], OCHRE = [0.32, 0.225, 0.14], RUST = [0.25, 0.145, 0.092], MUD = [0.2, 0.15, 0.108], GREY = [0.29, 0.238, 0.18];
 const blend = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
-export const SEDIMENT = stack(-14, 140, 77, (rnd, i) => {
-    const soft = i % 2 === 1, r = rnd(), k = rnd();
-    if (soft) { const c = blend(r < 0.6 ? MUD : RUST, r < 0.3 ? GREY : OCHRE, k * 0.5); return [lerp(0.5, 1.9, rnd() * rnd()) + (r > 0.85 ? 1.6 : 0), lerp(0.0, 0.3, rnd()), ...c]; }
-    const c = r < 0.45 ? blend(CREAM, OCHRE, k) : r < 0.8 ? blend(OCHRE, RUST, k * 0.55) : blend(GREY, CREAM, k);
-    return [lerp(1.3, 6.4, Math.pow(rnd(), 1.4)), lerp(0.55, 1, rnd()), ...c];
-});
+// They come in groups, as they were laid down: one great bank of sandstone that breaks off sheer, then a run of
+// thin beds, soft and hard, that weather back into steps. The colour changes from group to group and drifts
+// within one, not from line to line: a wall striped at one interval from top to bottom is a cake.
+export const SEDIMENT = (() => {
+    const rnd = mulberry32(77), out = [];
+    let y = -14, tone = CREAM;
+    const add = (thick, hard, c) => { if (out.length < COUNT - 1) out.push([y, hard, ...c]); y += thick; };
+    while (y < 118 && out.length < COUNT - 1) {
+        tone = blend(tone, [CREAM, OCHRE, blend(OCHRE, RUST, 0.6), GREY][Math.floor(rnd() * 4)], 0.7);
+        add(lerp(6.5, 12.5, rnd()), lerp(0.82, 1, rnd()), tone);
+        if (rnd() < 0.55) { add(lerp(0.3, 0.6, rnd()), 0.1, blend(MUD, tone, 0.3)); add(lerp(3, 6.5, rnd()), lerp(0.7, 0.95, rnd()), blend(tone, CREAM, 0.35 * rnd())); }
+        const n = 2 + Math.floor(rnd() * 3), under = blend(MUD, RUST, rnd());
+        for (let i = 0; i < n; i++) { add(lerp(0.5, 1.5, rnd()), lerp(0, 0.25, rnd()), blend(under, tone, 0.35 * rnd())); if (i < n - 1) add(lerp(0.45, 1.3, rnd()), lerp(0.5, 0.75, rnd()), blend(tone, under, 0.25 + 0.3 * rnd())); }
+    }
+    while (out.length < COUNT) out.push([1e5, 0.5, 0.2, 0.2, 0.2]);
+    return out;
+})();
 
 // Basalt flows with a rubbly, oxidised crust between one and the next, and thin beds of ash.
 const FLOW = [0.05, 0.046, 0.046], PALE = [0.082, 0.075, 0.071], CRUST = [0.115, 0.055, 0.036], ASH = [0.12, 0.1, 0.083];

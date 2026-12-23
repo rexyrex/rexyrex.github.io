@@ -3,6 +3,7 @@
 //
 // Axes: +x east, +z south, +y up, metres. Sea level is y = 0.
 import { clamp, lerp, smoothstep, smin, smax, fbm2, ridged2, perlin2, polyDist, hash2, mulberry32 } from './noise.js';
+import { SEDIMENT } from './beds.js';
 
 export const WORLD = 2560;          // side of the square the heightmap covers
 export const SEA_FLOOR = -62;
@@ -32,17 +33,17 @@ export const SITES = {
     contact: { x: 150, z: 700 },
 };
 
-// nearest and second nearest of a scatter of points, and which it was: [f1, f2, id]
-const _v = [0, 0, 0];
+// nearest and second nearest of a scatter of points, which it was, and the way to it: [f1, f2, id, dx, dz]
+const _v = [0, 0, 0, 0, 0];
 export function cells(x, z, seed) {
     const xi = Math.floor(x), zi = Math.floor(z);
-    let a = 9, b = 9, id = 0;
+    let a = 9, b = 9, id = 0, ex = 0, ez = 0;
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
         const cx = xi + i, cz = zi + j, h = hash2(cx, cz, seed), h2 = (h * 977.13) % 1;
         const dx = cx + 0.12 + 0.76 * h - x, dz = cz + 0.12 + 0.76 * h2 - z, d = dx * dx + dz * dz;
-        if (d < a) { b = a; a = d; id = (h * 311.7) % 1; } else if (d < b) b = d;
+        if (d < a) { b = a; a = d; id = (h * 311.7) % 1; ex = dx; ez = dz; } else if (d < b) b = d;
     }
-    _v[0] = Math.sqrt(a); _v[1] = Math.sqrt(b); _v[2] = id;
+    _v[0] = Math.sqrt(a); _v[1] = Math.sqrt(b); _v[2] = id; _v[3] = ex; _v[4] = ez;
     return _v;
 }
 
@@ -57,6 +58,11 @@ function shoreDist(x, z) {
     const r = Math.hypot(x * 0.93, z * 1.04);
     return 770 + coastNoise(x, z) - r;
 }
+
+// The mesas are one high tableland, cut up afterwards by what drains off it (`drain` below). Round the ledge the
+// stop's camera and its animal stand on, and by the lagoon to the north, the ground stays as they were set down on.
+const tableland = (x, z) => 74 + 20 * fbm2(x / 150 + 4, z / 150, 2) + 3 * fbm2(x / 27, z / 27, 3);
+const fromLedge = (x, z) => smoothstep(34, 70, Math.min(Math.hypot(x - 294, z - 484), Math.hypot(x - 322, z - 478), Math.hypot(x - 376, z - 262) - 50));
 
 // The height of the island's large shapes at (x, z). Everything else in the
 // world reads the baked grid (heightAt), not this.
@@ -138,8 +144,10 @@ export function shapeHeight(x, z) {
                 // Sheer sides and a broken crown: the stack is split from top to bottom by joints, and each of the
                 // pillars between them has lost a different length off its head.
                 const lean = 1 + 0.25 * Math.cos(an - sx), c = cells(x / (r * 0.44) + sx, z / (r * 0.44), 17);
-                const lost = (0.08 + 0.5 * c[2] * c[2]) * smoothstep(0.12, 0.62, q) + 0.1 * (1 - smoothstep(0.02, 0.2, c[1] - c[0]));
-                const pillar = top * lean * (1 - lost) * smoothstep(1.0, 0.84, q) + 3 * fbm2(x / 9 + sx, z / 9, 3) * smoothstep(1.0, 0.7, q);
+                // (a pillar stands or has gone as a whole: cut off where the outline happens to run, what is left of it is a blade)
+                const qc = Math.hypot(x + c[3] * r * 0.44 - sx, z + c[4] * r * 0.44 - sz) / (r * 0.86), qe = 0.35 * q + 0.65 * Math.max(qc, q * 0.8);
+                const lost = (0.06 + 0.42 * c[2] * c[2]) * smoothstep(0.12, 0.62, qc);
+                const pillar = top * lean * (1 - lost) * smoothstep(1.0, 0.86, qe) + 2 * fbm2(x / 9 + sx, z / 9, 3) * smoothstep(1.0, 0.7, q);
                 // a low broken shelf at its foot, awash
                 // (which falls away into deep water well inside the reach of this stack, and not in a ring:
                 // a shelf that ended where the arithmetic does showed from the air as a pale disc)
@@ -170,7 +178,7 @@ export function shapeHeight(x, z) {
             const mesa = 30 + 62 * smoothstep(-0.35, 0.5, fbm2(x / 170 + 4, z / 170, 4));
             const step = 13;
             const q = mesa / step, f = q - Math.floor(q);
-            const terraced = (Math.floor(q) + smoothstep(0.62, 0.92, f)) * step + 1.6 * fbm2(x / 20, z / 20, 2);
+            const terraced = lerp((Math.floor(q) + smoothstep(0.62, 0.92, f)) * step + 1.6 * fbm2(x / 20, z / 20, 2), tableland(x, z), fromLedge(x, z));
             h = lerp(h, terraced, m);
             const dc = polyDist(x, z, CANYON)[0];
             // the walls stand back in bays with buttresses between them (not where the stop's camera looks in from),
@@ -284,8 +292,45 @@ export function createIsland(N = 1024) {
         for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) if (mask[j * W + i] > 0) height[(j + j0) * N + i + i0] = H[j * W + i];
     };
 
+    // Water has cut the tableland up from its edges and from the gorge. Every spot drains to its lowest neighbour;
+    // a stream needs less fall the more ground feeds it, so the bed of each rises steeply at its head and hardly
+    // at all near its mouth, and what no stream has reached yet is left standing, flat on top. Worked out from the
+    // mouths upward, a few times over, since the cut ground gathers its water differently from the uncut.
+    // Then the beds have their say: sheer where a hard bank comes to the face, sloping where it is mudstone.
+    const drain = () => {
+        const reach = 288, cx = SITES.log.x, cz = SITES.log.z, W = Math.ceil(2 * reach / cell), i0 = Math.floor((cx - reach + half) / cell), j0 = Math.floor((cz - reach + half) / cell);
+        const n = W * W, top = new Float32Array(n), H = new Float32Array(n), k = new Float32Array(n), steep = new Float32Array(n);
+        for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+            const o = j * W + i, x = (i + i0) * cell - half, z = (j + j0) * cell - half, h = height[(j + j0) * N + i + i0], edge = Math.min(i, j, W - 1 - i, W - 1 - j);
+            H[o] = top[o] = h;
+            k[o] = edge < 2 || h < 9 ? 0 : fromLedge(x, z) * smoothstep(284, 262, Math.hypot(x - cx, z - cz)) * smoothstep(8, 34, shoreDist(x, z)) * smoothstep(9, 14, h);
+            steep[o] = 1.05 + 0.5 * fbm2(x / 30 + 60, z / 30, 2);
+        }
+        const from = new Int32Array(n), order = new Int32Array(n), area = new Float32Array(n), done = new Uint8Array(n), heap = new Int32Array(n * 2), key = new Float32Array(n);
+        const NEAR = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+        for (let pass = 0; pass < 5; pass++) {
+            let size = 0, seen = 0;
+            const push = (o) => { let i = size++; while (i) { const p = (i - 1) >> 1; if (key[heap[p]] <= key[o]) break; heap[i] = heap[p]; i = p; } heap[i] = o; };
+            const pop = () => { const r = heap[0], o = heap[--size]; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= size) break; if (c + 1 < size && key[heap[c + 1]] < key[heap[c]]) c++; if (key[heap[c]] >= key[o]) break; heap[i] = heap[c]; i = c; } heap[i] = o; return r; };
+            done.fill(0); area.fill(cell * cell);
+            for (let o = 0; o < n; o++) if (k[o] <= 0.02) { done[o] = 1; from[o] = -1; key[o] = H[o]; push(o); }
+            while (size) {
+                const o = pop(), i = o % W, j = (o / W) | 0; order[seen++] = o;
+                for (const [a, b] of NEAR) { const u = i + a, v = j + b; if (u < 0 || v < 0 || u >= W || v >= W) continue; const q = v * W + u; if (done[q]) continue; done[q] = 1; from[q] = o; // (a little by chance: on a level plain water does not run in straight lines)
+                    key[q] = Math.max(H[q] + 1.2 * hash2(u, v, 91), key[o] + 0.01); push(q); }
+            }
+            for (let s = seen - 1; s >= 0; s--) { const o = order[s]; if (from[o] >= 0) area[from[o]] += area[o]; }
+            for (let s = 0; s < seen; s++) {
+                const o = order[s], p = from[o]; if (p < 0) continue;
+                const d = cell * ((o % W) !== (p % W) && Math.abs(o - p) > 1 && Math.abs(o - p) !== W ? 1.414 : 1);
+                H[o] = Math.min(top[o], H[p] + d * Math.min(steep[o], 19 * Math.pow(area[o], -0.47)));
+            }
+        }
+        for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const o = j * W + i, q = (j + j0) * N + i + i0; if (k[o] > 0) height[q] = lerp(height[q], benched(H[o]), k[o]); }
+    };
+
     island.finish = () => {
-        rain();
+        drain(); rain();
         const A = new Uint8Array(N * N * 4), B = new Uint8Array(N * N * 4);
         // blurred height for large-scale occlusion (two box blurs)
         const blur = boxBlur(boxBlur(height, N, 7), N, 7);
@@ -368,6 +413,15 @@ export function createIsland(N = 1024) {
     };
     return island;
 }
+
+// how high a slope that rose evenly to `z` stands once its beds have weathered each at its own rate
+const RISE = (() => {
+    const out = []; let z = 0;
+    for (let i = 0; i < SEDIMENT.length - 1 && SEDIMENT[i + 1][0] < 1e4; i++) { out.push([z, SEDIMENT[i][0]]); z += (SEDIMENT[i + 1][0] - SEDIMENT[i][0]) / (SEDIMENT[i][1] > 0.6 ? 2.3 : 0.42); }
+    const y0 = out[0][1], k = (out[out.length - 1][1] - y0) / out[out.length - 1][0]; for (const r of out) r[0] = y0 + r[0] * k;
+    return out;
+})();
+const benched = (z) => { let i = 0; while (i < RISE.length - 2 && RISE[i + 1][0] <= z) i++; const a = RISE[i], b = RISE[i + 1]; return a[1] + (b[1] - a[1]) * (z - a[0]) / (b[0] - a[0]); };
 
 const _n = [0, 0, 0];
 const clearing = (x, z, site, r0, r1) => smoothstep(r0, r1, Math.hypot(x - site.x, z - site.z) + 20 * fbm2(x / 44 + site.x, z / 44, 3));
