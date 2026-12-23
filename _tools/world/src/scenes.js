@@ -173,8 +173,10 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         // (it keeps to the ones it is seen from the side at. A stone that stands nearer the lens than the animal does would hide the
         // head that pushes it, and for one straight behind it its own back would: those it leaves alone unless they are asked for.
         // Four are enough to go round, the first is up again by the time the last has gone over. A wide
-        // page has its panel on the right, so there it begins on the left; an upright one has room for its head on the right)
-        { const left = typeof innerWidth === 'number' && innerWidth < innerHeight ? -1 : 1, key = (i) => { const q = stones[i], a = Math.atan2(q.z - s.z, q.x - s.x) - toCam; return (Math.abs(Math.cos(a) + 0.35) * 4 | 0) * 2 + (Math.sin(a) * left > 0 ? 0 : 1); }, seen = (i) => Math.cos(Math.atan2(stones[i].z - s.z, stones[i].x - s.x) - toCam), open = order.filter((i) => seen(i) < 0.12), side = open.filter((i) => seen(i) > -0.72); if (open.length) order.splice(0, n, ...(side.length > 3 ? side : open)); order.sort((a, b) => key(a) - key(b)); }
+        // page has its panel on the right, so there it begins on the left; an upright one has room for its head on the right. And on an
+        // upright page the ring is as wide as the picture, and so is an animal seen from the side: it would stand before all the icons. There
+        // it goes for the stones to the left and right of the farthest one, is seen half from behind, and hides no more than two)
+        { const left = typeof innerWidth === 'number' && innerWidth < innerHeight ? -1 : 1, key = (i) => { const q = stones[i], a = Math.atan2(q.z - s.z, q.x - s.x) - toCam; return (Math.abs(Math.cos(a) + 0.35) * 4 | 0) * 2 + (Math.sin(a) * left > 0 ? 0 : 1); }, seen = (i) => Math.cos(Math.atan2(stones[i].z - s.z, stones[i].x - s.x) - toCam), open = order.filter((i) => seen(i) < 0.12), side = open.filter((i) => seen(i) > -0.72), deep = open.filter((i) => seen(i) > -0.93 && seen(i) < -0.5); if (open.length) order.splice(0, n, ...(left < 0 && deep.length > 1 ? deep : side.length > 3 ? side : open)); order.sort((a, b) => key(a) - key(b)); }
         const COIL = 0.52, faces = facesOf(cut.mesh.geometry, n);           // (COIL: how far from the stone the muzzle stops, before it goes for it)
         const run = (t, dt) => {
             cut.tick();
