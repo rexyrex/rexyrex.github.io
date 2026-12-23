@@ -20,7 +20,7 @@ const at = place, P = Math.PI, ss = (a, b, v) => { const t = Math.min(1, Math.ma
 // Without the film it is drawn from noise: a handful of tongues, each with its own place in the hearth.
 function createFire({ origin, radius: R, height: H, noiseTex, flame, amount, tongues, gathered }) {
     const g = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), m = new THREE.NodeMaterial(), o = vec3(...origin), rnd = mulberry32(77);
-    m.transparent = true; m.depthWrite = false; m.fog = false; m.side = THREE.DoubleSide;
+    m.transparent = true; m.depthWrite = false; m.fog = false; m.side = THREE.DoubleSide; m.forceSinglePass = true;
     m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor;
     // (where frames are gathered over time, the fourth channel says that what is here moves by itself: see temporal.js)
     if (gathered) { m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.ZeroFactor; }
@@ -77,7 +77,7 @@ function createFire({ origin, radius: R, height: H, noiseTex, flame, amount, ton
 // ---- its smoke: thin and pale, one ribbon that the wind leans over, widening as it climbs and torn into strands. Among the
 // flames there is none to see: what leaves their tips is hot and clear, and whitens as it cools
 function createSmoke({ origin, height: H, wind, noiseTex, atmosphere, amount }) {
-    const g = new THREE.PlaneGeometry(1, 1, 1, 10).translate(0, 0.5, 0), m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), o = vec3(...origin);
+    const g = new THREE.PlaneGeometry(1, 1, 1, 10).translate(0, 0.5, 0), m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), o = vec3(...origin);
     const to = cameraPosition.sub(o), right = normalize(vec3(to.z, 0, to.x.negate())), h = positionGeometry.y, lean = vec3(wind[0], 0, wind[1]).mul(pow(h, 1.35));
     m.positionNode = o.add(lean).add(right.mul(positionGeometry.x.mul(h.mul(4.2).add(1.1)))).add(vec3(0, h.mul(H), 0));
     const x = uv().x.sub(0.5).mul(2), y = uv().y, up = pow(y, 0.7), t = time;

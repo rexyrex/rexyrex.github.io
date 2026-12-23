@@ -69,7 +69,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const g = vec3(accel[0], accel[1], accel[2]);
         const centre = pA.xyz.add(pV.xyz.mul(el)).add(g.mul(el.mul(el).mul(0.5)));
         const size = mix(float(size0), float(size1), saturate(age)).mul(on);
-        const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
+        const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
         const d = uv().sub(0.5).mul(2.0);
         let shape;
         if (stretch) {
@@ -834,7 +834,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             const from = modelWorldMatrix.mul(vec4(a.xyz, 1)).xyz, dir = normalize(modelWorldMatrix.mul(vec4(axis, 0)).xyz), s1 = positionGeometry.y, mid = from.add(dir.mul(s1.mul(b.x).mul(SCALE)));
             const eye = normalize(cameraPosition.sub(mid)), side = normalize(cross(dir, eye).add(vec3(0, 1e-5, 0))), to = normalize(cameraPosition.sub(from)), flat = normalize(cross(vec3(0, 1, 0), to)), lift = cross(to, flat), turned = dot(dir, to);
             const strip = mid.add(side.mul(positionGeometry.x.mul(b.y).mul(SCALE))), round = from.add(dir.mul(0.05)).add(to.mul(0.3)).add(flat.mul(positionGeometry.x).add(lift.mul(s1.sub(0.5).mul(2))).mul(b.y.mul(SCALE)));
-            const jm = new THREE.NodeMaterial(); jm.transparent = true; jm.depthWrite = false; jm.side = THREE.DoubleSide; jm.blending = THREE.AdditiveBlending; jm.fog = false;
+            const jm = new THREE.NodeMaterial(); jm.transparent = true; jm.depthWrite = false; jm.side = THREE.DoubleSide; jm.forceSinglePass = true; jm.blending = THREE.AdditiveBlending; jm.fog = false;
             jm.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(mix(strip, round, disc), 1));
             const sideOn = mix(smoothstep(0.98, 0.75, abs(turned)), smoothstep(0.75, 0.25, abs(turned)), a.w);
             const gain = varying(b.z.mul(mix(sideOn, smoothstep(0.1, 0.85, turned), disc))), away = varying(smoothstep(370, 230, length(cameraPosition.sub(from)))), sd = varying(b.w), lng = varying(b.x);

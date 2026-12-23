@@ -171,7 +171,7 @@ export function createLava({ island, terrain, quality, surf, noiseTex, uActivity
         const vel = v0.sub(vec3(0, 9.8, 0).mul(t)), p = from.add(v0.mul(t)).sub(vec3(0, 4.9, 0).mul(t.mul(t)));
         const toEye = normalize(cameraPosition.sub(p)), alongV = normalize(vel.sub(toEye.mul(dot(vel, toEye))).add(vec3(0, 1e-4, 0))), across = normalize(cross(alongV, toEye));
         const size = mix(0.045, 0.34, s.z.mul(s.z).mul(s.z)).mul(smoothstep(0.0, 0.9, t.div(life)).mul(-0.6).add(1)).mul(r.x.mul(-0.6).add(1)).mul(k.w.mul(0.5).add(0.5)), alive = step(float(y).sub(0.15), p.y);
-        const cm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }); cm.fog = false;
+        const cm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true }); cm.fog = false;
         cm.positionNode = p.add(across.mul(positionGeometry.x.mul(size))).add(alongV.mul(positionGeometry.y.mul(size).mul(length(vel).mul(0.16).add(1.0)))).mul(alive);
         const T = varying(float(1430).sub(t.mul(mix(150.0, 330.0, r.x)).mul(mix(1.6, 0.8, s.z)))), ragged = texture(noiseTex, uv().mul(vec2(0.5, 0.8)).add(s.xy.mul(7)).add(t.mul(0.3))).g.sub(0.5), d = length(uv().sub(0.5).mul(vec2(2, 2).mul(mix(1.0, 1.7, uv().y)))).add(ragged.mul(2.1));
         cm.colorNode = glowOf(T).mul(smoothstep(1.0, 0.55, d)).mul(uActivity.mul(0.5).add(0.9)); cm.opacityNode = float(1);
@@ -179,7 +179,8 @@ export function createLava({ island, terrain, quality, surf, noiseTex, uActivity
     }
     // the air over it glows: a few soft sheets of light stacked above the lake, thinning as they rise
     {
-        const gm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+        // (a sheet has no back to be drawn before its front: one pass will do)
+        const gm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true });
         const r = length(uv().sub(0.5).mul(2.0)), lift = positionWorld.y.sub(y);
         const wisp = texture(noiseTex, positionWorld.xz.mul(0.011).add(vec2(time.mul(0.006), lift.mul(0.02)))).r;
         // (seen edge-on a sheet would show as a line: it fades as the eye comes level with it)

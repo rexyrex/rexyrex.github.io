@@ -15,7 +15,7 @@ import { LICHEN, ROCK, MOSS, EARTH, pattern, over, bent, toView } from './kit.js
 
 const LETTERS = 'QWERTYUIOPASDFGHJKLZXCVBNM ', COLS = 8, ROWS = 4;
 const SPAN = 1.3, TALL = 1.22;           // metres of key top that one letter's square covers; letters are cut taller than they are wide, being read from a low angle
-const GONE = 440;           // metres from the lens at which the keys have thinned away
+const GONE = 415;           // metres from the lens at which the keys have thinned away
 const DEEP = 0.085;         // the deepest a cut goes
 
 // How far every point of the sheet is from the nearest edge of a letter, in metres, positive inside it (an exact
@@ -143,7 +143,7 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
     const line = smoothstep(0.03, 0.066, dep), breath = lit.mul(lit.mul(0.35).add(0.65));
     m.emissiveNode = mix(vec3(0.2, 0.95, 0.12), vec3(0.75, 1.0, 0.55), line.mul(line)).mul(line.pow(3).mul(15.0)).add(G.mul(rawTone).mul(smoothstep(0.0, 0.05, dep).mul(13.0).add(6.0)).mul(inCut)).add(G.mul(look.rgb).mul(exp(out.mul(-13.0)).mul(9.0).add(exp(out.mul(-3.4)).mul(2.4))).mul(top).mul(inCut.oneMinus())).mul(breath);
     // (the board is the size of a house: it is still a board from over the woods, and does not go before the clearing is small)
-    thins(m, GONE * 0.76, GONE);
+    thins(m, GONE * 0.88, GONE);
     const mesh = new THREE.Mesh(stones.geometry(), m); mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'keys'; mesh.userData.footprint = false; group.add(mesh);
 
     const feet = banks.mesh(); group.add(feet);
@@ -160,9 +160,9 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
             const hull = [...half(pts), ...half(pts.reverse())], o = p.length / 3; for (const [x, z] of hull) p.push(x, ground(x, z) + 0.12, z); for (let i = 2; i < hull.length; i++) ix.push(o, o + i, o + i - 1);
         }
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setIndex(ix);
-        const sm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), dist = length(cameraPosition.sub(P));
+        const sm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), dist = length(cameraPosition.sub(P));
         sm.blending = THREE.CustomBlending; sm.blendSrc = THREE.ZeroFactor; sm.blendDst = THREE.SrcColorFactor; sm.blendSrcAlpha = THREE.ZeroFactor; sm.blendDstAlpha = THREE.OneFactor; sm.fog = false;
-        sm.colorNode = mix(vec3(1), vec3(0.24, 0.27, 0.34), varying(smoothstep(quality.shadowFar * 0.72, quality.shadowFar * 0.94, dist).mul(smoothstep(GONE * 0.76, GONE, dist).oneMinus()))); sm.opacityNode = float(1);
+        sm.colorNode = mix(vec3(1), vec3(0.24, 0.27, 0.34), varying(smoothstep(quality.shadowFar * 0.72, quality.shadowFar * 0.94, dist).mul(smoothstep(GONE * 0.88, GONE, dist).oneMinus()))); sm.opacityNode = float(1);
         const mesh = new THREE.Mesh(g, sm); mesh.name = 'shades'; mesh.userData.footprint = false; group.add(mesh); return mesh;
     })();
 
@@ -172,7 +172,7 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
     let spill = null; const POOL = 4, pool = Array.from({ length: POOL }, () => new THREE.Vector4()), uPool = uniformArray(pool, 'vec4');
     if (fine) {
         const g = new THREE.InstancedBufferGeometry(), sq = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2); g.index = sq.index; g.setAttribute('position', sq.attributes.position); g.instanceCount = POOL; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(s.x, ground(s.x, s.z), s.z), 14);
-        const pm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), lamp = uPool.element(int(instanceIndex)), r = length(varying(positionGeometry.xz)), far = varying(lamp.w);
+        const pm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), lamp = uPool.element(int(instanceIndex)), r = length(varying(positionGeometry.xz)), far = varying(lamp.w);
         pm.blending = THREE.CustomBlending; pm.blendSrc = THREE.DstColorFactor; pm.blendDst = THREE.OneFactor; pm.blendSrcAlpha = THREE.ZeroFactor; pm.blendDstAlpha = THREE.OneFactor; pm.fog = false;
         pm.positionNode = lamp.xyz.add(vec3(positionGeometry.x, 0, positionGeometry.z).mul(2.7).mul(step(0.02, lamp.w)));
         // (its own stone has its share already: see above)
@@ -190,7 +190,7 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
     const update = (t, dt, camera) => {
         // (the keys have thinned away by then: past that nothing of them is worth drawing; the light on the grass and the soil at their feet are too fine to see long before)
         const away = camera ? Math.hypot(camera.position.x - s.x, camera.position.y - top0, camera.position.z - s.z) : 0;
-        group.visible = away < GONE + 25; feet.visible = away < SWAP; shades.visible = away > SWAP - 14; if (spill) spill.visible = away < 110;
+        group.visible = away < GONE + 13; mesh.castShadow = away < quality.shadowFar + 30; feet.visible = away < SWAP; shades.visible = away > SWAP - 14; if (spill) spill.visible = away < 110;
         now = t; for (let i = 0; i < 27; i++) { const k = (t - keys[i].at) * 2.66; glow[i] = k < 0 ? 0 : 1.4 * Math.exp(-k); }
         for (let j = Math.floor(t / BEAT) + 1, n = 0; n < 12; j--, n++) { const d = t - beat(j); if (d < 0) continue; const i = order[((j % order.length) + order.length) % order.length]; if (i >= 0) glow[i] = Math.max(glow[i], Math.min(1, d / 0.03) * Math.exp(-d * 2.66)); }
         // (the four brightest have a pool each)
