@@ -551,7 +551,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             const lace = mix(web.r.mul(0.72).add(web.g.mul(0.12)).add(wide.r.mul(0.16)), wide.r.mul(0.6).add(web.r.mul(0.4)), smoothstep(0.25, 1.4, foot)).toConst();
             // (From the clouds the web is finer than the eye can tell, and what is left of a breaker is a white line that thins out to both
             // sides: torn there as it is close by, it would be crumbs of chalk.)
-            const whole = smoothstep(0.35, 1.3, foot).mul(down).toConst(), frayed = whole.mul(0.24).add(0.13).toConst();
+            const whole = smoothstep(0.35, 1.3, foot).mul(down).toConst(), frayed = whole.mul(0.29).add(0.075).toConst();
             const fill = (much) => smoothstep(much.oneMinus().sub(frayed), much.oneMinus().add(frayed), mix(lace, 0.5, whole.mul(0.55)));
             // breakers: solid white where the crest has just gone over, a web torn wider and wider behind it
             // (how far behind the crest a place lies is told by the depth: over a flat, where that hardly changes, the white of one
@@ -602,11 +602,18 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             const lit = clamp(dot(normalize(vec3(slope.x.negate(), 1, slope.y.negate()).add(vec3(web.r.sub(0.5), 0, web.g.sub(0.5)).mul(surf.mul(0.7)))), uSunDir).div(uSunDir.y), 0.3, 1.25);
             const milk = irrSky.add(uSunColor.mul(uSunDir.y).mul(shade).mul(mix(1.0, lit, smoothstep(300.0, 120.0, dist)))).mul(vec3(0.70, 0.72, 0.72)).div(PI).mul(web.g.mul(0.42).add(web.r.mul(0.3)).add(0.52))
                 // (what has just gone over is no sheet but heaps and hollows, and the hollows are grey)
-                .mul(mix(1.0, smoothstep(0.2, 0.75, web.r.mul(0.6).add(web.g.mul(0.4))).mul(0.42).add(0.66), surf.mul(smoothstep(1.2, 0.3, foot))))
+                .mul(mix(1.0, smoothstep(0.2, 0.75, web.r.mul(0.6).add(web.g.mul(0.4))).mul(0.62).add(0.46), surf.mul(smoothstep(1.2, 0.3, foot))))
                 // (the foot of a breaker lies in its own shade)
-                .mul(mix(1.0, smoothstep(0.0, 0.075, s.f).mul(0.42).add(0.62), saturate(lift.mul(3)).mul(surf)));
+                .mul(mix(1.0, smoothstep(0.0, 0.13, s.f).mul(0.58).add(0.46), saturate(lift.mul(3)).mul(surf))).toVar();
+            // Seen from the beach a breaker is a wall, and the picture of foam on the water is squeezed into lines on it. What gives it
+            // body is laid on it upright: heaps tumbling over one another, bright on top, blue grey in the hollows and down at the foot.
+            if (fine) If(lift.greaterThan(0.04).and(surf.greaterThan(0.01)), () => {
+                const up = vec2(dot(xz, vec2(toward.y.negate(), toward.x)).div(7.5), lift.div(3.4).sub(t.mul(0.05)).add(s.lag)).toConst(), heaps = texture(foam.tex, up).r.mul(0.6).add(texture(foam.tex, up.mul(2.7).add(0.4)).r.mul(0.4));
+                const deepIn = smoothstep(0.62, 0.3, heaps).max(smoothstep(0.42, 0.05, lift).mul(0.7)).mul(smoothstep(0.04, 0.3, lift)).mul(saturate(surf.mul(2))).toConst();
+                milk.assign(milk.mul(mix(vec3(1.04), vec3(0.46, 0.54, 0.6), deepIn)));
+            });
             // (foam a moment old lies under a skin of water: a pale cloud round the white)
-            col.assign(mix(col, milk.mul(vec3(0.42, 0.62, 0.62)), saturate(breakers).mul(0.3)));
+            col.assign(mix(col, milk.mul(vec3(0.42, 0.62, 0.62)), saturate(breakers).mul(0.2)));
             col.assign(mix(col, milk, white.mul(0.94)));
         });
 
