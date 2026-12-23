@@ -1,0 +1,106 @@
+// The standing stones themselves: a dozen menhirs, each cut and weathered on its own, with a plate let into a
+// dressed place on both faces: a bronze rim, and inside it, a finger's breadth down, the app's icon in fired
+// enamel. They are drawn as one mesh; which stone a corner belongs to says which matrix moves it, so each can
+// be knocked over by itself. (When they fall and rise is in scenes.js.)
+import * as THREE from 'three/webgpu';
+import {
+    Fn, attribute, uniformArray, texture, vec2, vec3, vec4, float, mix, max, min, abs, normalize, dot, length, int, sign, normalGeometry, positionGeometry, normalLocal, varying,
+} from 'three/tsl';
+import { smoothstep } from './tsl.js';
+import { mulberry32, lerp, clamp, smoothstep as ss } from './noise.js';
+import { block, bundle, perlin3 } from './stone.js';
+import { LICHEN, ROCK, MOSS, EARTH, pattern, over, bent, toView } from './kit.js';
+
+export const ICON = 1.12, BURY = 0.45;
+const R = 0.2 * ICON;                                                  // the plate's corner radius
+const rr = (x, y, h = ICON / 2, r = R) => { const a = Math.abs(x) - h + r, b = Math.abs(y) - h + r; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - r; };
+
+// the plate: a rim turned round a rounded square and a sheet of enamel in it, slightly domed. It faces +z at z = 0
+function plate(fine) {
+    const n = fine ? 10 : 4, loop = [];
+    for (let c = 0; c < 4; c++) for (let i = 0; i <= n; i++) { const a = (c + i / n) * Math.PI / 2, cx = c === 0 || c === 3 ? 1 : -1, cy = c < 2 ? 1 : -1; loop.push([cx * (ICON / 2 - R), cy * (ICON / 2 - R), Math.cos(a), Math.sin(a)]); }
+    const P = [], N = [], I = [], K = [], m = loop.length;
+    // across the rim: [how far out from the plate's edge, how high, normal out, normal up, 0 rim | 1 enamel]
+    const prof = [[0.062, -0.05, 1, 0, 0], [0.062, 0.012, 0.9, 0.4, 0], [0.05, 0.03, 0.45, 0.9, 0], [0.014, 0.034, -0.35, 0.93, 0], [0.0, 0.022, -0.95, 0.3, 0], [-0.002, 0.0, -1, 0.1, 0], [-0.002, 0.0, 0.1, 1, 1], [-0.05, 0.0055, 0.06, 1, 1], [-0.2, 0.009, 0.02, 1, 1]];
+    for (const [cx, cy, nx, ny] of loop) for (const [o, z, a, b, k] of prof) { P.push(cx + nx * (R + o), cy + ny * (R + o), z); const l = Math.hypot(a, b); N.push(nx * a / l, ny * a / l, b / l); K.push(k); }
+    const q = prof.length;
+    for (let i = 0; i < m; i++) for (let j = 0; j < q - 1; j++) { if (j === 5) continue; const a = i * q + j, b = ((i + 1) % m) * q + j; I.push(a, b, a + 1, b, b + 1, a + 1); }
+    P.push(0, 0, 0.012); N.push(0, 0, 1); K.push(1); for (let i = 0; i < m; i++) I.push(m * q, i * q + q - 1, ((i + 1) % m) * q + q - 1);
+    return { p: P, n: N, idx: I, k: K };
+}
+
+export function createMegaliths({ count: n, surf, noiseTex, iconTex, cols, rows, quality, atmosphere, site }) {
+    const rnd = mulberry32(5150), fine = quality.post > 1, all = bundle({ si: 2, wear: 2, ic: 4 }), sheet = plate(fine), out = [];
+    for (let i = 0; i < n; i++) {
+        const w = lerp(1.72, 2.1, rnd()), h = lerp(3.15, 4.15, rnd()) + BURY, d = lerp(0.62, 0.86, rnd()), iy = lerp(2.0, 2.2, rnd()), zf = lerp(0.27, 0.33, rnd());
+        const slant = lerp(-0.42, 0.42, rnd()), peak = lerp(0.05, 0.5, rnd()), bow = lerp(-0.1, 0.1, rnd()), thin = lerp(0.62, 0.86, rnd()), twist = lerp(-0.12, 0.12, rnd());
+        const near = (x, y) => 1 - ss(0.075, 0.3, rr(x, y - iy));
+        const g = block({
+            w, h, d, bury: BURY, seg: fine ? [16, 30, 8] : [7, 12, 4], seed: 300 + i * 17, round: 0.07, chips: 20, bite: 0.42, rough: 0.075, grain: 0.95,
+            shape(p, o) {
+                const v = clamp((p[1] + BURY) / h, 0, 1), u = p[0] / (w / 2);
+                const wide = lerp(1.06, thin, v * v) + 0.07 * perlin3(v * 3.2, u > 0 ? o : o + 9, 0.5) + 0.05 * Math.sin(v * 5 + o);
+                p[0] = p[0] * wide + bow * Math.sin(v * Math.PI) * 1.2;
+                p[2] = p[2] * lerp(1.32, 0.72, v) + twist * v * p[0] * 0.6 + 0.09 * perlin3(p[0] * 1.1 + o, p[1] * 0.8, p[2] > 0 ? 3 : 8);
+                const t = ss(0.72, 1, v); p[1] += t * (slant * u - peak * u * u) * 0.9;
+                // the place dressed for the plate, a little lower than the face round it
+                const k = near(p[0], p[1]); if (k > 0) p[2] = lerp(p[2], Math.sign(p[2]) * zf, k);
+            },
+            flat: (x, y) => near(x, y),
+        });
+        const cell = [i % cols, Math.floor(i / cols)], sd = rnd();
+        all.add(g, null, { si: [i, 0], wear: g.wear, ic: [cell[0], cell[1], sd, iy] });
+        for (const s of [1, -1]) {
+            const mx = new THREE.Matrix4().makeTranslation(0, iy, s * (zf - 0.004)); if (s < 0) mx.multiply(new THREE.Matrix4().makeRotationY(Math.PI));
+            const si = []; for (const k of sheet.k) si.push(i, 1 + k); all.add(sheet, mx, { si, ic: [cell[0], cell[1], sd, iy] });
+        }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(g.p, 3)); geo.setIndex(new THREE.BufferAttribute(g.idx, 1));
+        out.push({ geometry: geo, depth: d * 1.3, w, d });
+    }
+    const mats = out.map(() => new THREE.Matrix4()), glow = out.map(() => 0), uM = uniformArray(mats, 'mat4'), uG = uniformArray(glow, 'float');
+    const si = attribute('si', 'vec2'), ic = attribute('ic', 'vec4'), wear = attribute('wear', 'vec2'), pg = positionGeometry, n0 = normalize(normalGeometry), who = int(si.x.add(0.5));
+    const m = new THREE.MeshStandardNodeMaterial();
+    m.positionNode = Fn(() => { const M = uM.element(who); normalLocal.assign(M.mul(vec4(normalGeometry, 0)).xyz); return M.mul(vec4(positionGeometry, 1)).xyz; })();
+    const isPlate = smoothstep(0.4, 0.6, si.y), isEnamel = smoothstep(1.4, 1.6, si.y), lit = varying(uG.element(who)), seed = ic.z;
+    // what is local turned into the world: the sun's side and the wet side stay where they are when a stone stands
+    const M3 = (v) => normalize(uM.element(int(varying(si.x).add(0.5))).mul(vec4(v, 0)).xyz);
+
+    // ---- the stone
+    const at = pg.add(vec3(seed.mul(17.3), seed.mul(5.1), seed.mul(11.7))), nW = M3(n0);
+    const big = texture(noiseTex, at.xy.mul(0.1).add(at.z.mul(0.17))), mid = texture(noiseTex, at.yx.mul(0.33).add(at.z.mul(0.29))), run = texture(noiseTex, vec2(at.x.mul(0.9).add(at.z.mul(0.7)), at.y.mul(0.07)));
+    const A = surf.around(ROCK, at, n0, 0.42), L = surf.around(LICHEN, at, n0, 0.5);
+    const tone = mix(0.78, 1.14, seed.mul(7.31).fract());
+    const grey = { rgb: pattern(A.rgb, ROCK).mul(mix(vec3(0.125, 0.118, 0.104), vec3(0.165, 0.142, 0.115), seed.mul(3.7).fract())).mul(tone), h: A.h, bend: A.bend };
+    // the dressed place round the plate is bare: chiselled in strokes, cleaner than the rest
+    const c = vec2(pg.x, pg.y.sub(ic.w)), b = abs(c).sub(ICON / 2 - R), dist = length(max(b, 0.0)).add(min(max(b.x, b.y), 0.0)).sub(R), face = smoothstep(0.75, 0.95, abs(n0.z)), dressed = smoothstep(0.2, 0.09, dist.add(mid.g.sub(0.5).mul(0.12))).mul(face);
+    let look = over(grey, { rgb: L.rgb.mul(1.0), h: L.h, bend: L.bend }, smoothstep(0.4, 0.62, big.r.add(mid.g.sub(0.5).mul(0.55)).sub(wear.x.mul(0.2)).sub(dressed.mul(0.4))));
+    look = { ...look, rgb: look.rgb.mul(wear.x.mul(0.5).mul(mid.g.add(0.4)).add(1.0)).mul(wear.y.mul(-0.45).add(1.0)).mul(mix(1.0, 0.62, smoothstep(0.52, 0.74, run.g).mul(abs(n0.y).oneMinus()))) };
+    const shade = dot(nW, atmosphere.uSunDir).mul(-0.5).add(0.5), up = nW.y;
+    const mossy = smoothstep(0.5, 0.72, mid.r.mul(0.5).add(shade.mul(0.3)).add(up.max(0).mul(0.22)).add(wear.y.mul(0.25)).add(smoothstep(1.5, 0.0, pg.y).mul(0.32)).sub(wear.x.mul(0.16)).sub(dressed.mul(0.5)));
+    const mossS = surf.around(MOSS, at, n0, 1.9);
+    look = over(look, { ...mossS, rgb: mossS.rgb.mul(mix(vec3(0.5, 0.42, 0.6), vec3(0.95, 0.9, 1.0), mid.g)) }, mossy);
+    const earth = surf.around(EARTH, at, n0, 0.8);
+    look = over(look, { ...earth, rgb: earth.rgb.mul(0.42) }, smoothstep(0.3, 0.04, pg.y.add(mid.g.sub(0.5).mul(0.3))));
+    const near = smoothstep(0.085, 0.05, dist).mul(face);                                       // dirt and shade in the joint against the rim
+    const stone = look.rgb.mul(mix(1.0, 0.4, near));
+
+    // ---- the plate: the icon the right way round from either side, glossy, crazed with age, chipped at the edges
+    const q = vec2(pg.x.mul(sign(n0.z)), pg.y.sub(ic.w).negate()).div(ICON), inner = 236 / 256;
+    const icon = texture(iconTex, vec2(ic.x, ic.y).add(q.add(0.5).mul(inner).add(10 / 256)).div(vec2(cols, rows))).rgb;
+    const age = texture(noiseTex, q.mul(1.1).add(seed.mul(9.0))), fineN = texture(noiseTex, q.mul(4.3).add(seed.mul(3.0)));
+    const craze = smoothstep(0.05, 0.015, fineN.a).mul(smoothstep(0.45, 0.7, age.r)), chip = smoothstep(-0.05, -0.008, dist.add(age.g.sub(0.62).mul(0.16)).add(fineN.g.sub(0.5).mul(0.03)));
+    const dust = smoothstep(-0.16, 0.0, dist).mul(age.g.sub(0.35).max(0)).mul(0.6).add(smoothstep(0.3, 0.5, q.y).mul(age.g).mul(0.3)).add(age.r.sub(0.5).max(0).mul(0.35));
+    const enamel = mix(mix(icon.mul(0.86).mul(mix(1.0, 0.72, craze)), vec3(0.19, 0.16, 0.115), dust), vec3(0.03, 0.022, 0.017), chip);
+    const patina = smoothstep(0.45, 0.7, mid.r.add(fineN.g.sub(0.5).mul(0.5))), bronze = mix(vec3(0.33, 0.2, 0.09), vec3(0.09, 0.15, 0.115), patina);
+    m.colorNode = mix(stone, mix(bronze.mul(mix(0.55, 1.15, fineN.g)), enamel, isEnamel), isPlate);
+    m.roughnessNode = mix(float(0.92), mix(mix(0.38, 0.75, patina), mix(mix(0.1, 0.42, dust.mul(1.6).saturate()), 0.8, chip), isEnamel), isPlate);
+    m.metalnessNode = isPlate.mul(isEnamel.oneMinus()).mul(patina.oneMinus()).mul(0.9);
+    const stroke = vec3(0, texture(noiseTex, vec2(at.x.mul(0.6), at.y.mul(5.0))).g.sub(0.5).mul(dressed).mul(0.5), 0);
+    const wave = vec3(age.r.sub(0.5), age.g.sub(0.5), 0).mul(0.05);
+    m.normalNode = toView(M3(bent(n0, mix(look.bend.mul(mix(1.0, 0.45, dressed)).add(stroke), wave, isPlate), 1.0)));
+    m.emissiveNode = icon.mul(isEnamel).mul(chip.oneMinus()).mul(lit.mul(0.9).add(0.03));
+    const mesh = new THREE.Mesh(all.geometry(), m); mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'megaliths';
+    mesh.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(site.x, site.y + 2, site.z), 13);        // (its corners are kept round nought: only the matrices know where they are)
+    mesh.userData.footprint = false;
+    return { mesh, stones: out, setPose(i, mt) { mats[i].copy(mt); }, setGlow(i, v) { glow[i] = v; } };
+}

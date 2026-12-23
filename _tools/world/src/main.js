@@ -24,6 +24,7 @@ import { createScenes } from './scenes.js';
 import { createDirector } from './director.js';
 import { createPost } from './post.js';
 import { loadPhotos } from './photos.js';
+import { loadKit } from './kit.js';
 import { loadGround } from './ground.js';
 import { loadPlants } from './plants.js';
 import { createSunlight, softShadow, spreadShadows, paceShadows } from './light.js';
@@ -44,6 +45,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     const scansP = loadGround({ base: assets.replace(/[^/]+\/$/, 'ground/'), size: flags.nophoto ? 0 : q.ground }).catch(() => null);
     const rocksP = loadRocks({ base: assets.replace(/[^/]+\/$/, 'ground/'), size: flags.nophoto ? 0 : q.rocks });
     const plantsP = loadPlants({ base: assets.replace('/tex/', '/plants/'), size: flags.nophoto || flags.noplants ? 0 : q.plants || 0, aniso: q.light.aniso }).catch(() => null);
+    const kitP = loadKit({ base: assets.replace(/tex\/$/, 'props/'), size: flags.nophoto ? 0 : q.photo }).catch(() => null);
     const usePost = q.post > 0 && !flags.nopost;
     const renderer = new THREE.WebGPURenderer({ canvas, antialias: !usePost && q.msaa > 1, samples: !usePost && q.msaa > 1 ? q.msaa : 0, forceWebGL, powerPreference: 'high-performance' });
     await renderer.init();
@@ -134,9 +136,10 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
 
     footprints.place(places);
     await say('Setting the scene', 0.72);
-    const props = createProps({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, skyLights: [sun, hemi] });
+    const kit = await kitP;
+    const props = createProps({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, kit, skyLights: [sun, hemi] });
     scene.add(props.group);
-    const scenes = createScenes({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, water, apps, skyLights: [sun, hemi], lava: props.lava, footprints });
+    const scenes = createScenes({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, kit, water, apps, skyLights: [sun, hemi], lava: props.lava, footprints });
     scene.add(scenes.group);
     // (before the plants, which leave the large ones room)
     const rocks = rockScans && !flags.bare ? createRocks({ island, places, quality: q, terrain, noiseTex, scans: rockScans, ground, footprints, keepClear: props.clear.concat(scenes.clear) }) : null;
