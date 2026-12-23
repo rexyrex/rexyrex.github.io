@@ -143,8 +143,8 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
     // there is a finger's breadth of it and no more, for by day a lamp that size lights nothing that the sun lights.
     // It goes out from bright to dark quickly: halfway between the two the letter would be just as light as the stone, and gone
     const G = vec3(0.1, 0.9, 0.06), out = max(inside(kp.xz).negate(), 0), rawTone = pattern(rockA.rgb, ROCK).mul(0.3).add(0.06);
-    const line = smoothstep(0.03, 0.066, dep), breath = smoothstep(0.2, 0.62, lit).mul(lit.mul(0.5).add(0.5)).add(lit.mul(0.05));
-    m.emissiveNode = mix(vec3(0.1, 0.95, 0.06), vec3(0.7, 1.0, 0.5), line.mul(line)).mul(line.pow(3).mul(13.0)).add(G.mul(rawTone).mul(smoothstep(0.012, 0.055, dep).mul(12.0).add(0.6)).mul(inCut)).add(G.mul(look.rgb).mul(exp(out.mul(-42.0)).mul(1.6)).mul(top).mul(inCut.oneMinus())).mul(breath);
+    const line = smoothstep(0.044, 0.07, dep), near = exp(dep.sub(0.07).mul(38.0)).min(1), grit = pattern(rockA.rgb, ROCK), breath = smoothstep(0.2, 0.62, lit).mul(lit.mul(0.5).add(0.5)).add(lit.mul(0.05));
+    m.emissiveNode = mix(vec3(0.1, 0.95, 0.06), vec3(0.7, 1.0, 0.5), line.mul(line)).mul(line.pow(3).mul(12.0)).mul(grit.mul(0.35).add(0.7)).add(G.mul(rawTone).mul(grit.mul(grit)).mul(near.mul(11.0).add(1.1)).mul(inCut)).add(G.mul(look.rgb).mul(exp(out.mul(-15.0)).mul(1.9).add(exp(out.mul(-60.0)).mul(3.0))).mul(look.h.mul(0.8).add(0.55)).mul(top).mul(inCut.oneMinus())).mul(breath);
     // (the board is the size of a house: it is still a board from over the woods, and does not go before the clearing is small)
     thins(m, GONE * 0.88, GONE);
     const mesh = new THREE.Mesh(stones.geometry(), m); mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'keys'; mesh.userData.footprint = false; group.add(mesh);
@@ -152,20 +152,24 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
     const feet = banks.mesh(); group.add(feet);
 
     // From the air the stones are past the end of the shadow maps, and without shadows they would be a print on the meadow. So
-    // each has the shape of its shadow lying by it, which comes as the real one goes
+    // each has the shape of its shadow lying by it, which comes as the real one goes; and round its foot the dark that lies between a
+    // stone and the ground, fading out over the trodden, thinner grass that the whole board stands in
     const SWAP = Math.min(220, quality.shadowFar * 0.72), shades = (() => {
-        const S = atmosphere.uSunDir.value, run = Math.hypot(S.x, S.z) / S.y, dx = -S.x / Math.hypot(S.x, S.z), dz = -S.z / Math.hypot(S.x, S.z), p = [], ix = [];
+        const S = atmosphere.uSunDir.value, run = Math.hypot(S.x, S.z) / S.y, dx = -S.x / Math.hypot(S.x, S.z), dz = -S.z / Math.hypot(S.x, S.z), p = [], ix = [], tone = [];
+        const fan = (x, z, w, d, grow, n, dark, up) => { const o = p.length / 3; p.push(x, ground(x, z) + up, z); tone.push(...dark); for (const [k, m] of [[0, 0], [grow * 0.4, 0.45], [grow, 1]]) for (let i = 0; i < n; i++) { const a = (i / n) * 6.28318, c = Math.cos(a), e = Math.sin(a), q = 1 / Math.pow(Math.abs(c) ** 5 + Math.abs(e) ** 5, 0.2), u = c * q * w / 2 + c * k, v = e * q * d / 2 + e * k, X = x + u * cy - v * sy, Z = z + u * sy + v * cy; p.push(X, ground(X, Z) + up, Z); tone.push(...dark.map((t) => t + (1 - t) * m)); } for (let i = 0; i < n; i++) { const j = (i + 1) % n; ix.push(o, o + 1 + j, o + 1 + i); for (let r = 0; r < 2; r++) { const a = o + 1 + r * n; ix.push(a + i, a + j, a + n + i, a + j, a + n + j, a + n + i); } } };
+        fan(s.x + sy * -0.6, s.z + cy * 0.6, 17, 8.5, 5.5, 28, [0.74, 0.62, 0.52], 0.1);
+        for (const f of plots) fan(f.x, f.z, f.w * 0.96, f.d * 0.96, 0.75, 16, [0.3, 0.31, 0.32], 0.12);
         for (const f of plots) {
             // (the outline of the block's foot and of its top thrown down-sun, round both)
             const pts = []; for (const l of [0, (f.top - f.low) * run]) for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const u = a * f.w / 2, v = b * f.d / 2; pts.push([f.x + u * cy - v * sy + dx * l, f.z + u * sy + v * cy + dz * l]); }
             pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
             const half = (q) => { const h = []; for (const c of q) { while (h.length > 1 && (h.at(-1)[0] - h.at(-2)[0]) * (c[1] - h.at(-2)[1]) - (h.at(-1)[1] - h.at(-2)[1]) * (c[0] - h.at(-2)[0]) <= 0) h.pop(); h.push(c); } h.pop(); return h; };
-            const hull = [...half(pts), ...half(pts.reverse())], o = p.length / 3; for (const [x, z] of hull) p.push(x, ground(x, z) + 0.12, z); for (let i = 2; i < hull.length; i++) ix.push(o, o + i, o + i - 1);
+            const hull = [...half(pts), ...half(pts.reverse())], o = p.length / 3; for (const [x, z] of hull) { p.push(x, ground(x, z) + 0.14, z); tone.push(0.24, 0.27, 0.34); } for (let i = 2; i < hull.length; i++) ix.push(o, o + i, o + i - 1);
         }
-        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setIndex(ix);
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('tone', new THREE.BufferAttribute(new Float32Array(tone), 3)); g.setIndex(ix);
         const sm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), dist = length(cameraPosition.sub(P));
         sm.blending = THREE.CustomBlending; sm.blendSrc = THREE.ZeroFactor; sm.blendDst = THREE.SrcColorFactor; sm.blendSrcAlpha = THREE.ZeroFactor; sm.blendDstAlpha = THREE.OneFactor; sm.fog = false;
-        sm.colorNode = mix(vec3(1), vec3(0.24, 0.27, 0.34), varying(smoothstep(quality.shadowFar * 0.72, quality.shadowFar * 0.94, dist).mul(smoothstep(GONE * 0.88, GONE, dist).oneMinus()))); sm.opacityNode = float(1);
+        sm.colorNode = mix(vec3(1), attribute('tone', 'vec3'), varying(smoothstep(quality.shadowFar * 0.72, quality.shadowFar * 0.94, dist).mul(smoothstep(GONE * 0.88, GONE, dist).oneMinus()))); sm.opacityNode = float(1);
         const mesh = new THREE.Mesh(g, sm); mesh.name = 'shades'; mesh.userData.footprint = false; group.add(mesh); return mesh;
     })();
 
