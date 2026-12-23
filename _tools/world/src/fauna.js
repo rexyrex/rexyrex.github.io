@@ -14,6 +14,7 @@ import {
     positionGeometry, normalGeometry, positionView, normalView, positionWorld, normalWorld, normalWorldGeometry, attribute, uv,
 } from 'three/tsl';
 import { smoothstep } from './tsl.js';
+import { movesOnBones } from './motion.js';
 import { mulberry32, clamp as cl, lerp, smoothstep as sstep } from './noise.js';
 import { createFlock, wingStroke } from './pterosaur.js';
 import { buildBody, geometryOf, setFineness } from './bodies.js';
@@ -642,7 +643,8 @@ function buildSpecies(def, quality, noiseTex, hideTex, key, shadowBias) {
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, def.hip, 0), def.len);
     geo.boundingBox = new THREE.Box3(new THREE.Vector3(-def.len, -1, -def.len), new THREE.Vector3(def.len, def.len, def.len));
 
-    return { def, geo, bones, index, material: skinMaterial(def, noiseTex, hideTex, tier, eye, shadowBias), tris: idx.length / 3, verts: nV, key, eye, ms: typeof performance !== 'undefined' ? Math.round(performance.now() - t0) : 0 };
+    const material = skinMaterial(def, noiseTex, hideTex, tier, eye, shadowBias); if (quality.taa) movesOnBones(material);
+    return { def, geo, bones, index, material, tris: idx.length / 3, verts: nV, key, eye, ms: typeof performance !== 'undefined' ? Math.round(performance.now() - t0) : 0 };
 }
 
 // ---- the hide ------------------------------------------------------------------
@@ -914,17 +916,6 @@ class Animal {
         this.grounded = true;
     }
 
-    // how far each bone's end has come across the picture since the last frame, in pixels, told to the skin (see bodies.js)
-    stirred(camera) {
-        const st = this.species.stir; if (!st) return; const S = this.species.bones, k = 700 / Math.tan((camera.fov * Math.PI) / 360) / Math.max(2, camera.position.distanceTo(this.mesh.position)), first = !this.ends; if (first) this.ends = new Float32Array(S.length * 3);
-        this.mesh.updateMatrixWorld(true);
-        for (let i = 0; i < S.length; i++) {
-            const b = S[i], q = this.ends, tip = b.tip || [b.x, b.y, b.z]; _v.set(tip[0] - b.x, tip[1] - b.y, tip[2] - b.z).applyMatrix4(this.bone[b.name].matrixWorld);
-            const d = Math.hypot(_v.x - q[i * 3], _v.y - q[i * 3 + 1], _v.z - q[i * 3 + 2]) * k; q[i * 3] = _v.x; q[i * 3 + 1] = _v.y; q[i * 3 + 2] = _v.z;
-            st.array[i] = first ? 0 : Math.min(1, Math.max(0, (d - 0.12) * 0.9));
-        }
-    }
-
     // near, every triangle; further off the coarser cuts (which share its points, so that nothing moves when they change)
     fineness(camera) {
         if (!this.species.sculpted) return; const d = camera.position.distanceTo(this.mesh.position) / this.scale, near = this.species.def.near || 24, l = this.lod;
@@ -1108,7 +1099,7 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
 
     // ---- pterosaurs gliding round the sea cliffs and drifting over the island
     const NP = Math.round(22 * Math.min(1, quality.fauna + 0.2));
-    const birds = createFlock(NP, { noiseTex, detail: quality.fauna >= 1 ? 1 : 0.7 });
+    const birds = createFlock(NP, { noiseTex, moving: !!quality.taa, detail: quality.fauna >= 1 ? 1 : 0.7 });
     const stroke = {};
     group.add(birds.mesh);
     const flock = [];
@@ -1130,7 +1121,7 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
         }
         for (const a of waders) { a.reach = 0.5 + 0.5 * Math.sin(t * 0.21 + a.seed * 20); a.animate(t, dt); a.fineness(camera); }
         for (const a of browsers) { a.reach = 0.25 + 0.25 * Math.sin(t * 0.13 + a.seed * 20); a.animate(t, dt); a.fineness(camera); }
-        if (rex.mesh.visible) { rex.animate(t, dt); if (!rex.grounded) { rex.settle(); rex.animate(t, 0); } rex.fineness(camera); rex.stirred(camera); }
+        if (rex.mesh.visible) { rex.animate(t, dt); if (!rex.grounded) { rex.settle(); rex.animate(t, 0); } rex.fineness(camera); }
         for (let i = 0; i < flock.length; i++) {
             const f = flock[i], a = f.ph + t * f.w * (60 / f.r) * 0.6;
             const x = f.cx + Math.cos(a) * f.r, z = f.cz + Math.sin(a) * f.r * 0.8;

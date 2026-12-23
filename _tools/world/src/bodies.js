@@ -3,8 +3,9 @@
 // the other is its mirror image, made here. A file that is missing, slow or undecodable leaves that kind of animal the
 // way fauna.js can build it by itself.
 import * as THREE from 'three/webgpu';
-import { attribute, texture, uv, vec2, vec4, float, normalize, sqrt, max, normalView, normalWorld, normalWorldGeometry, normalViewGeometry, positionWorld, tangentView, bitangentView, clamp, dFdx, dFdy, dot, min, output, uniformArray, varying } from 'three/tsl';
+import { texture, uv, vec2, float, normalize, sqrt, max, normalView, normalWorld, normalWorldGeometry, normalViewGeometry, positionWorld, tangentView, bitangentView, clamp, dFdx, dFdy, dot, min } from 'three/tsl';
 import { smoothstep } from './tsl.js';
+import { movesOnBones } from './motion.js';
 
 const VERSION = 2;
 const KINDS = ['rex', 'hadro', 'trike', 'sauropod'];
@@ -59,7 +60,7 @@ function unpack({ head, data }) {
 
 // ---- the painted skin
 const map = (img, srgb, aniso) => { const t = new THREE.Texture(img); t.format = srgb ? THREE.RGBAFormat : THREE.RedFormat; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; t.needsUpdate = true; return t; };
-function skin(maps, quality, shadowBias, stir) {
+function skin(maps, quality, shadowBias) {
     const aniso = quality.light ? quality.light.aniso : 4, colour = map(maps.colour, true, aniso), relief = map(maps.relief, false, aniso), surface = map(maps.surface, false, aniso);
     const mat = new THREE.MeshStandardNodeMaterial(), st = uv(), bias = quality.taa ? -0.7 : -0.25;
     // (two pictures one above the other in each of the grey files: the relief's two slopes; roughness, and how much sky a spot sees)
@@ -90,17 +91,14 @@ function skin(maps, quality, shadowBias, stir) {
         lm.direct = (input, b) => direct({ ...input, lightColor: input.lightColor.mul(clamp(dot(n, input.lightDirection).add(open.mul(open).mul(2.2)).sub(0.62), 0, 1)).mul(smoothstep(-0.04, 0.2, dot(normalViewGeometry, input.lightDirection))) }, b);
         return lm;
     };
-    // How fast each part of the animal crosses the picture goes out in the colour's fourth channel, 1 for what stands
-    // still: the picture is gathered over many frames (temporal.js), and a head that turns would trail its past behind it.
-    if (stir) { const b = attribute('skinIndex', 'uvec4'), w = attribute('skinWeight', 'vec4'), at = (c) => stir.element(b[c]).mul(w[c]); mat.outputNode = vec4(output.rgb, varying(at('x').add(at('y')).add(at('z')).add(at('w'))).oneMinus()); }
+    if (quality.taa) movesOnBones(mat);
     return mat;
 }
 
 // `def`: what fauna.js keeps for the kind (its length, the height of its hip…)
 export function buildBody(body, def, key, quality, shadowBias) {
     const t0 = performance.now(), u = unpack(body), index = new Map(u.bones.map((b, i) => [b.name, i]));
-    const stir = quality.taa && key === 'rex' ? uniformArray(u.bones.map(() => 0), 'float') : null;
-    return { def, key, sculpted: true, bones: u.bones, index, attrs: u.attrs, indices: u.index, range: u.range, stir, material: skin(body.maps, quality, shadowBias, stir), shade: new THREE.MeshBasicNodeMaterial(), tris: u.range[0][1] / 3, verts: u.attrs.position.count, ms: Math.round(performance.now() - t0) };
+    return { def, key, sculpted: true, bones: u.bones, index, attrs: u.attrs, indices: u.index, range: u.range, material: skin(body.maps, quality, shadowBias), shade: new THREE.MeshBasicNodeMaterial(), tris: u.range[0][1] / 3, verts: u.attrs.position.count, ms: Math.round(performance.now() - t0) };
 }
 // one animal's own view of the shared points: which fineness is drawn is its own affair
 export function geometryOf(sp, lod) {
