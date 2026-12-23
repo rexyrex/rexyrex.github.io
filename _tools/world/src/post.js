@@ -63,7 +63,12 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
         const own = color.rgb.div(max(max(color.r, max(color.g, color.b)), 1e-3)).mul(0.3);
         // (the search looks nine metres out and so finds something above every blade of grass: its shade is
         // taken lightly, the plants already carry the dark of their own leaves)
-        lit = lit.mul(mix(occ.pow(float(quality.giShade || 0.4)), 1.0, max(sunlit.mul(0.6), away))).add(min(bounce, vec3(30)).mul(own).mul(float(quality.giGain || 9)).mul(float(1).sub(away)));
+        // (and a second, short search finds where a thing stands on the ground: the dark line under a stone or a foot)
+        const near = ao(depth, null, camera);
+        near.resolutionScale = quality.aoRes || 0.75; near.samples.value = quality.ao; near.useTemporalFiltering = true;
+        near.radius.value = 0.8; near.thickness.value = 0.9; near.distanceExponent.value = 1.3; near.distanceFallOff.value = 0.7; near.scale.value = quality.touch || 1.0;
+        const touch = mix(near.getTextureNode().r, 1.0, max(smoothstep(0.5, 3.0, l).mul(0.7), smoothstep(45.0, 150.0, perspectiveDepthToViewZ(texture(depth, screenUV).r, uNear, uFar).negate())));
+        lit = lit.mul(touch).mul(mix(occ.pow(float(quality.giShade || 0.4)), 1.0, max(sunlit.mul(0.6), away))).add(min(bounce, vec3(30)).mul(own).mul(float(quality.giGain || 9)).mul(float(1).sub(away)));
     } else if (quality.ao) {
         const aoPass = ao(depth, null, camera);
         aoPass.resolutionScale = quality.aoRes || 0.5; aoPass.samples.value = quality.ao; if (quality.taa) aoPass.useTemporalFiltering = true;
@@ -159,9 +164,10 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
     const uFocus = uniform(new THREE.Vector2(1 / 400, 0.0));     // 1 / distance in focus, aperture
     let image = lit, dofBlur = null;
     if (quality.dof) {
-        const TAPS = quality.post >= 3 ? 22 : 12, MAXC = 0.0085, NEARC = 0.0011;
+        const TAPS = quality.post >= 3 ? 22 : 12, MAXC = quality.farBlur || 0.0016, NEARC = 0.0011;
         // radius of the blur disc, as a fraction of the picture's height. What is nearer than the subject is
-        // left all but sharp: a foreground blurred to blobs is a third of the picture thrown away.
+        // left all but sharp: a foreground blurred to blobs is a third of the picture thrown away. What is further
+        // off is only softened: a landscape seen through a wide-open lens looks like a model of one.
         const cocOf = (d) => { const k = float(1).div(max(d, 0.3)).sub(uFocus.x).mul(uFocus.y); return max(min(k, NEARC), min(k.negate(), MAXC)); };
         // (a lens is focused on a plane, not on a sphere: depth along its axis, not distance along the ray)
         const base = rtt(Fn(() => vec4(lit, cocOf(perspectiveDepthToViewZ(texture(depth, screenUV).r, uNear, uFar).negate())))(), null, null, { depthBuffer: false });
@@ -194,7 +200,7 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
     }
 
     // ---- grade and film
-    const look = quality.look || [2.1, 1.22, 1.18];          // exposure, contrast, colour
+    const look = quality.look || [2.0, 1.32, 1.18];          // exposure, contrast, colour
     const final = Fn(() => {
         const c = vec3(hdr).mul(uWarm).toVar();
         c.assign(film(c, uExposure.mul(look[0]), float(look[1]), float(look[2])));
