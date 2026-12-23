@@ -51,8 +51,8 @@ export function createSunlight({ atmosphere, terrain, island, noiseTex, quality,
     const sunV = uSunDir.value, sunH = Math.hypot(sunV.x, sunV.z) || 1, azX = sunV.x / sunH, azZ = sunV.z / sunH;
 
     // ---- the shade of the trees ---------------------------------------------------------------
-    // No tree is drawn into a shadow map (a forest of cards in three cascades costs more than the rest of
-    // the island). Instead every tree lays its shadow into one map of the island as it is planted: a long
+    // A whole forest cannot be drawn into the shadow maps (in three cascades it costs more than the rest of the
+    // island): only the trees near the camera are, and only on the upper tiers. So every tree lays its shadow into one map of the island as it is planted: a long
     // soft shape running down-sun from its foot. The flecks below are cut out of that shade.
     // The map holds heights, not darkness: how high above the ground the shade stands at each spot.
     // (it is kept on the island's own grid and stored in the fourth channel of the terrain's shadow texture)
