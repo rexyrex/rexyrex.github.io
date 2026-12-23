@@ -195,7 +195,8 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
         const q = P.xz.add(clouds.run.mul(float(BASE).sub(P.y))), k = texture(table.tex, q.add(clouds.uDrift).div(TILE)).level(0).a;
         return float(1).sub(k.oneMinus().mul(clouds.roomFor(q)).mul(uCloudShade).mul(step(P.y, BASE)));
     };
-    const smoke = plumeShade(sunDir), cloudShadow = Fn(([P]) => shadeAt(P).mul(smoke(P)));
+    // (the smallest machines do without the shadow of the smoke: it would be worked out for everything that is lit)
+    const smoke = quality.post ? plumeShade(sunDir) : null, cloudShadow = Fn(([P]) => smoke ? shadeAt(P).mul(smoke(P)) : shadeAt(P));
     // the same shade for a point in the haze
     const cloudShadowAir = Fn(([P]) => shadeAt(P));
 

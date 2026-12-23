@@ -90,7 +90,7 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
         const through = float(1).toVar(), t = t0.add(shake.mul(9)).toVar(), weight = float(0).toVar(), here = vec3(0).toVar(), fold = float(0).toVar(), reach = float(0).toVar();
         Loop(N, () => {
             If(t.greaterThan(t1).or(through.lessThan(0.03)), () => { Break(); });
-            const p = ro.add(rd.mul(t)).toConst(), dense = float(0).toVar(), crease = float(0.7).toVar(), step = max(t.mul(0.0035), quality.post >= 2 ? 11 : 14).toVar();
+            const p = ro.add(rd.mul(t)).toConst(), dense = float(0).toVar(), crease = float(0.7).toVar(), step = max(t.mul(0.0035), quality.post >= 2 ? 11 : quality.post ? 14 : 20).toVar();
             If(p.y.lessThan(rim * 0.85), () => {
                 // down in the crater there is only the thin gas, and nothing at all beside it
                 If(dot(p.xz, p.xz).lessThan(IN * IN), () => { dense.assign(wisps(p).mul(thin)); });
