@@ -127,9 +127,15 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
         const rnd = mulberry32(100 + pl.index * 31), zx = pl.focus.x, zz = pl.focus.z, ZR = pl.zone, many = Math.sqrt(0.4 + 0.6 * density);          // (what grows at a visitor's feet is thinned less than the woods)
         const ring = (step, radius, fn) => { const n = Math.ceil(radius / step); for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const x = zx + (i + rnd() - 0.5) * step, z = zz + (j + rnd() - 0.5) * step, d = Math.hypot(x - zx, z - zz); if (d <= radius) fn(x, z, d); } };
         const patchy = (x, z, s) => 0.5 + 0.5 * fbm2(x / s + pl.index * 7, z / s, 3);
+        // (out on the stacks the salt wind keeps everything short, and dries it)
+        const offshore = Math.hypot(zx * 0.93, zz * 1.04) > 690 && island.heightAt(zx, zz) > 12, dryness = () => (offshore ? 1.3 + 0.45 * rnd() : rnd());
         const bare = (x, z) => (1 - 0.92 * island.trailAt(x, z)) * (1 - 0.75 * island.strataAt(x, z)) * (1 - 0.8 * island.volcanicAt(x, z)) * (beachy(x, z, island.heightAt(x, z) + 3.5) ? 0.12 : 1);
-        const put = (name, x, z, lo, hi, sink = 0.02) => { const s = lerp(lo, hi, rnd() ** 1.4); add(name, x, island.heightAt(x, z) - sink, z, s, rnd() * 6.283, rnd(), lerp(0.8, 1.15, rnd()), rnd()); if (/cycad|willow|money|bush|bracken/.test(name)) shade(x, z, Rad(name) * s * 0.5); };
-        const ok = (x, z, pad, lowest = 0.4, steep = 0.4) => island.heightAt(x, z) > lowest && island.slopeAt(x, z) < steep && !blocked(x, z, pad);
+        const put = (name, x, z, lo, hi, sink = 0.02) => { const s = lerp(lo, hi, rnd() ** 1.4); add(name, x, island.heightAt(x, z) - sink, z, offshore ? s * 0.7 : s, rnd() * 6.283, dryness(), lerp(0.8, 1.15, rnd()), rnd()); if (/cycad|willow|money|bush|bracken/.test(name)) shade(x, z, Rad(name) * s * 0.5); };
+        // On dry gravel and on sand nothing of the woods' floor grows: a sedge, a thin grass, half dead, and wide apart.
+        const barren = (x, z) => island.strataAt(x, z) > 0.25 || beachy(x, z, island.heightAt(x, z) + 1.5), sparse = (x, z, k = 0.4) => { if (rnd() > k) return; const s = lerp(0.5, 1.05, rnd()); add(pick(['sedge0', 'sedge1', 'grass3', 'grass1'], rnd()), x, island.heightAt(x, z) - 0.02, z, s, rnd() * 6.283, 1.55 + 0.4 * rnd(), lerp(0.9, 1.25, rnd()), rnd()); };
+        // (a step in the rock is no foothold: what is set on its lip hangs out over the wall)
+        const breaks = (x, z, r = 0.55) => { const h = 2 * island.heightAt(x, z); return Math.max(Math.abs(island.heightAt(x + r, z) + island.heightAt(x - r, z) - h), Math.abs(island.heightAt(x, z + r) + island.heightAt(x, z - r) - h)) > 0.34; };
+        const ok = (x, z, pad, lowest = 0.4, steep = 0.4) => island.heightAt(x, z) > lowest && island.slopeAt(x, z) < (offshore ? Math.min(steep, 0.16) : steep) && !blocked(x, z, pad) && !breaks(x, z);
 
         // round the foot of every tree: ferns, seedlings, its own litter
         for (const [tx, th, tz, tr] of trees) {
@@ -141,27 +147,30 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
         ring(1.3 / many, ZR, (x, z, d) => {
             const veg = island.vegAt(x, z), wet = island.wetAt(x, z), keep = (0.07 + 1.05 * veg + 0.3 * wet) * (0.04 + 1.5 * sstep(0.42, 0.66, patchy(x, z, 12))) * (1 - 0.5 * sstep(ZR * 0.6, ZR, d)) * bare(x, z);
             if (rnd() > keep || !ok(x, z, -0.8) || nearCam(x, z, 4.4)) return;
+            if (barren(x, z)) return sparse(x, z);
             const r = rnd(); put(r < 0.42 ? 'sword' + Math.floor(rnd() * 4) : r < 0.72 ? 'bracken1' : 'bracken0', x, z, 0.65, 1.5);
         });
         // what stands knee- to head-high: willow, money trees, cycads
         ring(3.1 / many, ZR + 15, (x, z) => {
             const veg = island.vegAt(x, z), wet = island.wetAt(x, z); if (rnd() > (0.07 + veg) * sstep(0.46, 0.7, patchy(x, z, 19)) * 0.85 * bare(x, z) || !ok(x, z, 0.5, 0.6) || nearCam(x, z, 8) || nearRex(x, z, 6.5) || behindRex(x, z)) return;
             if (inWay(x, z)) return;
+            if (barren(x, z)) return sparse(x, z, 0.8);
             const r = rnd(), low = tallest(x, z, 1) < 0.8 || inVista(x, z); if (r < 0.3) put(low ? 'cycad0' : pick(['cycad0', 'cycad0', 'cycad1'], rnd()), x, z, 0.65, 1.2, 0.05); else if (r < 0.62) put('willow' + Math.floor(rnd() * 3), x, z, 0.6, low ? 0.8 : 1.15); else if (r < 0.85) put(low ? 'money0' : 'money' + Math.floor(rnd() * 3), x, z, 0.7, 1.2); else put('bush2', x, z, 0.6, low ? 0.9 : 1.3, 0.05);
         });
         // weeds, sedges and single clumps between them
         ring(0.95 / many, Math.min(ZR, 42), (x, z, d) => {
             const veg = island.vegAt(x, z), p = patchy(x, z, 5), keep = (0.2 + 0.7 * veg) * sstep(0.4, 0.68, p) * (1 - 0.8 * sstep(16, 42, d)) * bare(x, z); if (rnd() > keep || !ok(x, z, -1.8)) return;
+            if (barren(x, z)) return sparse(x, z, 0.5);
             const r = rnd(), w = island.wetAt(x, z); put(r < 0.3 ? 'nettle' + Math.floor(rnd() * 3) : r < 0.5 ? 'dock' + Math.floor(rnd() * 3) : r < 0.72 ? pick(['grass0', 'grass1', 'grass2', 'grass3'], rnd()) : r < 0.72 + 0.16 * (0.4 + w) ? 'sedge' + Math.floor(rnd() * 2) : 'herb' + Math.floor(rnd() * 2), x, z, 0.7, 1.45);
         });
         // fallen leaves and moss: in the hollows and under the trees
         ring(1.05 / many, Math.min(ZR, 46), (x, z) => {
-            const veg = island.vegAt(x, z), p = patchy(x, z, 7); if (rnd() > (0.08 + 0.6 * veg) * (0.25 + p) * bare(x, z) || !ok(x, z, -1, 0.5, 0.3)) return;
+            const veg = island.vegAt(x, z), p = patchy(x, z, 7); if (rnd() > (0.08 + 0.6 * veg) * (0.25 + p) * bare(x, z) || !ok(x, z, -1, 0.5, 0.3) || barren(x, z)) return;
             if (rnd() < 0.3) { if (veg > 0.25) put('moss', x, z, 0.7, 1.9, 0); } else put('litter' + Math.floor(rnd() * 2), x, z, 0.8, 1.7, 0);
         });
         ring(16, ZR, (x, z) => {
             if (rnd() > 0.5 || !ok(x, z, 4, 0.8, 0.06) || island.vegAt(x, z) < 0.25 || nearCam(x, z, 14) || inVista(x, z)) return;
-            const s = lerp(0.7, 1.15, rnd()), rot = rnd() * 6.283; add('log', x, island.heightAt(x, z) - 0.1, z, s, rot, 0.5, lerp(0.85, 1.1, rnd()), rnd());
+            const s = lerp(0.7, 1.15, rnd()), rot = rnd() * 6.283; add('log', x, island.heightAt(x, z) - 0.1, z, s, rot, 0.5, lerp(0.85, 1.1, rnd()), 0.0651); // (this seed leaves a trunk as long as it is: others are drawn out or in by a fifth)
             // (nothing grows up through a trunk: its length, as a row of rounds)
             if (footprints) for (let k = -6; k <= 6; k++) footprints.add(x + Math.cos(rot) * k * 0.5 * s, z - Math.sin(rot) * k * 0.5 * s, 0.45 * s);
             for (let k = 0; k < 7; k++) { const a = rnd() * 6.283, x2 = x + Math.cos(rot) * (rnd() - 0.5) * 6 * s + Math.cos(a) * 0.7, z2 = z - Math.sin(rot) * (rnd() - 0.5) * 6 * s + Math.sin(a) * 0.7; if (ok(x2, z2, 0)) put(rnd() < 0.6 ? 'sword' + Math.floor(rnd() * 4) : 'moss', x2, z2, 0.7, 1.3); }

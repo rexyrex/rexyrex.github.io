@@ -27,7 +27,12 @@ class LeafLight extends THREE.PhysicalLightingModel {
     }
     // What a leaf mirrors of the sky is as much light as it scatters, and none of it is green: left at full strength
     // it turns whatever stands in the shade pale and blue. Among leaves most of what would be mirrored is other leaves.
-    indirect(builder) { super.indirect(builder); builder.context.reflectedLight.indirectSpecular.mulAssign(this.gloss.mul(this.open).mul(0.6)); }
+    // (And the sky, too, comes through a leaf from behind: at the edge of a crown, where there is sky behind it, the
+    // shaded side is a soft green and only the inside goes dark.)
+    indirect(builder) {
+        super.indirect(builder); const to = builder.context.reflectedLight;
+        to.indirectSpecular.mulAssign(this.gloss.mul(this.open).mul(0.6)); to.indirectDiffuse.mulAssign(this.open.mul(this.open).mul(0.75).add(1));
+    }
 }
 export class LeafMaterial extends THREE.MeshStandardNodeMaterial {
     constructor(p) { super(p); this.through = vec3(0); this.open = float(1); this.gloss = float(1); }
@@ -39,7 +44,7 @@ export class LeafMaterial extends THREE.MeshStandardNodeMaterial {
 class PictureLight extends THREE.PhysicalLightingModel {
     constructor(sun, fill, sunV, leaf) { super(); this.sun = sun; this.fill = fill; this.sunV = sunV; this.leaf = leaf; }
     direct({ lightDirection, lightColor, reflectedLight }) { reflectedLight.directDiffuse.addAssign(lightColor.mul(this.leaf).mul(select(dot(lightDirection, this.sunV).greaterThan(0), this.sun, this.fill)).mul(1 / Math.PI)); }
-    indirect(builder) { super.indirect(builder); builder.context.reflectedLight.indirectSpecular.mulAssign(0.1); }
+    indirect(builder) { super.indirect(builder); const to = builder.context.reflectedLight; to.indirectSpecular.mulAssign(0.1); to.indirectDiffuse.mulAssign(1.22); }
 }
 class PictureMaterial extends THREE.MeshStandardNodeMaterial {
     setupLightingModel() { return new PictureLight(this.sunNode, this.fillNode, this.sunV, this.leafNode); }
@@ -86,12 +91,14 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     // How a scanned leaf takes the light, whoever draws it: N, T and C are its own normal, the direction along its
     // picture and the way out of the crown; `wash` colours all of it, what is not leaf too. Returns whether this
     // pixel is leaf at all.
-    const dress = (m, { N, T, C, a, tint, round, gloss = 1, wash = vec3(1), foot = float(1) }) => {
+    const dress = (m, { N, T, C, a, tint, round, gloss = 1, wash = vec3(1), foot = float(1), dust = null }) => {
         const tx = texture(tex.leaves, uv()).bias(bias), rl = texture(tex.relief, uv()).bias(bias), B = cross(N, T);
         const nx = rl.r.mul(2).sub(1), ny = rl.g.mul(2).sub(1), nz = sqrt(max(float(1).sub(nx.mul(nx)).sub(ny.mul(ny)), 0.05));
         const Nw = normalize(normalize(T.mul(nx).add(B.mul(ny)).add(N.mul(nz))).mul(faceDirection).mul(1 - round).add(normalize(C).mul(round)));
         m.normalNode = Nw.transformDirection(cameraViewMatrix);
-        const col = tx.rgb.mul(mix(vec3(1), tint, rl.a)).mul(wash); m.colorNode = vec4(col, 1);
+        const live = tx.rgb.mul(mix(vec3(1), tint, rl.a)).mul(wash);
+        // (where nothing much grows what does is half dead: grey-green, dusty, straw at the tips)
+        const col = dust ? mix(live, vec3(1.32, 1.12, 0.66).mul(dot(live, vec3(0.3, 0.59, 0.11))).mul(1.15), dust.mul(rl.a)) : live; m.colorNode = vec4(col, 1);
         // deep in the crown little of the sky arrives, and what does has been through other leaves first
         const open = a.x.mul(mix(0.4, 1.0, rl.b)).mul(foot);
         m.aoNode = open; m.open = mix(0.42, 1.0, smoothstep(0.02, 0.45, a.x)).mul(mix(0.65, 1.0, rl.b)).mul(foot);
@@ -112,7 +119,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         // A bough is not a wall: what lies a little way in still has sun on it, further in less and less. Each look at a
         // pixel asks for the shade a different depth nearer the sun, and over the frames the light dies away gradually.
         if (deep) m.receivedShadowPositionNode = positionWorld.add(sunDir3.mul(quality.taa ? fract(grain().mul(9.7).add(0.43)).pow(1.6).mul(deep[1]).add(deep[0]) : deep[0] + deep[1] * 0.25).mul(varying(iA.w)));
-        const N = varying(rotY(qrot(frame, vec3(0, 0, 1)))), seen = dress(m, { N, T: varying(rotY(qrot(frame, vec3(1, 0, 0)))), C: varying(rotY(attribute('crown', 'vec4').xyz)), a, tint, round, gloss, foot: flat ? float(1) : footOf() });
+        const N = varying(rotY(qrot(frame, vec3(0, 0, 1)))), seen = dress(m, { N, T: varying(rotY(qrot(frame, vec3(1, 0, 0)))), C: varying(rotY(attribute('crown', 'vec4').xyz)), a, tint, round, gloss, foot: flat ? float(1) : footOf(), dust: varying(saturate(iB.y.sub(1))) });
         let mask = fade && fade.show ? seen.and(fade.show) : seen;
         // a card seen from its edge is a streak of paint: it bows out, and lets those behind it be seen
         if (edge) mask = mask.and(smoothstep(edge[0], edge[1], abs(dot(normalize(N), normalize(uEye.sub(positionWorld))))).greaterThan(fract(grain().mul(5.3).add(0.61))));
