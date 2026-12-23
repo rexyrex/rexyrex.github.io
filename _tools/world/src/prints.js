@@ -25,10 +25,10 @@ export function createPrints(animal, island, noiseTex, { air }) {
         // how high the ground stands at this distance from the foot: sunk under it, heaped beside it
         const high = (d) => { const e = d.sub(0.09).div(0.065); return exp(e.mul(e).negate()).mul(rough.mul(0.05).add(0.012)).sub(smoothstep(-0.05, 0.05, d).oneMinus().mul(0.05)); };
         const d = near(p), slope = high(near(p.add(sun.mul(0.03)))).sub(high(near(p.sub(sun.mul(0.03))))).div(0.06);
-        const press = smoothstep(-0.03, 0.17, d).oneMinus().mul(0.6), light = clamp(slope.mul(-1.5), -0.7, 0.45).mul(rim).sub(press);
+        const press = smoothstep(-0.03, 0.17, d).oneMinus().mul(smoothstep(-0.05, 0.01, d)).mul(0.7), light = clamp(slope.mul(-1.5), -0.7, 0.45).mul(rim).mul(smoothstep(-0.05, 0.01, d)).sub(press);        // (nothing under the foot itself: it is hidden there, and where the land as drawn lies a little lower the sheet would show across the toes)
         // the rings: a bright line where the water climbs the leg, then waves that run outward and die within a stride
         const r = length(p.add(vec2(0.16, 0))), w = sin(r.mul(15.0).sub(time.mul(3.2)).add(rough.mul(3.0))).mul(exp(r.mul(-1.5))).mul(smoothstep(0.1, 0.24, r)).mul(smoothstep(1.7, 1.0, r)).mul(sin(time.mul(0.7).add(f.sd)).mul(0.3).add(0.7));
-        const say = mix(light, w.mul(0.55).add(exp(r.sub(0.21).div(0.05).pow(2).negate()).mul(0.30)), wet), edge = smoothstep(0.42, 0.26, d);
+        const say = mix(light, w.mul(0.55).add(exp(r.sub(0.21).div(0.05).pow(2).negate()).mul(0.07)), wet), edge = smoothstep(0.42, 0.26, d);
         m.colorNode = mix(vec3(0), mix(land.mul(1.7 / Math.PI), mix(air.sky, vec3(dot(air.sky, vec3(0.33))), 0.6).mul(1.1), wet), select(say.greaterThan(0), float(1), float(0)));
         m.opacityNode = abs(say).mul(mix(edge, float(1), wet)).mul(held);
         const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 6; mesh.name = 'print'; group.add(mesh); list.push({ f, pos, at, sun, held, mesh, x: 1e9, z: 0, turn: 0 });
@@ -37,7 +37,7 @@ export function createPrints(animal, island, noiseTex, { air }) {
         const f = q.f, h = f.turn, fx = Math.sin(h), fz = -Math.cos(h), deep = f.y < -0.12, wide = deep ? 1.75 : 1; q.x = f.x; q.z = f.z; q.turn = h; wet.value = deep ? 1 : 0; q.mesh.renderOrder = deep ? 11 : 6;        // (the water itself is drawn at 10)
         for (let i = 0, k = 0; i < U; i++) for (let j = 0; j < V; j++, k++) {
             const a = deep ? (i / (U - 1) * 2 - 1) * wide : lerp3(-0.5, 1.45, i / (U - 1)), o = (j / (V - 1) * 2 - 1) * (deep ? wide : 1.0), x = f.x + (fx * a - fz * o) * s, z = f.z + (fz * a + fx * o) * s;
-            q.at.setXY(k, a, o * f.sd); q.pos.setXYZ(k, x, deep ? 0.05 : island.heightAt(x, z) + 0.025, z);
+            q.at.setXY(k, a, o * f.sd); q.pos.setXYZ(k, x, deep ? 0.025 : island.heightAt(x, z) + 0.012, z);
         }
         q.at.needsUpdate = q.pos.needsUpdate = true; if (toSun) q.sun.value.set(toSun[0] * fx + toSun[1] * fz, (-toSun[0] * fz + toSun[1] * fx) * f.sd).normalize();
     };
