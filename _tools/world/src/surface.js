@@ -226,6 +226,9 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             // what the beds are made of, and no two blocks quite the same
             const pale = mix(vec3(0.17, 0.158, 0.142), vec3(0.235, 0.215, 0.185), nm.r).mul(mix(0.86, 1.1, fract(ly.x.mul(0.618))));
             const bedC = mix(mix(pale, bs.rgb, isSed), mix(bl.rgb, vec3(0.082, 0.073, 0.068), smoothstep(70.0, 110.0, vDist)), isLava).toConst();
+            // (Far off a block is smaller than the scan's stains, and one cut from a stain would be a dark tile in a pale
+            // wall: there the pale and the dark of the scan are brought nearer to each other.)
+            rc.mulAssign(pow(max(dot(rc, vec3(0.34)).div(dot(mean, vec3(0.34))), 0.05), isSed.mul(smoothstep(60.0, 200.0, dist)).mul(-0.4)));
             rc.assign(rc.div(mean).mul(bedC).mul(id.sub(0.5).mul(firm.mul(0.26).add(0.04)).mul(smoothstep(520.0, 140.0, dist).mul(0.75).add(0.25)).add(1.0)));
             // The joint between two blocks is open here and shut there, and dark where it is open. Seen from so far
             // that it is finer than a pixel it is only a little of its dark.
