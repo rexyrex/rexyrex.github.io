@@ -373,7 +373,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             const line = clamp(dot(A.xy.mul(kA).add(B.xy.mul(kB).mul(0.55)), uSunDir.xz).mul(-11), -2.2, 2.2).toConst();
             grit.addAssign(line.mul(aloft).mul(0.09).mul(open));
             const k = log2(across.mul(1.5)).toConst(), k0 = floor(k).toConst(), turned = vec2(dot(xz, wind), dot(xz, vec2(-WIND[1], WIND[0]))).toConst();
-            const at = (e) => { const c = floor(turned.div(pow(2, e))).toConst(), h = fract(sin(vec2(dot(c, vec2(12.99, 78.23)), dot(c, vec2(39.35, 11.14)))).mul(43758.5)).toConst(); return pow(abs(sin(h.x.add(t.mul(h.y.mul(0.16).add(0.1))).mul(PI))), 10.0).mul(4.06); };
+            const at = (e) => { const c = floor(turned.div(pow(2, e))).mod(289).toConst(), h = fract(sin(vec2(dot(c, vec2(12.99, 78.23)), dot(c, vec2(39.35, 11.14)))).mul(43758.5)).toConst(); return pow(abs(sin(h.x.add(t.mul(h.y.mul(0.16).add(0.1))).mul(PI))), 10.0).mul(4.06); };
             sparks.assign(mix(1.0, mix(at(k0), at(k0.add(1)), fract(k)).mul(exp(line.mul(0.5).sub(0.12))), aloft.mul(open).mul(1.1)));
         });
         const glint = uSunColor.mul(sparks).mul(min(facets.mul(fh).div(pow(H.y, 4).mul(4).mul(max(V.y, x.mul(0).add(rough.mul(0.8)).add(0.02)))), 9)).mul(shade);
