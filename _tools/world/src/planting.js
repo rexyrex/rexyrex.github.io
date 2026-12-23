@@ -21,6 +21,9 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
     // nor may anything taller than the grass stand between a stop's camera and its animal
     const lines = stops.filter((p) => p.rex).map((p) => { const dx = p.rex.x - p.cam[0], dz = p.rex.z - p.cam[2], l = Math.hypot(dx, dz) || 1; return [p.cam[0], p.cam[2], dx / l, dz / l, l]; });
     const inWay = (x, z) => { for (const [cx, cz, dx, dz, l] of lines) { const px = x - cx, pz = z - cz, t = px * dx + pz * dz; if (t > -1 && t < l + 4 && Math.abs(px * dz - pz * dx) < 3.5 + t * 0.07) return true; } return false; };
+    // At the standing stones the rex holds its head up against the wood: no trunk stands just behind it, or it wears the boughs as antlers.
+    const henge = stops.find((p) => p.pose === 'henge'), HEAD = [0.689, 0.725];
+    const antlers = (x, z) => { if (!henge) return false; const px = x - henge.cam[0], pz = z - henge.cam[2], t = px * HEAD[0] + pz * HEAD[1]; return t > 20 && t < 130 && Math.abs(px * HEAD[1] - pz * HEAD[0]) < 1.5 + t * 0.035; };
     const TALL = ['fir0', 'fir1', 'fir2'], LEAFY = ['ash', 'laurel', 'gnarl'], PALM = ['palm0', 'palm1', 'palm2'], FERN = ['fern0', 'fern1', 'fern2'], SHAPE = { fir0: 'conifer', fir1: 'conifer', fir2: 'conifer', ash: 'broadleaf', laurel: 'broadleaf', gnarl: 'broadleaf', palm0: 'palm', palm1: 'palm', palm2: 'palm', fern0: 'treeFern', fern1: 'treeFern', fern2: 'treeFern' };
     const stand = (x, z) => 0.5 + 0.5 * fbm2(x / 75 + 11, z / 75 - 4, 3);       // stands and glades
     const beachy = (x, z, h) => h < 9 && Math.hypot(x * 0.93, z * 1.04) > 640;
@@ -43,7 +46,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
             const veg = island.vegAt(x, z), patch = stand(x, z);
             if (veg < 0.12 || r1 > veg * (0.3 + 1.7 * sstep(0.25, 0.75, patch))) continue;
             const h = island.heightAt(x, z);
-            if (h < 1.5 || framed(x, z) || blocked(x, z, 2.5) || inVista(x, z) || nearCam(x, z, 24) || nearRex(x, z, 11) || behindRex(x, z) || island.strataAt(x, z) > 0.45) continue;
+            if (h < 1.5 || framed(x, z) || blocked(x, z, 2.5) || inVista(x, z) || nearCam(x, z, 24) || nearRex(x, z, 11) || behindRex(x, z) || antlers(x, z) || island.strataAt(x, z) > 0.45) continue;
             // (one tree by itself on a bare ridge hangs in the sky: on high ground they stand together or not at all)
             if (h > 60 && (veg < 0.3 || island.volcanicAt(x, z) > 0.3)) continue;
             const wet = island.wetAt(x, z); let pick;
