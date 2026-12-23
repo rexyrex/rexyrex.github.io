@@ -185,9 +185,9 @@ export function createCover({ grove = null, island, quality, atmosphere, terrain
 // smallest and largest, how much it wants shade, and how much broader than it is tall it is made
 const CLOTHS = {
     ultra: [
-        [18, [['grass1', 1, 2.3, 0.75, 1.7, 0, 1.1], ['grass2', 1, 1.3, 0.7, 1.5, 0, 1.1], ['grass3', 1, 7, 0.45, 1.05, 0], ['grass4', 1, 18, 0.75, 1.6, 0, 1.25], ['tuft0', 0, 3.2, 0.35, 0.95, 0], ['tuft1', 0, 0.7, 0.4, 1.0, 0], ['dock1', 1, 1.6, 0.6, 1.3, 0.35], ['sword0', 1, 1.1, 0.5, 1.1, 0.8], ['herb1', 1, 0.7, 0.35, 0.8, 0.5], ['moss', 1, 3.4, 0.14, 0.62, 1], ['litter0', 0, 0.9, 0.4, 1.2, 1], ['litter1', 0, 0.9, 0.4, 1.2, 1]]],
+        [18, [['grass1', 1, 2.3, 0.75, 1.7, 0, 1.1], ['grass2', 1, 1.3, 0.7, 1.5, 0, 1.1], ['grass3', 1, 7, 0.45, 1.05, 0], ['grass4', 1, 18, 0.75, 1.6, 0, 1.25], ['tuft0', 0, 3.9, 0.35, 0.95, 0], ['dock1', 1, 1.6, 0.6, 1.3, 0.35], ['sword0', 1, 1.1, 0.5, 1.1, 0.8], ['herb1', 1, 0.7, 0.35, 0.8, 0.5], ['moss', 1, 3.4, 0.14, 0.62, 1], ['litter0', 0, 0.9, 0.4, 1.2, 1], ['litter1', 0, 0.9, 0.4, 1.2, 1]]],
         [54, [['tuft0', 1, 5, 0.5, 1.25, 0], ['tuft1', 1, 1.6, 0.5, 1.2, 0], ['grass3', 2, 5, 0.7, 1.35, 0, 1.1], ['grass4', 2, 9, 0.9, 1.8, 0, 1.2], ['dock1', 2, 0.8, 0.8, 1.6, 0.35], ['sword0', 2, 0.9, 0.6, 1.3, 0.8], ['litter0', 1, 0.4, 0.7, 1.5, 1]]],
-        [150, [['tuft0', 1, 2.6, 0.8, 1.7, 0, 1.15], ['tuft1', 1, 0.9, 0.8, 1.6, 0, 1.1], ['sword0', 2, 0.2, 1.1, 2.0, 0.8, 1.2]]],
+        [150, [['tuft0', 1, 3.6, 0.8, 1.7, 0, 1.15]]],
     ],
     // (a phone's picture is small: a blade as slender as it should be would be thinner than one of its pixels)
     medium: [
