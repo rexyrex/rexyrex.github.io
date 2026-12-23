@@ -227,7 +227,7 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
             d = Math.min(d, q);
         }
         // (the stack that is looked at is cut to one size all over: its outline is all edge, and every seam in it would show)
-        for (let i = 0; i < 2; i++) if (Math.hypot(x - STACKS[i][0], z - STACKS[i][1]) < (i ? 40 : 58)) return behind(STACKS[i], x, z) ? Math.round(13 / scale) : i ? Math.round(26 / Math.pow(scale, 0.62)) : Math.round(33 / Math.pow(scale, 0.72));
+        for (let i = 0; i < 2; i++) if (Math.hypot(x - STACKS[i][0], z - STACKS[i][1]) < (i ? 40 : 58)) return behind(STACKS[i], x, z) ? Math.round(13 / scale) : i ? Math.round((scale > 1 ? 22 : 26) / scale) : Math.round(33 / scale);
         // (the canyon is all wall, and looked at from inside it)
         const more = d > 45 && island.strataAt(x, z) > 0.4 ? (scale > 1 ? (d < 75 ? 1.4 : 1) : d < 210 ? 1.25 : 1.4) : 1;
         return Math.max(5, Math.round(more * (d < 10 && scale === 1 ? 38 : d < 45 ? 31 : d < (scale === 1 ? 118 : 96) ? 22 : d < 210 ? 12 : d < 400 ? 8 : 5) / scale));

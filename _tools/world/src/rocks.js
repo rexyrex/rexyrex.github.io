@@ -290,8 +290,8 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         cluster(x, z, broken(0.55, 2.6), 2, FRESH, { seen: true, sink: 0.34, tumble: 0.6 });
     }
     // and at the foot of every wall there what has come down it: great blocks where they stopped, and rubble of every size banked
-    // up against the rock behind them
-    for (const p of stops) if (p.id === 'log') for (let k = 0; k < 5200 * many; k++) {
+    // up against the rock behind them (on a phone the great ones, mostly: the rest would be a pixel or two each)
+    for (const p of stops) if (p.id === 'log') for (let k = 0; k < (many < 1 ? 500 : 5200); k++) {
         deal(2008, k);
         const t = 38 + 105 * rnd(), a = (rnd() - 0.42) * 1.25, c = Math.cos(a), q = Math.sin(a), x = p.cam[0] + (p.fwd[0] * c - p.fwd[1] * q) * t, z = p.cam[2] + (p.fwd[1] * c + p.fwd[0] * q) * t, h = island.heightAt(x, z);
         if (island.strataAt(x, z) < 0.4 || h < 2.5 || island.slopeAt(x, z) > 0.32) continue;
@@ -299,7 +299,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         if (up < 2.8 || fbm2(x / 13 + 8, z / 13, 2) < -0.2) continue;
         // (it lies on what the carving has left of the ground there)
         const l = island.leftAt && island.leftAt(x, z), at = l && l[1] - l[0] < 1.2 ? l[0] : null; if (l && at === null) continue;
-        put(x, z, rnd() < 0.24 ? broken(0.8, 3.4) : broken(0.28, 1.2), FRESH, { seen: true, sink: 0.36, tumble: 0.8, at });
+        put(x, z, rnd() < (many < 1 ? 0.5 : 0.24) ? broken(0.8, 3.4) : broken(0.28, 1.2), FRESH, { seen: true, sink: 0.36, tumble: 0.8, at });
     }
     // (and where the brow of the shelf breaks off, a piece of it)
     deal(2006);
@@ -324,7 +324,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     const COUNT = rocks.length / 16, data = new Float32Array(rocks);
     const uEye = uniform(new THREE.Vector3());
     // a level is used up to so many times a rock's own size away
-    const reach = quality.post >= 3 ? 0.88 : quality.post >= 2 ? 0.8 : 0.55, TO = [20 * reach, 70 * reach, 460 * reach];
+    const reach = quality.post >= 3 ? 0.88 : quality.post >= 2 ? 0.8 : 0.5, TO = [20 * reach, 70 * reach, 460 * reach];
     const iA = attribute('iA', 'vec4'), iB = attribute('iB', 'vec4'), iC = attribute('iC', 'vec4'), iD = attribute('iD', 'vec4');
     const turn = (v, q) => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2.0));
 
