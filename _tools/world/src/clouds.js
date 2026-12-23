@@ -231,7 +231,10 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
                     tau.addAssign(thick(fine && k < 2 ? b.s.add(curls(grit(q, drift, churn)).mul(what.w)) : b.s, q.y, b.worn, w).mul(w)); d += w; w *= 2.05;
                 }
                 // (that shade has a soft edge: it falls through ragged tops, and the light bends round them inside the cloud)
-                tau.addAssign(smoothstep(-90.0, 260.0, what.y.sub(at.y)).pow(1.6).mul(230)); tau.mulAssign(SIGMA);
+                tau.addAssign(smoothstep(-90.0, 260.0, what.y.sub(at.y)).pow(1.6).mul(230));
+                // (Its bright rim is a few metres of thin cloud. Miles off that is far less than a pixel, and must not be drawn a pixel wide:
+                // a dome with such an outline is a dome of glass.)
+                tau.addAssign(smoothstep(5000.0, 17000.0, h.reach.div(all)).mul(20)); tau.mulAssign(SIGMA);
                 const h01 = saturate(at.y.div(max(what.x, 60))).toConst(), open = mix(0.5, 1.0, smoothstep(0.35, 0.95, what.z)).toConst();
                 // sunlight inside a cloud has bounced many times: a sharp forward lobe where it is thin, and under
                 // it two broad ones that reach much deeper

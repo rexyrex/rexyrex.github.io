@@ -127,13 +127,17 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
                 const P = uEye.add(dir.mul(t));
                 // (it is the low, damp air that shows a beam; the thin haze higher up is already in the fog's own colour)
                 const low = uFogLow.mul(exp(max(P.y, 0.0).div(uFogHeight).negate()));
-                acc.addAssign(sunlight.inAir(P).x.mul(low.add(uFogBase.mul(0.2))).mul(uHaze).mul(exp(tau.negate())).mul(dt));
+                // (and it takes a stretch of it: over the first steps of a clearing nothing may lie between the eye and a dark trunk)
+                acc.addAssign(sunlight.inAir(P).x.mul(low.add(uFogBase.mul(0.2))).mul(t.div(t.add(40))).mul(uHaze).mul(exp(tau.negate())).mul(dt));
                 tau.addAssign(low.add(uFogBase).mul(uHaze).mul(dt));
             });
-            // haze throws most of what it scatters forward, so beams blaze looking toward the sun
+            // Haze throws most of what it scatters forward, so beams blaze looking toward the sun. (What it throws to the sides is in
+            // the fog's colour already: added here as well it would lie as a brown veil over every hill. And fine haze sends
+            // back more of the blue than of the red.)
             const mu = dot(dir, uSunDir);
-            const phase = hg(mu, float(0.76)).mul(0.75).add(hg(mu, float(0.3)).mul(0.3)).add(0.006);
-            return vec4(uSunColor.mul(acc).mul(phase).mul(1.1), min(far, 4000.0));
+            // (From above the wood no single beam is told from the next: they run together, and all of it would lie over the trees like milk.)
+            const phase = hg(mu, float(0.76)).mul(0.66).add(hg(mu, float(0.3)).mul(0.05)).mul(mix(1.0, 0.3, smoothstep(35.0, 110.0, uEye.y)));
+            return vec4(uSunColor.mul(vec3(0.92, 1.0, 1.12)).mul(acc).mul(phase).mul(1.1), min(far, 4000.0));
         });
         const raw = rtt(march(), null, null, { resolutionScale: SR, depthBuffer: false });
         // soften the grain of the march without letting a beam bleed over an edge in depth
