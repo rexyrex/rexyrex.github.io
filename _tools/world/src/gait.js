@@ -58,9 +58,11 @@ export class Feet {
             const e = _m.elements, rz = Math.atan2(e[1], Math.hypot(e[0], e[2])), rx = Math.atan2(e[6], e[5]);
             const wx = f.x - m.position.x, wz = f.z - m.position.z, bx = (wx * fx + wz * fz) / s, bz = (-wx * fz + wz * fx) / s, by = (f.y - m.position.y) / s - this.o.sink + f.B.y + f.up * this.o.lift;
             const back = cl(bx - f.B.x, -1.2, 1.2), phi = lean * back - f.up * this.o.roll, c = Math.cos(phi), n = Math.sin(phi);
-            // the ankle, seen from the hip
-            _a.set(bx + f.fx * c - f.fy * n, by + f.fx * n + f.fy * c, bz + f.fz).applyMatrix4(_m.invert()).sub(B[f.hip].position);
-            const roll = -(Math.atan2(_a.z, -_a.y) - f.tilt), dy = -Math.hypot(_a.y, _a.z), dx = _a.x, d = cl(Math.hypot(dx, dy), Math.abs(f.l1 - f.l2) * 1.02, (f.l1 + f.l2) * 0.998), dir = Math.atan2(dy, dx);
+            // The ankle, seen from the hip. A leg that leans out leans the foot's long bone with it, and the ankle must stand
+            // that much to the side for the ball to come down on its spot: how far it leans is found by going round thrice.
+            const up = f.fx * n + f.fy * c; let roll = 0, th = 0; _m.invert();
+            for (let i = 0; i < 3; i++) { const cc = Math.cos(th), ss = Math.sin(th); _a.set(bx + f.fx * c - f.fy * n, by + up * cc - f.fz * ss, bz + up * ss + f.fz * cc).applyMatrix4(_m).sub(B[f.hip].position); roll = -(Math.atan2(_a.z, -_a.y) - f.tilt); th = roll + rx; }
+            const dy = -Math.hypot(_a.y, _a.z), dx = _a.x, d = cl(Math.hypot(dx, dy), Math.abs(f.l1 - f.l2) * 1.02, (f.l1 + f.l2) * 0.998), dir = Math.atan2(dy, dx);
             const k = Math.acos(cl((f.l1 * f.l1 + d * d - f.l2 * f.l2) / (2 * f.l1 * d), -1, 1)), bend = f.back ? -1 : 1, t1 = dir + k * bend, kx = Math.cos(t1) * f.l1, ky = Math.sin(t1) * f.l1, t2 = Math.atan2(Math.sin(dir) * d - ky, Math.cos(dir) * d - kx);
             const r1 = wrap(t1 - f.a1), r2 = wrap(t2 - f.a2);
             B[f.hip].rotation.set(roll, 0, r1); B[f.knee].rotation.set(0, 0, r2 - r1); B[f.ankle].rotation.set(0, 0, phi - rz - r2);
