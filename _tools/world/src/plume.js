@@ -156,7 +156,8 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
             // the wall of the crater keeps the sun off it until it is well up; near the lava it is lit from below
             const slant = max(sun.xz.length(), 1e-3), over = y.add(gas.z.mul(sun.x.negate()).sub(gas.w.mul(sun.z)).div(slant).add(VOLCANO.rim).mul(sun.y.div(slant))).sub(rim);
             const mu = dot(dir, uSunDir), lit = uSunColor.mul(hg(mu, float(0.6)).mul(0.6).add(0.05)).mul(smoothstep(-9.0, 9.0, over));
-            const c = lit.mul(1.1).add(skyLookup(vec3(0, 1, 0)).mul(smoothstep(-4.0, 34.0, y).mul(0.2).add(0.035))).mul(vec3(0.84, 0.83, 0.82)).mul(mix(0.55, 1.15, lap)).add(vec3(1.0, 0.25, 0.04).mul(exp(y.div(-11)).add(exp(y.div(-4)).mul(1.6))).mul(activity.mul(1.6).add(1.5)).mul(mix(1.25, 0.8, lap)));
+            // (and what has only just left the melt is hot and clear yet: there the sun finds little to whiten)
+            const c = lit.mul(1.1).mul(exp(y.div(-8)).mul(-0.8).add(1)).add(skyLookup(vec3(0, 1, 0)).mul(smoothstep(-4.0, 34.0, y).mul(0.2).add(0.035))).mul(vec3(0.84, 0.83, 0.82)).mul(mix(0.55, 1.15, lap)).add(vec3(1.0, 0.25, 0.04).mul(exp(y.div(-12)).mul(1.15).add(exp(y.div(-4)).mul(1.6))).mul(activity.mul(1.6).add(1.5)).mul(mix(1.25, 0.8, lap)));
             // (the smoke above it is nearer or further by turns, and either is thin where both are seen)
             out.assign(out.add(vec4(c.mul(much), much).mul(out.a.oneMinus())));
         });
