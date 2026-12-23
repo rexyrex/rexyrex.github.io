@@ -92,6 +92,11 @@ APPS = [
          keys='backtalk reverse voice game backwards talking party pass and play record mimic tongue twister friends',
          tint=('#ffa15c', '#a84d17'),
          shots=[('score.webp', 660, 1434)], policy='/apps/backtalk/privacy-policy/'),
+    dict(id='land_the_beat', name='Land the Beat', lang='en', stores=[P, A], game=True,
+         line='The drummer stops, you keep counting, and you tap the exact beat. 14 short rhythm and ear training games.',
+         keys='land the beat rhythm trainer timing tempo bpm drummer ear training perfect pitch intervals chords memory reaction music game 리듬 박자 청음 음감',
+         tint=('#ff6b9f', '#c01257'),
+         shots=[('land-perfect.webp', 660, 1467)], policy='/apps/land_the_beat/privacy-policy/'),
     dict(id='topple_town', name='Topple Town', lang='en', stores=[P, A], game=True,
          line='Stick charges on toy-block buildings, set the fuses, hit Detonate, and score what comes down.',
          keys='topple town demolition physics puzzle game toy blocks building tower collapse detonate charges fuse sandbox diorama',
@@ -102,15 +107,18 @@ APPS = [
          keys='second thought pause apps screen time focus blocker mindful breathe digital detox habit doomscroll',
          tint=('#8fd9c2', '#1f7a63'),
          shots=[('choice.webp', 660, 1434)], policy='/apps/second_thought/privacy-policy/'),
+    dict(id='redline_garage', name='Redline Garage: Engine Sounds', lang='en', stores=[P, A], game=True,
+         line='An engine sound simulator with no recordings in it: rev, tune and race 18 engines.',
+         keys='redline garage engine sounds simulator rev revving car motorcycle v8 v10 v12 rotary turbo exhaust tuning drag strip racing tachometer',
+         tint=('#ff7a2e', '#b23f00'),
+         shots=[('rev.webp', 660, 1431)], policy='/apps/redline_garage/privacy-policy/'),
 ]
 
 # Policies on this site for apps that aren't on the stores yet.
 TESTING = [
     ('dm_analyzer', 'DMA - DM Analyzer'),
     ('get_out_alive', 'Get Out Alive'),
-    ('land_the_beat', 'Land the Beat'),
     ('make_your_choice', 'Make Your Choice'),
-    ('redline_garage', 'Redline Garage: Engine Sounds'),
     ('rex_remote', 'Rex Remote: Server Monitor'),
     ('talk_the_talk', 'Talk the Talk'),
     ('voice_warp', 'Voice Warp: Voice Changer'),

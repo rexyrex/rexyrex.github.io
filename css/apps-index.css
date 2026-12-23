@@ -25,14 +25,17 @@
   position: relative;
 }
 
-/* every app's icon, tilted, each on a soft glow of its own colour */
+/* every app's icon, tilted, each on a soft glow of its own colour. The rows
+   fill from the right, the high side of the tilt, so that a last row that isn't
+   full stays clear of the filter chips below it. */
 .dir-hero-art {
   position: absolute;
   top: 50%;
   right: calc(var(--gutter) - 1rem);
   display: grid;
-  grid-template-columns: repeat(4, 76px);
-  gap: 20px;
+  grid-template-columns: repeat(5, 62px);
+  gap: 16px;
+  direction: rtl;
   rotate: -12deg;
   translate: 0 -54%;
   pointer-events: none;
@@ -42,9 +45,9 @@
   --tint: var(--t-dark);
   position: relative;
   display: block;
-  width: 76px;
-  height: 76px;
-  border-radius: 20px;
+  width: 62px;
+  height: 62px;
+  border-radius: 16px;
   box-shadow:
     0 18px 34px -16px color-mix(in srgb, var(--tint) 70%, transparent),
     0 0 0 1px rgba(255, 255, 255, 0.06);
@@ -52,9 +55,9 @@
   animation-delay: calc(var(--i) * -0.55s);
 }
 
-.dir-hero-art span:nth-child(4n + 2),
-.dir-hero-art span:nth-child(4n + 4) {
-  translate: 0 38px;
+.dir-hero-art span:nth-child(5n + 2),
+.dir-hero-art span:nth-child(5n + 4) {
+  translate: 0 31px;
 }
 
 .dir-hero-art img {
