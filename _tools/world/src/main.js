@@ -24,7 +24,7 @@ import { createScenes } from './scenes.js';
 import { createDirector } from './director.js';
 import { createPost } from './post.js';
 import { loadPhotos } from './photos.js';
-import { loadKit } from './kit.js';
+import { loadKit, loadFlame } from './kit.js';
 import { loadGround } from './ground.js';
 import { loadPlants } from './plants.js';
 import { createSunlight, softShadow, spreadShadows, paceShadows } from './light.js';
@@ -47,6 +47,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     const rocksP = loadRocks({ base: assets.replace(/[^/]+\/$/, 'ground/'), size: flags.nophoto ? 0 : q.rocks });
     const plantsP = loadPlants({ base: assets.replace('/tex/', '/plants/'), size: flags.nophoto || flags.noplants ? 0 : q.plants || 0, aniso: q.light.aniso }).catch(() => null);
     const kitP = loadKit({ base: assets.replace(/tex\/$/, 'props/'), size: flags.nophoto ? 0 : q.photo }).catch(() => null);
+    const flameP = loadFlame({ base: assets.replace(/tex\/$/, 'props/'), size: flags.nophoto ? 0 : q.photo }).catch(() => null);
     const bodiesP = loadBodies({ base: flags.nophoto || !q.photo ? '' : assets.replace(/tex\/$/, 'animals/'), fine: q.post >= 2 }).catch(() => ({}));
     const usePost = q.post > 0 && !flags.nopost;
     const renderer = new THREE.WebGPURenderer({ canvas, antialias: !usePost && q.msaa > 1, samples: !usePost && q.msaa > 1 ? q.msaa : 0, forceWebGL, powerPreference: 'high-performance' });
@@ -140,8 +141,8 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
 
     footprints.place(places);
     await say('Setting the scene', 0.72);
-    const kit = await kitP;
-    const props = createProps({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, kit, skyLights: [sun, hemi] });
+    const kit = await kitP, flame = await flameP;
+    const props = createProps({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, kit, flame, skyLights: [sun, hemi] });
     scene.add(props.group);
     const scenes = createScenes({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, kit, water, apps, skyLights: [sun, hemi], lava: props.lava, footprints });
     scene.add(scenes.group);
@@ -169,7 +170,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     scene.add(motes.group);
 
     const director = createDirector({ camera, places, island, onStop: (i, instant) => { fauna.setRex(i); onStop(i, places[i].id, instant); } });
-    const post = usePost ? createPost({ renderer, scene, camera, quality: q, atmosphere, sunlight, director, heat: props.lava ? { x: VOLCANO.x, y: props.lava.y, z: VOLCANO.z } : null }) : null;
+    const post = usePost ? createPost({ renderer, scene, camera, quality: q, atmosphere, sunlight, director, heat: props.lava ? { x: VOLCANO.x, y: props.lava.y, z: VOLCANO.z } : null, plumes: props.hot.concat(scenes.car.hot) }) : null;
 
     // ---- frame
     let width = 0, height = 0, pixelScale = 1, manual = null;

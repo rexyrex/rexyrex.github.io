@@ -27,7 +27,7 @@ import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
 
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
 
-export function createPost({ renderer, scene, camera, quality, atmosphere, sunlight, director = null, heat = null }) {
+export function createPost({ renderer, scene, camera, quality, atmosphere, sunlight, director = null, heat = null, plumes = [] }) {
     const pipeline = new THREE.RenderPipeline(renderer);
     // (gathered over time, the scene is drawn once a pixel, or less: `scale` of the finished picture's size)
     let scale = quality.taa ? quality.taa : 1;
@@ -163,6 +163,7 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
 
     // ---- depth of field
     const uHeat = uniform(new THREE.Vector4(0, 0, 0, 0));       // the middle of the lava, and how hot the air over it is
+    const uPlume = uniform(new THREE.Vector4()), uRise = uniform(new THREE.Vector4(0, 1, 0, 1));      // a column of hot air: its foot and strength; where it goes and how wide it is
     const uFocus = uniform(new THREE.Vector2(1 / 400, 0.0));     // 1 / distance in focus, aperture
     let image = lit, dofBlur = null;
     if (quality.dof) {
@@ -201,6 +202,16 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
                 const p = uEye.add(dir.mul(far.mul(0.6))).toConst(), u = p.y.mul(0.62).sub(time.mul(3.1)).toConst(), v = p.x.add(p.z).mul(0.5).toConst();
                 const bend = vec2(sin(v.mul(1.3).add(sin(u.mul(0.9)).mul(1.7))).mul(sin(u.add(sin(v.mul(0.7)).mul(1.9)))), sin(u.mul(1.6).add(sin(v.mul(1.1)).mul(1.4))).mul(0.6));
                 at.addAssign(bend.mul(hot).mul(uHeat.w).mul(vec2(0.00042, 0.0005)).mul(smoothstep(25.0, 90.0, far)));
+            });
+            // and the air over a fire or behind a jet: a thin column that shivers, seen where the way passes close by it
+            // and what is looked at lies further off
+            If(uPlume.w.greaterThan(0.001), () => {
+                const dir = rayOf(screenUV).toConst(), w = uEye.sub(uPlume.xyz).toConst(), b = dot(dir, uRise.xyz).toConst(), d = dot(dir, w).toConst();
+                const s = clamp(dot(uRise.xyz, w).sub(b.mul(d)).div(max(dot(uRise.xyz, uRise.xyz).sub(b.mul(b)), 1e-3)), 0, 1).toConst(), t = max(b.mul(s).sub(d), 0.5).toConst();
+                const gap = length(w.add(dir.mul(t)).sub(uRise.xyz.mul(s))).div(uRise.w.mul(s.mul(1.1).add(0.55))).toConst();
+                const near = exp(gap.mul(gap).negate()).mul(s.oneMinus()).mul(smoothstep(0.3, 1.5, reach(screenUV, dir).sub(t))).toConst();
+                const u = s.mul(length(uRise.xyz)).mul(5.5).sub(time.mul(17.0)).toConst(), v = gap.mul(2.6).add(sin(u.mul(0.61).add(1.3)).mul(1.4)).toConst();
+                at.addAssign(vec2(sin(u.add(sin(v).mul(1.2))), sin(u.mul(1.37).add(v)).mul(0.7)).mul(near).mul(uPlume.w).mul(0.02).div(t));
             });
             const c = base.sample(at);
             return mix(c.rgb, blurred.sample(at).rgb, smoothstep(0.0007, 0.0026, c.a));
@@ -256,6 +267,8 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
         // exposure is: the same crater must not turn pale because a phone tips the sun out of the frame)
         const want = (settled && lens(director.stop)[3]) || (1 - 0.5 * Math.min(1, Math.max(0, (facing - 0.35) / 0.55)) * onScreen) * (1 + 1.0 * (1 - shade)) * Math.pow(2, stopEv);
         if (heat) uHeat.value.set(heat.x, heat.y, heat.z, Math.max(0, 1 - Math.max(0, Math.hypot(camera.position.x - heat.x, camera.position.z - heat.z) - 90) / 60));
+        // (one column at a time: the nearest)
+        uPlume.value.w = 0; for (const p of plumes) { const k = Math.min(1, Math.max(0, (70 - camera.position.distanceTo(p.at)) / 30)); if (k > uPlume.value.w) { uPlume.value.set(p.at.x, p.at.y, p.at.z, k); uRise.value.set(p.along.x, p.along.y, p.along.z, p.wide); } }
         uExposure.value += (want - uExposure.value) * 0.06;
         // the lens pulls focus to the stop it has arrived at, and opens up; in flight it sees everything sharp
         if (quality.dof && director) {
