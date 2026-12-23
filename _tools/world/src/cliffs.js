@@ -215,7 +215,7 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
     // (the camera on the crater's rim looks into it: the outside of the mountain is not its business)
     const eyes = places.filter((p) => !p.aerial).map((p) => ({ id: p.id, at: p.cam, reach: p.id === 'games' ? 114 : 1e9, x: p.site.x, z: p.site.z, way: [p.look[0] - p.cam[0], p.look[2] - p.cam[2]], rim: p.id === 'games' }));
     // (what is seen from within reach of a hand, and the stack, is dressed with scanned rock: rocks.js asks for the skin there)
-    const skin = [], dressed = (x, z) => (lookedAt(x, z) || eyes.some((e) => (e.rim || e.id === 'log') && Math.hypot(x - e.at[0], z - e.at[2]) < 40) ? 1 : eyes.some((e) => e.id === 'log' && Math.hypot(x - e.at[0], z - e.at[2]) < 300) ? 3 : 0);   // (every spot, or every third)
+    const skin = [], dressed = (x, z) => (lookedAt(x, z) || (scale === 1 && Math.hypot(x - STACKS[1][0], z - STACKS[1][1]) < 58) || eyes.some((e) => (e.rim || e.id === 'log') && Math.hypot(x - e.at[0], z - e.at[2]) < 40) ? 1 : eyes.some((e) => e.id === 'log' && Math.hypot(x - e.at[0], z - e.at[2]) < 300) ? 3 : 0);   // (every spot, or every third)
     const lookedAt = (x, z) => Math.hypot(x - STACKS[0][0], z - STACKS[0][1]) < 58;
     // (what lies behind the crest of the stacks, as seen from the cliff they are looked at from, is only ever seen from the air)
     const cliffTop = places.find((p) => p.id === 'balloons').cam, behind = (s, x, z) => { const a = s[0] - cliffTop[0], b = s[1] - cliffTop[2]; return ((x - s[0]) * a + (z - s[1]) * b) / Math.hypot(a, b) > 0.3 * s[2]; };

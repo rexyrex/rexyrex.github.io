@@ -387,10 +387,13 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
                     if (dx * p.f[0] + dy * p.f[1] + dz * p.f[2] < -0.3 * d || d < s * 1.6 + 0.5 || p.corner < edge || (level && p.f[1] > 0.72 && p.corner < level)) continue;
                     if (done.some((q) => Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) < gap * (q.s + s) * 0.5)) continue;
                     done.push({ x: p.x, y: p.y, z: p.z, s });
-                    const { set, color, moss, dry, foot, wet } = look(p, s), shape = set[Math.floor(rnd() * set.length)], h = box[shape].half[1];
+                    const { set, color, moss, dry, foot, wet } = look(p, s);
+                    // (The wide one was scanned where it lay and is open underneath: it goes flat against a wall, deep enough to hide that, and never on an edge.)
+                    let shape = set[Math.floor(rnd() * set.length)]; if (shape === CRAG.bluff && p.corner > 0.05) shape = CRAG.crag;
+                    const h = box[shape].half[1];
                     A.set(p.f[0] + (rnd() - 0.5) * 0.7, p.f[1] + (rnd() - 0.5) * 0.7, p.f[2] + (rnd() - 0.5) * 0.7).normalize(); if (lying) A.lerp(UP, lying).normalize();
                     Q.setFromUnitVectors(UP, A).multiply(Q2.setFromAxisAngle(UP, rnd() * 6.283));
-                    const out = s * h * (2 * lerp(proud[0], proud[1], rnd()) - 1), bright = lerp(0.8, 1.2, rnd());
+                    const out = s * h * (2 * Math.min(lerp(proud[0], proud[1], rnd()), shape === CRAG.bluff ? 0.44 : 1) - 1), bright = lerp(0.8, 1.2, rnd());
                     crags.push(p.x + A.x * out, p.y + A.y * out, p.z + A.z * out, s, Q.x, Q.y, Q.z, Q.w, shape, color[0] * bright, color[1] * bright, color[2] * bright, moss, dry, foot, wet);
                     if (footprints && p.f[1] > 0.45) footprints.add(p.x, p.z, s * 0.7, false, true);
                 }
@@ -410,9 +413,9 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
             crags.push(px, lerp(y, island.heightAt(px, pz), 0.5) - s * h * 0.5, pz, s, Q.x, Q.y, Q.z, Q.w, shape, c[0] * b, c[1] * b, c[2] * b, 0, 0.3, 0.5, 0.28);
         }
         for (const p of stops) {
-            if (p.id === 'balloons') dress(1, {
+            if (p.id === 'balloons') dress(1, {                      // (the second stack is out of a phone's sight)
                 eye: p.cam, sizes: FULL ? [4.2, 2.6, 1.6] : [4.4, 3.1], grid: 0.9, gap: FULL ? 0.95 : 1.05, proud: [0.42, 0.62],
-                where: (x, y, z) => (y > 0.5 && Math.hypot(x - STACKS[0][0], z - STACKS[0][1]) < 46 ? lerp(0.75, 1, sstep(60, 20, y)) : 0),
+                where: (x, y, z) => (y > 0.5 && (Math.hypot(x - STACKS[0][0], z - STACKS[0][1]) < 46 || (FULL && Math.hypot(x - STACKS[1][0], z - STACKS[1][1]) < 40)) ? lerp(0.75, 1, sstep(60, 20, y)) : 0),
                 look: (q) => { const v = rnd(); return { set: angular, color: [lerp(0.17, 0.25, v), lerp(0.155, 0.215, v), lerp(0.135, 0.175, v)], moss: q.y > 9 ? 0.55 : 0, dry: 0.1, foot: 0, wet: 3.2 }; },
             });
             if (p.id === 'games') dress(2, {
