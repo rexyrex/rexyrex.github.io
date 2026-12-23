@@ -86,10 +86,13 @@ const seabed = (x, z, o) => {
     let h = -(0.05 * Math.min(q, 60) + 0.11 * Math.max(0, Math.min(q, 160) - 60) + (-SEA_FLOOR - 14) * smoothstep(120, 520, q));
     if (o > 18 && o < 420 && h > -26) {
         const open = smoothstep(18, 60, o) * calm;
-        h += open * 1.5 * smoothstep(0.1, 0.5, perlin2((x + z) / 90, (x - z) / 34 + 3 * perlin2(x / 120, z / 120))) * smoothstep(-9, -2, h);
-        const reef = smoothstep(0.02, 0.24, fbm2(x / 74 + 40, z / 74, 3)) * open * smoothstep(-22, -7, h);
+        // (reefs grow along a coast and not across it: a belt some way out, long in the coast's own direction, and little
+        // outside that belt. So they are looked up as if the sea were squeezed toward the shore.)
+        const out = (700 + o * 2.6) / Math.max(Math.hypot(x, z), 1), ax = x * out, az = z * out, belt = smoothstep(50, 100, o) * smoothstep(240, 150, o);
+        h += open * 1.5 * smoothstep(0.1, 0.5, perlin2(ax / 80 - 5, az / 80 + 2 * perlin2(x / 120, z / 120))) * smoothstep(-9, -2, h);
+        const reef = smoothstep(0.02, 0.24, fbm2(ax / 92 + 40, az / 92, 3) + 0.3 * belt - 0.19) * open * smoothstep(-22, -7, h);
         if (reef > 0) { const cut = smoothstep(0.72, 0.9, ridged2(x / 52 + 6, z / 52, 2)), head = -1.5 - 1.6 * ridged2(x / 17, z / 17, 3) + 1.2 * perlin2(x / 6, z / 6); h = lerp(h, Math.max(h, head), reef * (1 - cut)); }
-        h -= open * 3.2 * smoothstep(0.25, 0.6, perlin2(x / 48 - 9, z / 48 + 2)) * (1 - reef);
+        h -= open * 3.2 * smoothstep(0.25, 0.6, perlin2(ax / 60 - 9, az / 60 + 2)) * (1 - reef);
         h = Math.min(h, -0.9 * open - 0.4);
     }
     return h;
