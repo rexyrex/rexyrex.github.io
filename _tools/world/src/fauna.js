@@ -16,6 +16,8 @@ import {
 import { smoothstep } from './tsl.js';
 import { mulberry32, clamp as cl, lerp, smoothstep as sstep } from './noise.js';
 import { createFlock, wingStroke } from './pterosaur.js';
+import { buildBody, geometryOf, setFineness } from './bodies.js';
+import { rexSetup, rexMove } from './gait.js';
 
 const norm3 = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -829,6 +831,9 @@ function skinMaterial(def, noiseTex, hideTex, tier, eye, shadowBias) {
     return mat;
 }
 
+// (the layer that holds what only the sun sees; main.js lets the shadow cameras look at it)
+export const SHADOW_LAYER = 1;
+
 // ---- an individual -------------------------------------------------------------
 class Animal {
     constructor(species, scale = 1, seed = 1) {
@@ -841,13 +846,16 @@ class Animal {
         });
         this.bone = {}; species.bones.forEach((b, i) => { this.bone[b.name] = bones[i]; });
         this.rest = species.bones.map((b, i) => bones[i].position.clone());
-        this.mesh = new THREE.SkinnedMesh(species.geo, species.material);
+        this.mesh = new THREE.SkinnedMesh(species.sculpted ? geometryOf(species, 0) : species.geo, species.material);
         this.mesh.add(bones[0]);
         this.mesh.bind(new THREE.Skeleton(bones));
-        this.mesh.castShadow = true; this.mesh.receiveShadow = true;
+        this.mesh.castShadow = !species.sculpted; this.mesh.receiveShadow = true;
         this.mesh.scale.setScalar(scale);
         this.mesh.frustumCulled = false;
         this.root = bones[0]; this.rootRest = this.rest[0].clone();
+        // A sculpted animal's shadow is thrown by a coarser version of it, on the same bones, that only the sun sees:
+        // three cascades of the fine one would cost more than the animal itself, and no shadow shows the difference.
+        if (species.sculpted) { const c = new THREE.SkinnedMesh(geometryOf(species, 1), species.shade); c.bind(this.mesh.skeleton, this.mesh.bindMatrix); c.castShadow = true; c.frustumCulled = false; c.layers.set(SHADOW_LAYER); this.mesh.add(c); this.caster = c; this.lod = 0; if (species.key === 'rex') { rexSetup(this); this.move = rexMove; } }
         this.phase = seed * 6.283; this.speed = 0; this.gait = 'idle';
         this.x = 0; this.z = 0; this.heading = 0; this.drop = 0;
         // a soft pool of shade under the body: the contact the cast shadow alone does not give
@@ -861,7 +869,7 @@ class Animal {
 
     // place the animal on the ground at (x, z), facing `heading` (0 = north / -z, clockwise)
     place(island, x, z, heading, sink = 0) {
-        this.x = x; this.z = z; this.heading = heading;
+        this.x = x; this.z = z; this.heading = heading; this.island = island;
         const m = this.mesh;
         // model +x is forward; a heading of 0 must face -z
         m.rotation.set(0, Math.PI / 2 - heading, 0);
@@ -872,6 +880,8 @@ class Animal {
         m.position.set(x, y - sink, z);
         this.pitch = Math.atan2(hf - hb, 2 * L) * 0.6;
         this.grounded = false;
+        // (one that stands on its own feet is seated by them: see gait.js)
+        if (this.feet) { this.feet.plant(); m.position.y = this.feet.level() - sink; this.tail.reset(); this.was = heading; this.rate = 0; this.grounded = true; }
         if (this.blob) {
             island.normalAt(x, z, _n3, 3);
             _nv.set(_n3[0], _n3[1], _n3[2]);
@@ -889,6 +899,7 @@ class Animal {
 
     // after a pose is set: lower or raise the body until the lowest toe is on the ground
     settle() {
+        if (this.feet) { this.grounded = true; return; }
         const d = this.species.def;
         this.mesh.updateMatrixWorld(true);
         let low = 1e9;
@@ -904,6 +915,7 @@ class Animal {
     }
 
     animate(t, dt) {
+        if (this.move) { this.move(this, t, dt); return; }
         const B = this.bone, d = this.species.def, key = this.species.key, s = this.seed;
         const walking = this.gait === 'walk';
         const f = walking ? this.freq : 0;
@@ -999,16 +1011,19 @@ class Animal {
     }
 }
 
+// what is different about the sculpted ones: how high the hip stands
+const SCULPTED = { rex: { hip: 3.05 } };
+
 // ---- the menagerie -------------------------------------------------------------
 // (shadowNormalBias: the sun's shadow.normalBias, as main.js sets it)
-export function createFauna({ island, places, quality, noiseTex, groundTex, sites, skin = null, shadowNormalBias = 0.35 }) {
+export function createFauna({ island, places, quality, noiseTex, groundTex, sites, bodies = {}, shadowNormalBias = 0.35 }) {
     const group = new THREE.Group(); group.name = 'fauna';
     const sp = {};
     const rnd = mulberry32(555);
     const animals = [];
     // one sheet of scales for all of them (the photograph of skin is no longer used: enlarged over an animal this size it was a blur)
     const hideTex = makeHideTexture(quality.post >= 2 ? 768 : 512, quality.light ? quality.light.aniso : 4);
-    const build = (key) => { if (!sp[key]) sp[key] = buildSpecies(SPECIES[key], quality, noiseTex, hideTex, key, shadowNormalBias); return sp[key]; };
+    const build = (key) => { if (!sp[key]) sp[key] = bodies[key] ? buildBody(bodies[key], { ...SPECIES[key], ...SCULPTED[key] }, key, quality, shadowNormalBias) : buildSpecies(SPECIES[key], quality, noiseTex, hideTex, key, shadowNormalBias); return sp[key]; };
     const spawn = (key, scale, opt = {}) => { const a = new Animal(build(key), scale, rnd()); Object.assign(a, opt); group.add(a.mesh); group.add(a.blob); animals.push(a); return a; };
 
     // the rex: one animal, moved to wherever the visitor is going

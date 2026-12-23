@@ -14,7 +14,7 @@ static void smooth(Part& p) {
 // root, `flat` of that across (`side`: the direction it is flattened in); `taper`: 1 a cone, less: stout until near the tip
 static Part horn(V base, V d, float L, float r, V bend, V side, float flat, int rings, int sides, float taper, const string& bone, int kind) {
     Part p; p.bone = bone; p.kind = kind; d = unit(d); const V s0 = unit(side - d * dot(side, d));
-    for (int i = 0; i <= rings; i++) { const float t = 1 - std::pow(1 - (float)i / rings, 1.7f), q = std::pow(std::max(0.f, 1 - t), taper) * r; const V c = base + (d * t + bend * (t * t)) * L, tan = unit(d + bend * (2 * t)), s = unit(s0 - tan * dot(s0, tan)), u = cross(tan, s);
+    for (int i = 0; i <= rings; i++) { const float t = 1 - std::pow(std::max(1e-5f, 1 - (float)i / rings), 1.7f), q = std::pow(std::max(1e-5f, 1 - t), taper) * r; const V c = base + (d * t + bend * (t * t)) * L, tan = unit(d + bend * (2 * t)), s = unit(s0 - tan * dot(s0, tan)), u = cross(tan, s);
         for (int k = 0; k <= sides; k++) { const float a = k * 6.2831853f / sides; p.P.push_back(c + s * (std::cos(a) * q * flat) + u * (std::sin(a) * q)); p.U.push_back((float)k / sides); p.W.push_back(t); } }
     const int w = sides + 1; for (int i = 0; i < rings; i++) for (int k = 0; k < sides; k++) { const uint32_t a = i * w + k, b = a + 1, c = a + w, e = c + 1; if (i < rings - 1) p.I.insert(p.I.end(), {a, b, e, a, e, c}); else p.I.insert(p.I.end(), {a, b, c}); }
     smooth(p); return p;

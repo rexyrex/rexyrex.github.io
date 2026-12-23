@@ -16,12 +16,13 @@ import { createWater } from './water.js';
 import { definePlaces, STOPS } from './places.js';
 import { createFootprints } from './footprint.js';
 import { createFlora } from './flora.js';
-import { createFauna } from './fauna.js';
+import { createFauna, SHADOW_LAYER } from './fauna.js';
 import { createProps } from './props.js';
 import { createScenes } from './scenes.js';
 import { createDirector } from './director.js';
 import { createPost } from './post.js';
 import { loadPhotos } from './photos.js';
+import { loadBodies } from './bodies.js';
 import { createSunlight } from './light.js';
 import { createCover } from './cover.js';
 import { createMotes, setPixel } from './fx.js';
@@ -37,6 +38,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     await say('Waking the renderer', 0.02);
     // the photographs come down while the island is being raised
     const photosP = loadPhotos({ base: assets, size: flags.nophoto ? 0 : q.photo }).catch(() => ({ flora: null, ground: null, skin: null }));
+    const bodiesP = loadBodies({ base: flags.nophoto || !q.photo ? '' : assets.replace(/tex\/$/, 'animals/'), fine: q.post >= 2 }).catch(() => ({}));
     const usePost = q.post > 0 && !flags.nopost;
     const renderer = new THREE.WebGPURenderer({ canvas, antialias: !usePost && q.msaa > 1, samples: !usePost && q.msaa > 1 ? q.msaa : 0, forceWebGL, powerPreference: 'high-performance' });
     await renderer.init();
@@ -111,6 +113,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     sun.shadow.bias = -0.00035;
     sun.shadow.normalBias = +flags.nbias || 0.35;
     sun.shadow.camera.near = 1; sun.shadow.camera.far = 3000;
+    sun.shadow.camera.layers.enable(SHADOW_LAYER);
     const csm = new CSMShadowNode(sun, { cascades: q.cascades, maxFar: q.shadowFar, mode: 'practical', lightMargin: 600 });
     csm.fade = true;
     sun.shadow.shadowNode = csm;
@@ -131,7 +134,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     scene.add(flora.group);
     sunlight.bakeCanopy(places.filter((p) => !p.aerial).map((p) => [p.site.x, p.site.z, 16, 38]));
     await say('Waking the animals', 0.88);
-    const fauna = createFauna({ island, places, quality: q, noiseTex, groundTex, sites: SITES, shadowNormalBias: sun.shadow.normalBias });
+    const fauna = createFauna({ island, places, quality: q, noiseTex, groundTex, sites: SITES, bodies: await bodiesP, shadowNormalBias: sun.shadow.normalBias });
     scene.add(fauna.group);
     scenes.attach(fauna);
     await say('Carving the stones', 0.89);

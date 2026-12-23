@@ -1,0 +1,125 @@
+// How the sculpted animals carry themselves. The body is moved first (it breathes, leans, turns, shoves) and the legs
+// are then worked out from where the feet stand: a foot is put down somewhere on the island and stays there, on its
+// own patch of ground, until it is lifted for the next step.
+//
+// Everything that can be is a function of the clock, so that a picture taken at a given moment is always the same one.
+import * as THREE from 'three/webgpu';
+import { clamp as cl, lerp, smoothstep as sstep } from './noise.js';
+
+const _a = new THREE.Vector3(), _ax = new THREE.Vector3(), _m = new THREE.Matrix4();
+const hash = (k, s) => { const v = Math.sin(k * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
+// A look that holds still and then moves on: a new place every `every` seconds, reached quickly and kept.
+export const glance = (t, every, s, quick = 0.2) => { const k = Math.floor(t / every), u = sstep(0, quick, t / every - k); return lerp(hash(k - 1, s), hash(k, s), u) * 2 - 1; };
+export const breathing = (t, period, s) => { const u = (t / period + s) % 1; return u < 0.42 ? sstep(0, 0.42, u) : 1 - sstep(0.46, 0.98, u); };       // in, a little faster than out
+const blinkAt = (t, s) => { let c = 0; for (let j = 0; j < 2; j++) { const every = j ? 9.7 : 5.3, k = Math.floor(t / every), at = (0.15 + 0.6 * hash(k, s + j)) * every, u = (t - k * every - at) / 0.34; if (u > 0 && u < 1) c = Math.max(c, u < 0.35 ? sstep(0, 0.35, u) : 1 - sstep(0.45, 1, u)); } return c; };
+
+// ---- the feet
+// spec: [{ side, hip, knee, ankle, ball, home: [ahead, out] }], names of bones and where the foot likes to stand (in the
+// animal's own metres, from its middle). The ball is the joint the toes start from.
+export class Feet {
+    constructor(animal, spec, o = {}) {
+        this.a = animal; this.o = { lift: 0.32, time: 0.55, far: 0.3, sink: 0.02, ...o }; const by = (n) => animal.species.bones[animal.species.index.get(n)];
+        this.f = spec.map((q) => {
+            const [H, K, A, B] = [q.hip, q.knee, q.ankle, q.ball].map(by), sd = B.z < 0 ? -1 : 1;
+            return { ...q, sd, H, K, A, B, l1: Math.hypot(K.x - H.x, K.y - H.y), l2: Math.hypot(A.x - K.x, A.y - K.y), a1: Math.atan2(K.y - H.y, K.x - H.x), a2: Math.atan2(A.y - K.y, A.x - K.x), tilt: Math.atan2((A.z - H.z), H.y - A.y), fx: A.x - B.x, fy: A.y - B.y, fz: A.z - B.z,
+                x: 0, z: 0, y: 0, pitch: 0, roll: 0, from: [0, 0, 0], to: [0, 0, 0], t0: -1, up: 0, turn: 0 };
+        });
+        this.set = false;
+    }
+    spot(f, out, dx = 0, dz = 0) { const a = this.a, s = a.scale, h = a.heading, fx = Math.sin(h), fz = -Math.cos(h), ah = (f.home[0] + dx) * s, ou = (f.home[1] * f.sd + dz) * s; out[0] = a.x + fx * ah - fz * ou; out[1] = a.z + fz * ah + fx * ou; out[2] = h; return out; }        // (model +z is to the animal's right as heading turns: x = f, z = f turned a quarter)
+    ground(f, x, z) { const i = this.a.island, h = this.a.heading, s = this.a.scale, r = 0.45 * s, fx = Math.sin(h), fz = -Math.cos(h); f.y = i.heightAt(x, z); f.pitch = cl(Math.atan2(i.heightAt(x + fx * r, z + fz * r) - i.heightAt(x - fx * r * 0.4, z - fz * r * 0.4), r * 1.4), -0.45, 0.45); f.roll = cl(Math.atan2(i.heightAt(x - fz * r * 0.7, z + fx * r * 0.7) - i.heightAt(x + fz * r * 0.7, z - fx * r * 0.7), r * 1.4), -0.35, 0.35); }
+    // put every foot down where it belongs, at once
+    plant() { for (const f of this.f) { this.spot(f, f.to); f.from = f.to.slice(); f.x = f.to[0]; f.z = f.to[1]; f.turn = f.to[2]; f.t0 = -1; f.up = 0; this.ground(f, f.x, f.z); } this.set = true; }
+    level() { let y = 0; for (const f of this.f) y += f.y; return y / this.f.length; }
+    // lift whichever foot is furthest from where it should stand, one at a time (`rate`: how fast the animal is turning)
+    follow(t, rate, hurry) {
+        const T = lerp(this.o.time, 0.36, hurry), far = lerp(this.o.far, 0.2, hurry); let busy = false, worst = null, wd = far;
+        for (const f of this.f) {
+            if (f.t0 >= 0) { const u = (t - f.t0) / T; if (u >= 1 || u < 0) { f.t0 = -1; f.x = f.to[0]; f.z = f.to[1]; f.turn = f.to[2]; f.up = 0; this.ground(f, f.x, f.z); } else { busy = true; const e = sstep(0.05, 0.95, u), y0 = f.y0; f.x = lerp(f.from[0], f.to[0], e); f.z = lerp(f.from[1], f.to[1], e); f.turn = lerp(f.from[2], f.to[2], e); this.ground(f, f.x, f.z); f.y = lerp(y0, f.y, e); f.up = Math.sin(Math.PI * Math.pow(u, 0.85)); } }
+            if (f.t0 < 0) { this.spot(f, _s, f.dx || 0, f.dz || 0); const d = (Math.hypot(_s[0] - f.x, _s[1] - f.z) + 0.5 * Math.abs(_s[2] - f.turn) * this.a.scale) / this.a.scale; if (d > wd) { wd = d; worst = f; } }
+        }
+        if (!busy && worst) { const f = worst, h = this.a.heading; this.a.heading = h + rate * T * 0.8; this.spot(f, f.to, f.dx || 0, f.dz || 0); this.a.heading = h; f.from[0] = f.x; f.from[1] = f.z; f.from[2] = f.turn; f.y0 = f.y; f.t0 = t; }
+    }
+    // the joints of each leg, from where the body now is. `lean`: how far the foot's long bone follows the foot's place
+    solve(lean = 0.38) {
+        const a = this.a, B = a.bone, m = a.mesh, s = a.scale, h = a.heading, fx = Math.sin(h), fz = -Math.cos(h);
+        for (const f of this.f) {
+            // what the leg hangs from, as it now stands
+            _m.identity(); for (let p = B[f.hip].parent; p && p.isBone; p = p.parent) { p.updateMatrix(); _m.premultiply(p.matrix); }
+            const e = _m.elements, rz = Math.atan2(e[1], Math.hypot(e[0], e[2])), rx = Math.atan2(e[6], e[5]);
+            const wx = f.x - m.position.x, wz = f.z - m.position.z, bx = (wx * fx + wz * fz) / s, bz = (-wx * fz + wz * fx) / s, by = (f.y - m.position.y) / s - this.o.sink + f.B.y + f.up * this.o.lift;
+            const back = cl(bx - f.B.x, -1.2, 1.2), phi = lean * back - f.up * 0.75, c = Math.cos(phi), n = Math.sin(phi);
+            // the ankle, seen from the hip
+            _a.set(bx + f.fx * c - f.fy * n, by + f.fx * n + f.fy * c, bz + f.fz).applyMatrix4(_m.invert()).sub(B[f.hip].position);
+            const roll = -(Math.atan2(_a.z, -_a.y) - f.tilt), dy = -Math.hypot(_a.y, _a.z), dx = _a.x, d = cl(Math.hypot(dx, dy), Math.abs(f.l1 - f.l2) * 1.02, (f.l1 + f.l2) * 0.998), dir = Math.atan2(dy, dx);
+            const k = Math.acos(cl((f.l1 * f.l1 + d * d - f.l2 * f.l2) / (2 * f.l1 * d), -1, 1)), bend = f.back ? -1 : 1, t1 = dir + k * bend, kx = Math.cos(t1) * f.l1, ky = Math.sin(t1) * f.l1, t2 = Math.atan2(Math.sin(dir) * d - ky, Math.cos(dir) * d - kx);
+            const r1 = wrap(t1 - f.a1), r2 = wrap(t2 - f.a2);
+            B[f.hip].rotation.set(roll, 0, r1); B[f.knee].rotation.set(0, 0, r2 - r1); B[f.ankle].rotation.set(0, 0, phi - rz - r2);
+            const toe = B[f.ball]; if (toe) toe.rotation.set(-roll - rx + f.roll * (1 - f.up), wrap(h - f.turn) * (f.up > 0 ? 0.5 : 1), f.pitch * (1 - f.up) - phi - f.up * 0.9);
+            f.phi = phi;
+        }
+    }
+}
+const _s = [0, 0, 0], wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+
+// ---- a tail that comes after: each length of it follows the one before, late
+export class Tail {
+    constructor(animal, n) { this.a = animal; this.n = n; this.v = new Float32Array(n + 1); this.reset(); }
+    reset() { this.v.fill(this.a.heading); }
+    step(dt) { const v = this.v; v[0] = this.a.heading; for (let i = 1; i <= this.n; i++) { const d = wrap(v[i - 1] - v[i]); v[i] += d * Math.min(1, dt * (3.4 - 0.25 * i)); if (Math.abs(wrap(v[0] - v[i])) > 1.4) v[i] = v[0] - Math.sign(wrap(v[0] - v[i])) * 1.4; } }
+    yaw(i) { return cl(wrap(this.v[i - 1] - this.v[i]), -0.4, 0.4); }
+}
+
+// ---- eyes: the lid turns down over the ball about a line through its corners
+export function blink(a, t, s, droop = 0) {
+    const c = Math.max(droop, blinkAt(t, s)); for (const sd of ['L', 'R']) { const b = a.bone['lid' + sd]; if (!b) return; const q = a.species.bones[a.species.index.get('lid' + sd)]; _ax.set(q.tip[0] - q.x, q.tip[1] - q.y, q.tip[2] - q.z).normalize(); b.quaternion.setFromAxisAngle(_ax, (sd === 'L' ? 1 : -1) * 1.22 * c); }
+}
+
+// ==== the Tyrannosaurus ===========================================================
+export function rexSetup(a) {
+    a.feet = new Feet(a, ['L', 'R'].map((s) => ({ side: s, hip: 'thigh' + s, knee: 'shin' + s, ankle: 'foot' + s, ball: 'toe' + s, home: s === 'L' ? [0.74, 0.47] : [0.26, 0.47] })));
+    a.tail = new Tail(a, 6); a.was = 0; a.rate = 0;
+}
+const N3 = ['neck', 'neck2', 'neck3'];
+export function rexMove(a, t, dt) {
+    const B = a.bone, act = a.act || {}, s = a.seed, k = act.typing || 0, L = act.lunge || 0, step = Math.min(1, act.step || 0), quiet = (1 - k) * (1 - L);
+    if (dt > 0) { a.rate += (wrap(a.heading - a.was) / dt - a.rate) * Math.min(1, dt * 10); a.was = a.heading; } else a.was = a.heading;
+    // now and then it puts a foot down somewhere else
+    const F = a.feet; if (!F.set) F.plant();
+    if (!k) for (const f of F.f) { const e = Math.floor(t / 17 + (f.sd > 0 ? 0 : 0.5)), q = hash(e, s + f.sd); f.dx = 0.30 * (q - 0.5); f.dz = 0.10 * (hash(e, s + 3 + f.sd) - 0.5); }
+    if (dt > 0) { a.tail.step(dt); F.follow(t, a.rate, step); }
+
+    // ---- the body: its weight goes from one leg to the other, slowly, and all the way onto the one that stands while the other steps
+    const br = breathing(t, 4.6, s), slow = Math.sin(t * 0.23 + s * 17), slow2 = Math.sin(t * 0.37 + s * 5.3); let side = 0.05 * Math.sin(t * 0.29 + s * 4) * quiet; for (const f of F.f) side -= 0.15 * f.sd * f.up; let mid = 0; for (const f of F.f) mid += ((f.x - a.mesh.position.x) * Math.sin(a.heading) - (f.z - a.mesh.position.z) * Math.cos(a.heading)) / a.scale / F.f.length;
+    const r = a.root, up = Math.max(F.f[0].up, F.f[1].up);
+    r.position.set(a.rootRest.x + cl(mid - 0.5, -0.3, 0.3) * 0.6, a.rootRest.y + (F.level() - a.mesh.position.y) / a.scale - 0.05 + 0.012 * br - 0.03 * up, side);
+    r.rotation.set(-side * 0.22, 0.03 * slow * quiet + 0.05 * (F.f[0].up - F.f[1].up), 0.02 * slow2 * quiet + 0.006 * br);
+    // the ribs open and close; the throat with them
+    if (B.ribs) B.ribs.scale.set(1, 1 + 0.016 * br, 1 + 0.034 * br); B.chest.rotation.set(0, -0.04 * slow * quiet, 0.008 * br);
+
+    // ---- neck and head: it looks at one thing, then at another
+    const gz = act.gaze, still = gz ? 0.35 : 1, yaw = (0.34 * glance(t, 6.1, s + 1, 0.17) + 0.05 * slow2) * still + (gz ? gz[0] : 0), nod = (0.13 * glance(t + 2, 7.3, s + 2, 0.2) + 0.03 * slow) * still + (gz ? gz[1] : 0), tip = 0.10 * glance(t + 4, 9.1, s + 3, 0.2) * still;
+    const beat = act.beat || 0, bob = beat ? beat * Math.pow(0.5 + 0.5 * Math.cos(t * Math.PI * 2 * (act.bpm || 100) / 120), 2) : 0;
+    B.neck.rotation.set(0, yaw * 0.24, -0.05 + nod * 0.22 - 0.05 * bob + 0.012 * br); B.neck2.rotation.set(0, yaw * 0.24, -0.02 + nod * 0.22 - 0.07 * bob); B.neck3.rotation.set(tip * 0.4, yaw * 0.22, nod * 0.2 + 0.05 * bob); B.head.rotation.set(tip * 0.6, yaw * 0.30, 0.03 + nod * 0.36 - 0.10 * bob);
+    // mostly the jaw is nearly shut; now and then a long slow gape. (It is modelled open: shut is 0.24 up.)
+    const gape = Math.pow(Math.max(0, Math.sin(t * 0.17 + s * 11)), 24); let jaw = 0.165 - 0.018 * br - 0.34 * gape;
+    // ---- the tail, level, swinging late and little
+    for (let i = 1; i <= 6; i++) B['tail' + i].rotation.set(0, a.tail.yaw(i) + (0.022 + 0.008 * i) * Math.sin(t * 0.62 - i * 0.75 + s * 3) + 0.03 * slow + (s > 0.5 ? 0.03 : -0.03), (i < 4 ? -0.018 : 0.03) + 0.010 * Math.sin(t * 0.41 - i * 0.6 + s) - (i === 1 ? r.rotation.z * 0.6 : 0));
+    for (const [sd, o] of [['L', 0], ['R', 2.1]]) { B['arm' + sd].rotation.set(0, 0, 0.10 + 0.07 * Math.sin(t * 0.7 + s + o)); B['fore' + sd].rotation.set(0, 0, 0.06 + 0.09 * Math.sin(t * 0.55 + s * 2 + o)); B['hand' + sd].rotation.set(0, 0, -0.10 + 0.14 * Math.sin(t * 0.83 + s + o)); }
+
+    // ---- set pieces (scenes.js asks for these)
+    if (L > 0.001) {                                                   // head down and forward, to shove something: the whole weight behind it
+        r.rotation.z -= 0.21 * L; r.position.x += 0.62 * L; r.position.y -= 0.24 * L; r.rotation.y *= 1 - L;
+        B.neck.rotation.z = lerp(B.neck.rotation.z, -0.20, L); B.neck2.rotation.z = lerp(B.neck2.rotation.z, -0.14, L); B.neck3.rotation.z = lerp(B.neck3.rotation.z, -0.02, L); B.head.rotation.z = lerp(B.head.rotation.z, 0.16, L); for (const n of N3) B[n].rotation.y *= 1 - L; B.head.rotation.y *= 1 - L; B.head.rotation.x *= 1 - L;
+        jaw = lerp(jaw, 0.21, L); B.tail1.rotation.z += 0.13 * L; B.tail2.rotation.z += 0.07 * L;
+    }
+    if (k > 0.001) {                                                   // reared up at a desk, tapping, its head on one side to see the screen
+        r.rotation.z += 0.25 * k; r.position.y += 0.04 * k; r.position.x += 0.10 * k; B.tail1.rotation.z -= 0.13 * k; B.tail2.rotation.z -= 0.14 * k; B.tail3.rotation.z -= 0.02 * k; B.tail4.rotation.z += 0.08 * k;
+        const g = 0.05 * glance(t, 3.7, s + 5, 0.12); B.chest.rotation.z -= 0.05 * k; B.neck.rotation.set(0, lerp(B.neck.rotation.y, -0.34 + 0.02 * slow, k), lerp(B.neck.rotation.z, -0.20, k)); B.neck2.rotation.set(0.05 * k, lerp(B.neck2.rotation.y, -0.32 + 0.02 * slow2, k), lerp(B.neck2.rotation.z, -0.20, k)); B.neck3.rotation.set(0.08 * k, lerp(B.neck3.rotation.y, -0.22, k), lerp(B.neck3.rotation.z, -0.16, k)); B.head.rotation.set(0.14 * k, lerp(B.head.rotation.y, 0.34 + g, k), lerp(B.head.rotation.z, -0.26 + 0.6 * g, k));
+        const tap = (o) => Math.pow(Math.max(0, Math.sin(t * 11 + o)), 2), tl = tap(0), tr = tap(2.4 + Math.sin(t * 1.7));
+        for (const [sd, p] of [['L', tl], ['R', tr]]) { B['arm' + sd].rotation.z = lerp(B['arm' + sd].rotation.z, 0.46 + 0.05 * p, k); B['fore' + sd].rotation.z = lerp(B['fore' + sd].rotation.z, 0.12 + 0.10 * p, k); B['hand' + sd].rotation.z = lerp(B['hand' + sd].rotation.z, -0.52 - 0.30 * p, k); }
+        jaw = lerp(jaw, 0.20, k);
+    }
+    B.jaw.rotation.set(0, 0, jaw); blink(a, t, s, 0.12);
+    F.solve();
+}
