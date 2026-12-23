@@ -184,6 +184,9 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         herb: { to: [8, 20, 52], cast: [0], lens: false, round: [0.3, 0.4, 0.55] },
         mat: { to: [9, 24, 48], cast: [], lens: false, round: [0, 0, 0], flat: true },
         log: { to: [26, 150], cast: [0], lens: false, round: [0, 0, 0] },
+        // (what stands between the trunks for a lens that flies over the wood: there it is a few pixels high, so it is only
+        // ever its picture, two triangles in a call that is made anyway; and whoever stands on the ground is not shown it)
+        scrub: { to: [1], far: true, cast: [], lens: false, round: [0.4] },
     };
     for (const c of Object.values(CLASS)) {
         if (!c.far) c.to = c.to.map((d) => d * K); c.u = c.to.map((d) => uniform(d));
@@ -197,6 +200,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     kind('plant', 'bracken0', 'bracken1', 'willow0', 'willow1', 'willow2', 'money0', 'money1', 'money2');
     kind('herb', 'sword0', 'sword1', 'sword2', 'sword3', 'nettle0', 'nettle1', 'nettle2', 'dock0', 'dock1', 'dock2', 'grass0', 'grass1', 'grass2', 'grass3', 'grass4', 'sedge0', 'sedge1', 'herb0', 'herb1', 'tuft0', 'tuft1');
     kind('mat', 'moss', 'litter0', 'litter1'); kind('log', 'log');
+    for (const [n, of] of [['scrub0', 'bush0'], ['scrub1', 'bush1'], ['scrub2', 'bracken0'], ['scrub3', 'young1']]) if (plants[of]) KINDS[n] = { name: n, cls: CLASS.scrub, plant: plants[of], list: [], lods: [], shade: [] };
 
     const add = (name, x, y, z, s, yaw, hue, bright, seed) => { const k = KINDS[name]; if (k) k.list.push(x, y, z, s, yaw, hue, bright, seed); };
 
@@ -240,7 +244,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     // between. No shadow map reaches that far, so it goes into the picture. For every spot the sun is let in from eight
     // sides, through the tree's own boughs, and what arrives is kept as an average and a lean to one side or the other
     // (`c + a cos + b sin` of the way the sun lies): the tree may then stand turned however it likes.
-    const far = { meshes: [], count: 0 };
+    const far = { meshes: [], count: 0, trees: 0 }, uAloft = uniform(0);
     const RINGS = [0.1, 0.6, 1.1], SIDES = 8, SUNS = 8, sunH = Math.hypot(sunDir.x, sunDir.z), sunAz = Math.atan2(sunDir.z, sunDir.x);
     const LIT = 1.6, LEAN = 0.85;           // (how the two are fitted into a byte)
     const bake = (renderer) => {
@@ -333,8 +337,8 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
 
         // ---- and the board each is shown on: square to the camera, the nearest of its pictures on it
         const m = new PictureMaterial({ side: THREE.DoubleSide });
-        const S0 = attribute('s0', 'vec4'), S1 = attribute('s1', 'vec4'), S2 = attribute('s2', 'vec4'), S3 = attribute('s3', 'vec4');       // R, H, from; each ring: x, y, w, h in the atlas (lo and hi follow from R and H)
-        const size = S0.xy.mul(iA.w).mul(vec2(stout, 1)), fadeFrom = S0.z, dist = reach(iA.xyz), kIn = varying(smoothstep(fadeFrom.mul(0.92), fadeFrom, dist));
+        const S0 = attribute('s0', 'vec4'), S1 = attribute('s1', 'vec4'), S2 = attribute('s2', 'vec4'), S3 = attribute('s3', 'vec4');       // R, H, from, only from the air; each ring: x, y, w, h in the atlas (lo and hi follow from R and H)
+        const size = S0.xy.mul(iA.w).mul(vec2(stout, 1)), fadeFrom = S0.z, dist = reach(iA.xyz), kIn = varying(smoothstep(fadeFrom.mul(0.92), fadeFrom, dist).mul(mix(1.0, uAloft, S0.w)));
         const mid = iA.xyz.add(vec3(0, size.y.mul(0.5), 0)), toEye = normalize(uEye.sub(mid)), el = asin(clamp(toEye.y, -1, 1));
         const boardR = normalize(vec3(toEye.z, 0, toEye.x.negate())), boardU = cross(toEye, boardR), q = positionLocal.xy;
         const half = size.x.max(1), vHalf = size.y.mul(cos(el)).mul(0.5).add(size.x.mul(abs(sin(el)))).add(0.3);
@@ -374,9 +378,9 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         m.maskNode = inside.and(quality.taa ? cov.greaterThan(g1.clamp(0.02, 0.98)) : tl.a.greaterThan(0.45)).and(kIn.greaterThan(float(1).sub(fract(g1.mul(3.7).add(0.19)))));
         far.material = m;
         // all of them in one mesh: what one kind has that another has not is where its pictures are
-        let total = 0; for (const k of list) total += k.n;
+        let total = 0; list.sort((a, b) => (a.cls === CLASS.scrub) - (b.cls === CLASS.scrub)); for (const k of list) { total += k.n; if (k.cls !== CLASS.scrub) far.trees = total; }
         const data = new Float32Array(total * 24); let o = 0;
-        for (const k of list) { const f = k.far, own = [f.R, f.H, k.cls.to[k.cls.to.length - 1], 0, ...f.rings.flatMap((r) => [r[0] / W, r[1] / H, r[2] / W, r[3] / H])]; for (let i = 0; i < k.n; i++, o += 24) { for (let j = 0; j < 8; j++) data[o + j] = k.data[i * 8 + j]; data.set(own, o + 8); } }
+        for (const k of list) { const f = k.far, own = [f.R, f.H, k.cls.to[k.cls.to.length - 1], k.cls === CLASS.scrub ? 1 : 0, ...f.rings.flatMap((r) => [r[0] / W, r[1] / H, r[2] / W, r[3] / H])]; for (let i = 0; i < k.n; i++, o += 24) { for (let j = 0; j < 8; j++) data[o + j] = k.data[i * 8 + j]; data.set(own, o + 8); } }
         const g = new THREE.InstancedBufferGeometry(), ib = new THREE.InstancedInterleavedBuffer(data, 24); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
         ['iA', 'iB', 's0', 's1', 's2', 's3'].forEach((n, i) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(ib, 4, i * 4))); g.instanceCount = total;
         const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.castShadow = false; mesh.receiveShadow = true; group.add(mesh); far.meshes.push(mesh); far.count = total;
@@ -389,7 +393,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     const put = (L, D, o) => { if (L.n >= L.cap) return; const i = L.n++ * 4, a = L.A.array, b = L.B.array; a[i] = D[o]; a[i + 1] = D[o + 1]; a[i + 2] = D[o + 2]; a[i + 3] = D[o + 3]; b[i] = D[o + 4]; b[i + 1] = D[o + 5]; b[i + 2] = D[o + 6]; b[i + 3] = D[o + 7]; };
     const casting = quality.treeShadows ? quality.shadowFar * 0.8 : quality.cascades > 1 ? 105 : 60;
     let csm = null, layered = false; const splits = [0, 55, 130, 320];
-    const update = (camera) => {
+    const update = (camera, height) => {
         if (!built) return;
         // each of the sun's shadow maps sees the ordinary world and its own list of plants, and nobody else sees those
         if (csm && !layered && csm.lights.length) { csm.lights.forEach((l, i) => l.shadow.camera.layers.enable(i + 1)); layered = true; }
@@ -397,12 +401,15 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         const mw = camera.matrixWorld.elements, pe = camera.projectionMatrix.elements; let same = last.any; for (let i = 0; i < 16 && same; i++) if (Math.abs(mw[i] - last.m[i]) > (i > 11 ? 0.02 : 0.0005) || Math.abs(pe[i] - last.p[i]) > 1e-4) same = false;
         if (same) return; last.any = true; last.m.set(mw); last.p.set(pe);
         pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse.copy(camera.matrixWorld).invert()); fr.setFromProjectionMatrix(pm, renderSystem); for (let i = 0; i < 6; i++) { const p = fr.planes[i]; pl[i * 4] = p.normal.x; pl[i * 4 + 1] = p.normal.y; pl[i * 4 + 2] = p.normal.z; pl[i * 4 + 3] = p.constant; }
+        // (and from the height of the map the ground is painted as a lower storey of crowns: surface.js)
+        uAloft.value = Math.min(1, Math.max(0, (height - 15) / 16)) * Math.min(1, Math.max(0, (620 - height) / 200)); for (const m of far.meshes) m.geometry.instanceCount = uAloft.value ? far.count : far.trees;
         const cx = mw[12], cy = mw[13], cz = mw[14], fx = -mw[8], fy = -mw[9], fz = -mw[10], nC = quality.cascades;
         for (const k of all) { for (const L of k.lods) L.n = 0; for (const s of k.shade) s.L.n = 0; }
         for (const cell of cells.values()) {
             const up = Math.max(cy - cell.hi - 60, 0) * 0.8, dc = Math.max(0, Math.hypot(cell.x - cx, cell.z - cz) - CELL * 0.75) + up; if (dc > Math.max(CLASS.tree.to[1] * 1.12, casting) + 40) continue;
             for (const [id, o0, n] of cell.has) {
-                const k = all[id], T = k.cls.to, end = T[T.length - 1] * 1.09, D = k.data, H = k.plant.h, R = Math.max(k.plant.r, H * 0.5), sh = k.shade.length;
+                const k = all[id]; if (k.cls === CLASS.scrub) continue;
+                const T = k.cls.to, end = T[T.length - 1] * 1.09, D = k.data, H = k.plant.h, R = Math.max(k.plant.r, H * 0.5), sh = k.shade.length;
                 if (dc > (sh && k.cls.far ? Math.max(end, casting) : end)) continue;
                 for (let i = o0; i < o0 + n; i++) {
                     const o = i * 8, x = D[o], y = D[o + 1], z = D[o + 2], s = D[o + 3], d = Math.hypot(x - cx, z - cz) + Math.max(cy - y - 60, 0) * 0.8, h = H * s, r = R * s + 0.6;

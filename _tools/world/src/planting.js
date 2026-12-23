@@ -48,8 +48,12 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
         }
         return r < 0.4 ? ['ash', 0.45 + 0.55 * own] : r < 0.74 ? ['laurel', 0.3 + 0.5 * own] : r < 0.93 ? ['gnarl', 0.4 + 0.5 * own] : [FERN[Math.floor(r3 * 1.999)], 0.7];
     };
+    // The leaves of the broad crowns were photographed in June and the needles in winter: side by side the ones are lime and
+    // the others khaki. They meet in the middle here, and on top of that every stand has a green of its own, so that from
+    // the air a wood is a cloth of many pieces.
+    const green = (name, hue, x, z) => { const own = 0.3 * fbm2(x / 130 + 9, z / 130 - 31, 2); return /ash|laurel|gnarl/.test(name) ? cl(0.4 + 0.6 * hue + own, 0.3, 1) : /fir|giant|spruce|young/.test(name) ? cl(hue * 0.8 - 0.16 + own, 0, 1) : hue; };
     // needles are darker than leaves, and a dead tree is silver
-    const tone = (name) => (name === 'snag' ? 2.1 : /spruce|giant/.test(name) ? 0.86 : /shore/.test(name) ? 0.9 : /palm/.test(name) ? 0.8 : /ash|laurel|gnarl/.test(name) ? 1.06 : 1);
+    const tone = (name) => (name === 'snag' ? 2.1 : /spruce|giant/.test(name) ? 0.86 : /shore/.test(name) ? 0.9 : /palm/.test(name) ? 0.8 : /ash|laurel|gnarl/.test(name) ? 0.87 : 1);
     const beachy = (x, z, h) => h < 9 && Math.hypot(x * 0.93, z * 1.04) > 640;
     // (out on the stacks the salt wind keeps everything short, and dries it)
     const offshore = (x, z) => Math.hypot(x * 0.93, z * 1.04) > 745 && island.heightAt(x, z) > 10;
@@ -121,6 +125,30 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
             const wet = island.wetAt(x, z), dry = !beachy(x, z, h); let name = r2 < 0.2 && dry && wet < 0.4 ? 'young0' : r2 < 0.34 && dry && wet < 0.4 ? 'young1' : r2 < 0.56 ? 'bush0' : r2 < 0.78 ? 'bush1' : r2 < 0.9 ? 'bush2' : wet > 0.25 ? 'fern2' : 'cycad1';
             let s = lerp(0.65, 1.4, r3); const limit = Math.min(tallest(x, z, 1.5) + 1.2, inVista(x, z) ? 1.3 : 99, inWay(x, z) ? 0.7 : 99); if (H(name) * s > limit) { name = 'bush2'; s = Math.min(s, limit / H(name)); if (s < 0.45) continue; }
             add(name, x, h - 0.08, z, s, r1 * 313 % 6.283, cl(0.2 + 0.8 * r3, 0, 1), lerp(0.8, 1.1, r2 * 13 % 1), r3); shade(x, z, Rad(name) * s * 0.6);
+        }
+    }
+
+    // ---- between the trunks, for whoever flies over: shrubs, ferns and saplings in drifts, thicker where the crowns let light in
+    {
+        const step = 5.2 / Math.cbrt(density), rnd = mulberry32(2718), n = Math.floor(1700 / step);
+        for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
+            const x = (i + rnd()) * step, z = (j + rnd()) * step, r1 = rnd(), r2 = rnd(), r3 = rnd(); if (Math.abs(x) > half - 20 || Math.abs(z) > half - 20) continue;
+            const veg = island.vegAt(x, z); if (veg < 0.2 || r1 > sstep(0.2, 0.45, veg) * (0.3 + 0.7 * sstep(0.35, 0.6, 0.5 + 0.5 * fbm2(x / 16 + 5, z / 16, 2)))) continue;
+            const h = island.heightAt(x, z); if (h < 0.6 || island.slopeAt(x, z) > 0.5 || island.strataAt(x, z) > 0.4 || island.volcanicAt(x, z) > 0.5 || island.trailAt(x, z) > 0.25 || beachy(x, z, h) || blocked(x, z, 2)) continue;
+            if (stops.some((p) => Math.hypot(x - p.cam[0], z - p.cam[2]) < 40 || Math.hypot(x - p.site.x, z - p.site.z) < 40)) continue;
+            const name = r2 < 0.36 ? 'scrub0' : r2 < 0.72 ? 'scrub1' : r2 < 0.92 ? 'scrub2' : 'scrub3';
+            add(name, x, h - 0.08, z, (name === 'scrub2' ? 1.7 : name === 'scrub3' ? 0.6 : 0.78) * lerp(0.7, 1.4, r3), r1 * 991 % 6.283, cl(0.25 + 0.6 * r3, 0, 1), lerp(0.8, 1.15, r2 * 17 % 1), r3);
+        }
+    }
+
+    // ---- fallen trunks, all through the woods and along the shores of the lagoon, where the water leaves what it carries
+    {
+        const step = 21 / Math.sqrt(Math.max(0.45, density)), rnd = mulberry32(6151), n = Math.floor(1700 / step);
+        for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
+            const x = (i + rnd()) * step, z = (j + rnd()) * step, r1 = rnd(), r2 = rnd(), r3 = rnd(), rot = rnd() * 6.283; if (Math.abs(x) > half - 20 || Math.abs(z) > half - 20) continue;
+            const veg = island.vegAt(x, z), h = island.heightAt(x, z); if (h < 0.35 || r1 > sstep(0.2, 0.5, veg) * 0.9 || island.slopeAt(x, z) > 0.1 || island.strataAt(x, z) > 0.3 || island.trailAt(x, z) > 0.2 || beachy(x, z, h) || breaks(x, z, 2)) continue;
+            if (blocked(x, z, 5) || inVista(x, z) || nearCam(x, z, 16) || nearRex(x, z, 9) || behindRex(x, z) || trees.some((t) => Math.abs(t[0] - x) < 2.2 && Math.abs(t[2] - z) < 2.2)) continue;
+            add('log', x, h - 0.12, z, lerp(0.7, 1.35, r2), rot, 0.5, lerp(0.75, 1.1, r3), 0.0651);
         }
     }
 
