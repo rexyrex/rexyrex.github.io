@@ -235,13 +235,25 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
         return { thin: d.mul(uFogBase).mul(uHaze), mist: max(slab, 0.0).mul(uFogLow).mul(uHaze).add(float(salt * 1e-9).mul(1e-9)) };
     };
     const airColor = (dir) => {
-        const low = normalize(vec3(dir.x, max(dir.y, 0.0).mul(0.35).add(0.045), dir.z)), mu = dot(dir, uSunDir);
-        return { thin: skyLookup(low).mul(0.9), mist: skyLookup(normalize(vec3(dir.x, max(dir.y, 0.0).add(0.16), dir.z))).mul(0.8).add(uSunColor.mul(hg(mu, float(0.62))).mul(0.075)) };
+        // (straight down there is no bearing to take the colour from, and it must not matter which way it is lost: it turns
+        // to the sky square to the sun as the eye turns down)
+        const r = max(length(dir.xz), 1e-4), fall = max(dir.y.negate(), 0), h = mix(dir.xz.div(r), vec2(sunAz.y.negate(), sunAz.x), smoothstep(0.5, 0.98, fall)).mul(select(dir.y.greaterThan(0), r, 1)).toConst(), up = max(dir.y, 0), mu = dot(dir, uSunDir);
+        return {
+            thin: skyLookup(normalize(vec3(h.x, up.mul(0.35).add(0.045).add(fall.mul(0.3)), h.y))).mul(0.9),
+            mist: skyLookup(normalize(vec3(h.x, up.add(0.16).add(fall.mul(0.2)), h.y))).mul(0.8).add(uSunColor.mul(hg(mu, float(0.62))).mul(0.075)),
+        };
     };
     // what a colour at `to` looks like from `from`
     const throughAir = (c, from, to) => {
         const tau = airTau(from, to), air = airColor(normalize(to.sub(from))), T = exp(TINT.mul(tau.thin).negate()), M = exp(tau.mist.negate());
         return mix(air.mist, mix(air.thin, c, T), M);
+    };
+    // and back: what a thing looks like without the air in front of it. (For what is seen through the water, or in it: that
+    // was drawn with its haze already, and the water's own is still to come.) Returns a function of the colour.
+    const airTaken = (from, to) => {
+        const tau = airTau(from, to), air = airColor(normalize(to.sub(from))), T = exp(TINT.mul(tau.thin).negate()).toConst(), M = exp(tau.mist.negate()).toConst();
+        const own = air.mist.mul(M.oneMinus()).add(air.thin.mul(T.oneMinus()).mul(M)).toConst(), k = max(T.mul(M), 0.06).toConst();
+        return (c) => max(c.sub(own), 0).div(k);
     };
     const fogNode = Fn(() => vec4(throughAir(output.rgb, cameraPosition, positionWorld), output.a))();
 
@@ -286,7 +298,7 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
     const update = (renderer, camera, seconds) => { clouds.update(renderer, seconds); map.update(renderer, camera.position); veil.visible = camera.position.y > BASE - 40; };
 
     return {
-        model, table, field, clouds, env, dome, fogNode, skyLookup, skyMirror, hg, cloudShadow, cloudShadowAir, throughAir, airTau, airColor, update,
+        model, table, field, clouds, env, dome, fogNode, skyLookup, skyMirror, hg, cloudShadow, cloudShadowAir, throughAir, airTaken, airTau, airColor, update,
         uSunDir, uSunColor, uCloudShade, uHaze, uFogBase, uFogLow, uFogHeight,
         sunColor: new THREE.Color(model.sun[0], model.sun[1], model.sun[2]),
     };

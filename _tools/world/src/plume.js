@@ -35,12 +35,12 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
         if (detail) { const f = texture3D(noise, q.div(31), 0); s.addAssign(f.r.sub(0.62).mul(9).add(f.g.sub(0.62).mul(5)).add(f.b.sub(0.62).mul(3)).mul(grow)); }
         // at the end of its life it comes apart
         s.subAssign(smoothstep(HIGH * 0.36, HIGH, y).mul(wide).mul(1.25));
-        const body = saturate(s.div(grow.mul(4.5))).mul(pow(grow, -1.7)).mul(smoothstep(rim * 0.75, rim * 2.1, y).mul(0.975).add(0.025)).mul(smoothstep(0.0, 14.0, p.y));
+        const body = saturate(s.div(grow.mul(4.5))).mul(pow(grow, -1.7)).mul(smoothstep(rim * 0.75, rim * 2.1, y).mul(0.975).add(0.025)).mul(smoothstep(0.0, 14.0, p.y)).mul(smoothstep(HIGH * 0.99, HIGH * 0.6, y));
         return { s, body, grow, crease: n.r.mul(0.45).add(n.g.mul(0.55)) };
     };
 
     const mat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, depthTest: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
-    const lo = vec3(-90, 0, -215), hi = vec3(860, HIGH, 215);
+    const lo = vec3(-90, 0, -215), hi = vec3(1010, HIGH, 215);
     const turn = (v) => vec3(v.x.mul(WIND[0]).add(v.z.mul(WIND[1])), v.y, v.z.mul(WIND[0]).sub(v.x.mul(WIND[1])));
     mat.outputNode = Fn(() => {
         const dir = normalize(positionWorld.sub(cameraPosition)).toConst(), ro = turn(cameraPosition.sub(o)).toConst(), rd = turn(dir).toConst(), sun = turn(uSunDir).toConst();
@@ -79,7 +79,7 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
         return out;
     })();
 
-    const g = new THREE.BoxGeometry(950, HIGH, 430); g.translate(385, HIGH / 2, 0);
+    const g = new THREE.BoxGeometry(1100, HIGH, 430); g.translate(460, HIGH / 2, 0);
     const mesh = new THREE.Mesh(g, mat);
     mesh.position.set(at.x, at.y, at.z); mesh.rotation.y = -Math.atan2(WIND[1], WIND[0]);
     mesh.frustumCulled = true; mesh.renderOrder = 18; mesh.name = 'plume';
