@@ -557,7 +557,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             const weed = smoothstep(0.3, 0.62, texture(foam.tex, xz.div(97).add(0.21)).b.mul(0.65).add(texture(foam.tex, xz.div(29)).b.mul(0.35))).toConst();
             // (nor is any shadow in it black: the light in the water beside it fills it)
             const lies = max(under.mul(mix(1.0, mix(0.24, 0.62, above), smoothstep(0.04, 0.55, film))), silt.mul(smoothstep(0.03, 0.3, film).mul(mix(0.42, 0.5, above))));
-            under.assign(mix(mix(lies, silt.mul(mix(vec3(0.5), mix(vec3(0.17, 0.24, 0.15), vec3(0.38, 0.40, 0.24), weed), above)), smoothstep(mix(0.3, 0.05, above), mix(1.0, 0.6, above), min(film, depth))), under, open));
+            under.assign(mix(mix(lies, silt.mul(mix(vec3(0.5), mix(vec3(0.17, 0.24, 0.15), vec3(0.38, 0.40, 0.24), weed), above)), smoothstep(mix(0.3, 0.05, above), mix(float(1.0), mix(0.5, 3.4, weed), above), min(film, depth))), under, open));
         });
         const over = smoothstep(0.2, 0.45, V.y).toConst(), soak = mix(mix(vec3(0.36, 0.29, 0.52), vec3(0.34, 0.20, 0.36), over), vec3(0.33, 0.066, 0.042), open), scatter = mix(mix(vec3(0.0150, 0.0245, 0.0165), vec3(0.0095, 0.0225, 0.0135), over), vec3(0.0058, 0.0200, 0.0345), open).toVar();
         // (the surf keeps sand and air in the water over the shallows: there it is pale)
@@ -575,6 +575,9 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         // (nor does it show the blue of the sky to who looks down on it from a hill: along the shore one sees the ground, a little darker with every step)
         fres.mulAssign(mix(1.0, mix(smoothstep(0.0, 0.16, film).mul(0.4).add(0.6), smoothstep(0.0, 0.22, film).mul(0.75).add(0.25), over), open.oneMinus()));
         const col = mix(below, sky.mul(grit), fres).add(glint).toVar();
+        // From high above one sees into still water, and where a breath of wind lies on it one sees the sky instead: thousands of ripples, each with
+        // a bit of it. That is what tells a lake from a dark hole in the wood.
+        If(open.lessThan(0.997).and(V.y.greaterThan(0.45)), () => { col.addAssign(daylight.mul(vec3(0.62, 0.86, 1.12)).mul(paw.mul(0.019).add(0.003)).mul(smoothstep(0.45, 0.85, V.y)).mul(open.oneMinus()).div(PI)); });
 
         // ---- foam
         If(open.greaterThan(0.003), () => {
@@ -692,8 +695,8 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             col.assign(mix(col, daylight.mul(0.66).div(PI), bare_)); wetted.assign(max(wetted, bare_.mul(smoothstep(left.oneMinus().sub(0.1), left.oneMinus().add(0.12), lace)).mul(0.8).mul(smoothstep(170.0, 110.0, dist))));
         });
         // (Its alpha covers nothing, it is a mark: see temporal.js. Water never lies still, and gathered over as many frames as a rock the
-        // short waves would run into one another and leave soft streaks.)
-        return vec4(mix(under, col, wetted), quality.taa ? select(open.greaterThan(0.5), 0.9, 1.0) : 1.0);
+        // short waves would run into one another and leave soft streaks. Farther off than a kilometre nothing is seen to move; there clouds may lie before it, that need every frame.)
+        return vec4(mix(under, col, wetted), quality.taa ? select(open.greaterThan(0.5).and(dist.lessThan(1000)), 0.9, 1.0) : 1.0);
     })();
 
     // (it is drawn last and covers what is under it completely, so it can leave its depth behind: the lens
