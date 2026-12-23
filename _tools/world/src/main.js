@@ -36,7 +36,7 @@ const nextFrame = () => new Promise((r) => (typeof requestAnimationFrame === 'fu
 export async function createWorld({ canvas, tier = 'high', forceWebGL = false, onProgress = () => {}, apps = [], flags = {}, onStop = () => {}, assets = '/assets/island/tex/' } = {}) {
     // (`flags.q` overrides single fields of the tier, for measuring what each one costs)
     const q = { ...(TIERS[tier] || TIERS.high), ...(flags.q || {}), ...(flags.look ? { look: flags.look } : {}) };
-    const say = async (label, p) => { onProgress(label, p); await nextFrame(); };
+    const say = async (label, p) => { if (flags.trace) console.warn('boot', p.toFixed(2), Math.round(performance.now()), label); onProgress(label, p); await nextFrame(); };
 
     await say('Waking the renderer', 0.02);
     // the photographs come down while the island is being raised
@@ -85,14 +85,14 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     scene.add(atmosphere.dome);
     scene.fogNode = atmosphere.fogNode;
     scene.environment = atmosphere.env.tex;
-    scene.environmentIntensity = 0.9;
+    scene.environmentIntensity = 0.9 * (q.shade || 1.5);
     // What reaches ground the sun does not: blue from the whole sky above, warm green-brown
     // bounced off the land below. Without it a shadow is a hole.
     let hemi;
     {
         const si = atmosphere.env.skyIrradiance, ti = atmosphere.env.irradiance;
         const sky = new THREE.Color(si[0], si[1], si[2]), bounce = new THREE.Color(ti[0] * 0.2, ti[1] * 0.19, ti[2] * 0.12);
-        hemi = new THREE.HemisphereLight(sky, bounce, 1.0);
+        hemi = new THREE.HemisphereLight(sky, bounce, 1.0 * (q.shade || 1.5));
         scene.add(hemi);
         // And what comes back off the sea and the sunlit land on the far side: low, warm, weak, from opposite
         // the sun. It casts no shadow; it is there so that a flank turned away from the sun still has a shape.
