@@ -395,10 +395,12 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             const top = dome(vec2(0.0)).toConst(), lean = vec2(dome(vec2(1.5, 0.0)), dome(vec2(0.0, 1.5))).sub(top).mul(mix(-3.2, -2.0, small)).toConst(), up = normalize(vec3(lean.x, 1.0, lean.y)).toConst();
             const sunny = smoothstep(0.25, 1.0, sunDir ? dot(up, vec3(sunDir.x, sunDir.y, sunDir.z)) : up.y).mul(smoothstep(0.3, 0.75, top)).toConst();
             const leaf = mix(vec3(0.021, 0.05, 0.004), vec3(0.056, 0.074, 0.005), smoothstep(0.34, 0.66, nb.r.mul(0.5).add(nm.b.mul(0.5)))).mul(mix(0.6, 1.4, ns.b)).toConst();
-            // (near enough to tell them apart, the litter shows where none stands)
-            const roof = wood.mul(max(far, smoothstep(0.2, 0.5, top).mul(0.85))).toConst();
+            // (near enough to tell one from the next they are bushes: no smooth hills but leaf and gap, no brighter than leaves are)
+            const ragged = noise(xz, 2.6).g.mul(0.6).add(noise(xz.yx, 0.9).g.mul(0.4)).toConst(), bush = mix(leaf, vec3(0.034, 0.042, 0.013), 0.45).mul(smoothstep(0.3, 0.68, ragged).mul(1.1).add(0.5)).mul(mix(0.85, 1.3, sunny)).toConst();
+            // (and there the litter shows where none stands)
+            const roof = wood.mul(max(far, smoothstep(0.2, 0.5, top.add(ragged.sub(0.5).mul(0.35))).mul(0.85))).toConst();
             col.mulAssign(float(1).sub(wood.mul(float(1).sub(far)).mul(smoothstep(0.42, 0.2, top)).mul(0.4)));
-            col.assign(mix(col, leaf.mul(mix(mix(0.3, 0.8, small), mix(1.9, 2.4, small), sunny)), roof)); ao.assign(mix(ao, mix(mix(0.35, 0.7, small), 1.0, smoothstep(0.2, 0.7, top)), roof)); rough.assign(mix(rough, 0.95, roof)); hgt.assign(mix(hgt, 0.5, roof));
+            col.assign(mix(col, mix(leaf.mul(mix(0.3, 1.9, sunny)), bush, small), roof)); ao.assign(mix(ao, mix(mix(0.35, 0.7, small), 1.0, smoothstep(0.2, 0.7, top)), roof)); rough.assign(mix(rough, 0.95, roof)); hgt.assign(mix(hgt, 0.5, roof));
             n.assign(normalize(mix(n, up, roof.mul(0.8))));
         });
         const cav = mix(0.72, 1.06, smoothstep(0.08, 0.6, hgt));
