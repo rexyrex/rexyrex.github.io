@@ -6,13 +6,14 @@
 // and where each is at a moment is a function of the clock (on both sides: see `where`).
 import * as THREE from 'three/webgpu';
 import {
-    Fn, attribute, vec2, vec3, float, mix, max, min, abs, atan, reflect, normalize, dot, cross, sin, cos, pow, exp, length, saturate, texture, positionGeometry, normalGeometry, normalLocal, cameraPosition, cameraProjectionMatrix, screenSize, positionWorld, varying, output, vec4,
+    Fn, attribute, vec2, vec3, float, mix, max, min, abs, atan, reflect, normalize, dot, cross, sin, cos, pow, exp, length, saturate, texture, positionGeometry, normalGeometry, normalLocal, cameraPosition, cameraProjectionMatrix, screenSize, positionWorld, varying, output, vec4, uniform,
 } from 'three/tsl';
 import { smoothstep, time, grain } from './tsl.js';
 import { mulberry32, lerp } from './noise.js';
 import { SITES } from './island.js';
 import { turned } from './shapes.js';
 import { thins } from './far.js';
+import { moves } from './motion.js';
 
 // what the rubber lets through, thin
 const TINTS = [[0.70, 0.016, 0.026], [0.72, 0.03, 0.06], [0.46, 0.006, 0.035], [0.84, 0.15, 0.02], [0.88, 0.50, 0.035], [0.03, 0.20, 0.66]];
@@ -49,21 +50,22 @@ export function createBalloons({ island, places, quality, atmosphere, noiseTex }
     const own = (geo) => { geo.setAttribute('bA', new THREE.InstancedBufferAttribute(A, 4)); geo.setAttribute('bB', aB); geo.setAttribute('bT', new THREE.InstancedBufferAttribute(T, 3)); geo.instanceCount = n; geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(pl.cam[0] + fx * 100, pl.cam[1], pl.cam[2] + fz * 100), 150); return geo; };
     const a = attribute('bA', 'vec4'), b = attribute('bB', 'vec4'), tint = varying(attribute('bT', 'vec3'));
     // where one is: it bobs and drifts, and leans the way it is going
-    const drift = vec3(sin(time.mul(0.16).add(b.x.mul(9))).mul(1.4), sin(time.mul(0.29).add(b.x.mul(20))).mul(0.75), 0), here = a.xyz.add(drift);
-    const tilt = vec2(cos(time.mul(0.16).add(b.x.mul(9))).mul(0.13).add(sin(b.x.mul(131)).mul(0.13)), sin(time.mul(0.37).add(b.x.mul(33))).mul(0.1).add(sin(b.x.mul(217)).mul(0.12)));
+    // (told twice, for this moment and for the frame before: with that the picture that is gathered over time follows each of them)
+    const was = uniform(0), driftAt = (time) => vec3(sin(time.mul(0.16).add(b.x.mul(9))).mul(1.4), sin(time.mul(0.29).add(b.x.mul(20))).mul(0.75), 0), here = a.xyz.add(driftAt(time));
+    const tiltAt = (time) => vec2(cos(time.mul(0.16).add(b.x.mul(9))).mul(0.13).add(sin(b.x.mul(131)).mul(0.13)), sin(time.mul(0.37).add(b.x.mul(33))).mul(0.1).add(sin(b.x.mul(217)).mul(0.12))), tilt = tiltAt(time);
     // how full it was blown: a slack one hangs in a long neck, a tight one is round down to the knot
     const full = sin(b.x.mul(77)).mul(0.5).add(0.5), waist = smoothstep(0.1, -0.85, positionGeometry.y).mul(smoothstep(-1.42, -1.0, positionGeometry.y)).mul(full.sub(0.6).mul(0.34)).add(1);
-    const lean = (v) => normalize(vec3(v.x.add(v.y.mul(tilt.x)), v.y.sub(v.x.mul(tilt.x)).sub(v.z.mul(tilt.y)), v.z.add(v.y.mul(tilt.y)))).mul(length(v));
+    const lean = (v, tilt) => normalize(vec3(v.x.add(v.y.mul(tilt.x)), v.y.sub(v.x.mul(tilt.x)).sub(v.z.mul(tilt.y)), v.z.add(v.y.mul(tilt.y)))).mul(length(v));
     const spin = (v) => vec3(v.x.mul(cos(b.z)).sub(v.z.mul(sin(b.z))), v.y, v.x.mul(sin(b.z)).add(v.z.mul(cos(b.z))));
 
     const m = new THREE.MeshStandardNodeMaterial();
     // (none is quite round: a little out of true, longer or squatter; and round the knot the slack rubber is drawn into folds)
     const about = atan(positionGeometry.z, positionGeometry.x), folds = smoothstep(-0.98, -1.26, positionGeometry.y).mul(smoothstep(-1.37, -1.3, positionGeometry.y));
+    const stands = (tilt, here) => here.add(lean(spin(positionGeometry.mul(vec3(sin(b.x.mul(50)).mul(0.035).add(1).mul(waist), b.y, waist))), tilt).mul(a.w).mul(b.w));
     m.positionNode = Fn(() => {
         const n0 = normalGeometry, swirl = vec3(sin(about).negate(), 0, cos(about));
-        normalLocal.assign(normalize(lean(spin(normalize(n0.div(vec3(waist, b.y, waist)).add(swirl.mul(cos(about.mul(13).add(b.x.mul(40))).mul(folds).mul(0.55))))))));
-        const p = positionGeometry.mul(vec3(sin(b.x.mul(50)).mul(0.035).add(1).mul(waist), b.y, waist));
-        return here.add(lean(spin(p)).mul(a.w).mul(b.w));
+        normalLocal.assign(normalize(lean(spin(normalize(n0.div(vec3(waist, b.y, waist)).add(swirl.mul(cos(about.mul(13).add(b.x.mul(40))).mul(folds).mul(0.55))))), tilt)));
+        return stands(tilt, here);
     })();
     const y = positionGeometry.y, nW = normalize(varying(normalLocal, 'vBalloonN')), v = normalize(cameraPosition.sub(positionWorld)), nv = saturate(dot(nW, v)), S = atmosphere.uSunDir;
     // How much rubber the light crosses on its way out: more toward the rim, most at the neck and the crown. No
@@ -75,7 +77,11 @@ export function createBalloons({ island, places, quality, atmosphere, noiseTex }
     // wall one sees the far one: it is brightest of all where the sun comes in, and one looks at that through rubber twice
     const sun = atmosphere.uSunColor, sky = atmosphere.skyLookup(vec3(0, 1, 0)), square = saturate(dot(nW, S).negate().mul(0.9).add(0.1));
     const beyond = normalize(nW.sub(v.mul(nv.mul(2)))), entry = saturate(dot(beyond, S)), twice = through.mul(tint.mul(0.75).add(0.12));
-    const fill = sun.mul(pow(square, 1.6).mul(0.02).add(square.mul(0.012)).add(0.008)).add(sky.mul(mix(float(0.05), float(0.22), smoothstep(-0.6, 0.9, nW.y))));
+    const fill = sun.mul(pow(square, 1.6).mul(0.02).add(square.mul(0.012)).add(0.005)).add(sky.mul(mix(float(0.03), float(0.15), smoothstep(-0.6, 0.9, nW.y))));
+    // Rubber blown this thin is not only lit by what is behind it, one sees it through: the clouds, the line of the sea, dim and red.
+    // And where it turns away from the eye toward the sun, the light comes along the skin itself: a bright thin rim on that side
+    const view = v.negate(), behind = mix(vec3(0.03, 0.09, 0.1).mul(sky.add(sun.mul(0.06))), atmosphere.skyMirror(normalize(vec3(view.x, max(view.y, 0.015), view.z)), float(1)), smoothstep(-0.03, 0.015, view.y));
+    const clear = pow(max(tint, 0.004), vec3(way.mul(0.42).add(0.24))).mul(smoothstep(0.05, 0.5, nv)).mul(0.66), sunward = saturate(dot(nW, S).mul(0.7).add(0.42)), rim = pow(float(1).sub(nv), 3.2).mul(sunward).mul(sunward), blaze = pow(max(tint, 0.004), vec3(0.36));
     const inside = smoothstep(-1.22, -0.8, y).mul(0.92).add(0.08), wrap = saturate(dot(nW, S).mul(0.8).add(0.2));
     // the gloss: what is above mirrored as it stands at this moment, clouds and all; below, the sea
     const R = reflect(v.negate(), nW), fres = pow(float(1).sub(nv), 5.0).mul(0.42).add(0.03);
@@ -84,12 +90,11 @@ export function createBalloons({ island, places, quality, atmosphere, noiseTex }
     // cliff one stands on is dark under the sky, but powdery rubber mirrors no edges: a line there would read as a seam round its belly)
     const low = atmosphere.skyMirror(normalize(vec3(R.x, max(R.y, 0.02), R.z)), float(1)), inland = smoothstep(0.1, -0.35, R.x.mul(fx).add(R.z.mul(fz)));
     const over = mix(mix(sea, low, smoothstep(-0.6, 0.3, R.y)), mix(vec3(0.014, 0.018, 0.01).mul(sun), low, smoothstep(-0.5, 0.7, R.y)), inland), dry = smoothstep(-1.3, -1.0, y).mul(0.8).add(0.2);
-    m.colorNode = tint.mul(0.26).add(0.01);
-    m.emissiveNode = through.mul(fill).mul(inside).add(twice.mul(sun).mul(pow(entry, 6.0).mul(0.5).add(pow(entry, 1.6).mul(0.2))).mul(inside)).add(tint.mul(sun).mul(wrap.mul(wrap)).mul(0.02)).add(over.mul(fres).mul(dry));
+    m.colorNode = tint.mul(0.1).add(0.008);
+    m.emissiveNode = through.mul(fill).mul(inside).add(behind.mul(clear).mul(inside)).add(twice.mul(sun).mul(pow(entry, 5.0).mul(0.4).add(pow(entry, 1.8).mul(0.36))).mul(inside)).add(blaze.mul(sun).mul(rim).mul(0.13).mul(inside)).add(tint.mul(sun).mul(wrap.mul(wrap)).mul(0.012)).add(over.mul(fres).mul(dry));
     m.roughnessNode = mix(float(0.27), float(0.55), smoothstep(-0.9, -1.35, y)); m.envMapIntensity = 0;
     thins(m, GONE * 0.62, GONE);
-    // (it drifts: at its rim only the last few frames may be gathered, or the steps of the old ones stay standing round it)
-    if (quality.taa) m.outputNode = vec4(output.rgb, smoothstep(0.1, 0.45, nv).mul(0.4).add(0.55));
+    if (quality.taa) moves(m, stands(tiltAt(was), a.xyz.add(driftAt(was))), stands(tilt, here));
     const mesh = new THREE.Mesh(own(g), m); mesh.castShadow = true; mesh.receiveShadow = false; mesh.name = 'balloons'; group.add(mesh);
 
     // ---- the strings: cotton, tied under the knot, hanging and trailing a little behind. Never thinner on the screen
@@ -97,11 +102,11 @@ export function createBalloons({ island, places, quality, atmosphere, noiseTex }
     {
         const SEG = fine ? 16 : 7, p = [], ix = []; for (let i = 0; i <= SEG; i++) p.push(-1, i / SEG, 0, 1, i / SEG, 0); for (let i = 0; i < SEG; i++) { const q = i * 2; ix.push(q, q + 1, q + 2, q + 2, q + 1, q + 3); }
         const sg = new THREE.InstancedBufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); sg.setIndex(ix); own(sg);
-        const L = b.x.mul(37).fract().mul(4.0).add(5.5), foot = here.add(lean(vec3(0, b.y.mul(-1.4), 0)).mul(a.w));
+        const L = b.x.mul(37).fract().mul(2.2).add(3.1), foot = here.add(lean(vec3(0, b.y.mul(-1.4), 0), tilt).mul(a.w));
         // (it hangs, sways, and keeps the curl of the reel it came off: more of it toward the loose end)
-        const loose = (t) => { const c = t.mul(t).mul(0.34).add(t.mul(0.1)), h = t.mul(6.5).sub(time.mul(0.9)).add(b.x.mul(60)); return vec3(sin(h).mul(c).add(sin(h.mul(2.7).add(1)).mul(c).mul(0.3)), 0, cos(h.mul(0.8).add(b.x.mul(20))).mul(c)); };
+        const loose = (t) => { const c = t.mul(t).mul(0.26).add(t.mul(0.06)), h = t.mul(t).mul(9).add(t.mul(3)).sub(time.mul(0.9)).add(b.x.mul(60)); return vec3(sin(h).mul(c).add(sin(h.mul(2.7).add(1)).mul(c).mul(0.3)), 0, cos(h.mul(0.8).add(b.x.mul(20))).mul(c)); };
         const at = (t) => { const w = t.mul(t); return foot.add(vec3(tilt.x.negate().mul(L).mul(1.1).mul(w), L.mul(t).mul(t.mul(-0.12).add(1)).negate(), tilt.y.negate().mul(L).mul(1.1).mul(w).add(sin(b.x.mul(200)).mul(0.9).mul(w)))).add(loose(t)); };
-        const t = positionGeometry.y, c = at(t), dir = normalize(at(t.add(0.02)).sub(at(t.sub(0.02)))), eye = cameraPosition.sub(c), far = length(eye), px = far.mul(2).div(cameraProjectionMatrix.element(1).y.mul(screenSize.y)), half = float(0.0075), wide = max(half, px.mul(0.7)).mul(mix(1, 0.4, smoothstep(0.6, 1.0, t)));     // (frayed out toward its end)
+        const t = positionGeometry.y, c = at(t), dir = normalize(at(t.add(0.02)).sub(at(t.sub(0.02)))), eye = cameraPosition.sub(c), far = length(eye), px = far.mul(2).div(cameraProjectionMatrix.element(1).y.mul(screenSize.y)), half = float(0.0075), wide = max(half, px.mul(0.7)).mul(mix(1, 2.1, smoothstep(0.955, 0.985, t)));     // (it ends in a small tuft, where it was cut)
         const s = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
         s.positionNode = c.add(normalize(cross(dir, eye)).mul(positionGeometry.x.mul(wide)).mul(b.w));
         // white cotton with the light behind it: darker than a bright sea, lighter than a rock in the shade
@@ -109,15 +114,16 @@ export function createBalloons({ island, places, quality, atmosphere, noiseTex }
         // A string that is thinner than a pixel ought to fade with distance; it is let off half of that, or none would
         // show. It fades by leaving pixels out, frame by frame others: drawn as something half transparent it would
         // come before the sea, which is laid over all such things, and against the water there would be no strings
-        if (quality.taa) s.maskNode = varying(pow(min(float(1), half.div(wide)), 0.3).mul(smoothstep(1.0, 0.62, t))).greaterThan(grain().mul(0.99).add(0.005));
+        if (quality.taa) s.maskNode = varying(pow(min(float(1), half.div(wide)), 0.3)).greaterThan(grain().mul(0.99).add(0.005));
         // (its loose end swings: a long memory would wash it out, and the string would seem to stop in mid-air)
         if (quality.taa) s.outputNode = vec4(output.rgb, mix(0.6, 0.3, varying(t)));
         thins(s, GONE * 0.45, GONE * 0.8);
         const strings = new THREE.Mesh(sg, s); strings.name = 'strings'; group.add(strings);
     }
+    let last = 0;
     const where = (q, t) => q.mesh.position.set(q.base.x + Math.sin(t * 0.16 + q.seed * 9) * 1.4, q.base.y + Math.sin(t * 0.29 + q.seed * 20) * 0.75, q.base.z);
     return {
-        group, list, update(t, dt, camera) { group.visible = !camera || camera.position.distanceTo(mesh.geometry.boundingSphere.center) < GONE + 150; for (const q of list) where(q, t); },
+        group, list, update(t, dt, camera) { was.value = last; last = t; group.visible = !camera || camera.position.distanceTo(mesh.geometry.boundingSphere.center) < GONE + 150; for (const q of list) where(q, t); },
         burst(q) { q.alive = false; B[list.indexOf(q) * 4 + 3] = 0; aB.needsUpdate = true; },
     };
 }
