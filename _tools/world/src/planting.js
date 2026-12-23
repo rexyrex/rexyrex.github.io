@@ -56,7 +56,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
     const tone = (name) => (name === 'snag' ? 2.1 : /spruce|giant/.test(name) ? 0.86 : /shore/.test(name) ? 0.9 : /palm/.test(name) ? 0.8 : /ash|laurel|gnarl/.test(name) ? 0.87 : 1);
     const beachy = (x, z, h) => h < 9 && Math.hypot(x * 0.93, z * 1.04) > 640;
     // (out on the stacks the salt wind keeps everything short, and dries it)
-    const offshore = (x, z) => Math.hypot(x * 0.93, z * 1.04) > 745 && island.heightAt(x, z) > 10;
+    const offshore = (x, z) => Math.hypot(x * 0.93, z * 1.04) > 728 && island.heightAt(x, z) > 7;
     // (a step in the rock is no foothold: what is set on its lip hangs out over the wall)
     const breaks = (x, z, r = 0.55) => { const h = 2 * island.heightAt(x, z); return Math.max(Math.abs(island.heightAt(x + r, z) + island.heightAt(x - r, z) - h), Math.abs(island.heightAt(x, z + r) + island.heightAt(x, z - r) - h)) > 0.34; };
     const trees = [];
@@ -69,6 +69,18 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
     const framed = (x, z) => FRAME.some((f) => Math.hypot(f[1] - x, f[2] - z) < 4.5);
     for (const [name, x, z, s, yaw] of FRAME) { if (!grove.plants[name]) continue; const h = island.heightAt(x, z); add(name, x, h - 0.12, z, s, yaw, 0.45, 1, 0.37); if (SHAPE[name]) { if (sunlight) sunlight.addTree(x, z, SHAPE[name], H(name) * s, Rad(name) * s * 1.05); trees.push([x, h, z, Rad(name) * s, H(name) * s]); } shade(x, z, 0.75 * s); }
 
+    // So is the view out to the balloons: a clump of firs on the near stack, on whatever firm ground is highest there.
+    const STACK = [-777, -328, 24], CLUMP = [['fir1', 0.86, 2.2, 0.3], ['spruce1', 0.56, 4.1, 0.2], ['fir0', 0.42, 0.9, 0.35], ['spruce1', 0.34, 3.3, 0.3], ['shore1', 0.5, 1.2, 0.5]];
+    const onStack = (x, z) => Math.hypot(x - STACK[0], z - STACK[1]) < STACK[2];
+    {
+        const spots = []; for (let a = -STACK[2]; a <= STACK[2]; a++) for (let b = -STACK[2]; b <= STACK[2]; b++) { const x = STACK[0] + a, z = STACK[1] + b, h = island.heightAt(x, z); if (onStack(x, z) && h > 15 && island.slopeAt(x, z) < 0.42 && !breaks(x, z, 0.75) && !blocked(x, z, 0.5)) spots.push([x, h, z]); }
+        spots.sort((p, q) => q[1] - p[1]); const taken = [];
+        for (const [name, s, yaw, hue] of CLUMP) {
+            const at = spots.find((p) => taken.every((t) => Math.hypot(p[0] - t[0], p[2] - t[2]) > 3)); if (!at || !grove.plants[name]) continue;
+            taken.push(at); add(name, at[0], at[1] - 0.2, at[2], s, yaw, hue, 0.95, 0.37); if (sunlight && SHAPE[name]) sunlight.addTree(at[0], at[2], SHAPE[name], H(name) * s, Rad(name) * s);
+        }
+    }
+
     // ---- trees, over the whole island
     {
         const step = 7.4 / Math.sqrt(Math.max(0.3, density)), rnd = mulberry32(9001), n = Math.floor(1700 / step);
@@ -78,7 +90,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
             const veg = island.vegAt(x, z), patch = stand(x, z);
             if (veg < 0.12 || r1 > veg * (0.3 + 1.7 * sstep(0.25, 0.75, patch))) continue;
             const h = island.heightAt(x, z);
-            if (h < 1.5 || framed(x, z) || blocked(x, z, 2.5) || inVista(x, z) || nearCam(x, z, 24) || nearRex(x, z, 11) || behindRex(x, z) || antlers(x, z) || island.strataAt(x, z) > 0.45) continue;
+            if (h < 1.5 || framed(x, z) || onStack(x, z) || blocked(x, z, 2.5) || inVista(x, z) || nearCam(x, z, 24) || nearRex(x, z, 11) || behindRex(x, z) || antlers(x, z) || island.strataAt(x, z) > 0.45) continue;
             // (one tree by itself on a bare ridge hangs in the sky: on high ground they stand together or not at all)
             if (h > 60 && (veg < 0.3 || island.volcanicAt(x, z) > 0.3)) continue;
             const site = wood(x, z, h, veg); let name, hue;

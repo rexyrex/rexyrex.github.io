@@ -67,9 +67,11 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
 
     // One weight hands over to the next by dissolving, pixel by pixel, never by changing size. The lighter one has
     // arrived in full before the heavier starts to go, so what dissolves does so in front of its own stand-in.
-    const reach = (base) => length(base.xz.sub(uEye.xz)).add(max(uEye.y.sub(base.y).sub(60), 0).mul(0.8));
+    // (Both sway, each in its own way, and a trunk seen twice is a ghost: so it is over within a few metres, and every plant
+    // does it at a distance of its own. Wherever one stands still, hardly any is caught between the two.)
+    const reach = (base) => length(base.xz.sub(uEye.xz)).add(max(uEye.y.sub(base.y).sub(60), 0).mul(0.8)).mul(fract(iB.w.mul(13.7)).mul(0.12).add(0.94));
     const fadeOf = (from, to, last) => {
-        const d = reach(iA.xyz), k = varying(vec2(from ? smoothstep(from.mul(0.92), from, d) : 1, to ? float(1).sub(smoothstep(last ? to.mul(0.78) : to, last ? to : to.mul(1.08), d)) : 1)), kIn = from ? k.x : null, kOut = to ? k.y : null, n = grain();
+        const d = reach(iA.xyz), k = varying(vec2(from ? smoothstep(from.mul(0.98), from, d) : 1, to ? float(1).sub(smoothstep(last ? to.mul(0.78) : to, last ? to : to.mul(1.02), d)) : 1)), kIn = from ? k.x : null, kOut = to ? k.y : null, n = grain();
         let show = null; if (kIn) show = kIn.greaterThan(float(1).sub(n)); if (kOut) show = show ? show.and(kOut.greaterThan(n)) : kOut.greaterThan(n);
         return { on: kIn && kOut ? kIn.mul(kOut) : kIn || kOut, show, n };
     };
@@ -338,7 +340,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         // ---- and the board each is shown on: square to the camera, the nearest of its pictures on it
         const m = new PictureMaterial({ side: THREE.DoubleSide });
         const S0 = attribute('s0', 'vec4'), S1 = attribute('s1', 'vec4'), S2 = attribute('s2', 'vec4'), S3 = attribute('s3', 'vec4');       // R, H, from, only from the air; each ring: x, y, w, h in the atlas (lo and hi follow from R and H)
-        const size = S0.xy.mul(iA.w).mul(vec2(stout, 1)), fadeFrom = S0.z, dist = reach(iA.xyz), kIn = varying(smoothstep(fadeFrom.mul(0.92), fadeFrom, dist).mul(mix(1.0, uAloft, S0.w)));
+        const size = S0.xy.mul(iA.w).mul(vec2(stout, 1)), fadeFrom = S0.z, dist = reach(iA.xyz), kIn = varying(smoothstep(fadeFrom.mul(0.98), fadeFrom, dist).mul(mix(1.0, uAloft, S0.w)));
         const mid = iA.xyz.add(vec3(0, size.y.mul(0.5), 0)), toEye = normalize(uEye.sub(mid)), el = asin(clamp(toEye.y, -1, 1));
         const boardR = normalize(vec3(toEye.z, 0, toEye.x.negate())), boardU = cross(toEye, boardR), q = positionLocal.xy;
         const half = size.x.max(1), vHalf = size.y.mul(cos(el)).mul(0.5).add(size.x.mul(abs(sin(el)))).add(0.3);
