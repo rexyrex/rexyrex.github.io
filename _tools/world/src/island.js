@@ -125,7 +125,7 @@ export function shapeHeight(x, z) {
             const a = Math.atan2(dz, dx), ca = Math.cos(a), sa = Math.sin(a), flank = smoothstep(30, 200, d);
             // rain has cut gullies between sharp ribs, with finer ones feeding them lower down; and the
             // cone was built by flows that did not all run the same way, so it is not quite round
-            const gully = 1 + (0.17 * ridged2(ca * 3.2 + 5, sa * 3.2 + d / 420, 3) + 0.05 * ridged2(ca * 8.3 + 1, sa * 8.3 + d / 230, 2) * smoothstep(90, 260, d) - 0.06) * flank
+            const gully = 1 + (0.17 * ridged2(ca * 3.2 + 5, sa * 3.2 + d / 420, 3) + 0.09 * ridged2(ca * 8.3 + 1, sa * 8.3 + d / 230, 2) * smoothstep(-0.2, 0.3, fbm2(ca * 2.1 + 7, sa * 2.1 + d / 300, 2)) * smoothstep(90, 260, d) - 0.06) * flank
                 - 0.05 * (1 - flank) + 0.07 * fbm2(ca * 1.15 + 3, sa * 1.15 + 8, 2) * smoothstep(70, 230, d);
             let cone = (330 * Math.pow(clamp(1 - d / 470, 0, 1), 2.25) + 46 * Math.exp(-(d * d) / (250 * 250))) * gully;
             // (where the stop's camera stands on the rim, and round about it, the ground stays as it was set down on)
@@ -202,7 +202,9 @@ export function shapeHeight(x, z) {
                 const qc = Math.hypot(x + c[3] * r * 0.44 - sx, z + c[4] * r * 0.44 - sz) / (r * 0.86), qe = 0.35 * q + 0.65 * Math.max(qc, q * 0.8);
                 // (the outer ones more of it: it narrows toward the top)
                 const lost = (0.06 + 0.42 * c[2] * c[2]) * smoothstep(0.12, 0.62, qc) + 0.2 * smoothstep(0.42, 0.85, qc) + 0.34 * c[2] * smoothstep(0.4, 0.8, qc) * Math.max(0, -Math.sin(an));
-                const pillar = top * lean * (1 - lost) * smoothstep(1.0, 0.86, qe) + 2 * fbm2(x / 9 + sx, z / 9, 3) * smoothstep(1.0, 0.7, q);
+                // (and none was cut off with a saw: each head falls away to a side of its own, and its corners have gone)
+                const w1 = c[2] * 43.7 % 1 * 6.283, fell = r > 20 ? smoothstep(2.5, 9, ds) * (5 * Math.max(0, (c[3] * Math.cos(w1) + c[4] * Math.sin(w1)) * 1.7 + 0.35) + 5.5 * smoothstep(0.42, 0.04, c[1] - c[0]) ** 2 + 4 * Math.max(0, 0.2 + perlin2(x / 5.3 + sz, z / 5.3))) : 0;
+                const pillar = (top * lean * (1 - lost) - fell) * smoothstep(1.0, 0.86, qe) + 2 * fbm2(x / 9 + sx, z / 9, 3) * smoothstep(1.0, 0.7, q);
                 // a low broken shelf at its foot, awash
                 // (which falls away into deep water well inside the reach of this stack, and not in a ring:
                 // a shelf that ended where the arithmetic does showed from the air as a pale disc)
@@ -334,6 +336,9 @@ export function createIsland(N = 1024) {
         const free = (x, z) => {
             const d = Math.hypot(x - VOLCANO.x, z - VOLCANO.z); let k = smoothstep(78, 104, d) * smoothstep(reach, 300, d);
             if (k > 0) for (const s of sites) k *= smoothstep(56, 100, Math.hypot(x - s.x, z - s.z));
+            // (Rain that cut everywhere alike would leave a pleated skirt. It has bitten deep where the rock is soft, and on the
+            // hard sides between it has hardly taken hold.)
+            if (k > 0) k *= 0.12 + 0.88 * smoothstep(-0.16, 0.22, fbm2((x - VOLCANO.x) / d * 2.6 + 4, (z - VOLCANO.z) / d * 2.6 + d / 260, 2));
             // (and the lava is younger than most of the rain)
             if (k > 0) k *= 1 - 0.85 * tongueAt(Math.atan2(z - VOLCANO.z, x - VOLCANO.x), d)[0];
             return k > 0 ? k * smoothstep(34, 90, polyDist(x, z, RIVER)[0]) : 0;
@@ -402,8 +407,25 @@ export function createIsland(N = 1024) {
         for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const o = j * W + i, q = (j + j0) * N + i + i0; if (k[o] > 0) height[q] = lerp(height[q], benched(H[o]), k[o]); }
     };
 
+    // Round the sea stacks sand lies against the reefs and bars, and falls away from their brows no steeper than moving water
+    // leaves it. (From the cliff above one looks down on that sea at a low angle and does not see behind a steeper brow: the
+    // colour of the water would change along a line there.) The stacks themselves go down as steep as they come up.
+    const silt = () => {
+        const falls = new Float32Array(N * N), side = cell * Math.SQRT2;
+        for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
+            const o = j * N + i, x = i * cell - half, z = j * cell - half; if (height[o] > -1 || x * x + z * z < 560 * 560) continue;
+            const seen = smoothstep(460, 300, Math.hypot(x - SITES.balloons.x, z - SITES.balloons.z)); if (seen <= 0) continue;
+            let near = 1e9; for (const [sx, sz, r] of STACKS) near = Math.min(near, Math.hypot(x - sx, z - sz) - r);
+            falls[o] = lerp(1.1, 0.18 + 0.1 * perlin2(x / 23, z / 23), smoothstep(8, 40, near) * seen);
+        }
+        const from = (o, q, d) => { const v = Math.min(height[q], -1) - falls[o] * d; if (v > height[o]) height[o] = v; };
+        for (let pass = 0; pass < 2; pass++) {
+            for (let o = N; o < N * N - N; o++) if (falls[o]) { from(o, o - 1, cell); from(o, o - N, cell); from(o, o - N - 1, side); from(o, o - N + 1, side); }
+            for (let o = N * N - N - 1; o > N; o--) if (falls[o]) { from(o, o + 1, cell); from(o, o + N, cell); from(o, o + N + 1, side); from(o, o + N - 1, side); }
+        }
+    };
     island.finish = () => {
-        drain(); rain();
+        drain(); rain(); silt();
         const A = new Uint8Array(N * N * 4), B = new Uint8Array(N * N * 4);
         // blurred height for large-scale occlusion (two box blurs)
         const blur = boxBlur(boxBlur(height, N, 7), N, 7);

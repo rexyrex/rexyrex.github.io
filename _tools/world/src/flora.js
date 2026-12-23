@@ -947,7 +947,7 @@ export function createFlora({ island, places, quality, atmosphere, terrain, nois
     const update = (camera) => {
         const cx = camera.position.x, cz = camera.position.z, cy = camera.position.y;
         uEye.value.copy(camera.position); tick();
-        if (grove) grove.update(camera);
+        if (grove) grove.update(camera, camera.position.y - Math.max(0, island.heightAt(camera.position.x, camera.position.z)));
         for (const b of batches) {
             // the nearest any plant of the batch can be, measured the way the shader measures it: a batch
             // is only dropped once every plant in it has already dissolved

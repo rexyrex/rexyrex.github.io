@@ -47,7 +47,7 @@ export function createProps({ island, places, quality, atmosphere, terrain, nois
     // ==== volcano: lava in the crater, smoke above =================================
     const uActivity = uniform(0.35);         // 0.35 at rest; 1 while the games portal answers
     {
-        const lake = createLava({ island, terrain, quality, surf, noiseTex, uActivity, skyLights });
+        const lake = createLava({ island, terrain, quality, surf, noiseTex, uActivity, skyLights, sunDir: atmosphere.sunDir });
         group.add(lake.group); updates.push(lake.update); lavaAt = lake.at;
         const y = lake.at.y;
         clear.push([VOLCANO.x, VOLCANO.z, 56]);

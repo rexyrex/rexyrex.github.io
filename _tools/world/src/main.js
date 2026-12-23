@@ -136,7 +136,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     sun.shadow.shadowNode = csm;
     scene.add(sun); scene.add(sun.target);
 
-    const water = createWater({ waterTex, terrain, atmosphere, quality: q, sunlight });
+    const water = createWater({ noiseTex, terrain, atmosphere, quality: q, sunlight });
     scene.add(water.mesh);
 
     footprints.place(places);
@@ -147,7 +147,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     const scenes = createScenes({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, kit, water, apps, skyLights: [sun, hemi], lava: props.lava, footprints });
     scene.add(scenes.group);
     // (before the plants, which leave the large ones room)
-    const rocks = rockScans && !flags.bare ? createRocks({ island, places, quality: q, terrain, noiseTex, scans: rockScans, ground, footprints, keepClear: props.clear.concat(scenes.clear) }) : null;
+    const rocks = rockScans && !flags.bare ? createRocks({ island, places, quality: q, terrain, noiseTex, scans: rockScans, ground, footprints, sunDir, keepClear: props.clear.concat(scenes.clear) }) : null;
     if (rocks) scene.add(rocks.group);
     await say('Planting the forest', 0.78);
     const scans = await plantsP;
@@ -157,7 +157,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     sunlight.bakeCanopy(places.filter((p) => !p.aerial).map((p) => [p.site.x, p.site.z, 16, 38]));
     await say('Waking the animals', 0.88);
     const fauna = createFauna({ island, places, quality: q, noiseTex, groundTex, sites: SITES, bodies: await bodiesP, shadowNormalBias: nearLift });
-    scene.add(fauna.group);
+    scene.add(fauna.group); water.wading.push(...fauna.wading);
     scenes.attach(fauna);
     await say('Carving the stones', 0.89);
     await scenes.ready;

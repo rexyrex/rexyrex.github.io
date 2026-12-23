@@ -15,7 +15,7 @@
 // Garden (MIT); the rest of the chain is three's own nodes.
 import * as THREE from 'three/webgpu';
 import {
-    Fn, pass, uniform, vec2, vec3, vec4, float, mix, max, min, clamp, dot, pow, length, normalize, abs, exp, sqrt, sin, cos, floor, fract, saturate,
+    textureSize,     Fn, pass, uniform, vec2, vec3, vec4, float, mix, max, min, clamp, dot, pow, length, normalize, abs, exp, sqrt, sin, cos, floor, fract, saturate,
     screenUV, screenCoordinate, renderOutput, Loop, If, texture, rtt, perspectiveDepthToViewZ, interleavedGradientNoise,
 } from 'three/tsl';
 import { smoothstep, time, grain, grainSeed } from './tsl.js';
@@ -60,7 +60,20 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
         // bare colours, so what a surface does with that light is judged from the colour it already shows.
         const g = ssgi(color, depth, null, camera);
         g.sliceCount.value = 1; g.stepCount.value = quality.gi; g.radius.value = 9; g.expFactor.value = 2; g.thickness.value = 1.2; g.aoIntensity.value = 0.8; g.giIntensity.value = 1; g.useScreenSpaceSampling.value = false; g.useTemporalFiltering = true;
-        const occ = g.getAONode().r, bounce = g.getGINode().rgb;
+        const occ = g.getAONode().r;
+        // (One pixel looks along one line, so beside a white mug in the sun most pixels miss it and a few are struck
+        // by all of it. Each takes the mean of five that lie at its own depth, a blaze counting for less than a glow,
+        // and what is left of the grain is gathered away over time.)
+        const giTex = g.getGINode(), soft = (c) => c.div(dot(c, LUMA).mul(0.35).add(1.0));
+        const bounce = Fn(() => {
+            const px = vec2(1).div(vec2(textureSize(giTex))), z = (suv) => perspectiveDepthToViewZ(texture(depth, suv).r, uNear, uFar).negate(), z0 = z(screenUV).toConst();
+            const sum = vec3(soft(giTex.sample(screenUV).rgb)).toVar(), ws = float(1).toVar();
+            for (const [dx, dy] of [[1.5, 3], [-3, 1.5], [-1.5, -3], [3, -1.5]]) {
+                const q = screenUV.add(px.mul(vec2(dx, dy))), w = float(1).div(abs(z(q).sub(z0)).div(z0).mul(120.0).add(1.0));
+                sum.addAssign(soft(giTex.sample(q).rgb).mul(w)); ws.addAssign(w);
+            }
+            return sum.div(ws);
+        })();
         const l = dot(color.rgb, LUMA), sunlit = smoothstep(1.2, 6.0, l);
         const away = smoothstep(70.0, 260.0, perspectiveDepthToViewZ(texture(depth, screenUV).r, uNear, uFar).negate());
         const own = color.rgb.div(max(max(color.r, max(color.g, color.b)), 1e-3)).mul(0.3);
@@ -71,7 +84,7 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
         near.resolutionScale = quality.aoRes || 0.75; near.samples.value = quality.ao; near.useTemporalFiltering = true;
         near.radius.value = 0.8; near.thickness.value = 0.9; near.distanceExponent.value = 1.3; near.distanceFallOff.value = 0.7; near.scale.value = quality.touch || 1.0;
         const touch = mix(near.getTextureNode().r, 1.0, max(smoothstep(0.5, 3.0, l).mul(0.7), smoothstep(45.0, 150.0, perspectiveDepthToViewZ(texture(depth, screenUV).r, uNear, uFar).negate())));
-        lit = lit.mul(touch).mul(mix(occ.pow(float(quality.giShade || 0.4)), 1.0, max(sunlit.mul(0.6), away))).add(min(bounce, vec3(30)).mul(own).mul(float(quality.giGain || 9)).mul(float(1).sub(away)));
+        lit = lit.mul(touch).mul(mix(occ.pow(float(quality.giShade || 0.4)), 1.0, max(sunlit.mul(0.6), away))).add(bounce.mul(own).mul(float(quality.giGain || 9)).mul(float(1).sub(away)));
     } else if (quality.ao) {
         const aoPass = ao(depth, null, camera);
         aoPass.resolutionScale = quality.aoRes || 0.5; aoPass.samples.value = quality.ao; if (quality.taa) aoPass.useTemporalFiltering = true;
@@ -114,13 +127,17 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
                 const P = uEye.add(dir.mul(t));
                 // (it is the low, damp air that shows a beam; the thin haze higher up is already in the fog's own colour)
                 const low = uFogLow.mul(exp(max(P.y, 0.0).div(uFogHeight).negate()));
-                acc.addAssign(sunlight.inAir(P).x.mul(low.add(uFogBase.mul(0.2))).mul(uHaze).mul(exp(tau.negate())).mul(dt));
+                // (and it takes a stretch of it: over the first steps of a clearing nothing may lie between the eye and a dark trunk)
+                acc.addAssign(sunlight.inAir(P).x.mul(low.add(uFogBase.mul(0.2))).mul(t.div(t.add(40))).mul(uHaze).mul(exp(tau.negate())).mul(dt));
                 tau.addAssign(low.add(uFogBase).mul(uHaze).mul(dt));
             });
-            // haze throws most of what it scatters forward, so beams blaze looking toward the sun
+            // Haze throws most of what it scatters forward, so beams blaze looking toward the sun. (What it throws to the sides is in
+            // the fog's colour already: added here as well it would lie as a brown veil over every hill. And fine haze sends
+            // back more of the blue than of the red.)
             const mu = dot(dir, uSunDir);
-            const phase = hg(mu, float(0.76)).mul(0.75).add(hg(mu, float(0.3)).mul(0.3)).add(0.006);
-            return vec4(uSunColor.mul(acc).mul(phase).mul(1.1), min(far, 4000.0));
+            // (From above the wood no single beam is told from the next: they run together, and all of it would lie over the trees like milk.)
+            const phase = hg(mu, float(0.76)).mul(0.66).add(hg(mu, float(0.3)).mul(0.05)).mul(mix(1.0, 0.3, smoothstep(35.0, 110.0, uEye.y)));
+            return vec4(uSunColor.mul(vec3(0.92, 1.0, 1.12)).mul(acc).mul(phase).mul(1.1), min(far, 4000.0));
         });
         const raw = rtt(march(), null, null, { resolutionScale: SR, depthBuffer: false });
         // soften the grain of the march without letting a beam bleed over an edge in depth

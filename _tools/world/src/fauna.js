@@ -1147,7 +1147,7 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
     const standing = []; if (rex.feet) for (const p of places) if (p.rex) { const h = p.rex.heading, fx = Math.sin(h), fz = -Math.cos(h); for (const f of rex.feet.f) { const ah = (f.home[0] + 0.12 + (MOOD[p.id] && p.pose !== 'typing' ? MOOD[p.id].feet[f.sd < 0 ? 0 : 1] : 0)) * rex.scale, ou = f.home[1] * f.sd * rex.scale; standing.push([p.rex.x + fx * ah - fz * ou, p.rex.z + fz * ah + fx * ou, 0.42, false]); } }
 
     let tris = 0; for (const k of Object.keys(sp)) tris += sp[k].tris;
-    return { group, update, setRex, rex, animals, standing, stats: { animals: animals.length, pterosaurs: NP, meshTris: tris, species: Object.fromEntries(Object.keys(sp).map((k) => [k, sp[k].tris])), buildMs: Object.fromEntries(Object.keys(sp).map((k) => [k, sp[k].ms])) }, get rexPlace() { return rexPlace; } };
+    return { group, update, setRex, rex, animals, standing, wading: [rex, ...waders], stats: { animals: animals.length, pterosaurs: NP, meshTris: tris, species: Object.fromEntries(Object.keys(sp).map((k) => [k, sp[k].tris])), buildMs: Object.fromEntries(Object.keys(sp).map((k) => [k, sp[k].ms])) }, get rexPlace() { return rexPlace; } };
 }
 
 const _v = new THREE.Vector3(), _nv = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _n3 = [0, 1, 0];
