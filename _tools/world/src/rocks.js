@@ -193,7 +193,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         const dry = cl(Math.max(strata, coast && h < 7 ? 0.8 : melt ? 0 : inPit ? 0.55 : 0), 0, 1);
         const moss = cl((veg * 1.3 + island.wetAt(x, z) * 0.35 - 0.12) * (1 - strata) * (1 - vol) * (coast && h < 6 ? 0 : 1) * lerp(0.35, 1.25, w), 0, 1);
         rocks.push(x, y, z, s, Q.x, Q.y, Q.z, Q.w, shape, c[0] * bright, c[1] * bright, c[2] * bright, moss, dry, luck, coast ? 1.25 : 0.28);
-        if (footprints && s > 0.12 && stops.some((p) => Math.hypot(x - p.cam[0], z - p.cam[2]) < 64)) { footprints.add(x, z, s * 0.74, false, true); if (s > 0.3) footprints.add(x - sun[0] * s * 0.5, z - sun[1] * s * 0.5, s * 0.62, s > 0.9, false, 1); }   // (its shade lies on the side away from the sun)
+        if (footprints && s > 0.12 && stops.some((p) => Math.hypot(x - p.cam[0], z - p.cam[2]) < 64)) { footprints.add(x, z, s * 0.74, false, true); if (strata > 0.5) footprints.add(x, z, s * 0.6, false, false, 0.9); else if (s > 0.3) footprints.add(x - sun[0] * s * 0.5, z - sun[1] * s * 0.5, s * 0.62, s > 0.9, false, 1); }   // (its shade lies on the side away from the sun)
         if (s > 0.55) for (const p of stops) if (Math.hypot(x - p.focus.x, z - p.focus.z) < (p.zone || 0) + 12) { clear.push([x, z, s * 0.8]); break; }
         return true;
     };
@@ -256,6 +256,22 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         // (the one nearest the lens has lain there longest: worn round, and half buried in what has washed up against it)
         put(x, z, s, old ? [SHAPE.hump] : [SHAPE.block, SHAPE.slab, SHAPE.split], { anywhere: true, sink: old ? 0.52 : 0.4, tumble: old ? 0.15 : 0.4 });
         for (let k = 0; k < 14; k++) { const a = rnd() * 6.283, r = s * (0.8 + 2.6 * rnd() * rnd()); put(x + Math.cos(a) * r, z + Math.sin(a) * r, broken(0.07, 0.34), FRESH, { anywhere: true, sink: 0.35, tumble: 0.8 }); }
+    }
+    // Along the foot of the canyon's walls lies what has come down them, in heaps with bare ground between: under every place that
+    // breaks a few as large as a hut, the smaller the more of them and the further out. (Across the valley only the large ones tell.)
+    deal(2010);
+    for (const p of stops) if (p.id === 'log') for (const way of [1, -1]) for (let x = p.cam[0] + 60, next = 0; x < p.cam[0] + 360; x += 3) {
+        if (x < next) continue;
+        let z = 0, low = 1e9; for (let q = p.cam[2] - 110; q < p.cam[2] + 110; q += 5) { const h = island.heightAt(x, q); if (h < low) { low = h; z = q; } }
+        let k = 0; while (k < 80 && island.heightAt(x, z + way * 7) - island.heightAt(x, z) < 8) { z += way * 1.5; k++; }
+        // (and in the bed of the wash, what floods have rolled there, along its two sides)
+        for (let i = 0; i < 2 * many; i++) { const u = x + (rnd() - 0.5) * 12, v = z - way * k * 1.5 * lerp(0.35, 1, rnd()); if (island.heightAt(u, v) < 6.5 && Math.hypot(u - p.cam[0], v - p.cam[2]) > 60) cluster(u, v, broken(0.4, 1.7), 5, WORN, { sink: 0.4, tumble: 0.3 }); }
+        next = x + lerp(9, 30, rnd() ** 1.5); if (k >= 80 || island.strataAt(x, z) < 0.5 || Math.hypot(x - p.cam[0], z - p.cam[2]) < 45) continue;
+        const heap = lerp(1.9, 4.4, rnd() ** 1.5), n = Math.round(lerp(12, 26, rnd()) * many);
+        for (let i = 0; i < n; i++) {
+            const f = i / n, s = heap * lerp(1, 0.12, f ** 0.55) * lerp(0.75, 1.2, rnd()), out = -way * (heap * (0.35 + 2.4 * f * rnd()) + 1.2), a = (rnd() - 0.5) * heap * (1.4 + 3.6 * f);
+            put(x + a, z + out, s, [SHAPE.block, SHAPE.slab, SHAPE.split, SHAPE.block], { anywhere: true, sink: 0.2, tumble: 0.6 });
+        }
     }
     // The crater's rim, to both sides of whoever stands on it: the edge is always breaking off
     deal(2003);
