@@ -257,6 +257,11 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
         // the height under the chunk, at the lattice's own spacing
         const margin = Math.ceil(REACH / v) + 1, w = S + 2 * margin, hh = new Float32Array(w * w);
         for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const x = xo + (i - margin) * v, z = zo + (j - margin) * v; const k = smoothstep(0.0, 0.4, lin(K, x, z)); hh[j * w + i] = (k > 0.999 ? smooth(x, z) : k < 0.001 ? lin(H, x, z) : lerp(lin(H, x, z), smooth(x, z), k)) + island.detailAt(x, z); }
+        // (Cut as coarsely as a phone has it, what stands up alone on the great stack is a horn one cube wide: off it comes.)
+        if (scale > 1 && lookedAt(x0 + SIDE / 2, z0 + SIDE / 2)) {
+            const pass = (src, pick) => { const out = Float32Array.from(src); for (let j = 1; j < w - 1; j++) for (let i = 1; i < w - 1; i++) { let m = src[j * w + i]; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) m = pick(m, src[(j + b) * w + i + a]); out[j * w + i] = m; } return out; };
+            const cut = pass(pass(hh, Math.min), Math.max); for (let i = 0; i < hh.length; i++) hh[i] = Math.min(hh[i], cut[i]);
+        }
         const hAt = (fx, fz) => { fx += margin; fz += margin; if (fx < 0) fx = 0; else if (fx > w - 1.001) fx = w - 1.001; if (fz < 0) fz = 0; else if (fz > w - 1.001) fz = w - 1.001; const i = fx | 0, j = fz | 0, a = fx - i, b = fz - j, o = j * w + i; return (hh[o] * (1 - a) + hh[o + 1] * a) * (1 - b) + (hh[o + w] * (1 - a) + hh[o + w + 1] * a) * b; };
         let lo = 1e9, hi = -1e9;
         for (const h of hh) { if (h < lo) lo = h; if (h > hi) hi = h; }
