@@ -143,7 +143,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             const far = floor(clamp(log2(dist.div(38.0)).div(1.585), 0.0, 3.0).add(grainAt(6))).toConst(), size = pow(3.0, far).mul(9.5).toConst();
             const bs = bedOf(sed, bent), bl = bedOf(lav, bent);
             // the lower part of a lava flow is split into upright columns: there the basalt's long joints are stood on end
-            const upright = isLava.mul(step(0.45, bl.a.z)).mul(step(bent.sub(bl.a.x).div(bl.a.y.sub(bl.a.x)).add(ns.r.sub(0.5).mul(0.3)), 0.66)).toConst();
+            const upright = isLava.mul(step(vDist, 78.0)).mul(step(0.45, bl.a.z)).mul(step(bent.sub(bl.a.x).div(bl.a.y.sub(bl.a.x)).add(ns.r.sub(0.5).mul(0.3)), 0.66)).toConst();
             const stand = (v) => mix(v, vec2(v.y, v.x.negate()), upright);
             const at = vec2(dot(xz, T), bent.negate()).toConst();
             const face = (tile, k) => {
@@ -169,7 +169,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             rc.assign(rc.div(mean).mul(bedC));
             // The skin cannot be as sharp as the edge of a bed. So each bed gets its light here: a bank is brightest
             // along its worn upper edge, and what lies just under it is in its shade.
-            const bed = mix(bs.a, bl.a, isLava).toConst(), bedded = max(isSed, isLava).toConst();
+            const bed = mix(bs.a, bl.a, isLava).toConst(), bedded = max(isSed, isLava.mul(smoothstep(86.0, 72.0, vDist))).toConst();
             const under1 = bed.y.sub(bent).toConst(), above = bent.sub(bed.x).toConst(), firm = smoothstep(0.3, 0.6, bed.z).toConst();
             const ragged = ns.b.sub(0.5).mul(0.5).add(rh.sub(0.5).mul(0.35)).toConst(), sharp = clamp(dist.mul(0.004), 0.1, 1.2).toConst();
             const shade = exp(max(under1.add(ragged), 0.0).div(sharp.add(0.4)).negate()).mul(float(1).sub(firm)).add(exp(max(above.add(ragged), 0.0).div(sharp.add(0.12)).negate()).mul(firm).mul(0.5)).mul(bedded).toConst();

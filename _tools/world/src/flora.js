@@ -599,7 +599,7 @@ function rockGeometry(seed, detail = 3) {
 }
 
 // ---- the system ----------------------------------------------------------------
-export function createFlora({ island, places, quality, atmosphere, terrain, noiseTex, rockTex, keepClear = [], bare = false, photo = null, sunlight = null, footprints = null }) {
+export function createFlora({ island, places, quality, atmosphere, terrain, noiseTex, rockTex, keepClear = [], bare = false, photo = null, sunlight = null, footprints = null, stones = true }) {
     const group = new THREE.Group(); group.name = 'flora';
     const atlas = paintAtlas(photo);
     const species = buildSpecies(4242, quality.post >= 2);
@@ -882,13 +882,13 @@ export function createFlora({ island, places, quality, atmosphere, terrain, nois
             if (r < 0.38) push(rnd() < 0.5 ? lists.shrub0 : lists.shrub1, x, h - 0.05, z, lerp(0.6, 1.5, rnd()), rnd() * 6.283, rnd(), lerp(0.75, 1.1, rnd()), rnd());
             else push(rnd() < 0.72 ? lists.cycad0 : lists.cycad1, x, h - 0.08, z, lerp(0.6, 1.3, rnd()), rnd() * 6.283, rnd(), lerp(0.75, 1.1, rnd()), rnd());
         });
-        // rocks: more on steep and bare ground
-        ring(1.9, Math.min(ZR, 40), (x, z) => {
+        // rocks: more on steep and bare ground (none if rocks.js has laid the scanned ones)
+        if (stones) ring(1.9, Math.min(ZR, 40), (x, z) => {
             const h = island.heightAt(x, z); if (h < -0.3 || island.slopeAt(x, z) > 0.22 || rnd() > 0.2 + 0.5 * island.strataAt(x, z) + 0.4 * island.volcanicAt(x, z) || blocked(x, z, 0)) return;
             const q = rnd(), sz = lerp(0.05, 0.3, q * q); push(lists.rock2, x, h - sz * 0.3, z, sz, rnd() * 6.283, cl(island.vegAt(x, z) * 1.5, 0, 1), lerp(0.8, 1.15, rnd()), Math.max(island.strataAt(x, z), h < 7 && Math.hypot(x * 0.93, z * 1.04) > 620 ? 0.9 : 0));
             if (footprints && sz > 0.17) footprints.add(x, z, sz * 0.8);
         });
-        ring(5.2, ZR + 10, (x, z) => {
+        if (stones) ring(5.2, ZR + 10, (x, z) => {
             const h = island.heightAt(x, z); if (h < -0.4 || nearRex(x, z, 8)) return;
             const slope = island.slopeAt(x, z);
             if (slope > 0.24) return;

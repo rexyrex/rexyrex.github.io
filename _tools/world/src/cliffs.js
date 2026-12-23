@@ -11,27 +11,13 @@
 // a slope skin and ground lie on each other, the ground a finger higher.
 import * as THREE from 'three/webgpu';
 import { attribute, varying } from 'three/tsl';
-import { WORLD } from './island.js';
+import { WORLD, VOLCANO, cells } from './island.js';
 import { clamp, lerp, smoothstep, perlin2, fbm2, ridged2, hash2 } from './noise.js';
 import { SEDIMENT, LAVA, BEND, bedAt } from './beds.js';
 import { sampleWrap } from './textures.js';
 
 const HALF = WORLD / 2, SIDE = 24, TILE = 3;  // metres along the side of a chunk; chunks along the side of a mesh
 const REACH = 3.4;                           // the furthest a carving moves the face, metres
-
-// nearest and second nearest of a scatter of points, and which it was: [f1, f2, id]
-const _v = [0, 0, 0];
-function cells(x, z, seed) {
-    const xi = Math.floor(x), zi = Math.floor(z);
-    let a = 9, b = 9, id = 0;
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
-        const cx = xi + i, cz = zi + j, h = hash2(cx, cz, seed), h2 = (h * 977.13) % 1;
-        const dx = cx + 0.12 + 0.76 * h - x, dz = cz + 0.12 + 0.76 * h2 - z, d = dx * dx + dz * dz;
-        if (d < a) { b = a; a = d; id = (h * 311.7) % 1; } else if (d < b) b = d;
-    }
-    _v[0] = Math.sqrt(a); _v[1] = Math.sqrt(b); _v[2] = id;
-    return _v;
-}
 
 // ---- how each kind of rock is carved ---------------------------------------------------------------------
 // Each is given a column (x, z) once and returns a function of height: metres the face stands out (+) or is
@@ -186,7 +172,7 @@ export function carveCliffs({ island, noiseTex, places, quality }) {
             let carve = null;
             if (r) {
                 const st = island.strataAt(x, z), vo = island.volcanicAt(x, z), bend = bendAt(x, z);
-                carve = vo > 0.42 ? flow(x, z, bend) : st > 0.4 ? sediment(x, z, bend) : slabs(x, z);
+                carve = vo > 0.42 && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 78 ? flow(x, z, bend) : st > 0.4 ? sediment(x, z, bend) : slabs(x, z);
             }
             for (let y = 0; y < ny; y++) {
                 const wy = y0 + y * v, o = c + y * S * S;

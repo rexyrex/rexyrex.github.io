@@ -2,7 +2,7 @@
 // no three.js, so it also runs in Node (see ../relief.mjs).
 //
 // Axes: +x east, +z south, +y up, metres. Sea level is y = 0.
-import { clamp, lerp, smoothstep, smin, smax, fbm2, ridged2, perlin2, polyDist, hash2 } from './noise.js';
+import { clamp, lerp, smoothstep, smin, smax, fbm2, ridged2, perlin2, polyDist, hash2, mulberry32 } from './noise.js';
 
 export const WORLD = 2560;          // side of the square the heightmap covers
 export const SEA_FLOOR = -62;
@@ -31,6 +31,20 @@ export const SITES = {
     index: { x: 0, z: 0 },
     contact: { x: 150, z: 700 },
 };
+
+// nearest and second nearest of a scatter of points, and which it was: [f1, f2, id]
+const _v = [0, 0, 0];
+export function cells(x, z, seed) {
+    const xi = Math.floor(x), zi = Math.floor(z);
+    let a = 9, b = 9, id = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+        const cx = xi + i, cz = zi + j, h = hash2(cx, cz, seed), h2 = (h * 977.13) % 1;
+        const dx = cx + 0.12 + 0.76 * h - x, dz = cz + 0.12 + 0.76 * h2 - z, d = dx * dx + dz * dz;
+        if (d < a) { b = a; a = d; id = (h * 311.7) % 1; } else if (d < b) b = d;
+    }
+    _v[0] = Math.sqrt(a); _v[1] = Math.sqrt(b); _v[2] = id;
+    return _v;
+}
 
 const coastNoise = (x, z) => {
     const a = Math.atan2(z, x);
@@ -119,10 +133,11 @@ export function shapeHeight(x, z) {
                 const an = Math.atan2(z - sz, x - sx);
                 const wob = 1 + 0.3 * fbm2(Math.cos(an) * 1.6 + sx, Math.sin(an) * 1.6 + sz, 3) + 0.08 * perlin2(x / 3.1, z / 3.1);
                 const q = ds / (r * wob) * (1 + 0.1 * perlin2(x / 2.9 + sz, z / 2.9));
-                // three steps up: a broad foot, a shoulder, the head
-                // sheer sides, a broken top that leans, a shoulder part-way up one side
-                const lean = 1 + 0.25 * Math.cos(an - sx);
-                const pillar = top * lean * (0.78 * smoothstep(1.0, 0.8, q) + 0.22 * smoothstep(0.62, 0.42, q)) + 4 * fbm2(x / 9 + sx, z / 9, 3) * smoothstep(1.0, 0.7, q);
+                // Sheer sides and a broken crown: the stack is split from top to bottom by joints, and each of the
+                // pillars between them has lost a different length off its head.
+                const lean = 1 + 0.25 * Math.cos(an - sx), c = cells(x / (r * 0.44) + sx, z / (r * 0.44), 17);
+                const lost = (0.08 + 0.5 * c[2] * c[2]) * smoothstep(0.12, 0.62, q) + 0.1 * (1 - smoothstep(0.02, 0.2, c[1] - c[0]));
+                const pillar = top * lean * (1 - lost) * smoothstep(1.0, 0.84, q) + 3 * fbm2(x / 9 + sx, z / 9, 3) * smoothstep(1.0, 0.7, q);
                 // a low broken shelf at its foot, awash
                 // (which falls away into deep water well inside the reach of this stack, and not in a ring:
                 // a shelf that ended where the arithmetic does showed from the air as a pale disc)
@@ -156,8 +171,11 @@ export function shapeHeight(x, z) {
             const terraced = (Math.floor(q) + smoothstep(0.62, 0.92, f)) * step + 1.6 * fbm2(x / 20, z / 20, 2);
             h = lerp(h, terraced, m);
             const dc = polyDist(x, z, CANYON)[0];
-            const wall = 20 + 7 * perlin2(x / 37, z / 37);
-            h = lerp(h, Math.min(h, 3.2 + 0.9 * fbm2(x / 12, z / 12, 2) + 0.03 * dc), m * smoothstep(wall + 9, wall - 4, dc));
+            // the walls stand back in bays with buttresses between them (not where the stop's camera looks in from),
+            // and what has fallen off them lies in fans along their feet
+            const bay = smoothstep(38, 80, Math.hypot(x - 300, z - 484)), wall = 20 + 7 * perlin2(x / 37, z / 37) + bay * (11 * smoothstep(0.42, 0.8, ridged2(x / 41 + 3, z / 41, 2)) - 2);
+            const fan = (1.6 + 5 * smoothstep(-0.1, 0.5, fbm2(x / 26 + 8, z / 26, 2))) * smoothstep(wall - 11, wall - 1, dc) * bay;
+            h = lerp(h, Math.min(h, 3.2 + 0.9 * fbm2(x / 12, z / 12, 2) + 0.03 * dc + fan), m * smoothstep(wall + 9, wall - 4, dc));
         }
     }
 
@@ -226,7 +244,46 @@ export function createIsland(N = 1024) {
     };
     island.slopeAt = (x, z) => { const n = island.normalAt(x, z, _n); return 1 - n[1]; };
 
+    // Rain on the mountain. Drops are let fall on the volcano's flanks and run down them, each taking up ground
+    // where it runs fast and dropping it where it slows; some tens of thousands of them cut the gullies, and the
+    // gullies the drops after them run in, which no formula for a slope does. Not on the crater's rim, nor
+    // anywhere near a place something stands.
+    const rain = () => {
+        const reach = 400, sites = Object.values(SITES).filter((s) => s !== SITES.games && s !== SITES.index), rnd = mulberry32(515);
+        const free = (x, z) => {
+            const d = Math.hypot(x - VOLCANO.x, z - VOLCANO.z); let k = smoothstep(78, 104, d) * smoothstep(reach, 300, d);
+            if (k > 0) for (const s of sites) k *= smoothstep(56, 100, Math.hypot(x - s.x, z - s.z));
+            return k > 0 ? k * smoothstep(50, 110, polyDist(x, z, RIVER)[0]) : 0;
+        };
+        const i0 = Math.floor((VOLCANO.x - reach + half) / cell), j0 = Math.floor((VOLCANO.z - reach + half) / cell), W = Math.ceil(2 * reach / cell);
+        const mask = new Float32Array(W * W), H = new Float32Array(W * W);
+        for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { mask[j * W + i] = free((i + i0) * cell - half, (j + j0) * cell - half); H[j * W + i] = height[(j + j0) * N + i + i0]; }
+        const drops = Math.round(46000 * Math.pow(N / 1024, 2)), top = W - 3;
+        for (let n = 0; n < drops; n++) {
+            const a = rnd() * 6.283, r = (80 + 250 * Math.sqrt(rnd())) / cell;
+            let x = W / 2 + Math.cos(a) * r, z = W / 2 + Math.sin(a) * r, dx = 0, dz = 0, v = 1, w = 1, load = 0;
+            for (let t = 0; t < 46; t++) {
+                const i = x | 0, j = z | 0; if (i < 2 || j < 2 || i > top || j > top) break;
+                const u = x - i, q = z - j, o = j * W + i, a0 = H[o], b0 = H[o + 1], c0 = H[o + W], d0 = H[o + W + 1];
+                const gx = (b0 - a0) * (1 - q) + (d0 - c0) * q, gz = (c0 - a0) * (1 - u) + (d0 - b0) * u, h = (a0 * (1 - u) + b0 * u) * (1 - q) + (c0 * (1 - u) + d0 * u) * q;
+                dx = dx * 0.25 - gx * 0.75; dz = dz * 0.25 - gz * 0.75; const l = Math.hypot(dx, dz); if (l < 1e-4) break; dx /= l; dz /= l;
+                const nx = x + dx, nz = z + dz, i1 = nx | 0, j1 = nz | 0; if (i1 < 2 || j1 < 2 || i1 > top || j1 > top) break;
+                const u1 = nx - i1, q1 = nz - j1, p = j1 * W + i1, fall = (H[p] * (1 - u1) + H[p + 1] * u1) * (1 - q1) + (H[p + W] * (1 - u1) + H[p + W + 1] * u1) * q1 - h;
+                const can = Math.max(-fall, 0.02) * v * w * 2.2, m = mask[o];
+                if (load > can || fall > 0) { const g = fall > 0 ? Math.min(fall, load) : (load - can) * 0.25; load -= g; const k = g * m; H[o] += k * (1 - u) * (1 - q); H[o + 1] += k * u * (1 - q); H[o + W] += k * (1 - u) * q; H[o + W + 1] += k * u * q; }
+                else {
+                    const g = Math.min((can - load) * 0.3, -fall), k = g * m; load += g;
+                    // (taken from a little round about as well, or a gully is a slot one cell wide)
+                    H[o] -= k * 0.2; H[o + 1] -= k * 0.2; H[o + W] -= k * 0.2; H[o + W + 1] -= k * 0.2; H[o - 1] -= k * 0.05; H[o - W] -= k * 0.05; H[o + 2] -= k * 0.05; H[o + 2 * W] -= k * 0.05;
+                }
+                v = Math.sqrt(Math.max(0.01, v * v * 0.9 - fall * 0.5)); w *= 0.975; x = nx; z = nz;
+            }
+        }
+        for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) if (mask[j * W + i] > 0) height[(j + j0) * N + i + i0] = H[j * W + i];
+    };
+
     island.finish = () => {
+        rain();
         const A = new Uint8Array(N * N * 4), B = new Uint8Array(N * N * 4);
         // blurred height for large-scale occlusion (two box blurs)
         const blur = boxBlur(boxBlur(height, N, 7), N, 7);

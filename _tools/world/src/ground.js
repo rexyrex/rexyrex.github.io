@@ -14,7 +14,7 @@ export const LAYER = { litter: 0, soil: 1, grass: 2, gravel: 3, sand: 4, mud: 5,
 export const LAYERS = 10;
 const VERSION = 1;
 
-const fetchImage = (url, ms) => new Promise((resolve) => {
+export const fetchImage = (url, ms) => new Promise((resolve) => {
     const img = new Image(); let done = false;
     const end = (v) => { if (!done) { done = true; resolve(v); } };
     img.decoding = 'async';
@@ -24,7 +24,7 @@ const fetchImage = (url, ms) => new Promise((resolve) => {
     img.src = url;
 });
 
-const arrayTexture = (data, s, layers, srgb, aniso) => {
+export const arrayTexture = (data, s, layers, srgb, aniso) => {
     const t = new THREE.DataArrayTexture(data, s, s, layers);
     t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso;
