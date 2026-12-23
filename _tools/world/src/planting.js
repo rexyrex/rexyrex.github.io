@@ -21,9 +21,10 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
     // nor may anything taller than the grass stand between a stop's camera and its animal
     const lines = stops.filter((p) => p.rex).map((p) => { const dx = p.rex.x - p.cam[0], dz = p.rex.z - p.cam[2], l = Math.hypot(dx, dz) || 1; return [p.cam[0], p.cam[2], dx / l, dz / l, l]; });
     const inWay = (x, z) => { for (const [cx, cz, dx, dz, l] of lines) { const px = x - cx, pz = z - cz, t = px * dx + pz * dz; if (t > -1 && t < l + 4 && Math.abs(px * dz - pz * dx) < 3.5 + t * 0.07) return true; } return false; };
-    // At the standing stones the rex holds its head up against the wood: no trunk stands just behind it, or it wears the boughs as antlers.
-    const henge = stops.find((p) => p.pose === 'henge'), HEAD = [0.689, 0.725];
-    const antlers = (x, z) => { if (!henge) return false; const px = x - henge.cam[0], pz = z - henge.cam[2], t = px * HEAD[0] + pz * HEAD[1]; return t > 20 && t < 130 && Math.abs(px * HEAD[1] - pz * HEAD[0]) < 1.5 + t * 0.035; };
+    // At the standing stones the rex holds its head up against the wood, and at the laptop, on an upright screen, against
+    // the sky: no trunk stands just behind it, or it wears the boughs as antlers. (Which way its head is from the camera.)
+    const heads = [['henge', 0.689, 0.725], ['typing', 0.013, 1]].map(([pose, dx, dz]) => [stops.find((p) => p.pose === pose), dx, dz]).filter((q) => q[0]);
+    const antlers = (x, z) => heads.some(([p, dx, dz]) => { const px = x - p.cam[0], pz = z - p.cam[2], t = px * dx + pz * dz; return t > 20 && t < 130 && Math.abs(px * dz - pz * dx) < 1.5 + t * 0.035; });
     const PALM = ['palm0', 'palm1', 'palm2'], FERN = ['fern0', 'fern1', 'fern2'], SHAPE = { fir0: 'conifer', fir1: 'conifer', fir2: 'conifer', spruce0: 'conifer', spruce1: 'conifer', giant: 'conifer', shore0: 'broadleaf', shore1: 'broadleaf', ash: 'broadleaf', laurel: 'broadleaf', gnarl: 'broadleaf', palm0: 'palm', palm1: 'palm', palm2: 'palm', fern0: 'treeFern', fern1: 'treeFern', fern2: 'treeFern' };
     const stand = (x, z) => 0.5 + 0.5 * fbm2(x / 75 + 11, z / 75 - 4, 3);       // stands and glades
     // What kind of wood it is here. Trees keep to their own: firs and spruces hold the slopes, broad crowns the hollows and
