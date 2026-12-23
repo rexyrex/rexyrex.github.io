@@ -1,0 +1,140 @@
+// The lava lake in the crater. What floats on it is a skin of cooled rock, broken into rafts that drift and turn
+// against each other; the melt shows only where two of them part, as a thin line that runs from yellow through
+// orange to a red too dull to see within a hand's breadth. Everything that glows here is given a temperature,
+// and the colour and the brightness both come from that. In a few places the melt wells up, breaks the skin
+// small and throws clots of itself into the air. All of it is worked out from the island's clock.
+import * as THREE from 'three/webgpu';
+import {
+    Fn, attribute, texture, vec2, vec3, vec4, float, mix, max, min, abs, normalize, dot, cross, sin, cos, exp, length, floor, fract, select, step, int, dFdx, dFdy, lights, property,
+    positionGeometry, positionWorld, cameraPosition, cameraViewMatrix, uv, saturate, varying,
+} from 'three/tsl';
+import { smoothstep, time } from './tsl.js';
+import { mulberry32, lerp } from './noise.js';
+import { VOLCANO } from './island.js';
+import { createSparks } from './fx.js';
+import { CRUST, bent, toView } from './kit.js';
+
+// what a body at T kelvin sends out: red first, then green; blue hardly at all below 1500. (1 = red at 1400)
+const glowOf = (T) => { const k = exp(float(1 / 1400).sub(max(T, 500).reciprocal()).mul(23980)), g = T.sub(1000).mul(0.00036).add(0.055).clamp(0.02, 0.5); return vec3(k, k.mul(g), k.mul(g).mul(g).mul(0.42)); };
+const hash2 = Fn(([p]) => fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))).mul(43758.5453)));
+
+// rafts: the plane shared out among points that wander. xy: which one this is, z: how far its edge is (in cells),
+// and the way from here to its middle
+const rafts = (p, rate) => {
+    const c = floor(p).toVar(), f = fract(p).toVar(), near = float(9).toVar(), way = vec2(0).toVar(), id = vec2(0).toVar(), edge = float(9).toVar();
+    const spot = (i, j) => { const g = vec2(i, j), h = hash2(c.add(g)); return g.add(0.5).add(sin(h.mul(6.2831).add(time.mul(h.yx.add(0.4)).mul(rate))).mul(0.36)).sub(f); };
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const o = spot(i, j).toVar(), d = dot(o, o).toVar(), is = d.lessThan(near); way.assign(select(is, o, way)); id.assign(select(is, c.add(vec2(i, j)), id)); near.assign(min(near, d)); }
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const o = spot(i, j).toVar(), a = o.sub(way).toVar(), l = dot(a, a); edge.assign(min(edge, select(l.greaterThan(1e-5), dot(o.add(way).mul(0.5), a.div(l.max(1e-5).sqrt())), 9))); }
+    return { id, edge, way };
+};
+
+export function createLava({ island, terrain, quality, surf, noiseTex, uActivity, skyLights }) {
+    const group = new THREE.Group(); group.name = 'lava';
+    const ground = (x, z) => island.heightAt(x, z), rnd = mulberry32(1669), X = VOLCANO.x, Z = VOLCANO.z, fine = quality.post > 0;
+    let y = -1e9; for (let a = 0; a < 6.283; a += 0.3) for (const r of [0, 10, 20, 30, 36]) y = Math.max(y, ground(X + Math.cos(a) * r, Z + Math.sin(a) * r));
+    y += 0.9;                                            // over the highest point of the floor: the lake covers it all and meets the walls
+    // where the melt comes up: x, z from the middle, how wide, how strong
+    const WELLS = [[15, 9, 4.4, 1], [-14, -11, 3.4, 0.8], [-4, 21, 3.0, 0.68]];
+
+    const m = new THREE.MeshStandardNodeMaterial(); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4;
+    const q = positionWorld.xz.sub(vec2(X, Z));
+    const cover = float(y).sub(terrain.gridHeight(positionWorld.xz)).toVar();              // how deep it stands over the rock here
+    // (it thins away to nothing at its shore: the ground far off is drawn in big triangles, and a lake that
+    // ended in a line would end along their edges)
+    // (and how far off the shore is: the floor shelves gently in places, where the same depth means something else)
+    const dip = vec2(terrain.gridHeight(positionWorld.xz.add(vec2(1.5, 0))).add(cover).sub(y), terrain.gridHeight(positionWorld.xz.add(vec2(0, 1.5))).add(cover).sub(y)).div(1.5), offShore = cover.div(length(dip).max(0.12)).toVar();
+    m.transparent = true; m.opacityNode = smoothstep(0.12, 0.7, cover); m.maskNode = cover.greaterThan(0.05);
+
+    const leaning = property('vec3', 'lavaLean');
+    const lake = Fn(() => {
+        // the whole skin drifts to the south-east, and swirls slowly as it goes
+        const at = q.sub(vec2(0.11, 0.07).mul(time)), sw = texture(noiseTex, q.mul(0.0052).add(vec2(time.mul(0.0011), time.mul(-0.0008)))).rg.sub(0.5);
+        const base = at.add(sw.mul(9.0)).toVar();
+        // a tear does not run straight: it zigzags, in big steps and small
+        const z1 = texture(noiseTex, base.mul(0.031)).rg.sub(0.5), z2 = texture(noiseTex, base.mul(0.117)).gr.sub(0.5), z3 = texture(noiseTex, base.mul(0.46)).gr.sub(0.5);
+        const torn = base.add(z1.mul(5.2)).add(z2.mul(1.9)).add(z3.mul(0.55)).toVar();
+        const well = float(0).toVar(); for (const [wx, wz, r, k] of WELLS) well.assign(max(well, smoothstep(r * 2.6, r * 0.25, length(q.sub(vec2(wx, wz)).add(sw.mul(7.0)))).mul(k)));
+        const CELL = 9.5, A = rafts(torn.div(CELL), 0.055), dA = A.edge.mul(CELL).max(0).toVar();
+        const h = hash2(A.id).toVar(), h2 = hash2(A.id.add(17.3)).toVar();
+        // how lively a stretch of seam is: some are open and running, some have closed and gone dark
+        const life = texture(noiseTex, base.mul(0.0125).add(vec2(time.mul(0.0017), 0.31))).r, open = smoothstep(0.3, 0.62, life.add(well.mul(0.35))).toVar();
+        // near a well the skin is young and breaks small
+        let dB = float(9);
+        if (fine) { const B = rafts(torn.add(z2.mul(1.2)).div(2.7), 0.16); dB = B.edge.mul(2.7).max(0); }
+        const young = saturate(well.mul(1.15).add(exp(dA.mul(-0.55)).mul(open).mul(0.55))).toVar();
+
+        // the skin: each raft carries its own piece of it, turned its own way
+        const a = h.x.mul(6.2831).add(sin(time.mul(0.013).add(h.y.mul(40))).mul(0.14)), cs = cos(a), sn = sin(a), turn = (v) => vec2(v.x.mul(cs).sub(v.y.mul(sn)), v.x.mul(sn).add(v.y.mul(cs)));
+        const S = 0.115, rel = base.sub(A.id.add(0.5).mul(CELL)), uvA = turn(rel).mul(S).add(h2.mul(7));
+        let skin = vec4(0.5, 0, 0.4, 0.5), lean = vec2(0, 0);
+        if (surf.kit) {
+            const gx = turn(dFdx(base)).mul(S * 0.6), gy = turn(dFdy(base)).mul(S * 0.6), K = surf.kit;
+            skin = texture(K.tilesC, uvA).depth(int(CRUST)).grad(gx, gy).toVar();
+            const b = texture(K.tilesN, uvA).depth(int(CRUST)).grad(gx, gy).rg.mul(2).sub(1); lean = vec2(b.x.mul(cs).add(b.y.mul(sn)), b.y.mul(cs).sub(b.x.mul(sn)));
+        } else { const r = texture(noiseTex, uvA.mul(2.0)); skin = vec4(r.g, smoothstep(0.12, 0.04, r.a), r.r, r.g); }
+
+        // ---- how hot. The melt itself is at 1420 K; skin over it loses heat by the minute
+        const w = mix(0.07, 0.55, open.mul(open)).mul(mix(0.5, 1.5, z3.x.add(0.5))).add(well.mul(0.35));
+        const seam = exp(dA.div(w).negate().mul(1.15)), warm = exp(dA.mul(-0.95)).mul(open);
+        const small = smoothstep(0.2, 0.0, dB).mul(smoothstep(0.35, 0.95, young.add(z2.y.mul(0.8))));
+        // (cracks of the skin itself: they glow where it is thin)
+        const tear = skin.y.mul(saturate(young.mul(1.4).sub(0.12)));
+        const roil = texture(noiseTex, q.mul(0.09).add(sw.mul(3.0)).add(vec2(time.mul(0.021), time.mul(-0.034)))).g;
+        const spill = smoothstep(0.62, 1.05, well.add(roil.mul(0.75)).sub(0.12)).mul(mix(1.0, 0.5, smoothstep(0.12, 0.75, dB.add(skin.x.sub(0.5).mul(0.5)))));
+        const heat = max(max(seam.mul(mix(0.78, 1.0, open)), small.mul(0.86)), max(tear.mul(0.8), max(warm.mul(0.42).mul(mix(0.7, 1.2, skin.x)), spill.mul(mix(0.78, 1.0, roil))))).toVar();
+        // against the walls it is sucked under: a ragged bright line, spitting
+        const lick = texture(noiseTex, positionWorld.xz.mul(0.13).add(vec2(time.mul(0.05), time.mul(0.037)))).g, shore = smoothstep(1.5, 0.35, offShore.add(lick.sub(0.5).mul(2.2))).mul(smoothstep(0.42, 0.7, lick.add(life.mul(0.35)).sub(0.05)));
+        heat.assign(max(heat.mul(smoothstep(0.1, 0.9, cover)), shore.mul(0.93)));
+        leaning.assign(vec3(lean.x, 0, lean.y).mul(1.25).add(vec3(z1.x, 0, z1.y).mul(0.35)).add(vec3(A.way.x, 0, A.way.y).mul(-0.22).mul(smoothstep(1.6, 0.0, dA))));
+        const T = mix(float(640), float(1420), heat.pow(0.8));
+        return vec4(T, dA, skin.x, h.y).toVar();
+    });
+    // (the picture is needed for the colour, the lean and the glow: all three are read out of one pass)
+    const L = lake().toVar();
+    const plateTone = mix(0.35, 1.45, L.w), rim = smoothstep(1.3, 0.15, L.y);
+    // fresh skin is black glass, old skin is dull and has gone silver
+    m.colorNode = mix(vec3(0.012, 0.0105, 0.0105), vec3(0.062, 0.058, 0.056), L.z.mul(plateTone)).mul(mix(1.0, 0.55, rim));
+    m.roughnessNode = mix(float(0.42), float(0.78), L.z);
+    m.normalNode = toView(bent(vec3(0, 1, 0), leaning.add(L.x.mul(0)), 1.0));
+    if (skyLights) m.lightsNode = lights(skyLights);                                       // (lit by the sky alone: the lamp that reddens the walls hangs right over it)
+    m.emissiveNode = glowOf(L.x).mul(uActivity.mul(9).add(9));
+    const g = new THREE.CircleGeometry(58, 64); g.rotateX(-Math.PI / 2);
+    const mesh = new THREE.Mesh(g, m); mesh.position.set(X, y, Z); mesh.name = 'lake'; group.add(mesh);
+
+    // ---- clots thrown up where it wells: flung, drawn out by their speed, going from yellow to a dull red as they fall
+    if (fine) {
+        const N = quality.post > 1 ? 330 : 150, quad = new THREE.PlaneGeometry(2, 2), geo = new THREE.InstancedBufferGeometry(); geo.index = quad.index; geo.setAttribute('position', quad.attributes.position); geo.setAttribute('uv', quad.attributes.uv);
+        const sd = new Float32Array(N * 4), wl = new Float32Array(N * 4);
+        for (let i = 0; i < N; i++) { const k = WELLS[i % 9 < 5 ? 0 : i % 9 < 7 ? 1 : 2]; for (let j = 0; j < 4; j++) sd[i * 4 + j] = rnd(); wl.set([k[0], k[1], k[2], k[3]], i * 4); }
+        geo.setAttribute('sd', new THREE.InstancedBufferAttribute(sd, 4)); geo.setAttribute('wl', new THREE.InstancedBufferAttribute(wl, 4)); geo.instanceCount = N; geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(X, y, Z), 60);
+        const s = attribute('sd', 'vec4'), k = attribute('wl', 'vec4'), life = s.w.mul(1.1).add(1.5), turn = time.div(life).add(s.x), n = floor(turn), t = fract(turn).mul(life);
+        const r = hash2(vec2(n, s.y.mul(91.7))), r2 = hash2(vec2(n.add(0.5), s.z.mul(57.3)));
+        // each well breathes: now it only spits, now it stands up
+        const breath = sin(time.mul(0.9).add(k.x)).mul(0.35).add(sin(time.mul(2.3).add(k.y)).mul(0.25)).add(0.6).max(0.12), up = mix(4.5, 14.5, r.x.mul(r.x)).mul(k.w.mul(0.45).add(0.6)).mul(breath.mul(0.5).add(0.62));
+        const ang = r.y.mul(6.2831), side = mix(0.3, 3.4, r2.x.mul(r2.x)), v0 = vec3(cos(ang).mul(side), up, sin(ang).mul(side)), from = vec3(k.x.add(X), y, k.y.add(Z)).add(vec3(cos(ang), 0, sin(ang)).mul(r2.y.mul(k.z).mul(0.24)));
+        const vel = v0.sub(vec3(0, 9.8, 0).mul(t)), p = from.add(v0.mul(t)).sub(vec3(0, 4.9, 0).mul(t.mul(t)));
+        const toEye = normalize(cameraPosition.sub(p)), alongV = normalize(vel.sub(toEye.mul(dot(vel, toEye))).add(vec3(0, 1e-4, 0))), across = normalize(cross(alongV, toEye));
+        const size = mix(0.07, 0.42, s.z.mul(s.z)).mul(k.w.mul(0.5).add(0.5)), alive = step(float(y).sub(0.15), p.y);
+        const cm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }); cm.fog = false;
+        cm.positionNode = p.add(across.mul(positionGeometry.x.mul(size))).add(alongV.mul(positionGeometry.y.mul(size).mul(length(vel).mul(0.09).add(1.0)))).mul(alive);
+        const T = varying(float(1430).sub(t.mul(mix(150.0, 330.0, r.x)).mul(mix(1.6, 0.8, s.z)))), ragged = texture(noiseTex, uv().mul(0.35).add(s.xy)).g.sub(0.5), d = length(uv().sub(0.5).mul(2)).add(ragged.mul(1.3));
+        cm.colorNode = glowOf(T).mul(smoothstep(1.0, 0.55, d)).mul(uActivity.mul(8).add(8)); cm.opacityNode = float(1);
+        const clots = new THREE.Mesh(geo, cm); clots.renderOrder = 21; clots.name = 'clots'; group.add(clots);
+    }
+    // the air over it glows: a few soft sheets of light stacked above the lake, thinning as they rise
+    {
+        const gm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+        const r = length(uv().sub(0.5).mul(2.0)), lift = positionWorld.y.sub(y);
+        const wisp = texture(noiseTex, positionWorld.xz.mul(0.011).add(vec2(time.mul(0.006), lift.mul(0.02)))).r;
+        // (seen edge-on a sheet would show as a line: it fades as the eye comes level with it)
+        const edgeOn = smoothstep(0.03, 0.2, abs(normalize(cameraPosition.sub(positionWorld)).y));
+        gm.colorNode = vec3(1.0, 0.145, 0.013).mul(smoothstep(1.0, 0.1, r).pow(1.6)).mul(wisp.mul(1.1).add(0.3)).mul(exp(lift.mul(-0.07))).mul(edgeOn).mul(uActivity.mul(0.5).add(0.5)).mul(0.05);
+        gm.fog = false;
+        const sheet = new THREE.CircleGeometry(74, 40); sheet.rotateX(-Math.PI / 2);
+        for (const h of [1.5, 5, 10, 17, 26]) { const s = new THREE.Mesh(sheet, gm); s.position.set(X, y + h, Z); s.renderOrder = 19; s.frustumCulled = false; group.add(s); }
+    }
+    if (fine) group.add(createSparks({ count: quality.post >= 2 ? 700 : 260, origin: [X, y + 0.4, Z], radius: 44, height: 58, life: 8, size: 0.13, spread: 5.5, drift: [9, 3.5], gain: 7, amount: uActivity.mul(0.8).add(0.2), seed: 11 }));
+    const lamp = new THREE.PointLight(0xff7a2a, 0, 170, 2); lamp.position.set(X, y + 14, Z); group.add(lamp);
+    const update = (t) => { lamp.intensity = (21000 + 2500 * Math.sin(t * 0.6)) * (0.45 + 0.55 * uActivity.value); };
+    return { group, update, at: { x: X, y, z: Z } };
+}

@@ -13,6 +13,7 @@ import { mulberry32, lerp } from './noise.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { SITES, VOLCANO } from './island.js';
 import { surfaces } from './kit.js';
+import { createLava } from './lava.js';
 import { createKeyboard } from './keyboard.js';
 import { createSparks, createFlame, ember, reliefNormal } from './fx.js';
 
@@ -163,64 +164,10 @@ export function createProps({ island, places, quality, atmosphere, terrain, nois
     // ==== volcano: lava in the crater, smoke above =================================
     const uActivity = uniform(0.35);         // 0.35 at rest; 1 while the games portal answers
     {
-        let y = -1e9; for (let a = 0; a < 6.283; a += 0.4) for (const r of [0, 12, 24, 34]) y = Math.max(y, ground(VOLCANO.x + Math.cos(a) * r, VOLCANO.z + Math.sin(a) * r));
-        y = -1e9; for (let a = 0; a < 6.283; a += 0.3) for (const r of [0, 10, 20, 30, 36]) y = Math.max(y, ground(VOLCANO.x + Math.cos(a) * r, VOLCANO.z + Math.sin(a) * r));
-        y += 0.9;                                        // over the highest point of the floor: the lake covers it all and meets the walls
-        const g = new THREE.CircleGeometry(58, 64); g.rotateX(-Math.PI / 2);
-        const m = new THREE.MeshStandardNodeMaterial();
-        m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4;
-        const q = positionWorld.xz.sub(vec2(VOLCANO.x, VOLCANO.z));
-        // how deep the lava stands over the crater floor here: it is drawn only where it covers the rock
-        const cover = float(y).sub(terrain.gridHeight(positionWorld.xz));
-        // (it thins away to nothing at its shore: the ground far off is drawn in big triangles, and a lake that
-        // ended in a line would end along their edges)
-        m.transparent = true; m.opacityNode = smoothstep(0.2, 1.7, cover.add(texture(rockTex, q.mul(0.045)).b.sub(0.5).mul(1.3)));
-        m.maskNode = cover.greaterThan(0.1);
-        const shore = smoothstep(0.25, 1.4, cover);
-        // The lake: plates of cooled crust adrift on the melt, the seams between them incandescent. Where the
-        // lake wells up the crust is thin and broken small; toward the walls it has set.
-        const stir = texture(noiseTex, q.mul(0.006).add(vec2(time.mul(0.003), time.mul(-0.002)))).rg.sub(0.5);
-        const p1 = q.mul(0.021).add(stir.mul(0.55)).add(vec2(time.mul(0.0016), time.mul(0.0011)));
-        const p2 = q.mul(0.068).add(stir.mul(1.0)).sub(vec2(time.mul(0.0026), time.mul(0.0007)));
-        const plate = texture(noiseTex, p1).a, small = texture(noiseTex, p2).a;        // bright at a cell's middle
-        const well = smoothstep(0.5, 0.8, texture(noiseTex, q.mul(0.0075).add(vec2(time.mul(0.002), 0))).r);
-        // across a seam: a white-hot core, orange shoulders where the crust is thin, then the dark of a cooled plate
-        const core = smoothstep(0.075, 0.012, plate), shoulder = smoothstep(0.36, 0.02, plate);
-        const hair = smoothstep(0.085, 0.015, small).mul(well.mul(0.8).add(0.14));
-        // toward the walls the crust has cooled: the glow dies away and the lake ends in dark rock, not in a line
-        const cooled = smoothstep(0.3, 3.2, cover);
-        // (a wide opening is not one temperature: skin forms on it and tears, and it shows as moving amber)
-        const skin = texture(noiseTex, q.mul(0.19).add(stir.mul(1.6)).add(vec2(time.mul(0.011), time.mul(-0.007)))).g;
-        const heat = saturate(core.mul(mix(0.5, 1.0, smoothstep(0.3, 0.62, skin))).add(hair.mul(0.8)).add(well.mul(float(1).sub(small)).mul(0.22))).mul(cooled);
-        const glow = shoulder.mul(shoulder).mul(0.62).add(well.mul(smoothstep(0.55, 0.1, small)).mul(0.3)).mul(cooled);
-        const pulse = sin(time.mul(0.6).add(plate.mul(6.0))).mul(0.14).add(1.0);
-        // the crust itself: ropy and dull. It is lit by the sky alone: the lamp that reddens the crater's walls hangs
-        // right over it, and would make the lake look like rock under a light instead of the thing that glows
-        const crust = texture(rockTex, q.mul(0.11).add(stir.mul(0.3)));
-        m.colorNode = mix(col('#050404'), col('#17110f'), small.mul(0.5).add(crust.b.mul(0.5)));
-        m.roughnessNode = mix(float(0.62), float(0.9), crust.b);
-        m.normalNode = normalize(vec3(crust.r.sub(0.5).mul(1.5), 1.0, crust.g.sub(0.5).mul(1.5))).transformDirection(cameraViewMatrix);
-        if (skyLights) m.lightsNode = lights(skyLights);
-        m.emissiveNode = ember(heat.mul(heat)).mul(heat.mul(heat)).mul(uActivity.mul(9).add(9)).add(vec3(1.0, 0.2, 0.012).mul(glow).mul(uActivity.mul(1.5).add(1.7))).mul(pulse);
-        const lava = new THREE.Mesh(g, m); lava.position.set(VOLCANO.x, y, VOLCANO.z); lava.receiveShadow = false; group.add(lava);
-        lavaAt = { x: VOLCANO.x, y, z: VOLCANO.z };
-        const glowLight = new THREE.PointLight(0xff7a2a, 0, 170, 2); glowLight.position.set(VOLCANO.x, y + 14, VOLCANO.z); group.add(glowLight);
-        updates.push((t) => { glowLight.intensity = (21000 + 2500 * Math.sin(t * 0.6)) * (0.45 + 0.55 * uActivity.value); });
+        const lake = createLava({ island, terrain, quality, surf, noiseTex, uActivity, skyLights });
+        group.add(lake.group); updates.push(lake.update); lavaAt = lake.at;
+        const y = lake.at.y;
         clear.push([VOLCANO.x, VOLCANO.z, 56]);
-        // the air over it glows: a few soft sheets of light stacked above the lake, thinning as they rise
-        {
-            const gm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-            const r = length(uv().sub(0.5).mul(2.0)), lift = positionWorld.y.sub(y);
-            const wisp = texture(noiseTex, positionWorld.xz.mul(0.011).add(vec2(time.mul(0.006), lift.mul(0.02)))).r;
-            // (seen edge-on a sheet would show as a line: it fades as the eye comes level with it)
-            const edgeOn = smoothstep(0.03, 0.2, abs(normalize(cameraPosition.sub(positionWorld)).y));
-            gm.colorNode = col('#ff6a1e').mul(smoothstep(1.0, 0.1, r).pow(1.6)).mul(wisp.mul(1.1).add(0.3)).mul(exp(lift.mul(-0.07))).mul(edgeOn).mul(uActivity.mul(0.5).add(0.5)).mul(0.055);
-            gm.fog = false;
-            const sheet = new THREE.CircleGeometry(74, 40); sheet.rotateX(-Math.PI / 2);
-            for (const h of [1.5, 5, 10, 17, 26]) { const s2 = new THREE.Mesh(sheet, gm); s2.position.set(VOLCANO.x, y + h, VOLCANO.z); s2.renderOrder = 19; s2.frustumCulled = false; group.add(s2); }
-        }
-        // and sparks are thrown up from the seams
-        if (quality.post > 0) group.add(createSparks({ count: quality.post >= 2 ? 700 : 260, origin: [VOLCANO.x, y + 0.4, VOLCANO.z], radius: 44, height: 58, life: 8, size: 0.13, spread: 5.5, drift: [9, 3.5], gain: 7, amount: uActivity.mul(0.8).add(0.2), seed: 11 }));
         puffs({ count: 70, origin: [VOLCANO.x - 6, y + 1, VOLCANO.z + 4], height: 120, spread: 13, drift: [26, 10], size0: 5, size1: 30, life: 15, colorA: '#4f4743', colorB: '#8f8983', glow: 0, underglow: '#ff5a1a', opacity: 0.42, amount: uActivity.mul(0.7).add(0.3) });
         const top = ground(VOLCANO.x, VOLCANO.z) + 8;
         puffs({ count: quality.post > 0 ? 110 : 40, origin: [VOLCANO.x, top, VOLCANO.z], height: 430, spread: 30, drift: [430, 170], size0: 34, size1: 210, life: 58, colorA: '#6d635c', colorB: '#a8a39c', glow: 0, underglow: '#ff6a2a', opacity: 0.62, amount: uActivity.mul(0.85).add(0.15) });
