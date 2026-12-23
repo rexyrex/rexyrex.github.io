@@ -97,7 +97,8 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     // pixel is leaf at all.
     const dress = (m, { N, T, C, a, tint, round, gloss = 1, wash = vec3(1), foot = float(1), dust = null, finer = 0, depth = [0.42, 0.45, 0.65, 1] }) => {
         const tx = texture(tex.leaves, uv()).bias(bias - finer), rl = texture(tex.relief, uv()).bias(bias), B = cross(N, T);
-        const nx = rl.r.mul(2).sub(1), ny = rl.g.mul(2).sub(1), nz = sqrt(max(float(1).sub(nx.mul(nx)).sub(ny.mul(ny)), 0.05));
+        // (every needle has a slope of its own, steeper than the scan's soft picture has it: some catch the sun, their neighbours none)
+        const nx = rl.r.mul(2).sub(1).mul(1.5), ny = rl.g.mul(2).sub(1).mul(1.5), nz = sqrt(max(float(1).sub(nx.mul(nx)).sub(ny.mul(ny)), 0.08));
         const Nw = normalize(normalize(T.mul(nx).add(B.mul(ny)).add(N.mul(nz))).mul(faceDirection).mul(1 - round).add(normalize(C).mul(round)));
         m.normalNode = Nw.transformDirection(cameraViewMatrix);
         const live = tx.rgb.mul(mix(vec3(1), tint, rl.a)).mul(wash);
@@ -116,7 +117,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         // drawn a little more surely in its middle and less at its tips. (Only up close, where a leaf is many pixels wide, is its edge drawn as one.)
         const al = tx.a; if (!quality.taa) return al.greaterThan(0.4);
         const at = uv().mul(vec2(tex.leaves.image.width, tex.leaves.image.height)), size = log2(max(max(length(dFdx(at)), length(dFdy(at))), 0.01)).add(bias - finer);
-        return mix(al.sub(0.5).div(clamp(fwidth(al), 0.03, 0.5)).add(0.5), al.sub(0.5).mul(1.35).add(0.53), smoothstep(-0.4, 0.6, size)).greaterThan(grain());
+        return mix(al.sub(0.5).div(clamp(fwidth(al), 0.03, 0.5)).add(0.5), al.sub(0.5).mul(2.2).add(0.5), smoothstep(-0.4, 0.6, size)).greaterThan(grain());
     };
     // the last hand's breadth above the soil gets next to no light: that is what stands a plant on the ground
     const footOf = () => mix(0.28, 1.0, smoothstep(-0.04, 0.36, varying(positionWorld.y.sub(iA.y))));
