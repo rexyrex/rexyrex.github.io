@@ -85,7 +85,7 @@ function skin(maps, quality, shadowBias) {
     // as large as a pixel and a half, or it would come and go.
     const up = vec3(0, 1, 0).transformDirection(cameraViewMatrix), V = positionViewDirection, lamp = normalize(V.add(up.mul(0.72)).add(normalize(cross(up, V)).mul(-0.34)));
     const R = reflect(V.negate(), normalViewGeometry), off = length(R.sub(lamp)), px = length(dFdx(normalViewGeometry)).add(length(dFdy(normalViewGeometry))), size = clamp(px.mul(1.5), 0.20, 0.62);
-    mat.emissiveNode = air.sky.mul(eye.mul(smoothstep(size, size.mul(0.72), off)).mul(1.1)).add(air.sky.mul(eye.mul(smoothstep(0.25, 0.75, dot(R, up)).mul(0.035))));
+    mat.emissiveNode = air.sky.mul(eye.mul(smoothstep(size, size.mul(0.72), off)).mul(1.7)).add(air.sky.mul(eye.mul(smoothstep(0.1, 0.8, dot(R, up)).mul(0.07))));
     // Scales smaller than a pixel each catch the sun by chance, and sparkle. What the pixel would see of them all together
     // is a rougher surface, by as much as the slope changes from this pixel to the next. (Not the eye: it is wet and
     // smooth, and its one highlight is what makes it alive.)
