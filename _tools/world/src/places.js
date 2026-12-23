@@ -19,7 +19,7 @@ const DEFS = [
     { id: 'top', site: 'overlook', name: 'Overlook', cam: [-13, 5.4, 15], look: [330, -34, -420], fov: 40, rex: [5.4, 1.3, -78], zone: 95, tall: [23, 0, 18], lens: ['rex', 0, 0.4] },      // the rex stands right of the middle: the page's headline has the left
     { id: 'typing', site: 'typing', name: 'Stone keyboard', cam: [-10.8, 6, 16.7], look: [5.6, 0.7, 0.7], fov: 45, rex: [9, -12, -125], zone: 80, tall: [-4.8, 1.9, -0.7], tallCam: [-3.6, 2.4, 1.4], lens: [17, 0, 0.38] },
     { id: 'balloons', site: 'balloons', name: 'Pterosaur cliffs', cam: [0, 3.4, 0], look: [-150, -15, -40], fov: 46, rex: [0, 0, -60], zone: 85, edge: true, lens: [70, 0, 0, 0.66] },
-    { id: 'apps', site: 'apps', name: 'Standing stones', cam: [-14, 4.6, -9.5], look: [-2.5, 1.6, 3.7], fov: 42, rex: [0, 0, 100], zone: 75, pose: 'henge', tall: [2.6, 0, -2.3], tallCam: [0.6, -0.8, 0.7], lens: ['look', 0, 0.2] },
+    { id: 'apps', site: 'apps', name: 'Standing stones', cam: [-14, 4.6, -9.5], look: [-1.4, 1.6, 2.7], fov: 42, rex: [0, 0, 100], zone: 75, pose: 'henge', tall: [1.5, 0, -1.3], tallCam: [0.6, -0.8, 0.7], lens: ['look', 0, 0.2] },
     { id: 'games', site: 'games', name: 'Volcano', cam: [0, 7, 0], look: [-40, 10, -9], fov: 62, rex: null, zone: 60, rim: true, lens: [80, 0.0, 0, 0.81] },
     { id: 'mac', site: 'mac', name: 'Ranger outpost', cam: [-10.1, 6.2, -1.4], look: [-5.3, 3.8, 9.3], fov: 44, rex: [-12, 6, 116], zone: 80, pose: 'typing', tall: [-2.6, 0.3, 1.2], lens: ['look', 0.03, 0.25] },
     { id: 'tesla', site: 'tesla', name: 'Migration trail', cam: [-34, 3.4, 30], look: [44, 7, -34], fov: 40, rex: [-10, 12, 250], rexView: [56, 21, 138], zone: 90, tall: [-15, 9, -15], tallFov: 62, lens: [34, 0, 0.1] },
