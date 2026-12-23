@@ -126,21 +126,24 @@ export function paintScreens(canvas, apps, icons) {
     });
 }
 
-// the keyboard deck: black keys in a well, a wide trackpad below
-export function paintKeys(canvas) {
-    canvas.width = 1024; canvas.height = 640;
-    const c = canvas.getContext('2d');
-    c.fillStyle = '#b9bcc2'; c.fillRect(0, 0, 1024, 640);
-    fillRR(c, 44, 30, 936, 330, 14, '#101114');
-    const rows = [14, 14, 13, 12, 11];
-    rows.forEach((n, r) => { const kw = (916 - (n - 1) * 8) / n; for (let i = 0; i < n; i++) fillRR(c, 54 + i * (kw + 8), 40 + r * 54, kw, 46, 7, '#1b1c20'); });
-    for (const [kx, kw] of [[54, 60], [122, 60], [190, 60], [258, 76], [342, 300], [650, 76], [734, 60]]) fillRR(c, kx, 310, kw, 42, 7, '#1b1c20');
-    for (const [kx, ky] of [[802, 332], [866, 332], [930, 332], [866, 310]]) fillRR(c, kx, ky, 46, 20, 5, '#1b1c20');
-    // a faint glow under the keys
-    c.globalAlpha = 0.5; c.strokeStyle = '#cfe6ff'; c.lineWidth = 1;
-    rows.forEach((n, r) => { const kw = (916 - (n - 1) * 8) / n; for (let i = 0; i < n; i++) { rr(c, 54 + i * (kw + 8), 40 + r * 54, kw, 46, 7); c.stroke(); } });
-    c.globalAlpha = 1;
-    fillRR(c, 322, 396, 380, 218, 16, '#aeb1b7'); c.strokeStyle = '#8f9298'; c.lineWidth = 2; rr(c, 322, 396, 380, 218, 16); c.stroke();
+// The keyboard, row by row from the back: [what is printed on it, how wide it is]. Everything in units of one key
+const F = (...a) => a.map((k) => (Array.isArray(k) ? k : [k, 1]));
+export const KEY_ROWS = [
+    F(['esc', 1.5], 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12', ['', 1]),
+    F('`', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', ['delete', 1.5]),
+    F(['tab', 1.5], 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']', '\\'),
+    F(['caps', 1.75], 'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ';', "'", ['return', 1.75]),
+    F(['shift', 2.25], 'Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/', ['shift', 2.25]),
+    F('fn', '⌃', '⌥', ['⌘', 1.25], ['', 5], ['⌘', 1.25], '⌥', '◀', '▼', '▶'),
+];
+// what is printed on the keys: white on nothing, one square of the sheet per key. `keys`: [label, u, v, w, h] in pixels
+export function paintLegends(canvas, keys, w, h) {
+    canvas.width = w; canvas.height = h; const c = canvas.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, w, h);
+    for (const [s, x, y, kw, kh] of keys) {
+        if (!s) continue; const word = s.length > 1 && !/^F\d/.test(s), size = word ? kh * 0.24 : /^F\d/.test(s) ? kh * 0.34 : kh * 0.42;
+        if (word) text(c, s, x + kw * 0.5 + (s === 'esc' || s === 'tab' || s === 'caps' || s === 'fn' || (s === 'shift' && x < w / 2) ? -kw * 0.5 + kh * 0.16 : kw * 0.5 - kh * 0.16), y + kh * 0.82, size, '#fff', 500, FONT, s === 'esc' || s === 'tab' || s === 'caps' || s === 'fn' || (s === 'shift' && x < w / 2) ? 'left' : 'right');
+        else text(c, s, x + kw / 2, y + kh / 2 + size * 0.36, size, '#fff', 500, FONT, 'center');
+    }
 }
 
 export const SCREEN = { cols: 2, rows: 2, count: 4, w: W, h: H };

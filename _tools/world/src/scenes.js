@@ -14,7 +14,8 @@ import * as TSL from 'three/tsl';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mulberry32, lerp, clamp as cl, catmull, smoothstep as ss } from './noise.js';
 import { createFlock, wingStroke } from './pterosaur.js';
-import { paintScreens, paintKeys, SCREEN } from './screens.js';
+import { SCREEN } from './screens.js';
+import { createStump, createLaptop, createMug, BT } from './desk.js';
 import { reliefNormal } from './fx.js';
 import { surfaces } from './kit.js';
 import { createBanks, boxEdge } from './soil.js';
@@ -206,7 +207,6 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
     let laptopReady = () => {};
     {
         const pl = P('mac');
-        const Wd = 3.0, Dp = 2.0, LH = 2.0, BT = 0.1;
         const F = [Math.sin(pl.rex.heading), -Math.cos(pl.rex.heading)];
         const desk = new THREE.Group(), laptop = new THREE.Group();
         group.add(desk); group.add(laptop);
@@ -214,89 +214,10 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const guess = [pl.rex.x + F[0] * 4.7, pl.rex.z + F[1] * 4.7];
         clear.push([guess[0], guess[1], 4.4], [pl.rex.x + F[0] * 2, pl.rex.z + F[1] * 2, 3.2]);
 
-        // the stump: a felled giant, bark on its sides and rings on top
-        const sg = new THREE.CylinderGeometry(1, 1, 1, 44, 8, false); sg.translate(0, 0.5, 0);
-        {
-            const p = sg.attributes.position;
-            for (let i = 0; i < p.count; i++) {
-                const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z); if (r < 1e-4) continue;
-                const a = Math.atan2(z, x), low = 1 - y;
-                const k = 1 + 0.26 * low * low * low + 0.05 * Math.sin(a * 9 + 2 * Math.sin(a * 3)) * (0.5 + low) + 0.5 * Math.pow(Math.max(0, Math.cos(a * 2.5 + 0.7)), 8) * Math.pow(low, 4);
-                p.setX(i, x * k); p.setZ(i, z * k);
-            }
-            sg.computeVertexNormals();
-        }
-        const sm = new THREE.MeshStandardNodeMaterial();
-        {
-            const pg = positionGeometry, top = smoothstep(0.75, 0.97, normalGeometry.y), r = length(pg.xz), ang = atan(pg.z, pg.x);
-            const rings = sin(r.mul(52.0).add(texture(noiseTex, pg.xz.mul(0.7)).r.mul(6.0))).mul(0.5).add(0.5);
-            const cut = mix(col('#b79466'), col('#8a6842'), rings).mul(mix(0.78, 1.06, texture(noiseTex, pg.xz.mul(2.6)).g)).mul(mix(1.0, 0.72, smoothstep(0.82, 1.0, r)));
-            // Bark: plates standing between furrows that wander down the trunk, each plate cracked across at
-            // its own heights. All of it is a formula of where on the trunk a point is. (Read from the noise
-            // texture instead, whose finest grain is about a pixel across from here, every texel put its own
-            // kink in the furrows and the bark was drawn in little blocks.)
-            const y = pg.y;
-            const wander = sin(y.mul(3.1).add(ang.mul(4.0))).mul(2.6).add(sin(y.mul(7.3).sub(ang.mul(7.0)).add(1.7)).mul(1.5)).add(sin(y.mul(13.7).add(ang.mul(13.0)).add(0.6)).mul(0.8)).add(sin(y.mul(27.0).sub(ang.mul(23.0))).mul(0.35));
-            const ph = ang.mul(46.0).add(wander).div(3.14159265), rid = floor(ph), across = fract(ph);               // which plate, and where across it
-            const rnd1 = fract(sin(rid.mul(12.9898)).mul(43758.5453)), rnd2 = fract(sin(rid.mul(78.233)).mul(24634.6345));
-            const edge = min(across, across.oneMinus()).mul(2.0);                                                  // 0 in a furrow, 1 on a plate's crown
-            const crossAt = fract(y.mul(rnd1.mul(7.0).add(5.0)).add(rnd2).add(across.mul(rnd2.sub(0.5)).mul(0.5))), crack = smoothstep(0.07, 0.0, min(crossAt, crossAt.oneMinus()));
-            // (far enough off that a plate is a pixel or two wide, the pattern goes flat instead of shimmering)
-            const seen = smoothstep(0.7, 0.25, fwidth(ph));
-            const plateH = smoothstep(0.0, rnd2.mul(0.3).add(0.16), edge).mul(crack.mul(0.8).oneMinus());
-            const mottle = texture(noiseTex, vec2(ang.mul(0.32), y.mul(0.22))).g, broad = texture(noiseTex, vec2(ang.mul(0.16), y.mul(0.11))).r;
-            let bark = mix(col('#3d2f24'), col('#6b543f'), rnd1.mul(0.5).add(mottle.mul(0.5))).mul(mix(0.8, 1.12, broad));
-            bark = bark.mul(mix(float(1.0), mix(0.32, 1.08, plateH), seen));                                         // furrows and cracks hold the dark
-            bark = mix(bark, col('#8a7458'), smoothstep(0.75, 1.0, edge).mul(rnd2).mul(0.35).mul(seen));          // crowns weathered pale
-            const moss = smoothstep(0.55, 0.8, texture(noiseTex, vec2(ang.mul(0.6), y.mul(0.5))).a).mul(smoothstep(0.7, 0.1, y));
-            sm.colorNode = mix(mix(bark, col('#4a5a2a'), moss.mul(0.6)), cut, top);
-            sm.roughnessNode = mix(float(0.92), float(0.7), top);
-            // bark stands in ridges; the cut face keeps the saw's marks and has checked as it dried
-            const checks = smoothstep(0.75, 0.9, texture(noiseTex, vec2(ang.mul(1.9), r.mul(0.35))).b);
-            sm.normalNode = reliefNormal(mix(plateH.mul(0.045), rings.mul(0.004).sub(checks.mul(0.02)), top), mix(seen, float(1.0), top));
-        }
-        const stump = add(new THREE.Mesh(sg, sm), desk);
-
-        // the machine: an aluminium slab, black keys in a well, a wide trackpad, a lid on a hinge
-        const alu = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#c4c7cc'), roughness: 0.34, metalness: 0.92 });
-        const base = add(new THREE.Mesh(new RoundedBoxGeometry(Wd, BT, Dp, 4, 0.04), alu), laptop); base.position.y = BT / 2;
-        const kcv = document.createElement('canvas'); paintKeys(kcv);
-        const keysTex = new THREE.CanvasTexture(kcv); keysTex.colorSpace = THREE.SRGBColorSpace; keysTex.anisotropy = 8;
-        const deckM = new THREE.MeshStandardNodeMaterial();
-        { const k = texture(keysTex, uv()).rgb, lum = k.r.add(k.g).add(k.b).div(3.0); deckM.colorNode = k; deckM.metalnessNode = smoothstep(0.25, 0.55, lum).mul(0.9); deckM.roughnessNode = mix(float(0.5), float(0.34), smoothstep(0.25, 0.55, lum)); }
-        deckM.polygonOffset = true; deckM.polygonOffsetFactor = -2; deckM.polygonOffsetUnits = -4;
-        const dg = new THREE.PlaneGeometry(Wd - 0.1, Dp - 0.1); dg.rotateX(-Math.PI / 2);
-        const deck = add(new THREE.Mesh(dg, deckM), laptop, false); deck.position.y = BT + 0.004;
-        const lid = new THREE.Group(); lid.position.set(0, BT * 0.6, -Dp / 2 + 0.03); lid.rotation.x = -0.36; laptop.add(lid);
-        const lidM = new THREE.MeshStandardNodeMaterial();
-        { const front = smoothstep(0.5, 0.9, normalGeometry.z); lidM.colorNode = mix(col('#c4c7cc'), col('#050506'), front); lidM.metalnessNode = mix(float(0.92), float(0.0), front); lidM.roughnessNode = mix(float(0.34), float(0.25), front); }
-        const lg = new RoundedBoxGeometry(Wd, LH, 0.06, 4, 0.028); lg.translate(0, LH / 2, 0);
-        add(new THREE.Mesh(lg, lidM), lid);
-        // the picture: four screens in one sheet, cross-faded
-        const scv = document.createElement('canvas'); paintScreens(scv, apps, icons);
-        const screenTex = new THREE.CanvasTexture(scv); screenTex.flipY = false; screenTex.colorSpace = THREE.SRGBColorSpace; screenTex.generateMipmaps = true; screenTex.minFilter = THREE.LinearMipmapLinearFilter; screenTex.anisotropy = 8;
-        let repaint = 0;
-        onIcon.push(() => { clearTimeout(repaint); repaint = setTimeout(() => { paintScreens(scv, apps, icons); screenTex.needsUpdate = true; }, 60); });
-        const uScreen = uniform(new THREE.Vector3(0, 1, 0));        // showing, coming, how far along
-        const scrM = new THREE.MeshBasicNodeMaterial();
-        {
-            const suv = vec2(uv().x, float(1).sub(uv().y)).mul(0.992).add(0.004);
-            const cell = (i) => texture(screenTex, suv.add(vec2(i.mod(2.0), floor(i.mul(0.5)))).div(vec2(SCREEN.cols, SCREEN.rows))).rgb;
-            const glass = smoothstep(0.9, 0.2, length(uv().sub(vec2(0.2, 1.1)))).mul(0.035);         // a little sky caught in the glass
-            scrM.colorNode = mix(cell(uScreen.x), cell(uScreen.y), uScreen.z).mul(2.3).add(daylight.mul(glass));
-        }
-        scrM.polygonOffset = true; scrM.polygonOffsetFactor = -2; scrM.polygonOffsetUnits = -4;
-        const screen = new THREE.Mesh(new THREE.PlaneGeometry(Wd - 0.14, LH - 0.16), scrM); screen.position.set(0, LH / 2 + 0.01, 0.034); lid.add(screen);
+        const machine = createLaptop({ surf, noiseTex, quality, apps, icons, onIcon }), uScreen = machine.uScreen; laptop.add(machine.mesh);
         // (no lamp for the screen's glow: a light that comes and goes with its prop changes the lighting
         // every shader in view was compiled for, and each of them is then compiled again on the spot)
-
-        // an enamel mug, for scale and company
-        const mug = new THREE.Group(); desk.add(mug);
-        { const body = add(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.3, 0.62, 22, 1, true), plain('#e9e4d6', 0.35, { side: THREE.DoubleSide })), mug); body.position.y = 0.31;
-            const bottom = add(new THREE.Mesh(new THREE.CircleGeometry(0.3, 22).rotateX(-Math.PI / 2), plain('#e9e4d6', 0.35)), mug, false); bottom.position.y = 0.02;
-            const tea = new THREE.Mesh(new THREE.CircleGeometry(0.325, 22).rotateX(-Math.PI / 2), plain('#3a2415', 0.15)); tea.position.y = 0.52; mug.add(tea);
-            const rim = add(new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.022, 8, 28).rotateX(Math.PI / 2), plain('#27456b', 0.4)), mug, false); rim.position.y = 0.62;
-            const handle = add(new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.045, 8, 18, Math.PI), plain('#e9e4d6', 0.35)), mug); handle.position.set(0.33, 0.31, 0); handle.rotation.z = -Math.PI / 2; }
+        const mug = createMug({ noiseTex, quality }); desk.add(mug);
 
         // Seat everything where the rex's hands actually are when it rears up to type.
         laptopReady = () => {
@@ -314,9 +235,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             const lx = hx + F[0] * 0.2, lz = hz + F[1] * 0.2;
             laptop.position.set(lx, top, lz); laptop.rotation.y = Math.atan2(-F[0], -F[1]) - 0.4;      // turned a little toward the lens
             const sx = lx + F[0] * 1.35, sz2 = lz + F[1] * 1.35;
-            let g0 = 1e9; for (let a = 0; a < 6.283; a += 0.7) g0 = Math.min(g0, ground(sx + Math.cos(a) * 2.2, sz2 + Math.sin(a) * 2.2));
-            g0 -= 0.35;
-            stump.position.set(sx, g0, sz2); stump.scale.set(2.25, top - g0, 2.25); stump.rotation.y = 0.8;
+            desk.add(createStump({ x: sx, z: sz2, top, island, terrain, surf, noiseTex, quality, atmosphere }));
             mug.position.set(sx + F[0] * 0.9 + F[1] * 1.3, top, sz2 + F[1] * 0.9 - F[0] * 1.3); mug.rotation.y = 2.2;
             desk.updateMatrixWorld(true); laptop.updateMatrixWorld(true);
         };
