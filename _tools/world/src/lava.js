@@ -19,8 +19,8 @@ import { CRUST, bent, toView } from './kit.js';
 // tears and yellow, all but white, where it is open. So the brightness is held in and the steps are set by colour.
 const glowOf = (T) => {
     const h = saturate(T.sub(640).div(780)), dull = smoothstep(0.32, 0.6, h);
-    const c = mix(vec3(0.3, 0.009, 0).mul(dull.mul(dull)), vec3(0.62, 0.07, 0.001), smoothstep(0.54, 0.74, h));
-    return mix(mix(c, vec3(1.15, 0.36, 0.01), smoothstep(0.72, 0.87, h)), vec3(3.1, 1.95, 0.27), smoothstep(0.86, 1.0, h));
+    const c = mix(vec3(0.3, 0.009, 0).mul(dull.mul(dull)), vec3(0.62, 0.07, 0.001), smoothstep(0.5, 0.72, h));
+    return mix(mix(mix(c, vec3(1.2, 0.33, 0.008), smoothstep(0.68, 0.84, h)), vec3(2.3, 1.05, 0.07), smoothstep(0.8, 0.94, h)), vec3(4.0, 2.75, 0.62), smoothstep(0.93, 1.0, h));
 };
 const hash2 = Fn(([p]) => fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))).mul(43758.5453)));
 
@@ -60,9 +60,10 @@ export function createLava({ island, terrain, quality, surf, noiseTex, uActivity
         // the whole skin drifts to the south-east, and swirls slowly as it goes
         const at = q.sub(vec2(0.11, 0.07).mul(time)), sw = texture(noiseTex, q.mul(0.0052).add(vec2(time.mul(0.0011), time.mul(-0.0008)))).rg.sub(0.5);
         const base = at.add(sw.mul(9.0)).toVar();
-        // a tear does not run straight: it zigzags, in big steps and small
-        const z1 = texture(noiseTex, base.mul(0.031)).rg.sub(0.5), z2 = texture(noiseTex, base.mul(0.117)).gr.sub(0.5), z3 = texture(noiseTex, base.mul(0.46)).gr.sub(0.5);
-        const torn = base.add(z1.mul(5.2)).add(z2.mul(1.9)).add(z3.mul(0.55)).toVar();
+        // a tear does not run straight: it winds, in big steps and small (and each of them smooth: pushed about by the noise's own
+        // finest grain as far as this it would fold over itself, and run in hairpins)
+        const z1 = texture(noiseTex, base.mul(0.031)).level(3.2).rg.sub(0.5).mul(1.25), z2 = texture(noiseTex, base.mul(0.117)).level(2.6).gr.sub(0.5).mul(1.2), z3 = texture(noiseTex, base.mul(0.46)).gr.sub(0.5);
+        const torn = base.add(z1.mul(4.4)).add(z2.mul(1.1)).add(z3.mul(0.42)).toVar();
         const well = float(0).toVar(); for (const [wx, wz, r, k] of WELLS) well.assign(max(well, smoothstep(r * 2.6, r * 0.25, length(q.sub(vec2(wx, wz)).add(sw.mul(7.0)))).mul(k)));
         const CELL = 9.5, A = rafts(torn.div(CELL), 0.055), dA = A.edge.mul(CELL).max(0).toVar();
         const h = hash2(A.id).toVar(), h2 = hash2(A.id.add(17.3)).toVar();
@@ -73,7 +74,9 @@ export function createLava({ island, terrain, quality, surf, noiseTex, uActivity
         if (fine) { const B = rafts(torn.add(z2.mul(1.2)).div(2.7), 0.16); dB = B.edge.mul(2.7).max(0); tile = hash2(B.id.add(5.1)).x; tip = vec2(sin(tile.mul(90)), cos(tile.mul(70))); }
         const young = saturate(well.mul(1.15).add(exp(dA.mul(-0.55)).mul(open).mul(0.55))).toVar();
         // On the ledge and where the lake has frozen on to its foot nothing drifts
-        const foot = shore.x.add(chip.x.mul(3.0)).add(chip.y.mul(1.2)).toVar(), fast = max(smoothstep(0.1, -0.1, foot), smoothstep(0.0, 0.06, shore.y)).toVar();
+        const bay = texture(noiseTex, positionWorld.xz.mul(0.043)).level(2.5).rg.sub(0.5).toVar();
+        // (it winds in bays, and only so much that it never runs back on itself: more, and the line along it breaks up into loops)
+        const foot = shore.x.add(bay.x.mul(3.6)).add(bay.y.mul(1.4)).add(chip.x.mul(0.55)).toVar(), fast = max(smoothstep(0.1, -0.1, foot), smoothstep(0.0, 0.06, shore.y)).toVar();
 
         // The skin: each raft carries its own piece of it, turned its own way. Its ropes are as thick as a man's leg or
         // thicker; finer ones are there too, but from the rim they would run together into a grey nap
@@ -100,19 +103,24 @@ export function createLava({ island, terrain, quality, surf, noiseTex, uActivity
         // (cracks of the skin itself: they glow where it is thin)
         const tear = skin.y.mul(saturate(young.mul(1.4).sub(0.12)));
         const roil = texture(noiseTex, q.mul(0.09).add(sw.mul(3.0)).add(vec2(time.mul(0.021), time.mul(-0.034)))).g;
-        const spill = smoothstep(0.62, 1.05, well.add(roil.mul(0.75)).sub(0.12)).mul(mix(1.0, 0.5, smoothstep(0.12, 0.75, dB.add(skin.x.sub(0.5).mul(0.5)))));
-        const heat = max(max(seam.mul(mix(0.78, 1.0, open)), small.mul(0.86)), max(tear.mul(0.8), max(warm.mul(0.42).mul(mix(0.7, 1.2, skin.x)), spill.mul(mix(0.78, 1.0, roil))))).toVar();
-        // Along the ledge the melt is sucked under and thrown up again: a line of it, white hot and a hand wide where it is at
-        // work, gone where the skin has closed over it, with clots of what it threw lying about; and the face over it glows
-        const lick = texture(noiseTex, positionWorld.xz.mul(0.071).add(vec2(time.mul(0.021), time.mul(0.013)))).g, work = smoothstep(0.38, 0.62, lick.mul(0.55).add(shore.z.mul(0.5))).toVar();
-        const line = exp(abs(foot.sub(0.12)).div(mix(0.05, 0.42, work.mul(work))).negate()).mul(smoothstep(0.02, 0.3, work));
-        const thrown = smoothstep(0.3, 0.42, z3.x.add(chip.y.mul(0.5))).mul(smoothstep(2.6, 0.2, abs(foot.sub(0.3)))).mul(work);
-        const lip = smoothstep(1.0, 0.0, shore.y).mul(smoothstep(0.0, 0.1, shore.y)).mul(work).mul(mix(0.45, 0.72, chip.x.add(0.5)));
-        heat.assign(max(heat.mul(fast.oneMinus()), max(max(line.mul(mix(0.72, 1.0, work)), thrown.mul(0.8)), max(lip, smoothstep(0.1, 0.0, dB).mul(fast).mul(smoothstep(-1.8, -0.1, foot)).mul(work).mul(0.62)))));
+        // Where it wells up there is no skin to speak of, and nothing of a grain: melt that turns over slowly, white hot where it
+        // has just come up and duller the longer it has lain, with films of dark red drawn out on it by the flow
+        const slow = texture(noiseTex, q.mul(0.034).add(sw.mul(1.4)).add(vec2(time.mul(-0.009), time.mul(0.012)))).level(1.5).rg.sub(0.5), flow = texture(noiseTex, q.mul(0.052).add(slow.mul(0.55)).add(vec2(time.mul(0.017), time.mul(-0.011)))).level(1).rg;
+        const pool = well.mul(1.12).add(slow.x.mul(0.75)).add(flow.x.sub(0.5).mul(0.4)).toVar(), melt = smoothstep(0.34, 0.5, pool).toVar();
+        const film = smoothstep(0.5, 0.66, flow.y.add(slow.y.mul(0.35))).mul(smoothstep(1.45, 0.6, pool)), lies = mix(float(0.42), float(0.97), smoothstep(0.36, 1.35, pool)).sub(film.mul(0.3)).add(flow.x.sub(0.45).mul(0.34)).add(roil.sub(0.5).mul(0.12)).clamp(0.3, 1.0);
+        const heat = max(max(seam.mul(mix(0.78, 1.0, open)), small.mul(0.8)), max(tear.mul(0.5), warm.mul(0.42).mul(mix(0.7, 1.2, skin.x)))).toVar();
+        heat.assign(mix(heat.mul(mix(1.0, 0.9, smoothstep(0.2, 0.4, pool))), lies, melt.mul(fast.oneMinus())));
+        // Along the wall the skin grinds against the rock and breaks: a line of melt, white hot and a stride wide where it is at
+        // work, a thread or nothing where the plates have closed over it, and the joints of the broken plates beside it open too. The
+        // face over it is lit and does not burn: what is hot there is its foot
+        const lick = texture(noiseTex, positionWorld.xz.mul(0.057).add(vec2(time.mul(0.012), time.mul(0.008)))).level(1).g, work = smoothstep(0.42, 0.66, lick.mul(0.78).add(shore.z.mul(0.3)).add(chip.y.mul(0.3))).toVar();
+        const line = exp(abs(foot.sub(0.25)).div(mix(0.05, 0.5, work.mul(work))).negate()).mul(smoothstep(0.03, 0.35, work)).mul(smoothstep(0.02, 0.12, shore.y).oneMinus());
+        const ground2 = smoothstep(0.16, 0.0, dB).mul(smoothstep(4.2, 0.6, foot)).mul(smoothstep(-0.1, 0.2, foot)).mul(work), lip = exp(shore.y.mul(-5.0)).mul(smoothstep(0.0, 0.06, shore.y)).mul(work).mul(0.6);
+        heat.assign(max(heat.mul(fast.oneMinus()), max(max(line.mul(mix(0.7, 1.02, work)), ground2.mul(0.84)), max(lip, smoothstep(0.1, 0.0, dB).mul(fast).mul(smoothstep(-1.8, -0.1, foot)).mul(work).mul(0.58)))));
 
         // the way it leans: ropes; plates each their own way, broken ones on the ledge far more; the long swell under it all
         const plate = max(ropy.oneMinus(), fast), broken = mix(smoothstep(0.55, 0.75, z1.y.add(0.5)).mul(0.2).add(0.1), float(0.42), fast);
-        leaning.assign(vec3(lean.x, 0, lean.y).mul(mix(0.3, 1.15, ropy)).mul(mix(1.0, 0.5, fast)).add(vec3(tip.x, 0, tip.y).mul(plate).mul(broken)).add(vec3(z3.x, 0, z3.y).mul(mix(0.25, 0.9, fast))).add(vec3(A.way.x, 0, A.way.y).mul(-0.3).mul(smoothstep(1.6, 0.0, dA)).mul(fast.oneMinus())));
+        leaning.assign(vec3(lean.x, 0, lean.y).mul(mix(0.3, 1.15, ropy)).mul(mix(1.0, 0.5, fast)).add(vec3(tip.x, 0, tip.y).mul(plate).mul(broken)).add(vec3(z3.x, 0, z3.y).mul(mix(0.25, 0.9, fast))).add(vec3(A.way.x, 0, A.way.y).mul(-0.3).mul(smoothstep(1.6, 0.0, dA)).mul(fast.oneMinus())).mul(melt.mul(0.9).oneMinus()));
         const height = mix(skin.a.mul(0.5).add(0.5), skin.a, ropy).mul(joint.mul(-0.9).add(1));
         // (x: what of the sun a rope lets by to the next, y: what of the sky reaches down between them. The skin is full of
         // small bubbles and takes the sun's glare badly: only the crowns of the ropes and a plate here and there are glazed)
@@ -128,26 +136,33 @@ export function createLava({ island, terrain, quality, surf, noiseTex, uActivity
     const L = lake().toVar();
     const old = L.z.mul(mix(0.3, 1.3, L.w)).mul(mix(1.0, 0.4, smoothstep(1.6, 0.15, L.y)));
     // fresh skin is black glass; what has lain a while is dull, and hardly less black
-    m.colorNode = mix(vec3(0.0032, 0.003, 0.0031), vec3(0.021, 0.0192, 0.0182), old);
+    m.colorNode = mix(vec3(0.0042, 0.0034, 0.003), vec3(0.025, 0.0195, 0.0168), old);
+    // (it is glass full of iron: what it mirrors it dims and warms. A true dielectric would give back the blue of the sky and
+    // nothing of its own, so that its shade was navy and its sunlit part grey, like two kinds of stone)
+    m.metalnessNode = float(0.5);
     m.roughnessNode = mix(float(0.44), float(0.8), saturate(old.mul(1.2))).add(L.y.greaterThan(9).select(float(0.2), float(0)));
     const riser = smoothstep(0.0, 0.08, shore.y).mul(smoothstep(1.0, 0.92, shore.y)), face = normalize(vec3(q.x, 0, q.y)).mul(-1.5).add(vec3(0, 1, 0));
     m.normalNode = toView(bent(normalize(mix(vec3(0, 1, 0), face, riser)), leaning.add(L.x.mul(0)), 1.0));
-    m.aoNode = hidden.y.add(L.x.mul(0)); m.receivedShadowNode = Fn(([lit]) => lit.mul(hidden.x.add(L.x.mul(0))));
+    m.aoNode = hidden.y.add(L.x.mul(0)); m.receivedShadowNode = Fn(([lit]) => lit.mul(hidden.x.add(L.x.mul(0))).mul(0.5));
     if (skyLights) m.lightsNode = lights(skyLights);                                       // (not by the lamp that reddens the walls: it hangs right over it)
     m.emissiveNode = glowOf(L.x).add(vec3(0.2, 0.032, 0.0045).mul(hidden.z)).mul(uActivity.mul(0.45).add(0.84));
+    let shoreAt = () => 40;
     const NA = quality.post > 1 ? 120 : fine ? 84 : 36, g = new THREE.BufferGeometry();
     {
         const R = [], W = []; let mean = 0;
         for (let i = 0; i < NA; i++) {
             const a = (i / NA) * 6.28318, c = Math.cos(a), e = Math.sin(a); let r = 12; while (r < 62 && ground(X + c * r, Z + e * r) < y) r += 0.25;
-            R.push(r - 0.9); mean += r / NA;                                                // (the carved rock stands a stride in front of the land's own slope)
+            R.push(r - 0.9); shoreAt = (at) => R[Math.round((((at / 6.28318) % 1) + 1) * NA) % NA]; mean += r / NA;                                                // (the carved rock stands a stride in front of the land's own slope)
             W.push(Math.max(0, 1.9 + 1.5 * Math.sin(a * 3 + 0.8) + 1.2 * Math.sin(a * 7 + 2.1) + 0.8 * Math.sin(a * 13) + 1.3 * (rnd() - 0.5)));
         }
+        // (the rock runs in and out by leaps where a boulder lies at the shore; the melt goes round it in one line, or the line would be a scribble)
+        const rock = R.slice(), most = 190 / NA; for (let k = 0; k < NA; k++) for (let i = 0; i < NA; i++) R[i] = Math.min(R[i], R[(i + 1) % NA] + most, R[(i + NA - 1) % NA] + most);
+        for (const L of [R, W]) { const o = L.slice(); for (let i = 0; i < NA; i++) L[i] = (o[(i + 1) % NA] + 2 * o[i] + o[(i + NA - 1) % NA]) / 4; }
         const p = new Float32Array((NA * 3 + 1) * 3), sh = new Float32Array((NA * 3 + 1) * 3), ix = []; sh[0] = mean;
         for (let i = 0; i < NA; i++) {
             const a = (i / NA) * 6.28318, c = Math.cos(a), e = Math.sin(a), w = W[i], h = Math.min(1, w / 1.3) * lerp(0.35, 1.15, rnd()), run = 0.5 + 0.5 * Math.sin(a * 5 + 1.3) * Math.cos(a * 2 + 0.4);
             const put = (k, r, up, foot, on) => { const j = (1 + i * 3 + k) * 3; p[j] = c * r; p[j + 1] = up; p[j + 2] = e * r; sh[j] = foot; sh[j + 1] = on; sh[j + 2] = run; };
-            put(0, R[i] - w, 0, 0, 0); put(1, R[i] - w + 0.25 + 0.3 * h * rnd(), h, -0.4, 1); put(2, R[i] + 3.6, h + 0.5 + 0.8 * rnd(), -w - 3.6, 1);
+            put(0, R[i] - w, 0, 0, 0); put(1, R[i] - w + 0.25 + 0.3 * h * rnd(), h, -0.4, 1); put(2, Math.max(R[i], rock[i]) + 3.6, h + 0.5 + 0.8 * rnd(), -w - 3.6, 1);
             const n = (i + 1) % NA, A = 1 + i * 3, B = 1 + n * 3;
             ix.push(0, B, A, A, B, A + 1, A + 1, B, B + 1, A + 1, B + 1, A + 2, A + 2, B + 1, B + 2);
         }
@@ -160,17 +175,17 @@ export function createLava({ island, terrain, quality, surf, noiseTex, uActivity
     if (fine) {
         const N = quality.post > 1 ? 330 : 150, quad = new THREE.PlaneGeometry(2, 2), geo = new THREE.InstancedBufferGeometry(); geo.index = quad.index; geo.setAttribute('position', quad.attributes.position); geo.setAttribute('uv', quad.attributes.uv);
         const sd = new Float32Array(N * 4), wl = new Float32Array(N * 4);
-        for (let i = 0; i < N; i++) { const k = WELLS[i % 9 < 5 ? 0 : i % 9 < 7 ? 1 : 2]; for (let j = 0; j < 4; j++) sd[i * 4 + j] = rnd(); wl.set([k[0], k[1], k[2], k[3]], i * 4); }
+        for (let i = 0; i < N; i++) { const k = WELLS[i % 9 < 5 ? 0 : i % 9 < 7 ? 1 : 2]; for (let j = 0; j < 4; j++) sd[i * 4 + j] = rnd(); wl.set([k[0], k[1], k[2], k[3]], i * 4); if (i % 9 === 8) { const a = (Math.floor(i / 9) % 4) * 1.71 + 0.4, l = shoreAt(a) - 0.4; wl.set([Math.cos(a) * l, Math.sin(a) * l, 1.4, -0.35], i * 4); } }
         geo.setAttribute('sd', new THREE.InstancedBufferAttribute(sd, 4)); geo.setAttribute('wl', new THREE.InstancedBufferAttribute(wl, 4)); geo.instanceCount = N; geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(X, y, Z), 60);
         const s = attribute('sd', 'vec4'), k = attribute('wl', 'vec4'), burst = floor(s.x.mul(6)), life = burst.mul(0.19).add(1.35), turn = time.div(life).add(burst.mul(0.37)).add(s.w.mul(0.09)).add(k.x.mul(0.13)), n = floor(turn), t = fract(turn).mul(life);
         const r = hash2(vec2(n, s.y.mul(91.7))), r2 = hash2(vec2(n.add(0.5), s.z.mul(57.3)));
         // (they come in bursts, half a hundred at a time: one clot alone in the air hangs there like a thing) and each well
         // breathes: now it only spits, now it stands up
-        const breath = sin(time.mul(0.9).add(k.x)).mul(0.35).add(sin(time.mul(2.3).add(k.y)).mul(0.25)).add(0.6).max(0.12), up = mix(3.6, 12.0, r.x.mul(r.x)).mul(k.w.mul(0.45).add(0.6)).mul(breath.mul(0.5).add(0.62));
+        const seldom = select(k.w.lessThan(0), step(0.7, hash2(vec2(n, k.x)).x), 1), strong = abs(k.w), breath = sin(time.mul(0.9).add(k.x)).mul(0.35).add(sin(time.mul(2.3).add(k.y)).mul(0.25)).add(0.6).max(0.12), up = mix(3.6, 12.0, r.x.mul(r.x)).mul(strong.mul(0.45).add(0.6)).mul(breath.mul(0.5).add(0.62));
         const ang = r.y.mul(6.2831), side = mix(0.3, 3.4, r2.x.mul(r2.x)), v0 = vec3(cos(ang).mul(side), up, sin(ang).mul(side)), from = vec3(k.x.add(X), y, k.y.add(Z)).add(vec3(cos(ang), 0, sin(ang)).mul(r2.y.mul(k.z).mul(0.24)));
         const vel = v0.sub(vec3(0, 9.8, 0).mul(t)), p = from.add(v0.mul(t)).sub(vec3(0, 4.9, 0).mul(t.mul(t)));
         const toEye = normalize(cameraPosition.sub(p)), alongV = normalize(vel.sub(toEye.mul(dot(vel, toEye))).add(vec3(0, 1e-4, 0))), across = normalize(cross(alongV, toEye));
-        const size = mix(0.045, 0.34, s.z.mul(s.z).mul(s.z)).mul(smoothstep(0.0, 0.9, t.div(life)).mul(-0.6).add(1)).mul(r.x.mul(-0.6).add(1)).mul(k.w.mul(0.5).add(0.5)), alive = step(float(y).sub(0.15), p.y);
+        const size = mix(0.045, 0.34, s.z.mul(s.z).mul(s.z)).mul(smoothstep(0.0, 0.9, t.div(life)).mul(-0.6).add(1)).mul(r.x.mul(-0.6).add(1)).mul(strong.mul(0.5).add(0.5)), alive = step(float(y).sub(0.15), p.y).mul(seldom);
         const cm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true }); cm.fog = false;
         cm.positionNode = p.add(across.mul(positionGeometry.x.mul(size))).add(alongV.mul(positionGeometry.y.mul(size).mul(length(vel).mul(0.16).add(1.0)))).mul(alive);
         const T = varying(float(1430).sub(t.mul(mix(150.0, 330.0, r.x)).mul(mix(1.6, 0.8, s.z)))), ragged = texture(noiseTex, uv().mul(vec2(0.5, 0.8)).add(s.xy.mul(7)).add(t.mul(0.3))).g.sub(0.5), d = length(uv().sub(0.5).mul(vec2(2, 2).mul(mix(1.0, 1.7, uv().y)))).add(ragged.mul(2.1));
@@ -191,8 +206,8 @@ export function createLava({ island, terrain, quality, surf, noiseTex, uActivity
         for (const h of [1.5, 4, 7.5, 12, 18]) { const s = new THREE.Mesh(sheet, gm); s.position.set(X, y + h, Z); s.renderOrder = 19; s.frustumCulled = false; group.add(s); }
     }
     if (fine) group.add(createSparks({ count: quality.post >= 2 ? 560 : 180, origin: [X, y + 0.4, Z], radius: 44, height: 58, life: 8, size: 0.13, spread: 5.5, drift: [9, 3.5], gain: 7, amount: uActivity.mul(0.8).add(0.2), seed: 11 }));
-    // by day it lights the foot of the walls and no more
-    const lamp = new THREE.PointLight(0xff6a1e, 0, 66, 2); lamp.position.set(X, y + 4, Z); group.add(lamp);
-    const update = (t) => { lamp.intensity = (5200 + 600 * Math.sin(t * 0.6)) * (0.6 + 0.4 * uActivity.value); };
+    // it reddens the walls for a good many metres up, less the higher
+    const lamp = new THREE.PointLight(0xff6a1e, 0, 78, 2); lamp.position.set(X, y + 3, Z); group.add(lamp);
+    const update = (t) => { lamp.intensity = (12500 + 1200 * Math.sin(t * 0.6)) * (0.6 + 0.4 * uActivity.value); };
     return { group, update, at: { x: X, y, z: Z } };
 }
