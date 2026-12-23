@@ -79,7 +79,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
     const pick = (a, r) => a[Math.min(a.length - 1, Math.floor(r * a.length))];
     for (const pl of stops) {
         if (!pl.focus || !pl.zone) continue;
-        const rnd = mulberry32(100 + pl.index * 31), zx = pl.focus.x, zz = pl.focus.z, ZR = pl.zone, many = Math.sqrt(density);
+        const rnd = mulberry32(100 + pl.index * 31), zx = pl.focus.x, zz = pl.focus.z, ZR = pl.zone, many = Math.sqrt(0.4 + 0.6 * density);          // (what grows at a visitor's feet is thinned less than the woods)
         const ring = (step, radius, fn) => { const n = Math.ceil(radius / step); for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const x = zx + (i + rnd() - 0.5) * step, z = zz + (j + rnd() - 0.5) * step, d = Math.hypot(x - zx, z - zz); if (d <= radius) fn(x, z, d); } };
         const patchy = (x, z, s) => 0.5 + 0.5 * fbm2(x / s + pl.index * 7, z / s, 3);
         const bare = (x, z) => (1 - 0.92 * island.trailAt(x, z)) * (1 - 0.75 * island.strataAt(x, z)) * (1 - 0.8 * island.volcanicAt(x, z)) * (beachy(x, z, island.heightAt(x, z) + 3.5) ? 0.12 : 1);
@@ -112,7 +112,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
         // fallen leaves and moss: in the hollows and under the trees
         ring(1.05 / many, Math.min(ZR, 46), (x, z) => {
             const veg = island.vegAt(x, z), p = patchy(x, z, 7); if (rnd() > (0.08 + 0.6 * veg) * (0.25 + p) * bare(x, z) || !ok(x, z, -1, 0.5, 0.3)) return;
-            if (rnd() < 0.3) put('moss', x, z, 0.7, 1.9, 0); else put('litter' + Math.floor(rnd() * 2), x, z, 0.8, 1.7, 0);
+            if (rnd() < 0.3) { if (veg > 0.25) put('moss', x, z, 0.7, 1.9, 0); } else put('litter' + Math.floor(rnd() * 2), x, z, 0.8, 1.7, 0);
         });
         ring(16, ZR, (x, z) => {
             if (rnd() > 0.5 || !ok(x, z, 4, 0.8, 0.06) || island.vegAt(x, z) < 0.25 || nearCam(x, z, 14) || inVista(x, z)) return;
