@@ -901,8 +901,9 @@ export function createFlora({ island, places, quality, atmosphere, terrain, nois
             const slope = island.slopeAt(x, z);
             if (slope > 0.24) return;
             if (rnd() > 0.1 + slope * 1.6 + 0.25 * island.strataAt(x, z) + 0.25 * island.volcanicAt(x, z) || blocked(x, z, 1)) return;
-            const big = rnd() < 0.12;
-            const s = big ? lerp(1.2, 3.0, rnd()) : lerp(0.18, 0.9, rnd() * rnd());
+            // (none of the great ones where a stop looks, and only small ones close to it: painted, a large one is a pale lump)
+            const near = nearCam(x, z, 30), big = rnd() < 0.12 && !near && !inVista(x, z);
+            const s = (big ? lerp(1.2, 3.0, rnd()) : lerp(0.18, 0.9, rnd() * rnd())) * (near ? 0.5 : 1);
             const sandy = Math.max(island.strataAt(x, z), h < 7 && Math.hypot(x * 0.93, z * 1.04) > 620 ? 0.9 : 0);
             push(lists['rock' + Math.floor(rnd() * 3)], x, h - s * 0.38, z, s, rnd() * 6.283, cl(island.vegAt(x, z) * 1.5, 0, 1), lerp(0.8, 1.15, rnd()), sandy);
             if (footprints && s > 0.3) footprints.add(x, z, s * 0.82);
