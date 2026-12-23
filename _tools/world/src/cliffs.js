@@ -13,8 +13,9 @@ import * as THREE from 'three/webgpu';
 import { attribute, varying } from 'three/tsl';
 import { WORLD, VOLCANO, STACKS, LOG_RIB } from './island.js';
 import { clamp, lerp, smoothstep, fbm2, hash2, perlin2 } from './noise.js';
-import { blockAt, layerAt, blockSize, slabSize, swell, jog, SLAB, HUGE, LEAN, SWAY, COLUMN } from './joints.js';
+import { blockAt, layerAt, blockSize, slabSize, swell, jog, SLAB, HUGE, LEAN, SWAY } from './joints.js';
 import { SEDIMENT, LAVA, BEND, bedAt } from './beds.js';
+import { lavaBed, columnSize, columnTop, isColumned, dykeAt } from './volcano.js';
 import { sampleWrap } from './textures.js';
 
 const NONE = 1e6, CUT = 2e6;                  // (no carving was worked out here; stone that was too thin to stand)
@@ -53,18 +54,23 @@ function sediment(x, z, bend, back) {
 }
 
 function flow(x, z, bend, back) {
-    const big = 1.2 * fbm2(x / 29 + 7, z / 29, 2) + master(x, z, 11, 9, 2.4);
-    const col = blockAt(x / COLUMN, z / COLUMN, 5), cid = col[2], groove = 1 - smoothstep(0.02, 0.16, col[1] - col[0]);
-    let last = -1, foot = 0, thick = 1, hard = 0, lump = 0;
+    const px = x - VOLCANO.x, pz = z - VOLCANO.z, big = 1.6 * fbm2(x / 29 + 7, z / 29, 2) + master(x, z, 15, 9, 3.4);
+    let last = -1, foot = 0, thick = 1, hard = 0, lump = 0, top = 0, id = 0, groove = 0, tall = 3;
     return (y) => {
-        const yb = y + bend, i = bedAt(LAVA, yb);
-        if (i !== last) { last = i; const bed = LAVA[i]; foot = bed[0]; thick = Math.max(0.3, (LAVA[i + 1] ? LAVA[i + 1][0] : bed[0] + 6) - foot); hard = bed[1]; lump = block(x, z, 1.7, i * 2.3, 60 + i, 1.7, 0.2, 0.4); }
-        const e = (yb - foot) / thick, sheer = (yb - foot - thick * 0.5) * back;
+        const yb = lavaBed(px, pz, y + bend), i = bedAt(LAVA, yb);
+        if (i !== last) {
+            last = i; const bed = LAVA[i], size = columnSize(i); foot = bed[0]; thick = Math.max(0.3, (LAVA[i + 1] ? LAVA[i + 1][0] : bed[0] + 6) - foot); hard = bed[1];
+            top = isColumned(i) ? columnTop(i) : 0; tall = 2.2 + 3.4 * hash2(i, 19, 4);
+            lump = top && hard > 0.45 ? block(x, z, 2.2, i * 2.3, 60 + i, 1.7, 0.2, 0.4) : block(x, z, size, i * 2.3, 60 + i, 2.6, 0.22, 0.9);
+            if (coarse > size * 0.6) { id = 0.5; groove = 0; } else { const c = blockAt(x / size + i * 2.3, z / size, 60 + i); id = c[2]; groove = 1 - smoothstep(0.02, 0.16, c[1] - c[0]); }
+        }
+        const e = (yb - foot) / thick, sheer = (yb - foot - thick * 0.5) * back, dyke = dykeAt(px, pz, y);
+        // (a dyke is harder than what it came up through, and stands out of the wall like the end of another one)
+        if (dyke > 0) { proud = 1.1 + 0.5 * hash2(Math.floor(y / 1.3), 3, 7); return Math.min(REACH, proud + big * 0.5); }
         if (hard < 0.45) { proud = -1.2 + lump * 0.5; return proud + sheer * 0.4 + big; }
-        // the lower two thirds of a flow cooled slowly, into columns, each snapped off at a height of its own;
-        // the top cooled fast, into rubble
-        const snap = hash2(Math.floor(cid * 4096), Math.floor(yb / 3.1 + cid * 9), i) - 0.5;
-        proud = e + (cid - 0.5) * 0.2 < 0.66 ? 0.5 + (cid - 0.5) * 1.1 + snap * 0.9 - groove * 0.8 : 0.1 + lump;
+        // where a flow cooled slowly it is columns, each snapped off at a height of its own, and rubble above them,
+        // where it cooled fast; others have only cracked into great blocks
+        if (e + (id - 0.5) * 0.24 < top) { const snap = hash2(Math.floor(id * 4096), Math.floor(yb / tall + id * 9), i) - 0.5; proud = 0.5 + (id - 0.5) * 1.3 + snap * 1.1 - groove * 0.9; } else proud = (top ? -0.1 : 0.25) + lump;
         return proud + sheer + big;
     };
 }
@@ -123,7 +129,9 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
     const sum = blur(blur(all, 2), 2), face = new Float32Array(N * N);
     for (let o = 0; o < N * N; o++) face[o] = smoothstep(0.3, 0.72, Math.hypot(ox[o], oz[o]) / (sum[o] + 0.05));
     const K = new Float32Array(N * N);
-    for (let o = 0; o < N * N; o++) K[o] = smoothstep(0.3, 0.45, wide[o]) * smoothstep(-9, -5, H[o]);
+    // (the outside of the mountain is mostly slopes of ash and rubble, and rock only where it is steeper than those lie)
+    const bare = (o) => { const x = (o % N) * cell - HALF - VOLCANO.x, z = Math.floor(o / N) * cell - HALF - VOLCANO.z, d = Math.hypot(x, z); return d > 400 ? 0 : smoothstep(84, 100, d) * smoothstep(0.3, 0.55, island.infoB[o * 4] / 255); };
+    for (let o = 0; o < N * N; o++) { if (wide[o] < 0.3) continue; const b = bare(o) * 0.13; K[o] = smoothstep(0.3 + b, 0.45 + b, wide[o]) * smoothstep(-9, -5, H[o]); }
     // Whoever stands on a rim looks down on the edge of the shelf below, from close by: there the gentler slope that
     // rounds it off is broken into steps as well
     for (const p of places) {
@@ -174,9 +182,9 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
         return Math.max(5, Math.round((d < 14 && scale === 1 ? 44 : d < 45 ? 31 : d < 100 ? 22 : d < 210 ? 13 : d < 400 ? 9 : 5) / scale));
     };
     const worn = [], tiles = new Map(), ledges = [];         // (spots on the treads of the near cliffs, where what has fallen can lie)
-    let tris = 0;
+    let tris = 0, over = [], row = [];                          // (the chunks of the row before, and of this one, as they came out)
 
-    const chunk = (x0, z0) => {
+    const chunk = (x0, z0, ci) => {
         let hot = false;
         { const i0 = Math.floor((x0 + HALF) / cell), i1 = Math.ceil((x0 + SIDE + HALF) / cell), j0 = Math.floor((z0 + HALF) / cell), j1 = Math.ceil((z0 + SIDE + HALF) / cell); for (let j = Math.max(0, j0); j <= Math.min(N - 1, j1) && !hot; j++) for (let i = Math.max(0, i0); i <= Math.min(N - 1, i1); i++) if (grown[j * N + i]) { hot = true; break; } }
         if (!hot) return;
@@ -185,10 +193,10 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
         const next = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([a, b]) => countAt(x0 + a * SIDE, z0 + b * SIDE)), beside = next.map((n) => Math.max(v, SIDE / n));
         // One cube more than the chunk is wide, so its skin ends where its neighbour's begins. Where the neighbour is cut
         // to another size a ledge comes out a little higher or lower there, and the two lap over each other by a cube
-        // or two on both sides, so that no slot is left between them. (And two more all round where the cubes are
-        // small, and on the stack at any size, only to know what stands beside the outermost.)
+        // or two on both sides, so that no slot is left between them. (And two more all round, only to know what stands
+        // beside the outermost.)
         const lap = next.map((n) => (n === n0 ? 0 : n < n0 ? 2 : 1));
-        const P = v < 1.3 || lookedAt(x0 + SIDE / 2, z0 + SIDE / 2) ? 2 : Math.min(1, Math.max(lap[0], lap[2])), i0 = P - Math.min(lap[0], P), i1 = P + n0 + 1 + lap[1], j0 = P - Math.min(lap[2], P), j1 = P + n0 + 1 + lap[3];
+        const P = 2, i0 = P - lap[0], i1 = P + n0 + 1 + lap[1], j0 = P - lap[2], j1 = P + n0 + 1 + lap[3];
         const C = n0 + 1 + Math.max(lap[1], lap[3]), S = C + 1 + 2 * P, D = S - 1, xo = x0 - P * v, zo = z0 - P * v;
         // the height under the chunk, at the lattice's own spacing
         const margin = Math.ceil(REACH / v) + 1, w = S + 2 * margin, hh = new Float32Array(w * w);
@@ -241,6 +249,21 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
                 ty[o] = t;
             }
         }
+        // What a neighbour of the same size has already settled for the columns the two share is taken from it as it is.
+        // Each deciding for itself what is too thin to stand, they would now and then not agree, and between a block
+        // that stands on one side of the seam and has gone on the other one would look through the mountain.
+        const done = new Uint8Array(SS);
+        const take = (b, di, dj, ni, nj) => {
+            if (!b || b.v !== v) return;
+            const up = Math.round((y0 - b.y0) / v);
+            for (let j = 0; j < nj; j++) for (let i = 0; i < ni; i++) {
+                const c = j * S + i, d = (j + dj) * b.S + i + di; if (done[c] || i + di >= b.S || j + dj >= b.S) continue;
+                done[c] = 1; from[c] = b.from[d] - up; to[c] = b.to[d] - up;
+                for (let y = 0; y < ny; y++) { const q = y + up, o = c + y * SS; if (q < 0 || q >= b.ny) continue; const r = d + q * b.S * b.S; f[o] = b.f[r]; dd[o] = b.dd[r]; op[o] = b.op[r]; ty[o] = b.ty[r]; }
+            }
+        };
+        take(row[ci - 1], n0, 0, P + 2, S); take(over[ci], 0, n0, S, P + 2);
+        row[ci] = { v, y0, ny, S, f, dd, op, ty, from, to };
         // What hangs over air is held by what stands next to it, and by nothing further off: a block that reaches out more
         // than one cube over nothing is gone from its foot to its head, and so is one so thin that it is a shelf.
         // (By the sea it has to be held along a whole side: a slab stuck to a corner is no rock.) It goes
@@ -248,7 +271,7 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
         const fall = (o, c, y) => { f[o] = 0.5 * v; dd[o] = CUT; ty[o] = 0.5; if (y) ty[o - SS] = 0.5; if (y - 1 < from[c]) from[c] = y - 1; if (y + 1 > to[c]) to[c] = y + 1; };
         const loose = [], around = [-1, 1, -S, S, -S - 1, -S + 1, S - 1, S + 1];
         for (let j = 1; j < S - 1; j++) for (let i = 1; i < S - 1; i++) {
-            const c = j * S + i; if (!firm[c]) continue;
+            const c = j * S + i; if (!firm[c] || done[c]) continue;
             for (let y = Math.max(1, from[c]), top = Math.min(ny - 1, to[c]); y <= top; y++) {
                 const o = c + y * SS; if (f[o] >= 0 || f[o - SS] < 0) continue;
                 let e = y; while (e < ny && f[c + e * SS] < 0) e++;
@@ -268,7 +291,7 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
         for (let y = 1; y < ny; y++) for (let pass = 0, any = 1; any && pass < 5; pass++) {
             const base = y * SS; any = 0; gone.fill(0);
             for (let j = 2; j < S - 2; j++) for (let i = 2; i < S - 2; i++) {
-                const c = j * S + i, o = base + c; if (f[o] >= 0 || (dd[o] === NONE && !firm[c])) continue;
+                const c = j * S + i, o = base + c; if (f[o] >= 0 || done[c] || (dd[o] === NONE && !firm[c])) continue;
                 let n = 0; for (let q = 0; q < 16 && n < 5; q++) if (f[o + ring[q]] < 0) n++;
                 if (n < 5) { gone[c] = 1; any = 1; }
             }
@@ -334,6 +357,21 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
             }
         }
         if (!ind.length) return;
+        // Toward a neighbour cut to another size the skin's edge is folded in: where the two do not meet at one height one
+        // sees the stone's own end there, and not into it.
+        if (lap.some((l) => l)) {
+            const lone = new Map(), V = pos.length / 3, fold = 0.9 * Math.max(v, ...beside);
+            for (let t = 0; t < ind.length; t += 3) for (let e = 0; e < 3; e++) { const a = ind[t + e], b = ind[t + (e + 1) % 3], back = b * V + a; if (!lone.delete(back)) lone.set(a * V + b, 1); }
+            const near = (a) => { const x = pos[a * 3] - x0, z = pos[a * 3 + 2] - z0; return (lap[0] && x < 0) || (lap[1] && x > SIDE) || (lap[2] && z < 0) || (lap[3] && z > SIDE); }, inner = new Map();
+            const deep = (a) => {
+                let i = inner.get(a); if (i !== undefined) return i;
+                i = pos.length / 3; inner.set(a, i);
+                for (let k = 0; k < 3; k++) pos.push(pos[a * 3 + k] - nor[a * 4 + k] / 127 * fold);
+                for (let k = 0; k < 4; k++) { nor.push(nor[a * 4 + k]); out.push(out[a * 4 + k]); }
+                return i;
+            };
+            for (const key of lone.keys()) { const a = Math.floor(key / V), b = key % V; if (!near(a) || !near(b)) continue; const c = deep(a), d = deep(b); ind.push(b, a, c, b, c, d); }
+        }
         // A chip that hangs in the air, joined to nothing, is a slip of the carving and not a rock: it is left out.
         // (What touches the chunk's side may go on in the next one, and stays.)
         const root = new Int32Array(pos.length / 3); for (let i = 0; i < root.length; i++) root[i] = i;
@@ -358,7 +396,8 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
     };
     const across = Math.floor(WORLD / SIDE);
     for (let j = 0; j < across; j++) {
-        for (let i = 0; i < across; i++) chunk(-HALF + i * SIDE, -HALF + j * SIDE);
+        over = row; row = [];
+        for (let i = 0; i < across; i++) chunk(-HALF + i * SIDE, -HALF + j * SIDE, i);
         if (pause && j % 12 === 11) await pause();
     }
 

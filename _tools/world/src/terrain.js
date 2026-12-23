@@ -152,7 +152,9 @@ export function createTerrain({ island, cliffs, rockTex, groundTex, noiseTex, at
     // ---- the cliffs, in front of them
     const faces = [];
     if (cliffs.geometries.length) {
-        const stone = new THREE.MeshStandardNodeMaterial();
+        // (Seen from both sides: where two chunks of the skin do not quite meet one looks at the dark inside of the
+        // rock behind, and not out at the sky.)
+        const stone = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, shadowSide: THREE.BackSide });
         dress(stone, { cliff: cliffLook() });
         for (const g of cliffs.geometries) {
             const m = new THREE.Mesh(g, stone);
