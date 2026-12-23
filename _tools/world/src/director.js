@@ -16,18 +16,31 @@ export function createDirector({ camera, places, island, onStop = () => {} }) {
     let pointerX = 0, pointerY = 0, px = 0, py = 0;
     const out = { fov: 40 };
 
-    // between two views: u in 0..1
+    // Between two views: u in 0..1. The camera rises and crosses, and on its way it looks out over the island rather
+    // than from one subject straight to the next: turned from the one heading to the other, and level enough that the
+    // far shore, the sea and the sky stay in the picture. (Looking at a point between two subjects is looking down.)
+    const AFAR = -0.2;                                          // how far below the horizon it looks at the middle of the way
+    const aim = (v, out) => { const x = v.look.x - v.pos.x, y = v.look.y - v.pos.y, z = v.look.z - v.pos.z, f = Math.hypot(x, z); out.yaw = Math.atan2(x, z); out.pitch = Math.atan2(y, f); out.far = Math.hypot(f, y); return out; };
+    const aA = {}, aB = {};
     const hop = (a, b, u, big) => {
-        const e = smootherstep(0, 1, u), el = smootherstep(0, 1, Math.min(1, u * 1.12));
-        pos.lerpVectors(a.pos, b.pos, e); look.lerpVectors(a.look, b.look, el);
-        const d = a.pos.distanceTo(b.pos);
-        const arc = clamp(d * (big ? 0.2 : 0.16), 4, 230) * Math.sin(Math.PI * e);
+        const e = smootherstep(0, 1, u), el = smootherstep(0, 1, Math.min(1, u * 1.12)), mid = Math.sin(Math.PI * e);
+        pos.lerpVectors(a.pos, b.pos, e);
+        const d = a.pos.distanceTo(b.pos), arc = clamp(d * (big ? 0.2 : 0.16), 4, 230) * mid;
         pos.y += arc;
-        // look ahead and down a little while travelling, so the land passes under the lens
-        look.y -= arc * 0.1;
-        const floor = island.heightAt(pos.x, pos.z) + lerp(2.0, 16, Math.sin(Math.PI * e));
+        const floor = island.heightAt(pos.x, pos.z) + lerp(2.0, 16, mid);
         if (pos.y < floor) pos.y = floor;
-        out.fov = lerp(a.fov, b.fov, e) + 5 * Math.sin(Math.PI * e) * Math.min(1, d / 300);
+        // (up to the view of the whole island, and down from it, the island itself is what there is to see)
+        if (u <= 0 || u >= 1 || Math.max(a.pos.y, b.pos.y) > 900) { look.lerpVectors(a.look, b.look, el); look.y -= arc * 0.1; }
+        else {
+            aim(a, aA); aim(b, aB);
+            let turn = aB.yaw - aA.yaw; turn -= Math.round(turn / (2 * Math.PI)) * 2 * Math.PI;
+            // (half a turn can be made either way round: the way that passes the island, not the open sea)
+            if (Math.abs(turn) > 2.7) { const m = aA.yaw + turn / 2; if (Math.sin(m) * pos.x + Math.cos(m) * pos.z > 0) turn -= Math.sign(turn) * 2 * Math.PI; }
+            // (a short step along one place keeps its eye on it)
+            const yaw = aA.yaw + turn * el, level = mid * smoothstep(40, 260, d), pitch = lerp(lerp(aA.pitch, aB.pitch, el), AFAR, level * (1 - 0.5 * smoothstep(300, 1200, pos.y))), far = lerp(aA.far, aB.far, el);
+            look.set(pos.x + Math.sin(yaw) * Math.cos(pitch) * far, pos.y + Math.sin(pitch) * far, pos.z + Math.cos(yaw) * Math.cos(pitch) * far);
+        }
+        out.fov = lerp(a.fov, b.fov, e) + 5 * mid * Math.min(1, d / 300);
     };
 
     const api = {
