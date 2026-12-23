@@ -26,14 +26,14 @@
     <meta name="twitter:description" content="Apps on Google Play and the App Store, native macOS apps, multiplayer browser games, a Korean and English typing game, Deadly Balloons, and a few tracks.">
     <meta name="twitter:image" content="https://rexyrex.github.io/assets/og/home.png">
     <script>(function(){var d=document.documentElement;d.classList.add('js');try{var t=localStorage.getItem('rex-theme');if(t==='light'||t==='dark')d.setAttribute('data-theme',t);}catch(e){}})();</script>
-    <script>(function(){var d=document.documentElement,w=window;try{var q=/[?&]island=([a-z]+)/.exec(location.search),s=localStorage,pick=(q&&q[1])||s.getItem('rex-island')||'auto',cap=s.getItem('rex-island-cap'),off=pick==='off'||(!q&&cap==='off'),mm=w.matchMedia;if(pick==='auto'&&mm){if(mm('(prefers-reduced-motion: reduce)').matches)off=true;var c=navigator.connection;if(c&&c.saveData)off=true;if(mm('(pointer: coarse)').matches){var m=navigator.deviceMemory||4,k=navigator.hardwareConcurrency||4;if(!(m>=4&&k>=6))off=true;}}if(!off&&(navigator.gpu||w.WebGL2RenderingContext)){d.classList.add('world-loading');w.rexLoadGiveUp=setTimeout(function(){d.classList.remove('world-loading');},90000);}}catch(e){}})();</script>
+    <script>(function(){var d=document.documentElement,w=window;try{var q=/[?&]island=([a-z]+)/.exec(location.search),s=localStorage,pick=(q&&q[1])||s.getItem('rex-island')||'auto',cap=s.getItem('rex-island-ver')==='4'?s.getItem('rex-island-cap'):null,off=pick==='off'||(!q&&cap==='off'),mm=w.matchMedia;if(pick==='auto'&&mm){if(mm('(prefers-reduced-motion: reduce)').matches)off=true;var c=navigator.connection;if(c&&c.saveData)off=true;if(mm('(pointer: coarse)').matches){var m=navigator.deviceMemory,k=navigator.hardwareConcurrency||4;if(m&&!(m>=4&&k>=6))off=true;}}if(!off&&(navigator.gpu||w.WebGL2RenderingContext)){d.classList.add('world-loading');w.rexLoadGiveUp=setTimeout(function(){d.classList.remove('world-loading');},90000);}}catch(e){}})();</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/css/all.min.css" integrity="sha384-nRgPTkuX86pH8yjPJUAFuASXQSSl2/bBUiNV47vSYpKFxHJhbcrGnmlYpYJMeD7a" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/index.css">
     <link rel="stylesheet" href="/css/navbar.css">
-    <link rel="stylesheet" href="/css/island.css?v=3">
+    <link rel="stylesheet" href="/css/island.css?v=4">
     <link rel="stylesheet" href="/css/easter-egg.css">
     <link rel="preload" as="image" href="/assets/island/top.webp" fetchpriority="high">
 </head>
@@ -506,6 +506,6 @@
 
     <script src="/js/common.js"></script>
     <script src="/js/index.js"></script>
-    <script src="/js/island.js?v=3"></script>
+    <script src="/js/island.js?v=4"></script>
 </body>
 </html>

@@ -14,7 +14,11 @@
      rex-island-cap      a ceiling set when a tier crashed or could not keep up
      rex-island-loading  set while the world is being built; still set on the
                          next visit means that load died, so start a tier lower
-     rex-island-gl       "1" once WebGPU failed here: use the WebGL 2 path from then on */
+     rex-island-gl       "1" once WebGPU failed here: use the WebGL 2 path from then on
+     rex-island-ver      which build the three notes above were made about: a new one gets a clean try
+   sessionStorage
+     rex-island-live     the tier that is running and on screen; found at the start of a visit it
+                         means the tab died with it (a phone out of memory), so start a tier lower */
 (function () {
     'use strict';
 
@@ -27,12 +31,15 @@
     var detailCtl = d.getElementById('detailCtl'), detailSel = d.getElementById('detailSel');
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var ORDER = ['off', 'low', 'medium', 'high', 'ultra'];
+    var BUILD = '4';                             // of /js/world.js; the <head> script in index.html knows it too
     var world = null, flying = false, here = -1, flyTimer = 0;
     var settled = false, userMoved = false;      // the address bar is left alone until the first position is known
 
     function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
     function store(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
     function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function live(v) { try { if (v === null) sessionStorage.removeItem('rex-island-live'); else sessionStorage.setItem('rex-island-live', v); } catch (e) { /* private mode */ } }
+    function lower(tier) { return ORDER[Math.max(0, ORDER.indexOf(tier) - 1)]; }
     function say(t) { if (statusEl) statusEl.textContent = t || ''; }
 
     /* ---------- the loading screen ------------------------------------ */
@@ -236,6 +243,7 @@
         if (!supports()) return Promise.resolve('off');
         var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
         var mem = navigator.deviceMemory || (coarse ? 4 : 8), cores = navigator.hardwareConcurrency || 4;
+        if (coarse && !navigator.deviceMemory) return safariTouch();
         if (coarse) return Promise.resolve(mem >= 8 && cores >= 8 ? 'medium' : mem >= 4 && cores >= 6 ? 'low' : 'off');
         if (mem <= 4 || cores <= 4) return Promise.resolve('medium');
         return gpuHint().then(function (g) {
@@ -249,14 +257,24 @@
         });
     }
 
+    // An iPhone or iPad says neither how much memory it has nor how many cores. What it does say, where it has
+    // WebGPU, is the largest buffer it would hand out, and that follows the memory (about 0.7 GB on a 4 GB phone).
+    function safariTouch() {
+        if (!navigator.gpu) return Promise.resolve('low');
+        return navigator.gpu.requestAdapter().then(function (a) { return a && a.limits.maxBufferSize > 9e8 ? 'medium' : 'low'; }).catch(function () { return 'low'; });
+    }
+
     function chooseTier() {
+        if (read('rex-island-ver') !== BUILD) { store('rex-island-cap', null); store('rex-island-gl', null); store('rex-island-loading', null); store('rex-island-ver', BUILD); }
         var q = new URLSearchParams(location.search).get('island');
         var pick = q || read('rex-island') || 'auto';
         var known = ORDER.indexOf(pick) >= 0;
         return (known ? Promise.resolve(pick) : autoTier()).then(function (tier) {
             var cap = read('rex-island-cap');
             // the last visit never finished loading: assume it was too much and step down
-            if (read('rex-island-loading')) { cap = ORDER[Math.max(0, ORDER.indexOf(read('rex-island-loading')) - 1)]; store('rex-island-cap', cap); store('rex-island-loading', null); }
+            var died = read('rex-island-loading');
+            try { died = died || sessionStorage.getItem('rex-island-live'); } catch (e) { /* private mode */ }
+            if (died) { cap = lower(died); store('rex-island-cap', cap); store('rex-island-loading', null); live(null); }
             if (!q && cap && ORDER.indexOf(cap) >= 0 && ORDER.indexOf(tier) > ORDER.indexOf(cap)) tier = cap;
             if (tier !== 'off' && !supports()) tier = 'off';
             return { pick: known ? pick : 'auto', tier: tier };
@@ -298,10 +316,12 @@
         if (gamesUp !== null) world.setActivity(gamesUp ? 1 : 0.12);
         if (!feedFire()) setTimeout(feedFire, 3500);
         watchWorld();
+        if (!d.hidden) live(world.quality.name);
         if (wired) return;          // the listeners below look at `world`, whichever one is current
         wired = true;
 
-        d.addEventListener('visibilitychange', function () { if (!world) return; if (d.hidden) world.stop(); else world.start(); });
+        d.addEventListener('visibilitychange', function () { if (!world) return; if (d.hidden) { live(null); world.stop(); } else { live(world.quality.name); world.start(); } });
+        window.addEventListener('pagehide', function () { live(null); });
 
         if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
             window.addEventListener('pointermove', function (e) { if (world) world.setPointer((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1); }, { passive: true });
@@ -338,6 +358,7 @@
 
     // If the world reports a graphics failure, try once more on WebGL 2 before giving up; if even
     // the smallest picture cannot keep up, go back to the stills and remember a lower ceiling.
+    function renew() { var old = d.getElementById('worldCanvas'); old.parentNode.replaceChild(old.cloneNode(false), old); }   // (a canvas keeps the kind of context it was first given)
     function watchWorld() {
         var checks = 0, timer = 0;
         function check() {
@@ -350,12 +371,14 @@
             root.classList.remove('world-on', 'world-flying');
             if (failed && wasGPU && !usedGL) {
                 store('rex-island-gl', '1');
-                var old = d.getElementById('worldCanvas'), fresh = old.cloneNode(false);
-                old.parentNode.replaceChild(fresh, old);
+                renew();
                 start({ pick: 'auto', tier: tier === 'ultra' ? 'high' : tier }, true);
                 return;
             }
-            store('rex-island-cap', ORDER[Math.max(0, ORDER.indexOf(tier) - 1)]);
+            live(null);
+            store('rex-island-cap', lower(tier));
+            // too slow even at its smallest: the next tier down is a much lighter island, not a smaller picture
+            if (!failed && lower(tier) !== 'off') { renew(); start({ pick: 'auto', tier: lower(tier) }, usedGL); return; }
             say('stills on this device');
             endLoading();
         }
@@ -376,7 +399,7 @@
         window.addEventListener('pagehide', function () { if (!world) store('rex-island-loading', null); });
         say('waking the island…');
         loadProgress('fetching the island', 0.04);
-        import('/js/world.js?v=3').then(function (m) {
+        import('/js/world.js?v=' + BUILD).then(function (m) {
             return m.createWorld({
                 canvas: canvas, tier: choice.tier, apps: apps, flags: { salt: +q.get('salt') || 0, syncwarm: q.get('syncwarm') === '1' }, forceWebGL: (usedGL = forceGL || q.get('webgl') === '1' || read('rex-island-gl') === '1'),
                 onProgress: function (label, p) { say(label.toLowerCase() + ' · ' + Math.round(p * 100) + '%'); loadProgress(label.toLowerCase(), 0.06 + 0.92 * p); }
@@ -390,7 +413,7 @@
         }).catch(function (err) {
             // the stills are already there; note the failure and never retry this tier unasked
             store('rex-island-loading', null);
-            store('rex-island-cap', ORDER[Math.max(0, ORDER.indexOf(choice.tier) - 1)]);
+            store('rex-island-cap', lower(choice.tier));
             say('');
             endLoading();
             window.rexWorldError = String(err && (err.stack || err));

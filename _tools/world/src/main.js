@@ -190,6 +190,8 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     // back. Where frames are gathered over time the finished picture stays its size and only what goes into it
     // shrinks, down to half; after that (and where they are not) the picture itself does. `perf.struggling`
     // tells the page when even the smallest cannot keep up.
+    // A phone that saves its battery shows thirty frames a second whatever it is asked to draw: once shrinking has
+    // changed nothing three times over, thirty is what is aimed for and the picture gets its size back.
     const perf = { fps: 60, scale: 1, struggling: false, frames: 0, failed: null, warm: false };
     let quick = 0;
     // A graphics error after start-up (a browser whose WebGPU differs from the ones this was built on)
@@ -197,15 +199,17 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     const fail = (e) => { if (perf.failed) return; perf.failed = String((e && (e.message || e.reason)) || e); perf.struggling = true; try { renderer.setAnimationLoop(null); } catch (x) { /* already stopped */ } };
     if (renderer.backend && renderer.backend.device && renderer.backend.device.addEventListener) renderer.backend.device.addEventListener('uncapturederror', (ev) => fail(ev.error));
     const gathers = !!(post && post.temporal), LEAST = gathers ? Math.min(0.5, 0.3 / q.taa) : 0.5;
-    let accT = 0, accN = 0, slow = 0, room = 1;
+    let accT = 0, accN = 0, slow = 0, room = 1, aim = 60, before = 0, vain = 0;
     const tune = (dt) => {
         accT += dt; accN++;
         if (accT < 1.2) return;
         perf.fps = accN / accT; accT = 0; accN = 0; perf.frames++;
         if (perf.frames < 3 || flags.fixed) return;          // let shaders compile first
         const was = room;
-        if (perf.fps < 50 && room > LEAST) room = Math.max(LEAST, room * (perf.fps < 30 ? 0.76 : 0.9));
-        else if (perf.fps > 57 && room < 1) room = Math.min(1, room * 1.06);
+        vain = before && perf.fps > 26 && perf.fps < 33 && perf.fps < before * 1.05 ? vain + 1 : before ? 0 : vain; before = 0;
+        if (aim === 60 && vain >= 3) { aim = 30; vain = 0; room = 1; } else if (aim === 30 && perf.fps > 36) aim = 60;
+        else if (perf.fps < aim * 0.83 && room > LEAST) { before = perf.fps; room = Math.max(LEAST, room * (perf.fps < aim * 0.5 ? 0.76 : 0.9)); }
+        else if (perf.fps > aim * 0.95 && room < 1) room = Math.min(1, room * 1.06);
         if (room !== was) {
             if (gathers) { post.setScale(Math.max(0.5, q.taa * room)); const p = Math.min(1, (q.taa * room) / 0.5); if (p !== pixelScale) { pixelScale = p; width = 0; } }
             else { pixelScale = room; width = 0; }
