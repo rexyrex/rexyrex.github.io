@@ -153,7 +153,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             const th = at + Math.sign(off) * cl(Math.abs(off) - 0.72, 0, 0.62), ox = Math.cos(th), oz = Math.sin(th);
             stones.push({ i, id: (apps[i] && apps[i].id) || '', x, z, y: Math.min(ground(x, z), ground(x + ox, z + oz), ground(x - ox, z - oz)) - BURY, ox, oz, phi: Math.PI / 2 - th, hz: cut.stones[i].depth * 0.5, lie: cl(1.6 + Math.atan((ground(x + ox * 0.6, z + oz * 0.6) - ground(x + ox * 3.9, z + oz * 3.9)) / 3.3), 1.35, 1.85), alpha: 0, w: 0, state: 0, t: 0, rest: 0,
                 lean: (rnd() - 0.5) * 0.13, twist: (rnd() - 0.5) * 0.24 + (rnd() < 0.5 ? Math.PI : 0), glow: 0, glowTo: 0 });
-            banks.ring(x, z, boxEdge(cut.stones[i].w * 1.05, cut.stones[i].depth, stones[i].phi + stones[i].twist), { wide: lerp(0.03, 0.09, drift()), high: 0.02, n: 60, rnd: drift, grass: quality.post > 1 ? 198 : quality.post > 0 ? 126 : 0, crumbs: quality.post > 1 ? 90 : quality.post > 0 ? 40 : 0 });
+            banks.ring(x, z, boxEdge(cut.stones[i].w * 1.05, cut.stones[i].depth, stones[i].phi + stones[i].twist), { wide: lerp(0.1, 0.24, drift()), high: lerp(0.045, 0.08, drift()), n: 60, rnd: drift, grass: quality.post > 1 ? 288 : quality.post > 0 ? 126 : 0, crumbs: quality.post > 1 ? 90 : quality.post > 0 ? 40 : 0 });
             setStone(i);
             clear.push([x, z, 1.5], [x + ox * 2.2, z + oz * 2.2, 2.0]);
             // (its shade goes over with it, and the ground is kept bare where it stands and where it comes down)
@@ -170,6 +170,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         // has its panel on the right, so there it begins on the left; an upright one has room for its head on the right)
         { const left = typeof innerWidth === 'number' && innerWidth < innerHeight ? -1 : 1, key = (i) => { const q = stones[i], a = Math.atan2(q.z - s.z, q.x - s.x) - toCam; return (Math.abs(Math.cos(a)) * 3 | 0) * 2 + (Math.sin(a) * left > 0 ? 0 : 1); }; order.sort((a, b) => key(a) - key(b)); }
         const run = (t, dt) => {
+            cut.tick();
             for (const st of stones) {
                 let moved = false;
                 if (st.state === 1) {              // going over: a pendulum the wrong way up

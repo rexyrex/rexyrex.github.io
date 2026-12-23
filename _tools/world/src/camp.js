@@ -53,8 +53,10 @@ function createFire({ origin, radius: R, height: H, noiseTex, flame, amount, ton
             // the thin edges and the torn-off tips are orange, the folds one behind another pale yellow, and down among the logs,
             // where it is fed, it is hottest
             // (in the sun it is thin, but soot it is all the same: against bright sand it shows by what it takes away as much as by what it gives)
-            const core = smoothstep(0.4, 0.03, y.add(abs(x).mul(0.6))), deep = smoothstep(0.1, 0.62, v.sub(y.mul(0.28)).add(core.mul(0.3))), c = mix(mix(vec3(1.0, 0.12, 0.006), vec3(1.0, 0.33, 0.035), deep), vec3(1.0, 0.68, 0.22), core.mul(deep)), thick = v.mul(smoothstep(0.03, 0.4, v).mul(0.8).add(0.2)).mul(mix(1.0, 0.72, smoothstep(0.1, 0.85, y)));
-            return vec4(c.mul(thick.mul(deep.mul(1.0).add(0.9))).mul(core.mul(2.7).add(1.5)).mul(alight), min(thick.mul(core.mul(0.6).add(1.05)), 0.93).mul(alight));
+            // (a flame is a skin and not a body: where it is folded one looks through it edge on, and there it is brightest)
+            const core = smoothstep(0.52, 0.02, y.add(abs(x).mul(0.75))), fold = smoothstep(0.03, 0.42, abs(a.sub(b))), deep = smoothstep(0.12, 0.6, v.mul(fold.mul(0.6).add(0.6)).sub(y.mul(0.22)).add(core.mul(0.34)));
+            const c = mix(mix(vec3(1.0, 0.2, 0.014), vec3(1.0, 0.46, 0.075), deep), vec3(1.0, 0.8, 0.42), core.mul(deep)), thick = v.mul(smoothstep(0.03, 0.45, v).mul(0.85).add(0.15)).mul(fold.mul(0.55).add(0.55)).mul(mix(1.0, 0.6, smoothstep(0.1, 0.85, y)));
+            return vec4(c.mul(thick.mul(deep.mul(1.3).add(0.75))).mul(core.mul(4.2).add(1.35)).mul(alight), min(thick.mul(core.mul(0.7).add(0.7)), 0.93).mul(alight));
         })();
     } else m.fragmentNode = Fn(() => {
         const dir = normalize(positionWorld.sub(cameraPosition)), here = positionWorld.sub(o), sum = vec3(0).toVar(), veil = float(0).toVar(), t = time;
@@ -180,11 +182,11 @@ export function createCamp({ x: X, z: Z, look, atmosphere, ground, surf, kit, fl
     }
 
     // ---- the fire ---------------------------------------------------------------------------------------
-    // The beach slopes here, and nobody builds a fire on a slope: the hearth is dug into it on the upper side and banked up with
-    // the sand on the lower one, so that it lies all but level. top: the sand as it was left, how high over the ground and where
-    const stones = bundle({ wear: 2, soot: 1 }), LIFT = 0.07, level = (x, z) => y + LIFT + 0.34 * (ground(x, z) - y), heaped = createBanks({ terrain, surf, noiseTex, tone: 0.92, sand: true });
-    const top = (x, z) => { const g = ground(x, z), r = Math.hypot(x - X, z - Z), a = Math.atan2(z - Z, x - X), t = ss(0.92, 2.75 + 0.3 * Math.sin(a * 3 + 1), r), up = Math.max(0, lerp(level(x, z) + 0.04 * ss(0.8, 1.05, r) - g, 0, t)) + (0.02 * perlin3(x * 4, z * 4, 3) + 0.03 * perlin3(x * 1.7, z * 1.7, 8)) * (1 - t) - 0.015 * ss(0.8, 1, t); return [up, g + up]; };
-    heaped.heap(X, Z, 0.55, 2.9, top, (r) => 1 - ss(0.8, 2.8, r), 56, 13);
+    // The beach slopes here a little, and the hearth is scraped into it: dug in by a hand on the upper side and trodden flat all
+    // round, with nothing heaped up. top: the sand as it was left, how high over the ground and where
+    const stones = bundle({ wear: 2, soot: 1 }), LIFT = 0.012, level = (x, z) => y + LIFT + 0.94 * (ground(x, z) - y), heaped = createBanks({ terrain, surf, noiseTex, tone: 0.92, sand: true });
+    const top = (x, z) => { const g = ground(x, z), r = Math.hypot(x - X, z - Z), a = Math.atan2(z - Z, x - X), t = ss(0.75, 1.75 + 0.25 * Math.sin(a * 3 + 1) + 0.12 * Math.sin(a * 5), r), up = Math.max(0, lerp(level(x, z) + 0.01 * ss(0.8, 1.05, r) - g, 0, t)) + (0.022 * perlin3(x * 4, z * 4, 3) + 0.024 * perlin3(x * 1.7, z * 1.7, 8)) * (1 - t) + 0.012 * (1 - ss(0.9, 1, t)) - 0.02 * ss(0.85, 1, t); return [up, g + up]; };
+    heaped.heap(X, Z, 0.55, 2.1, top, (r) => 1 - ss(0.85, 2.05, r), 56, 11);
     for (let i = 0; i < 11; i++) {
         const a = (i / 11) * 2 * P + 0.25 * rnd(), k = lerp(0.3, 0.47, rnd()), r = 0.88 + 0.07 * rnd(), b = block({ w: k * 1.25, h: k * lerp(0.62, 0.95, rnd()), d: k, seg: HI ? [8, 6, 8] : [5, 4, 5], bury: 0.09, seed: 60 + i, round: k * 0.3, chips: 6, bite: 0.24, rough: 0.02, grain: 0.18 }), sx = X + Math.cos(a) * r, sz = Z + Math.sin(a) * r;
         const m = at(sx, top(sx, sz)[1] - 0.05 - 0.05 * rnd(), sz, 0.24 * (rnd() - 0.5), rnd() * 6, 0.24 * (rnd() - 0.5)), soot = [], v = new THREE.Vector3();
@@ -196,10 +198,10 @@ export function createCamp({ x: X, z: Z, look, atmosphere, ground, surf, kit, fl
     {
         const m = new THREE.MeshStandardNodeMaterial(), s = surf.around(ROCK, positionWorld, normalWorld, 0.9), l = surf.around(LICHEN, positionWorld, normalWorld, 1.1), wear = attribute('wear', 'vec2'), soot = attribute('soot', 'float'), n = texture(noiseTex, positionWorld.xz.mul(0.8)).g;
         const k = over(s, l, smoothstep(0.5, 0.75, n).mul(soot.oneMinus()).mul(0.6)), black = smoothstep(0.25, 0.75, soot.add(n.sub(0.5).mul(0.7)));
-        m.colorNode = mix(mix(k.rgb, pattern(k.rgb, ROCK).mul(0.15), 0.5).mul(wear.x.mul(0.5).add(0.85)).mul(wear.y.mul(0.5).oneMinus()), vec3(0.016, 0.015, 0.014), black.mul(0.88)); m.roughnessNode = mix(float(0.9), float(0.7), black); m.normalNode = toView(bent(normalWorld, k.bend, 0.8));
+        m.colorNode = mix(mix(k.rgb, pattern(k.rgb, ROCK).mul(vec3(0.15, 0.145, 0.135)), 0.88).mul(wear.x.mul(0.5).add(0.85)).mul(wear.y.mul(0.5).oneMinus()), vec3(0.016, 0.015, 0.014), black.mul(0.88)); m.roughnessNode = mix(float(0.9), float(0.7), black); m.normalNode = toView(bent(normalWorld, k.bend, 0.8));
         // (what the fire gives the sides that face it: beside the sun it is little, in their own shade it shows)
         const to = vec3(X, y + 0.6, Z).sub(positionWorld), far = to.dot(to), warm = saturate(normalize(normalWorld.add(k.bend.mul(0.6))).dot(to.div(far.sqrt())).mul(0.8).add(0.2)).div(far.add(0.25));
-        m.emissiveNode = max(m.colorNode, vec3(0.045)).mul(vec3(1.0, 0.36, 0.08)).mul(warm).mul(sin(time.mul(9.1)).mul(0.06).add(sin(time.mul(5.3)).mul(0.1)).add(1)).mul(amount).mul(7.5);
+        m.emissiveNode = max(m.colorNode, vec3(0.045)).mul(vec3(1.0, 0.36, 0.08)).mul(warm).mul(sin(time.mul(9.1)).mul(0.06).add(sin(time.mul(5.3)).mul(0.1)).add(1)).mul(amount).mul(2.4);
         const f = new THREE.Mesh(stones.geometry(), m); f.name = 'hearth'; f.castShadow = f.receiveShadow = true; group.add(f);
     }
     group.add(heaped.mesh());
@@ -276,5 +278,5 @@ export function createCamp({ x: X, z: Z, look, atmosphere, ground, surf, kit, fl
     for (const [f, r, q] of [[1.1, -3.35, 0.5], [1.75, -4.35, 0.5], [-0.9, -3.2, 0.55], [-2.1, -2.35, 0.3], [-0.55, -1.32, 0.32]]) stands.push([...Q(f, r), q]);
     // (`hot`: the air over it, which the lens sees the beach through: see post.js)
     const hot = { at: new THREE.Vector3(X, y + 0.9, Z), along: new THREE.Vector3(0.5, 3.4, 0.2), wide: 0.55 };
-    return { group, clear, stands, hot, update(t) { light.intensity = 1.5 * (11 + 2.6 * Math.sin(t * 9.1) * Math.sin(t * 13.7) + 1.6 * Math.sin(t * 5.3 + 1) * Math.sin(t * 3.1) + 0.8 * Math.sin(t * 27)) * amount.value; } };
+    return { group, clear, stands, hot, update(t) { light.intensity = 0.4 * (11 + 2.6 * Math.sin(t * 9.1) * Math.sin(t * 13.7) + 1.6 * Math.sin(t * 5.3 + 1) * Math.sin(t * 3.1) + 0.8 * Math.sin(t * 27)) * amount.value; } };
 }
