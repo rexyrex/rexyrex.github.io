@@ -146,7 +146,7 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
     // metres inside the cloud (below zero outside). p.y is counted from the clouds' base.
     // (whole numbers of them to a square of sky, so the pattern still meets itself when the drift comes round)
     const VOL = TILE / 13, FINE = TILE / 89;
-    const REACH = 170, roomTo = (p, col) => col.x.sub(max(p.y, 0)).add(col.y.mul(REACH));
+    const REACH = 150, roomTo = (p, col) => col.x.sub(max(p.y, 0)).add(col.y.mul(REACH));
     const body = (p, col, drift, churn) => {
         const q = vec3(p.x.add(drift.x), p.y.sub(churn), p.z.add(drift.y)).div(VOL);
         const n = texture3D(volume.tex, q, 0);
@@ -185,7 +185,7 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
         If(t1.greaterThan(t0), () => {
             Loop(steps, () => {
                 If(t.greaterThan(t1).or(through.lessThan(0.05)), () => { Break(); });
-                const px = max(t.mul(0.0019), float(9)).toConst();
+                const px = max(t.mul(0.0025), float(10.5)).toConst();
                 const p = ro.add(rd.mul(t)).toVar(); p.y.addAssign(t.mul(t).mul(0.5 / EARTH).sub(BASE));
                 const col = column(p.xz, drift).toConst();
                 const wide = mark ? t.mul(0.008).add(25).toConst() : float(0);
@@ -217,7 +217,7 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
         // (a ray that ran out of steps has not found the sky empty: whoever asks where to begin looking begins here)
         if (mark) If(mark.greaterThan(FAR).and(t.lessThan(t1)), () => { mark.assign(t); });
         If(weight.greaterThan(1e-5), () => {
-            const lit = (h) => {
+            const lit = (h, sunSteps) => {
                 const all = max(h.at.w, 1e-9).toConst(), at = h.at.xyz.div(all).toConst(), what = h.what.div(all).toConst();
                 // toward the sun: a few strides, each longer than the last; and beyond them, what the clouds further up-sun take
                 const tau = float(0).toVar();
@@ -239,11 +239,11 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
             };
             if (two) {
                 // (a heap too small to be seen goes in with the other)
-                const share = B.at.w.div(weight).toConst(), back = select(share.lessThan(0.04), 0, select(share.greaterThan(0.96), 1, share)).toConst();
-                If(back.lessThan(1), () => { light.addAssign(lit(A).mul(float(1).sub(back))); });
-                If(back.greaterThan(0), () => { light.addAssign(lit(B).mul(back)); });
+                const share = B.at.w.div(weight).toConst(), back = select(share.lessThan(0.06), 0, select(share.greaterThan(0.94), 1, share)).toConst();
+                If(back.lessThan(1), () => { light.addAssign(lit(A, sunSteps).mul(float(1).sub(back))); });
+                If(back.greaterThan(0), () => { light.addAssign(lit(B, Math.min(sunSteps, 3)).mul(back)); });
                 reach.assign(A.reach.add(B.reach).div(weight));
-            } else { light.assign(lit(A)); reach.assign(A.reach.div(weight)); }
+            } else { light.assign(lit(A, sunSteps)); reach.assign(A.reach.div(weight)); }
             // the air in front of it dims what is far off, blue first, and puts the sky's own light in its place;
             // the furthest melt into the horizon
             const air = exp(vec3(1.3e-5, 1.9e-5, 3.2e-5).mul(reach).mul(smoothstep(4000.0, 22000.0, reach).mul(1.1).add(1.1)).negate());

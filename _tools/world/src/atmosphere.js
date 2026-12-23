@@ -247,11 +247,12 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
         // (straight down there is no bearing to take the colour from, and it must not matter which way it is lost: it turns
         // to the sky square to the sun as the eye turns down)
         const r = max(length(dir.xz), 1e-4), fall = max(dir.y.negate(), 0), h = mix(dir.xz.div(r), vec2(sunAz.y.negate(), sunAz.x), smoothstep(0.5, 0.98, fall)).mul(select(dir.y.greaterThan(0), r, 1)).toConst(), up = max(dir.y, 0), mu = dot(dir, uSunDir);
-        const low = skyLookup(normalize(vec3(h.x, up.add(mix(0.16, 0.012, far)).add(fall.mul(0.2)), h.y))).toConst();
+        // (one look at the sky does for both kinds: a little above the horizon near by, on it at the very last)
+        const low = skyLookup(normalize(vec3(h.x, up.mul(0.6).add(mix(0.08, 0.012, far)).add(fall.mul(0.25)), h.y))).toConst();
         return {
-            thin: skyLookup(normalize(vec3(h.x, up.mul(0.35).add(0.045).add(fall.mul(0.3)), h.y))).mul(0.9),
+            thin: low.mul(0.92),
             // (mist is drops of water: white, whatever sky lights it, and only as blue as the whole of that sky together)
-            mist: mix(vec3(dot(low, vec3(0.3, 0.5, 0.2))).mul(vec3(1.0, 1.02, 1.04)), low, far.mul(0.55).add(0.45)).mul(mix(0.8, 1.0, far)).add(uSunColor.mul(hg(mu, float(0.62))).mul(mix(0.075, 0.02, far))),
+            mist: mix(vec3(dot(low, vec3(0.3, 0.5, 0.2))).mul(vec3(0.97, 1.02, 1.09)), low, far.mul(0.6).add(0.4)).mul(mix(0.72, 1.0, far)).add(uSunColor.mul(hg(mu, float(0.62))).mul(mix(0.075, 0.02, far))),
         };
     };
     const farOf = (tau) => smoothstep(0.5, 2.6, tau.mist.add(tau.thin).add(tau.veil));
