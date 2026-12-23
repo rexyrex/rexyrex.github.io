@@ -27,7 +27,7 @@ export class Feet {
         this.set = false;
     }
     spot(f, out, dx = 0, dz = 0) { const a = this.a, s = a.scale, h = a.heading, fx = Math.sin(h), fz = -Math.cos(h), ah = (f.home[0] + dx) * s, ou = (f.home[1] * f.sd + dz) * s; out[0] = a.x + fx * ah - fz * ou; out[1] = a.z + fz * ah + fx * ou; out[2] = h; return out; }        // (model +z is to the animal's right as heading turns: x = f, z = f turned a quarter)
-    ground(f, x, z) { const i = this.a.island, h = this.a.heading, s = this.a.scale, r = 0.45 * s, fx = Math.sin(h), fz = -Math.cos(h); f.y = i.heightAt(x, z); f.pitch = cl(Math.atan2(i.heightAt(x + fx * r, z + fz * r) - i.heightAt(x - fx * r * 0.4, z - fz * r * 0.4), r * 1.4), -0.45, 0.45); f.roll = cl(Math.atan2(i.heightAt(x - fz * r * 0.7, z + fx * r * 0.7) - i.heightAt(x + fz * r * 0.7, z - fx * r * 0.7), r * 1.4), -0.35, 0.35); }
+    ground(f, x, z) { const i = this.a.island, land = this.o.land || ((u, v) => i.heightAt(u, v)), h = this.a.heading, s = this.a.scale, r = 0.45 * s, fx = Math.sin(h), fz = -Math.cos(h); f.y = land(x, z); f.pitch = cl(Math.atan2(land(x + fx * r, z + fz * r) - land(x - fx * r * 0.4, z - fz * r * 0.4), r * 1.4), -0.45, 0.45); f.roll = cl(Math.atan2(land(x - fz * r * 0.7, z + fx * r * 0.7) - land(x + fz * r * 0.7, z - fx * r * 0.7), r * 1.4), -0.35, 0.35); }
     // put every foot down where it belongs, at once
     plant() { for (const f of this.f) { this.spot(f, f.to, f.dx || 0, f.dz || 0); f.from = f.to.slice(); f.x = f.to[0]; f.z = f.to[1]; f.turn = f.to[2]; f.t0 = -1; f.up = 0; this.ground(f, f.x, f.z); } this.set = true; }
     level() { let y = 0; for (const f of this.f) y += f.y; return y / this.f.length; }
@@ -75,10 +75,11 @@ const _s = [0, 0, 0], _w = [0, 0, 0], wrap = (a) => { while (a > Math.PI) a -= 2
 
 // ---- a tail that comes after: each length of it follows the one before, late
 export class Tail {
-    constructor(animal, n) { this.a = animal; this.n = n; this.v = new Float32Array(n + 1); this.reset(); }
+    // (`most`: how far its end may lag behind the hips, `each`: how far one length may bend against the one before)
+    constructor(animal, n, most = 1.4, each = 0.4) { this.a = animal; this.n = n; this.most = most; this.each = each; this.v = new Float32Array(n + 1); this.reset(); }
     reset() { this.v.fill(this.a.heading || 0); }
-    step(dt) { const v = this.v; v[0] = this.a.heading; for (let i = 1; i <= this.n; i++) { const d = wrap(v[i - 1] - v[i]); v[i] += d * Math.min(1, dt * (3.4 - 0.25 * i)); if (Math.abs(wrap(v[0] - v[i])) > 1.4) v[i] = v[0] - Math.sign(wrap(v[0] - v[i])) * 1.4; } }
-    yaw(i) { return cl(wrap(this.v[i - 1] - this.v[i]), -0.4, 0.4); }
+    step(dt) { const v = this.v; v[0] = this.a.heading; for (let i = 1; i <= this.n; i++) { const d = wrap(v[i - 1] - v[i]); v[i] += d * Math.min(1, dt * (3.4 - 0.25 * i)); if (Math.abs(wrap(v[0] - v[i])) > this.most) v[i] = v[0] - Math.sign(wrap(v[0] - v[i])) * this.most; } }
+    yaw(i) { return cl(wrap(this.v[i - 1] - this.v[i]), -this.each, this.each); }
 }
 
 // ---- eyes: the lid turns down over the ball about a line through its corners
@@ -89,19 +90,19 @@ export function blink(a, t, s, droop = 0) {
 // ==== the Tyrannosaurus ===========================================================
 export function rexSetup(a) {
     a.feet = new Feet(a, ['L', 'R'].map((s) => ({ side: s, hip: 'thigh' + s, knee: 'shin' + s, ankle: 'foot' + s, ball: 'toe' + s, home: s === 'L' ? [0.74, 0.47] : [0.26, 0.47] })));
-    a.tail = new Tail(a, 6); a.was = 0; a.rate = 0;
+    a.tail = new Tail(a, 6, 0.55, 0.13); a.was = 0; a.rate = 0; a.sweep = 0; a.sweptAt = null;
 }
-const N3 = ['neck', 'neck2', 'neck3'];
+const N3 = ['neck', 'neck2', 'neck3'], TAIL_BEND = [0, 0.20, 0.20, 0.19, 0.16, 0.14, 0.11];          // (what share of its bend each length of the tail takes)
 // How it carries itself at each stop (by the stop's id), on top of everything else it does. yaw: which way it looks (left
 // is more); neck: how far the neck is lowered, with the muzzle kept level; nod: the head alone, up; tip: the head on one
 // side; jaw: how far it hangs open; growl: how much the jaw trembles, in long breaths; side: metres of weight over the
 // right leg; twist: the hips turned from the feet; low: metres it sinks into its knees; pitch: the back tipped up at the
 // front; tail: to which side it is bent; feet: the left foot and the right one ahead of where they would stand.
 export const MOOD = {
-    top: { yaw: 0.50, neck: 0.34, nod: 0.02, tip: -0.10, jaw: 0.17, growl: 1, side: -0.09, twist: 0.07, low: 0.06, pitch: -0.03, tail: 1.3, feet: [0.10, -0.26] },
+    top: { yaw: 0.50, neck: 0.34, nod: 0.02, tip: -0.10, jaw: 0.17, growl: 1, side: -0.09, twist: 0.07, low: 0.06, pitch: -0.03, tail: 1.3, feet: [-0.42, 0.40] },
     typing: { yaw: -0.42, neck: 0.02, nod: 0.02, tip: 0.10, jaw: 0.13, growl: 0.6, side: 0.08, twist: -0.08, low: 0.12, pitch: -0.06, tail: -1.2, feet: [-0.34, 0.34] },
     balloons: { yaw: -0.10, neck: -0.10, nod: 0.18, tip: 0.10, jaw: 0.24, growl: 0.4, side: 0.07, twist: 0.05, low: 0, pitch: 0.05, tail: -1, feet: [0, 0.12] },
-    apps: { yaw: -0.40, neck: -0.16, nod: 0.02, tip: 0.06, jaw: 0.10, growl: 1, side: 0.05, twist: 0.05, low: 0.05, pitch: 0.05, tail: 4.4, feet: [0.12, -0.30], back: 0.22 },
+    apps: { yaw: -0.40, neck: -0.16, nod: 0.02, tip: 0.06, jaw: 0.10, growl: 1, side: 0.05, twist: 0.05, low: 0.05, pitch: 0.05, tail: 1.2, feet: [0.12, -0.34], back: 0.22 },
     tesla: { yaw: -0.16, neck: 0.30, nod: 0.06, tip: 0.08, jaw: 0.13, growl: 0.5, side: -0.11, twist: 0.12, low: 0.13, pitch: -0.02, tail: -1.1, feet: [0.26, -0.52] },
     music: { yaw: 0.05, neck: 0.12, nod: 0, tip: 0.10, jaw: 0.07, growl: 0, side: 0.09, twist: -0.06, low: 0.02, pitch: 0, tail: 1.2, feet: [0, 0.10] },
     log: { yaw: 0.30, neck: 0.10, nod: 0.04, tip: -0.12, jaw: 0.15, growl: 0.8, side: 0.07, twist: 0.08, low: 0.06, pitch: 0.02, tail: 1.1, feet: [0.12, -0.18] },
@@ -134,8 +135,12 @@ export function rexMove(a, t, dt) {
     B.neck.rotation.set(0, yaw * 0.24, -0.05 - 0.48 * dn + nod * 0.22 - 0.05 * bob + 0.012 * br); B.neck2.rotation.set(0, yaw * 0.24, -0.02 - 0.36 * dn + nod * 0.22 - 0.07 * bob); B.neck3.rotation.set(tip * 0.4, yaw * 0.22, 0.10 * dn + nod * 0.2 + 0.05 * bob); B.head.rotation.set(tip * 0.6, yaw * 0.30, 0.03 + 0.62 * dn + M.nod + nod * 0.36 - 0.10 * bob);
     // The jaw is never quite shut, so that the teeth show; now and then a long slow gape. (It is modelled open: shut is 0.24 up.)
     const gape = Math.pow(Math.max(0, Math.sin(t * 0.17 + s * 11)), 24), rumble = M.growl * sstep(0.1, 0.7, Math.sin(t * 0.9 + s * 6)) * (0.006 * Math.sin(t * 31) + 0.004 * Math.sin(t * 47 + 1)); let jaw = 0.186 - M.jaw - 0.012 * br - 0.02 * bob - (0.36 - M.jaw) * gape + rumble;
-    // ---- the tail, level, swinging late and little
-    for (let i = 1; i <= 6; i++) B['tail' + i].rotation.set(0, a.tail.yaw(i) + (0.022 + 0.008 * i) * Math.sin(t * 0.62 - i * 0.75 + s * 3) + 0.03 * slow + (M.tail || (s > 0.5 ? 0.5 : -0.5)) * (i < 4 ? 0.055 : -0.030), (i < 4 ? -0.018 : 0.012) + 0.010 * Math.sin(t * 0.41 - i * 0.6 + s) - (i === 1 ? r.rotation.z * 0.6 : 0));
+    // ---- The tail, level, swinging late and little. Seen from before or behind it is foreshortened, and there a bend the wrong
+    // way folds it up into a stump: so it is carried a little to that side on which more of its length shows (`eye`: the lens),
+    // and never bent so far that it stops being one long taper.
+    let sweep = (M.tail || (s > 0.5 ? 0.5 : -0.5)) * 0.09; if (a.eye) { const ex = a.eye.x - a.mesh.position.x, ez = a.eye.z - a.mesh.position.z, l = Math.hypot(ex, ez) || 1, sh = Math.sin(a.heading), ch = Math.cos(a.heading), along = (-ex * sh + ez * ch) / l, across = (ex * ch + ez * sh) / l; sweep = cl(sweep - 0.58 * along * across / (Math.abs(across) + 0.2), -0.42, 0.42); }
+    if (a.sweptAt !== a.stop) { a.sweptAt = a.stop; a.sweep = sweep; } else a.sweep += (sweep - a.sweep) * Math.min(1, dt * 0.7);
+    for (let i = 1; i <= 6; i++) B['tail' + i].rotation.set(0, a.tail.yaw(i) + (0.022 + 0.008 * i) * Math.sin(t * 0.62 - i * 0.75 + s * 3) + 0.03 * slow + a.sweep * TAIL_BEND[i], (i < 4 ? -0.018 : 0.012) + 0.010 * Math.sin(t * 0.41 - i * 0.6 + s) - (i === 1 ? r.rotation.z * 0.6 : 0));
     for (const [sd, o] of [['L', 0], ['R', 2.1]]) { B['arm' + sd].rotation.set(0, 0, 0.10 + 0.07 * Math.sin(t * 0.7 + s + o)); B['fore' + sd].rotation.set(0, 0, 0.06 + 0.09 * Math.sin(t * 0.55 + s * 2 + o)); B['hand' + sd].rotation.set(0, 0, -0.10 + 0.14 * Math.sin(t * 0.83 + s + o)); }
 
     // ---- set pieces (scenes.js asks for these)
@@ -146,7 +151,7 @@ export function rexMove(a, t, dt) {
     }
     if (k > 0.001) {                                                   // reared up at a desk, tapping, its head on one side to see the screen
         r.rotation.z += 0.25 * k; r.position.y += 0.04 * k; r.position.x += 0.10 * k; B.tail1.rotation.z -= 0.13 * k; B.tail2.rotation.z -= 0.14 * k; B.tail3.rotation.z -= 0.02 * k; B.tail4.rotation.z += 0.08 * k;
-        const g = 0.05 * glance(t, 3.7, s + 5, 0.12); B.chest.rotation.z -= 0.05 * k; B.neck.rotation.set(0, lerp(B.neck.rotation.y, -0.52 + 0.02 * slow, k), lerp(B.neck.rotation.z, 0.21, k)); B.neck2.rotation.set(0.05 * k, lerp(B.neck2.rotation.y, -0.34 + 0.02 * slow2, k), lerp(B.neck2.rotation.z, 0.02, k)); B.neck3.rotation.set(0.08 * k, lerp(B.neck3.rotation.y, -0.16, k), lerp(B.neck3.rotation.z, -0.22, k)); B.head.rotation.set(0.16 * k, lerp(B.head.rotation.y, 0.98 + g, k), lerp(B.head.rotation.z, -0.57 + 0.4 * g, k));
+        const g = 0.05 * glance(t, 3.7, s + 5, 0.12); B.chest.rotation.z -= 0.05 * k; B.neck.rotation.set(0, lerp(B.neck.rotation.y, -0.50 + 0.02 * slow, k), lerp(B.neck.rotation.z, 0.21, k)); B.neck2.rotation.set(0.05 * k, lerp(B.neck2.rotation.y, -0.20 + 0.02 * slow2, k), lerp(B.neck2.rotation.z, 0.02, k)); B.neck3.rotation.set(0.08 * k, lerp(B.neck3.rotation.y, 0.20, k), lerp(B.neck3.rotation.z, -0.22, k)); B.head.rotation.set(0.16 * k, lerp(B.head.rotation.y, 0.52 + g, k), lerp(B.head.rotation.z, -0.57 + 0.4 * g, k));
         const tap = (o) => Math.pow(Math.max(0, Math.sin(t * 11 + o)), 2), tl = tap(0), tr = tap(2.4 + Math.sin(t * 1.7));
         for (const [sd, p] of [['L', tl], ['R', tr]]) { B['arm' + sd].rotation.z = lerp(B['arm' + sd].rotation.z, 0.62 + 0.05 * p, k); B['fore' + sd].rotation.z = lerp(B['fore' + sd].rotation.z, 0.12 + 0.10 * p, k); B['hand' + sd].rotation.z = lerp(B['hand' + sd].rotation.z, -0.62 - 0.26 * p, k); B['hand' + sd].rotation.y = (sd === 'L' ? -0.5 : 0.5) * k; B['arm' + sd].rotation.x = (sd === 'L' ? -0.34 : 0.34) * k; }            // (the elbows out and the hands turned in, so that from the lens arm, hand and both fingers are seen apart)
         jaw = lerp(jaw, 0.170 + 0.02 * g, k);
