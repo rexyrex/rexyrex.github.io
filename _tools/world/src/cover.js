@@ -191,9 +191,11 @@ const CLOTHS = {
         [54, [['tuft0', 1, 5, 0.5, 1.25, 0], ['tuft1', 1, 1.6, 0.5, 1.2, 0], ['grass3', 2, 5, 0.7, 1.35, 0, 1.1], ['grass4', 2, 9, 0.9, 1.8, 0, 1.2], ['dock1', 2, 0.8, 0.8, 1.6, 0.35], ['sword0', 2, 0.9, 0.6, 1.3, 0.8], ['litter0', 1, 0.4, 0.7, 1.5, 1]]],
         [150, [['tuft0', 1, 3.6, 0.8, 1.7, 0, 1.15]]],
     ],
-    // (a phone's picture is small: a blade as slender as it should be would be thinner than one of its pixels)
+    // (a phone's picture is small: a blade as slender as it should be would be thinner than one of its pixels. And of the
+    // clumps with the fewest blades each blade is a broad stroke of paint: what stands close is pictures of tufts, cut into
+    // blades, and between them a few clumps that have all of theirs)
     medium: [
-        [16, [['tuft0', 0, 5, 0.5, 1.15, 0, 0.9], ['tuft1', 0, 1.4, 0.5, 1.1, 0, 0.9], ['grass1', 2, 3.2, 0.95, 1.8, 0, 0.85], ['grass3', 2, 14, 0.65, 1.25, 0, 1.0], ['grass4', 1, 9.5, 0.9, 1.75, 0, 1.0], ['dock1', 1, 1.0, 0.7, 1.4, 0.35], ['sword0', 1, 1.2, 0.6, 1.3, 0.8], ['litter0', 1, 0.6, 0.5, 1.2, 1]]],
+        [16, [['tuft0', 0, 10.5, 0.45, 1.2, 0, 0.9], ['tuft1', 0, 3.4, 0.5, 1.15, 0, 0.9], ['grass3', 1, 3.2, 0.55, 1.1, 0, 1.0], ['grass4', 1, 5, 0.8, 1.6, 0, 1.0], ['dock1', 1, 1.0, 0.7, 1.4, 0.35], ['sword0', 1, 1.2, 0.6, 1.3, 0.8], ['litter0', 1, 0.6, 0.5, 1.2, 1]]],
         [44, [['tuft0', 1, 10, 0.5, 1.0, 0, 0.8], ['tuft1', 1, 2.6, 0.5, 1.0, 0, 0.8], ['grass4', 2, 6.5, 1.1, 2.0, 0, 1.15], ['dock1', 2, 0.6, 1.0, 1.8, 0.35], ['sword0', 2, 0.6, 0.8, 1.5, 0.8]]],
         [120, [['tuft0', 1, 3.4, 0.8, 1.6, 0], ['tuft1', 1, 0.9, 0.8, 1.4, 0]]],
     ],
@@ -263,16 +265,18 @@ function clumps({ grove, group, amount, island, quality, terrain, noiseTex, foot
             return vec3(w.x.add(p.x).add(windDir.x.mul(blow)).add(lean.x), h.add(p.y).add(lift).sub(mix(0.025, -0.012, flat)), w.y.add(p.z).add(windDir.y.mul(blow)).add(lean.y)).mul(alive).add(vec3(w.x, h, w.y).mul(float(1).sub(alive)));
         })();
         m.positionNode = stand(time); if (quality.taa) tellStep(m, stand(timeWas), m.positionNode);
-        const fresh = mix(vec3(0.92, 1.0, 1.05), vec3(1.24, 1.03, 0.92), saturate(hue.mul(0.55).add(small.g.mul(0.7)).sub(wet.mul(0.5)))), tip = positionGeometry.y.div(tallest).max(0).mul(0.45).add(sere.mul(0.75)).min(1);
-        const tint = varying(mix(fresh, vec3(2.0, 1.22, 1.75), tip.mul(max(sere, 0.3)).mul(uDry)).mul(fract(s.x.mul(91)).mul(0.36).add(0.84)).mul(step1.light));
-        // Lit as a field and not as a hundred thousand facets: mostly the sky above it, a little its own lean
-        const seen = grove.dress(m, { N: varying(rot(qrot(frame, vec3(0, 0, 1)))), T: varying(rot(qrot(frame, vec3(1, 0, 0)))), C: varying(vec3(nx, ny, nz).add(rot(attribute('crown', 'vec4').xyz).mul(0.35))), a: varying(vec4(card ? aux.x.mul(0.42).add(0.56) : aux.x.mul(0.78).add(0.22), aux.yzw)), tint, dust: varying(max(smoothstep(0.05, 0.45, strata).mul(0.8), smoothstep(0.1, 0.7, max(sand, salt)).mul(0.62))), round: card ? 0.85 : 0.55, gloss: 0.5, finer: card ? FINER : 0, wash: mix(vec3(1), vec3(0.6, 0.64, 0.66), flat).mul(card ? vec3(0.8, 0.92, 0.95) : vec3(1)) });
+        // (each kind of grass keeps to a few square metres of its own: a cold blue-green one here, next to it one like hay)
+        const fresh = mix(vec3(0.86, 0.9, 1.12), vec3(1.34, 1.07, 0.84), smoothstep(0.16, 0.84, hue.mul(0.35).add(small.g.mul(0.5)).add(wide.b.sub(0.5).mul(1.1)).add(0.08).sub(wet.mul(0.4)))), tip = positionGeometry.y.div(tallest).max(0).mul(0.45).add(sere.mul(0.75)).min(1);
+        const tint = varying(mix(fresh, vec3(2.0, 1.22, 1.75), tip.mul(max(sere, 0.3)).mul(uDry)).mul(fract(s.x.mul(91)).mul(0.5).add(0.76)).mul(step1.light));
+        // Lit as a field and not as a hundred thousand facets: mostly the sky above it, a little its own lean. (Between the
+        // clumps, down where they root, next to nothing arrives; their ends stand in the light, and it comes through them.)
+        const seen = grove.dress(m, { N: varying(rot(qrot(frame, vec3(0, 0, 1)))), T: varying(rot(qrot(frame, vec3(1, 0, 0)))), C: varying(vec3(nx, ny, nz).add(rot(attribute('crown', 'vec4').xyz).mul(0.35))), a: varying(vec4(card ? aux.x.mul(0.68).add(0.3) : aux.x.mul(0.84).add(0.15), aux.yzw)), depth: [0.3, 0.6, 0.6, 1.7], tint, dust: varying(max(smoothstep(0.05, 0.45, strata).mul(0.8), smoothstep(0.1, 0.7, max(sand, salt)).mul(0.62))), round: card ? 0.85 : 0.55, gloss: 0.5, finer: card ? FINER : 0, wash: mix(vec3(1), vec3(0.6, 0.64, 0.66), flat).mul(card ? vec3(0.8, 0.92, 0.95) : vec3(1)) });
         // Some way off the blades in a picture of a tuft run together, and what is left is a lump with one light on it.
-        // So the picture is cut into blades again, each of its own height and coming to a point.
-        const blade = () => {
-            const u = at.y.mul(46).add(at.z.mul(sin(at.w.mul(91)).mul(1.6))), top = fract(sin(floor(u).mul(12.9898).add(at.w.mul(78.233))).mul(437.58)).mul(0.75).add(0.3);
-            return abs(fract(u).sub(0.5)).lessThan(float(1).sub(at.z.div(top)).mul(0.62));
-        };
+        // So the picture is cut into blades again, each of its own height and coming to a point, some in the light and some
+        // behind others. (Right under the lens, a centimetre wide; where that is less than a pixel, broader.)
+        const near = B < 20, u = at.y.mul(near ? 98 : 46).add(at.z.mul(sin(at.w.mul(91)).mul(near ? 3.4 : 1.6))), lot = fract(sin(floor(u).mul(12.9898).add(at.w.mul(78.233))).mul(437.58));
+        const blade = () => abs(fract(u).sub(0.5)).lessThan(float(1).sub(at.z.div(lot.mul(0.75).add(0.3))).mul(0.62));
+        if (card) { const own = fract(lot.mul(7.13)).mul(near ? 0.95 : 0.7).add(near ? 0.5 : 0.65); m.colorNode = vec4(m.colorNode.rgb.mul(own), 1); m.through = m.through.mul(own); }
         m.maskNode = card ? seen.and(blade()).and(vOn.greaterThan(grain())) : seen.and(vOn.greaterThan(grain()));
         return m;
     };
