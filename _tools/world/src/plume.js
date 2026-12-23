@@ -6,15 +6,16 @@
 // up along that curve, in billows that swell as the column does. Each pixel walks through it with a few dozen steps, as
 // it does through the clouds (clouds.js), and like them it is lit by how much smoke lies toward the sun.
 //
-// Down in the crater it is thin, hot and nearly clear, a few wisps over the lava; it thickens where it meets the cool
-// air at the rim, grey with ash there, and whitens as it climbs and turns to cloud.
+// Down in the crater there is hardly any: a few thin threads of gas over the places where the lava wells up. It thickens
+// where it meets the cool air at the rim, grey with ash there, and whitens as it climbs and turns to cloud.
 import * as THREE from 'three/webgpu';
 import {
-    Fn, If, Loop, Break, Continue, texture3D, vec2, vec3, vec4, float, max, min, mix, exp, sqrt, pow, dot, length, normalize, saturate, select,
+    Fn, If, Loop, Break, Continue, texture3D, vec2, vec3, vec4, float, max, min, mix, exp, sqrt, inverseSqrt, pow, dot, length, normalize, saturate, clamp, select,
     positionWorld, positionView, cameraPosition, cameraNear, cameraFar, screenUV, viewportDepthTexture, perspectiveDepthToViewZ, sin, abs,
 } from 'three/tsl';
 import { smoothstep, time, grain } from './tsl.js';
 import { VOLCANO } from './island.js';
+import { WELLS } from './lava.js';
 
 const WIND = [0.93, 0.367];
 const HIGH = 620, CURVE = 7.0, WIDEN = 0.25, R0 = 15;          // how high it is followed; how upright it stands; how fast it widens; its width at the lake
@@ -49,80 +50,109 @@ export function plumeShade(sunDir, strength = 0.6) {
 // `at`: the middle of the lake; `rim`: how far above it the crater ends; `activity`: 0.35 at rest, 1 when the mountain answers
 export function createPlume({ atmosphere, quality, at, rim, activity }) {
     const { uSunDir, uSunColor, skyLookup, hg } = atmosphere, noise = atmosphere.clouds.volume.tex;
-    const N = [18, 24, 34, 44][quality.post] || 24, TO_SUN = quality.post >= 2 ? 4 : 2, fine = quality.post >= 1;
+    const N = [18, 24, 34, 44][quality.post] || 24, TO_SUN = quality.post >= 2 ? 3 : 2, fine = quality.post >= 1;
     const o = vec3(at.x, at.y, at.z), push = float(0.42).add(activity.mul(0.58));
 
     // Where a point is in the column's own terms, and how deep inside it (metres; below zero outside).
     // p: x = down the wind, y = up from the lake, z = across the wind
     const inside = (p, detail) => {
         const y = max(p.y, 0.5), grow = sqrt(y.mul(WIDEN / R0).add(1)).toConst(), lean = sqrt(y).mul(1.5 / Math.pow(CURVE, 1.5));
-        const d = p.x.sub(pow(y.div(CURVE), 1.5)).div(sqrt(lean.mul(lean).add(1))).toConst(), wide = y.mul(WIDEN).add(R0).mul(mix(0.72, 1.0, activity)).toConst();
+        const d = p.x.sub(pow(y.div(CURVE), 1.5)).div(sqrt(lean.mul(lean).add(1))).toConst(), wide = y.mul(WIDEN).add(R0).mul(mix(0.72, 1.0, activity)).mul(mix(0.5, 1.0, smoothstep(rim * 0.9, rim * 3.2, y))).toConst();
+        // (it leaves the crater as a rope of smoke in the middle of it, with the sky all round, and opens out above the rim)
         // (the pattern rides up the column, and is stretched as the column is)
         const v = y.div(HIGH), up = v.mul(alongFit[3]).add(alongFit[2]).mul(v).add(alongFit[1]).mul(v).add(alongFit[0]).mul(v).sub(time.mul(6.5)), q = vec3(d.div(grow), up, p.z.div(grow)).toConst();
         const n = texture3D(noise, q.div(104), 0).toConst();
         const s = wide.sub(length(vec2(d, p.z.add(n.a.sub(0.5).mul(wide).mul(0.5))))).add(n.r.sub(0.62).mul(1.7).add(n.g.sub(0.62).mul(0.75)).add(n.a.sub(0.5).mul(1.0)).mul(wide)).toVar();
         // (the small curls only matter where the edge is)
-        if (detail) If(abs(s).lessThan(grow.mul(15)), () => { const f = texture3D(noise, q.div(31), 0); s.addAssign(f.r.sub(0.62).mul(9).add(f.g.sub(0.62).mul(5)).add(f.b.sub(0.62).mul(3)).mul(grow)); });
+        if (detail) If(abs(s).lessThan(grow.mul(15)), () => { const f = texture3D(noise, q.div(31), 0); s.addAssign(f.r.sub(0.62).mul(11).add(f.g.sub(0.62).mul(9)).add(f.b.sub(0.62).mul(7)).mul(grow)); });
         // at the end of its life it comes apart
         s.subAssign(smoothstep(HIGH * 0.36, HIGH, y).mul(wide).mul(1.25));
-        const body = saturate(s.div(grow.mul(4.0))).mul(pow(grow, -1.45)).mul(smoothstep(rim * 0.8, rim * 1.5, y)).mul(smoothstep(HIGH * 0.99, HIGH * 0.6, y));
-        return { s, body, grow, crease: n.r.mul(0.45).add(n.g.mul(0.55)) };
+        // (how thick it is well inside; toward its outline it thins out to nothing, over a good few metres)
+        const full = pow(grow, -1.45).mul(smoothstep(rim * 0.8, rim * 1.5, y)).mul(smoothstep(HIGH * 0.99, HIGH * 0.6, y)).toConst();
+        const body = smoothstep(0.0, 1.0, s.div(grow.mul(6.5))).mul(full);
+        return { s, body, full, grow, wide, d, lean, crease: n.r.mul(0.45).add(n.g.mul(0.55)) };
     };
 
-    // What rises off the lake inside the crater: wisps, too thin to hide the far wall, drawn out upward by the heat
-    const IN = 58;
-    const wisps = (p) => {
-        const q = vec3(p.x.div(64), p.y.sub(time.mul(3.2)).div(118), p.z.div(64)).toConst(), n = texture3D(noise, q, 0).toConst(), m = texture3D(noise, q.mul(2.6).add(vec3(0.3, time.mul(-0.006), 0.7)), 0);
-        return smoothstep(0.46, 0.82, n.a.mul(0.6).add(m.a.mul(0.4)).add(n.r.sub(0.62).mul(0.25))).mul(smoothstep(IN, IN * 0.45, length(p.xz))).mul(smoothstep(0.0, 9.0, p.y)).mul(smoothstep(rim * 0.85, rim * 0.45, p.y));
+    // What rises off the lake inside the crater: a thread of gas from each place where the lava wells up, that sways, widens
+    // and is gone before the rim. A thread is narrower than the steps the smoke is walked in, and needs no walking: a ray
+    // passes it at one point, and how much of it lies along the ray there is known. x, z from the middle of the lake down
+    // and across the wind, how wide it starts, how strong it is.
+    const THREADS = WELLS.map(([x, z, r, k]) => [x * WIND[0] + z * WIND[1], z * WIND[0] - x * WIND[1], r, k]);
+    const IN = 60;
+    // Returns how much hides what is behind it (x), and how high the middle of that is (y), how far down the wind (z) and across (w)
+    const threads = (ro, rd, t1) => {
+        const sum = vec4(0).toVar(), flat = max(dot(rd.xz, rd.xz), 0.02).toConst(), more = min(inverseSqrt(flat), 2.2).toConst(), side = vec2(rd.z.negate(), rd.x).mul(inverseSqrt(flat)).toConst();
+        THREADS.forEach(([x, z, r0, k], i) => {
+            const sway = (y) => vec2(x, z).add(vec2(sin(y.mul(0.15).sub(time.mul(0.5)).add(i * 2.1)).mul(0.12).add(y.mul(0.0022)), sin(y.mul(0.115).sub(time.mul(0.39)).add(i * 3.7 + 1)).mul(0.13)).mul(y));
+            const past = (at) => dot(at.sub(ro.xz), rd.xz).div(flat), y0 = clamp(ro.y.add(rd.y.mul(past(vec2(x, z)))), 0, rim).toConst(), at = sway(y0).toConst(), t = past(at).toConst(), q = ro.add(rd.mul(t)).toConst();
+            const wide = y0.mul(0.17).add(r0).toConst(), off = dot(q.xz.sub(at), side).div(wide).toConst();
+            If(abs(off).lessThan(2.4).and(q.y.greaterThan(0)).and(q.y.lessThan(rim * 0.95)).and(t.greaterThan(0)), () => {
+                // it curls as it goes up: the pattern pushes it to and fro, and tears it
+                const climb = q.y.sub(time.mul(3.4)), n = texture3D(noise, vec3(q.x.div(52), climb.div(44), q.z.div(52)).add(i * 0.37), 0).toConst();
+                const m = fine ? texture3D(noise, vec3(q.x.div(19), climb.div(17), q.z.div(19)).add(i * 0.61), 0).toConst() : n;
+                const bent = off.add(n.a.sub(0.5).mul(2.6)).add(m.a.sub(0.5).mul(1.3)), veil = exp(bent.mul(bent).mul(-1.9)).mul(smoothstep(0.34, 0.72, m.a.mul(0.5).add(n.a.mul(0.25)).add(m.r.mul(0.25))));
+                const tau = veil.mul(smoothstep(0.0, 5.0, q.y)).mul(exp(q.y.mul(-1.9 / rim))).mul(smoothstep(rim * 0.95, rim * 0.55, q.y)).mul(k).mul(more)
+                    .mul(smoothstep(wide.negate(), wide, t1.sub(t))).mul(smoothstep(0.0, 12.0, t)).toConst();
+                sum.addAssign(vec4(tau, q.mul(tau).yxz));
+            });
+        });
+        return vec4(sum.x, sum.yzw.div(max(sum.x, 1e-4)));
     };
 
     const mat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, depthTest: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
-    const lo = vec3(-90, 0, -215), hi = vec3(1010, HIGH, 215);
+    const lo = vec3(-90, rim * 0.8, -215), hi = vec3(1010, HIGH, 215);
     const turn = (v) => vec3(v.x.mul(WIND[0]).add(v.z.mul(WIND[1])), v.y, v.z.mul(WIND[0]).sub(v.x.mul(WIND[1])));
     mat.outputNode = Fn(() => {
         const dir = normalize(positionWorld.sub(cameraPosition)).toConst(), ro = turn(cameraPosition.sub(o)).toConst(), rd = turn(dir).toConst(), sun = turn(uSunDir).toConst();
         const inv = vec3(1).div(select(rd.abs().lessThan(1e-5), vec3(1e-5), rd)), a = lo.sub(ro).mul(inv), b = hi.sub(ro).mul(inv), n = min(a, b), f = max(a, b);
+        // (below that there is only the gas, and it is not walked through)
         // as far as the first solid thing
         const z = perspectiveDepthToViewZ(viewportDepthTexture(screenUV).r, cameraNear, cameraFar).negate(), solid = z.div(max(normalize(positionView).z.negate(), 0.05));
         const t0 = max(max(max(n.x, n.y), n.z), 0).toConst(), t1 = min(min(min(f.x, f.y), f.z), solid).toConst(), out = vec4(0).toVar();
-        const shake = quality.taa ? grain() : float(0.5), thick = float(0.12).mul(push).toConst(), thin = float(0.0095).mul(activity.mul(0.5).add(0.5)).toConst();
+        const shake = quality.taa ? grain() : float(0.5), thick = float(0.2).mul(push).toConst();
         // (what is lit is the middle of all the smoke along the ray: one point of it, taken by chance, would show as grain)
         const through = float(1).toVar(), t = t0.add(shake.mul(9)).toVar(), weight = float(0).toVar(), here = vec3(0).toVar(), fold = float(0).toVar(), reach = float(0).toVar();
         Loop(N, () => {
             If(t.greaterThan(t1).or(through.lessThan(0.03)), () => { Break(); });
-            const p = ro.add(rd.mul(t)).toConst(), dense = float(0).toVar(), crease = float(0.7).toVar(), step = max(t.mul(0.0035), quality.post >= 2 ? 11 : quality.post ? 14 : 20).toVar();
-            If(p.y.lessThan(rim * 0.85), () => {
-                // down in the crater there is only the thin gas, and nothing at all beside it
-                If(dot(p.xz, p.xz).lessThan(IN * IN), () => { dense.assign(wisps(p).mul(thin)); });
-            }).Else(() => {
-                const c = inside(p, fine); step.assign(max(t.mul(0.0035), c.grow.mul(4.5)));
-                If(c.s.lessThanEqual(0), () => { t.addAssign(max(c.s.mul(-0.6), step)); Continue(); });
-                dense.assign(c.body.mul(thick)); crease.assign(c.crease);
-            });
+            const p = ro.add(rd.mul(t)).toConst(), c = inside(p, fine), step = max(t.mul(0.0035), c.grow.mul(4.5)).toConst();
+            If(c.s.lessThanEqual(0), () => { t.addAssign(max(c.s.mul(-0.6), step)); Continue(); });
             // (the last step ends where the rock begins, not somewhere inside it)
-            const take = float(1).sub(exp(dense.mul(min(step, t1.sub(t))).negate())).toConst(), w = take.mul(through).toConst();
-            weight.addAssign(w); here.addAssign(p.mul(w)); fold.addAssign(crease.mul(w)); reach.addAssign(t.mul(w));
+            const take = float(1).sub(exp(c.body.mul(thick).mul(min(step, t1.sub(t))).negate())).toConst(), w = take.mul(through).toConst();
+            weight.addAssign(w); here.addAssign(p.mul(w)); fold.addAssign(c.crease.mul(w)); reach.addAssign(t.mul(w));
             through.mulAssign(float(1).sub(take)); t.addAssign(step);
         });
         If(weight.greaterThan(1e-4), () => {
             here.divAssign(weight); fold.divAssign(weight); reach.divAssign(weight);
-            const tau = float(0).toVar(); let d = 0, w = quality.post >= 2 ? 8 : 11;
-            // (the gas in the crater has nothing but the crater between it and the sun: see below)
-            If(here.y.greaterThan(rim * 0.7), () => { for (let k = 0; k < TO_SUN; k++) { tau.addAssign(inside(here.add(sun.mul(d + w * 0.5)), fine && k < 2).body.mul(w)); d += w; w *= quality.post >= 2 ? 2.1 : 3; } });
+            // How much smoke lies toward the sun. Most of it is the column itself, and how far it is out of a round column is
+            // known: that gives it a lit side and a shaded one. The billows that stand between are found by looking, each look
+            // for a longer stretch than the last and so with a softer edge: read as all or nothing, two or three looks would
+            // leave the smoke two or three flat tones, like torn paper.
+            const m = inside(here, false), al = inverseSqrt(m.lean.mul(m.lean).add(1)), sd = vec2(sun.x.sub(sun.y.mul(m.lean)).mul(al), sun.z).toConst(), at = vec2(m.d, here.z).toConst();
+            const A = max(dot(sd, sd), 0.06).toConst(), B = dot(at, sd).toConst(), out0 = sqrt(max(B.mul(B).sub(A.mul(dot(at, at).sub(m.wide.mul(m.wide)))), 0)).sub(B).div(A);
+            const tau = clamp(out0, 0, m.wide.mul(3)).mul(m.full).mul(0.3).toVar(); let d = 0, w = quality.post >= 2 ? 9 : 13;
+            for (let k = 0; k < TO_SUN; k++) { const c = inside(here.add(sun.mul(d + w * 0.5)), fine && k < 1); tau.addAssign(smoothstep(-0.9 * w, 1.3 * w, c.s).mul(c.full).mul(w * 0.85)); d += w; w *= quality.post >= 2 ? 2.1 : 2.6; }
             tau.mulAssign(thick);
             const mu = dot(dir, uSunDir), y = here.y.toConst();
-            // (the crater's own wall keeps the sun off what is still down in it)
-            const slant = max(sun.xz.length(), 1e-3), over = y.add(here.x.mul(sun.x.negate()).sub(here.z.mul(sun.z)).div(slant).add(VOLCANO.rim).mul(sun.y.div(slant))).sub(rim);
-            tau.addAssign(smoothstep(14.0, -14.0, over).mul(9));
             // steam is white; ash is not, and every bounce inside it costs more light
             const ash = smoothstep(HIGH * 0.42, rim * 1.1, y).mul(0.62).mul(smoothstep(rim * 0.5, rim * 1.1, y)).max(smoothstep(0.35, 1.0, activity).mul(0.85)).toConst();
             const pale = mix(vec3(0.86, 0.845, 0.83), vec3(0.53, 0.485, 0.45), ash).toConst();
             const single = hg(mu, float(0.7)).mul(0.75).add(hg(mu, float(-0.2)).mul(0.35)).mul(exp(tau.negate())), more = hg(mu, float(0.35)).mul(0.5).add(0.042).mul(exp(tau.mul(-0.5))), open = mix(0.42, 1.0, smoothstep(0.35, 0.95, fold)).toConst();
             const lit = uSunColor.mul(pale.mul(single).add(pale.mul(pale).mul(more)).add(pale.mul(pale).mul(exp(tau.mul(-0.09)).mul(0.02)))).mul(mix(0.62, 1.0, open)).mul(1.3);
-            const high = saturate(y.div(HIGH * 0.5)), sky = skyLookup(vec3(0, 1, 0)).mul(high.mul(0.25).add(0.42)).add(skyLookup(vec3(dir.x, 0.25, dir.z)).mul(0.2)).mul(pale).mul(open);
-            const glow = vec3(1.0, 0.25, 0.045).mul(exp(y.div(-34))).mul(activity.mul(activity)).mul(2.6);
-            const c = atmosphere.throughAir(lit.add(sky).add(glow), cameraPosition, cameraPosition.add(dir.mul(max(reach, 0.1)))), much = saturate(float(1).sub(through).div(0.97)).toConst();
+            // (its underside sees the ground and not the sky)
+            const high = saturate(y.div(HIGH * 0.5)), under = saturate(m.d.mul(m.lean).mul(al).div(m.wide).mul(0.62).add(0.5)), sky = skyLookup(vec3(0, 1, 0)).mul(high.mul(0.25).add(0.42)).mul(mix(1.25, 0.5, under)).add(skyLookup(vec3(dir.x, 0.25, dir.z)).mul(0.2)).mul(pale).mul(open);
+            const c = atmosphere.throughAir(lit.add(sky), cameraPosition, cameraPosition.add(dir.mul(max(reach, 0.1)))), much = saturate(float(1).sub(through).div(0.97)).toConst();
             out.assign(vec4(c.mul(much), much));
+        });
+        // the gas in the crater, for the rays that go down into it
+        const mid = dot(ro.xz, rd.xz).negate().div(max(dot(rd.xz, rd.xz), 0.02)).toConst(), low = ro.add(rd.mul(mid)).toConst();
+        If(dot(low.xz, low.xz).lessThan(IN * IN).and(low.y.greaterThan(-50)).and(low.y.lessThan(rim * 1.6)), () => {
+            const gas = threads(ro, rd, solid).toConst(), much = float(1).sub(exp(gas.x.mul(activity.mul(0.5).add(0.5)).mul(-0.62))).toConst(), y = gas.y;
+            // the wall of the crater keeps the sun off it until it is well up; near the lava it is lit from below
+            const slant = max(sun.xz.length(), 1e-3), over = y.add(gas.z.mul(sun.x.negate()).sub(gas.w.mul(sun.z)).div(slant).add(VOLCANO.rim).mul(sun.y.div(slant))).sub(rim);
+            const mu = dot(dir, uSunDir), lit = uSunColor.mul(hg(mu, float(0.6)).mul(0.6).add(0.05)).mul(smoothstep(-9.0, 9.0, over));
+            const c = lit.add(skyLookup(vec3(0, 1, 0)).mul(0.26)).mul(vec3(0.84, 0.81, 0.77)).add(vec3(1.0, 0.3, 0.075).mul(exp(y.div(-19))).mul(activity.mul(1.1).add(0.75)));
+            // (the smoke above it is nearer or further by turns, and either is thin where both are seen)
+            out.assign(out.add(vec4(c.mul(much), much).mul(out.a.oneMinus())));
         });
         return out;
     })();

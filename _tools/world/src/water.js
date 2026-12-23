@@ -12,12 +12,13 @@
 import * as THREE from 'three/webgpu';
 import {
     Fn, uniform, texture, vec2, vec3, vec4, float, mix, max, min, abs, clamp, normalize, dot, pow, sqrt, exp, log2, reflect, length, sin, floor, fract, select,
-    positionLocal, positionWorld, positionView, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, cameraNear, cameraFar, modelViewProjection, screenUV, viewportTexture, viewportDepthTexture,
-    saturate, perspectiveDepthToViewZ, Loop, If, Break, dFdx, dFdy,
+    positionLocal, positionWorld, positionView, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, cameraNear, cameraFar, modelViewProjection, screenUV, screenSize, viewportTexture, viewportDepthTexture,
+    saturate, perspectiveDepthToViewZ, Loop, If, Break, dFdx, dFdy, uniformArray, atan, int,
 } from 'three/tsl';
 import { smoothstep, time, grain } from './tsl.js';
 import { createWaves, SIZES, PER_OCTAVE } from './waves.js';
 import { createFoam } from './foam.js';
+import { LAKE, shapeHeight } from './island.js';
 
 const PI = Math.PI, WIND = [0.93, 0.367];
 const SURF = { period: 6.8, length: 17 };              // seconds between breakers, metres between them over the shallows
@@ -25,6 +26,25 @@ const SURF = { period: 6.8, length: 17 };              // seconds between breake
 // they break on: where each lies in the stack's own space, how much of the ring it throws back, how wide it is
 const RING = { k: 2.1, w: 5.6, stones: [[-7, 1.6, 0.6, 1.6], [7, -2.4, 0.55, 1.35], [-5.6, 4.6, 0.4, 0.8]] };
 const EDGE = 60000;                                    // how far out the sea is drawn
+
+// What stands round the lake, for the reflections that find nothing on the screen: in each direction from its middle the
+// trees behind the shore (how far off, how high) and the hill behind those (the same). Without it such a reflection would be
+// open sky, and next to one that did find the dark trees it shows as grain.
+const LINE = 96;
+const skylineOf = () => {
+    const L = Array.from({ length: LINE }, (_, i) => {
+    const a = (i / LINE) * 2 * PI, cx = Math.cos(a), cz = Math.sin(a); let shore = 0, near = [LAKE.r, 8], far = [900, 5];
+    for (let d = 40; d < 1000; d += 6) {
+        const h = shapeHeight(LAKE.x + cx * d, LAKE.z + cz * d); if (!shore) { if (h > 0.6) shore = d; else continue; }
+        // (no tree has the height of the next, and none stands on the beach)
+        const top = h + (h > 1.5 && h < 90 ? 26 + 5 * Math.sin(i * 2.4) * Math.sin(i * 1.1 + 1) : 0), o = d < shore + 90 ? near : far;
+        if (top / d > o[1] / o[0]) { o[0] = d; o[1] = top; }
+    }
+    return [near[0], near[1], far[0], far[1]];
+    });
+    // (what stands out in a single direction would be a spike: each takes something of the ones beside it)
+    return L.map((_, i) => new THREE.Vector4(...[0, 1, 2, 3].map((q) => [1, 2, 3, 2, 1].reduce((a, w, k) => a + (w / 9) * L[(i + k - 2 + LINE) % LINE][q], 0))));
+};
 
 export function createWater({ terrain, atmosphere, quality }) {
     const Q = quality.sea, fine = quality.post >= 2;
@@ -52,26 +72,28 @@ export function createWater({ terrain, atmosphere, quality }) {
 
     // ---- the surf. Every wave that comes ashore slows as the bed rises, so its crest swings round to lie along the
     // beach; how deep the water is stands in for how far off the beach is. A crest is a whole number of `phase`.
-    const surfAt = (xz, bed, torn = null) => {
-        const deep = bed.negate(), off = select(deep.lessThan(3), deep.div(0.05), deep.sub(3).div(0.11).add(60)).toConst();         // metres from the waterline
+    // (It is the bed as a wave feels it, broadly: were every head of a reef asked for, crests would close into rings round them.)
+    const surfAt = (xz, torn = null) => {
+        const deep = terrain.broadHeight(xz).negate().toConst(), off = select(deep.lessThan(3), deep.div(0.05), deep.sub(3).div(0.11).add(60)).toConst();         // metres from the waterline
         const slow = texture(foam.tex, xz.div(610)).level(0).b.toConst(), quick = texture(foam.tex, xz.div(171).add(0.37)).level(0).b.toConst();
         const lag = slow.mul(2.7).add(quick.mul(0.55)).toConst(), beat = t.div(SURF.period);
         const phase = (torn ? off.div(SURF.length).add(beat).add(lag).add(torn) : off.div(SURF.length).add(beat).add(lag)).toConst(), id = floor(phase).toConst(), f = fract(phase).toConst();
         // no breaker runs the whole length of a beach: each is strong here and weak there
-        const strong = smoothstep(0.24, 0.68, texture(foam.tex, xz.div(233).add(vec2(id.mul(0.377), id.mul(0.193)))).level(0).b).toConst();
+        const strong = smoothstep(0.2, 0.6, texture(foam.tex, xz.div(233).add(vec2(id.mul(0.377), id.mul(0.193)))).level(0).b).toConst();
         const where = smoothstep(strong.mul(34).add(26), strong.mul(22).add(12), off).mul(smoothstep(-4.0, 3.0, off)).toConst();
         // the last of it runs up the sand and slides back
         const g = fract(beat.add(lag)).toConst(), run = smoothstep(0.0, 0.2, g).mul(smoothstep(0.98, 0.3, g));
         return { off, f, strong, where, run, lag };
     };
-    const boreAt = (s, f) => exp(f.mul(-6.5)).mul(smoothstep(0.0, 0.05, f)).mul(s.where).mul(s.strong.mul(0.42).add(0.1));
+    // (`broad`: what is drawn as shape has its points a few metres apart, and a steeper wave would fall between them)
+    const boreAt = (s, f, broad = false) => exp(f.mul(broad ? -4.2 : -6.5)).mul(smoothstep(0.0, broad ? 0.13 : 0.05, f)).mul(s.where).mul(s.strong.mul(broad ? 0.95 : 0.62).add(0.12));
 
     // how high the water stands at a place. `cell`: how far apart the points are that ask
     const heightAt = (xz, bed, cell) => {
         const open = openAt(xz).toConst(), deep = bed.negate();
         const lod = (c) => max(log2(cell.mul(2.2).div(SIZES[c] / waves.S)), 0);
         const swell = pair(0, xz, 37, 1.7, lod(0)).z.mul(smoothstep(0.8, 9.0, deep).mul(0.92).add(0.08)), chop = read(1, xz, 0, 1, lod(1)).z.mul(smoothstep(0.3, 3.0, deep));
-        const s = surfAt(xz, bed), shore = boreAt(s, s.f).mul(smoothstep(5.0, 1.5, cell)).add(s.run.mul(0.17).mul(smoothstep(16.0, 2.0, s.off)));
+        const s = surfAt(xz), shore = boreAt(s, s.f, true).mul(smoothstep(7.0, 2.2, cell)).add(s.run.mul(0.17).mul(smoothstep(16.0, 2.0, s.off)));
         return swell.add(chop).add(shore).mul(open);
     };
 
@@ -113,9 +135,23 @@ export function createWater({ terrain, atmosphere, quality }) {
     const uPixel = uniform(0.0006);                    // how wide one pixel is at a metre
     const irrSky = vec3(...atmosphere.env.skyIrradiance);
 
+    // How much of a ray that leaves the lake at `from` is stopped by what stands round it (x), and whether that is the hill (y)
+    const uLine = uniformArray(skylineOf(), 'vec4');
+    const skyline = (from, dir, soft) => {
+        const c = from.sub(vec2(LAKE.x, LAKE.z)).toConst(), flat = max(length(dir.xz), 1e-3).toConst(), h = dir.xz.div(flat).toConst(), rise = dir.y.div(flat).toConst(), along = dot(c, h).toConst(), room = along.mul(along).sub(dot(c, c)).toConst();
+        const to = (R) => sqrt(max(room.add(R.mul(R)), 1)).sub(along).max(4), q = c.add(h.mul(to(float(LAKE.r)))), at = atan(q.y, q.x).div(2 * PI).add(1).mul(LINE).toConst();
+        const i = int(floor(at)).toConst(), L = mix(uLine.element(i.mod(LINE)), uLine.element(i.add(1).mod(LINE)), smoothstep(0.0, 1.0, fract(at))).toConst();
+        // (a wood ends in crowns, one higher than the next, and not in a line)
+        const crown = texture(foam.tex, vec2(at.mul(0.083), 0.37)).level(0).b.sub(0.5).mul(0.42).add(texture(foam.tex, vec2(at.mul(0.31), 0.71)).level(0).b.sub(0.5).mul(0.3)).add(1);
+        const trees = L.y.mul(crown).div(to(L.x)).toConst(), hill = L.w.div(to(L.z)).toConst(), behindTrees = smoothstep(trees.add(soft), trees.sub(soft), rise).toConst(), behindHill = smoothstep(hill.add(soft), hill.sub(soft), rise);
+        // (from the river, outside the ring, only so much is known: it runs between banks)
+        const inside = smoothstep(1.08, 0.94, length(c).div(L.x)), any = mix(smoothstep(0.26, 0.07, rise), max(behindTrees, behindHill), inside);
+        return vec2(any, behindTrees.oneMinus().mul(inside));
+    };
+
     // Reflections of what is on screen: the mirrored ray is laid across the picture and followed in even steps until
     // it passes behind something. Each frame starts it a little differently, so the steps never show.
-    // Returns where it struck (xy) and how sure that is (z).
+    // Returns where it struck (xy), how sure that is (z), and how sure it is that it struck nothing (w).
     const mirror = (N, shake) => {
         const Nv = normalize(N.transformDirection(cameraViewMatrix)).toConst(), p0 = positionView.toConst(), Rv = reflect(normalize(p0), Nv).toConst();
         const reach = min(select(Rv.z.greaterThan(1e-4), p0.z.negate().sub(0.6).div(max(Rv.z, 1e-4)), 1e6), dist.mul(3).add(260)).toConst(), p1 = p0.add(Rv.mul(reach)).toConst();
@@ -125,21 +161,38 @@ export function createWater({ terrain, atmosphere, quality }) {
         // no further than the edge of the picture
         const wall = (o, v) => select(abs(v).lessThan(1e-6), 1e6, select(v.greaterThan(0), float(1).sub(o), o.negate()).div(v)), last = min(min(wall(s0.x, d.x), wall(s0.y, d.y)), 1).toConst();
         const zOn = (u) => float(1).div(mix(i0, i1, u));
-        const lo = float(0).toVar(), hi = float(0).toVar(), zl = float(p0.z).toVar(), found = float(0).toVar();
+        // How high the thing drawn at a place of the picture stands over the water. The picture is from before there was any water in
+        // it: beside a leg it shows the bottom, bare and bright in the sun, and that is no part of what the surface mirrors.
+        const upV = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz.toConst(), P0 = cameraProjectionMatrix.element(0).x, P1 = cameraProjectionMatrix.element(1).y, P2 = cameraProjectionMatrix.element(2);
+        const heightOf = (at, z) => cameraPosition.y.sub(dot(upV, vec3(at.x.mul(2).sub(1).add(P2.x).div(P0), at.y.mul(-2).add(1).add(P2.y).div(P1), -1)).mul(z));
+        // (found with fewer steps it is found less exactly, and is believed all the same)
+        const slack = fine ? 1 : 2.5, lo = float(0).toVar(), zl = float(p0.z).toVar(), had = float(1).toVar(), out = vec4(0).toVar();
         Loop(Q.mirror, ({ i }) => {
-            const u = last.mul(pow(float(i).add(shake).add(0.15).div(Q.mirror), 1.4)).toConst(), z = zOn(u).toConst(), sz = viewZ(s0.add(d.mul(u))).toConst(), behind = sz.sub(z).toConst();
+            // (The last step always stands on the ray's very end. A ray that climbs out over the far wood has most of its way in its
+            // last few pixels: whether it still met a tree there must not hang on where a step happened to fall.)
+            const u = last.mul(pow(min(float(i).add(shake).add(0.15).div(Q.mirror - 0.85), 1), 1.4)).toConst(), z = zOn(u).toConst(), sz = viewZ(s0.add(d.mul(u))).toConst(), behind = sz.sub(z).toConst();
             // (behind something, but not so far behind that the ray has simply passed beyond it)
-            If(behind.greaterThan(0).and(behind.lessThan(abs(z.sub(zl)).mul(1.4).add(z.mul(-0.012)).add(0.5))), () => { hi.assign(u); found.assign(1); Break(); });
-            lo.assign(u); zl.assign(z);
+            // (nor is it looked at again at every step on its way along behind the same thing: `had` is how far off that was)
+            If(behind.greaterThan(0).and(behind.lessThan(abs(z.sub(zl)).mul(1.4).add(z.mul(-0.012)).add(0.5))).and(abs(sz.sub(had)).greaterThan(sz.mul(-0.03).add(0.4))), () => {
+                const a0 = float(lo).toVar(), a1 = float(u).toVar();
+                Loop(fine ? 5 : 4, () => { const m = a0.add(a1).mul(0.5).toConst(); If(viewZ(s0.add(d.mul(m))).greaterThan(zOn(m)), () => { a1.assign(m); }).Else(() => { a0.assign(m); }); });
+                // Where the two do not meet, the ray went in behind the edge of a thing and struck nothing: it goes on. Given up
+                // there, one frame would find what lies beyond and the next would not, and that shows as grain.
+                const at = s0.add(d.mul(a1)).toConst(), hz = viewZ(at).toConst(), rz = zOn(a1).toConst(), near = smoothstep(rz.mul(-0.03 * slack).add(1.2 * slack), rz.mul(-0.012 * slack).add(0.3 * slack), abs(hz.sub(rz))).mul(smoothstep(-0.03, 0.05, heightOf(at, hz))).toConst();
+                If(near.greaterThan(out.z), () => { out.assign(vec4(at, near.mul(select(hz.greaterThan(cameraFar.mul(-0.9)), 1, 0)), 0)); });
+                If(near.greaterThan(0.5), () => { Break(); });
+            });
+            had.assign(select(behind.greaterThan(0), sz, 1)); lo.assign(u); zl.assign(z);
         });
-        const out = vec3(0).toVar();
-        If(found.greaterThan(0.5), () => {
-            Loop(fine ? 5 : 4, () => { const m = lo.add(hi).mul(0.5).toConst(); If(viewZ(s0.add(d.mul(m))).greaterThan(zOn(m)), () => { hi.assign(m); }).Else(() => { lo.assign(m); }); });
-            const at = s0.add(d.mul(hi)).toConst(), sz = viewZ(at).toConst(), edge = smoothstep(0.0, 0.05, at.x).mul(smoothstep(1.0, 0.95, at.x)).mul(smoothstep(0.0, 0.05, at.y));
-            // (found with fewer steps it is found less exactly, and is believed all the same)
-            const slack = fine ? 1 : 2.5, near = smoothstep(zOn(hi).mul(-0.03 * slack).add(1.2 * slack), zOn(hi).mul(-0.012 * slack).add(0.3 * slack), abs(sz.sub(zOn(hi))));
-            out.assign(vec3(at, edge.mul(near).mul(select(sz.greaterThan(cameraFar.mul(-0.9)), 1, 0))));
-        });
+        // A ray that slips in under a belly is stopped at its very outline, where the picture is half skin and half whatever lies behind,
+        // sand in the sun more often than not; and all the water beneath would take that one colour. So it is read a step further in.
+        const inside = out.xy.add(normalize(d.mul(screenSize).add(vec2(0, 1e-5))).mul(2.5).div(screenSize)).toConst(), struck = viewZ(out.xy).toConst();
+        out.xy.assign(select(abs(viewZ(inside).sub(struck)).lessThan(struck.mul(-0.02).add(0.3)), inside, out.xy));
+        // how well the picture's edge is kept clear of: nothing may end there in a line
+        const within = (at) => smoothstep(0.0, 0.07, at.x).mul(smoothstep(1.0, 0.93, at.x)).mul(smoothstep(0.0, 0.07, at.y));
+        // (a ray that comes out over the treetops inside the picture has struck nothing for certain: it sees the open sky)
+        out.w.assign(within(s1).mul(select(last.greaterThan(0.999).and(viewZ(s1).lessThan(cameraFar.mul(-0.9))), 1, 0)).mul(out.z.oneMinus()));
+        out.z.mulAssign(within(out.xy));
         return out;
     };
 
@@ -152,17 +205,36 @@ export function createWater({ terrain, atmosphere, quality }) {
 
         // wind does not lie evenly on water: it comes down in patches that ruffle it and leave slicks between
         const gustA = texture(foam.tex, xz.div(1730).sub(wind.mul(t.mul(0.0011)))).b, gustB = texture(foam.tex, xz.div(390).sub(wind.mul(t.mul(0.004))).add(0.31)).b;
-        const gust = gustA.mul(0.62).add(gustB.mul(0.38)).toConst(), blow = mix(smoothstep(0.4, 0.72, gust).mul(0.5).add(0.07), smoothstep(0.2, 0.72, gust).mul(0.85).add(0.42), open).toConst();
-        const kA = open.mul(smoothstep(0.6, 9.0, depth).mul(0.9).add(0.1)).toConst(), kB = mix(blow.mul(0.26), blow.mul(0.35).add(0.68), open).mul(smoothstep(0.05, 2.0, depth).mul(0.65).add(0.35)).toConst(), kC = blow.mul(mix(0.8, 1.0, open)).toConst();
+        const gust = gustA.mul(0.62).add(gustB.mul(0.38)).toConst(), blow = mix(smoothstep(0.4, 0.72, gust).mul(0.5).add(0.07), smoothstep(0.2, 0.72, gust).mul(0.85).add(0.42), open).toVar();
+        // Out toward the horizon the patches are what one sees of the sea: lanes where the wind is down on it, dark, and between them
+        // slicks that shine. They are drawn out along the wind, and the farther off the larger they have to be to be told apart.
+        If(open.greaterThan(0.003).and(dist.greaterThan(250)).and(V.y.lessThan(0.6)), () => {
+            const turned = vec2(dot(xz, wind), dot(xz, vec2(-WIND[1], WIND[0]))).toConst(), way = t.mul(0.0011);
+            const lane = texture(foam.tex, turned.div(vec2(9800, 3100)).sub(vec2(way.mul(0.4), 0.2))).b.mul(0.5).add(texture(foam.tex, turned.div(vec2(2900, 760)).sub(vec2(way.mul(1.3), 0.6))).b.mul(0.5));
+            blow.assign(mix(blow, smoothstep(0.4, 0.57, lane).mul(1.1).add(0.18), smoothstep(250.0, 1200.0, dist).mul(smoothstep(0.6, 0.35, V.y)).mul(0.8).mul(open)));
+        });
+        // On the lake it is smaller than that, and the wood lets it down here and there: cat's paws, that run over the still
+        // water and go out. (Down by the shore they are too far off and too flat to be told from the ripples.)
+        const paw = float(0).toVar();
+        If(open.lessThan(0.997).and(cameraPosition.y.greaterThan(14)), () => {
+            const turned = vec2(dot(xz, wind), dot(xz, vec2(-WIND[1], WIND[0])));
+            const lie = texture(foam.tex, turned.div(vec2(230, 120)).sub(vec2(t.mul(0.011), 0))).b.mul(0.62).add(texture(foam.tex, turned.div(vec2(47, 29)).add(vec2(0.4, t.mul(-0.03)))).b.mul(0.38));
+            paw.assign(smoothstep(0.41, 0.53, lie).mul(0.75).add(0.25).mul(open.oneMinus()).mul(smoothstep(14.0, 70.0, cameraPosition.y)));
+            blow.addAssign(paw.mul(0.6));
+        });
+        const kA = open.mul(smoothstep(0.6, 9.0, depth).mul(0.9).add(0.1)).toConst(), kB = mix(blow.mul(0.26).add(paw.mul(0.4)), blow.mul(0.35).add(0.68), open).mul(smoothstep(0.05, 2.0, depth).mul(0.65).add(0.35)).toConst(), kC = blow.mul(mix(0.8, 1.0, open)).toConst();
         // From high up the long waves are still wider than a pixel, but the light they send back is that of the thousands of
         // small ones riding on them: they hardly show as slopes of their own, and what they were counts as roughness instead.
-        const aloft = smoothstep(0.25, 1.3, across).mul(0.62).toConst();
+        // (Not low across the water: there one sees their flanks, one behind the other, as far as the eye can tell them apart.)
+        const down = smoothstep(0.14, 0.5, V.y).toConst(), aloft = smoothstep(0.25, 1.0, across).mul(0.78).mul(down).toConst();
+        // (still more so the ones a tree long: each would show as a wave of its own, and make the island a model on a table)
+        const calm = smoothstep(0.16, 0.62, across).mul(0.8).mul(down).toConst();
         const A = vec4(0).toVar();
         If(open.greaterThan(0.003), () => { A.assign(pair(0, xz, 37, 1.7)); });
         const B = pair(1, xz, -51, 1.31).toConst(), D = pair(2, xz, 23, 1.6).toConst();
         const bunch = A.w.mul(kA).add(B.w.mul(kB)).toConst();
         // (a crest is narrower than a trough: where the surface is bunched up it is also steeper)
-        const slope = A.xy.mul(kA).mul(aloft.oneMinus()).add(B.xy.mul(kB)).add(D.xy.mul(kC)).mul(clamp(bunch.mul(0.9), -0.3, 0.5).add(1)).toVar();
+        const slope = A.xy.mul(kA).mul(aloft.oneMinus()).add(B.xy.mul(kB).mul(calm.oneMinus())).add(D.xy.mul(kC)).mul(clamp(bunch.mul(0.9), -0.3, 0.5).add(1)).toVar();
 
         // how steeply the bed goes down here, off the pixels next door
         const steep = max(abs(dFdx(bed)).div(max(length(dFdx(xz)), 1e-3)), abs(dFdy(bed)).div(max(length(dFdy(xz)), 1e-3))).toConst();
@@ -173,7 +245,7 @@ export function createWater({ terrain, atmosphere, quality }) {
         });
         If(open.greaterThan(0.003).and(depth.lessThan(8)), () => {
             // (the front of a breaker is torn, not drawn with a ruler)
-            const S = surfAt(xz, bed, web.b.sub(0.5).mul(0.075).add(foamAt(3.1).r.sub(0.5).mul(0.05)).add(foamAt(47).b.sub(0.5).mul(0.2)));
+            const S = surfAt(xz, web.b.sub(0.5).mul(0.075).add(foamAt(3.1).r.sub(0.5).mul(0.05)).add(foamAt(47).b.sub(0.5).mul(0.2)));
             for (const k in s) s[k].assign(S[k]);
             // (under a cliff the bed falls away too fast for a wave to stand up on it: no breakers there, only wash)
             s.where.mulAssign(smoothstep(0.5, 0.2, steep)); S.where = s.where; bore.assign(boreAt(S, S.f));
@@ -202,13 +274,13 @@ export function createWater({ terrain, atmosphere, quality }) {
                 const at = uRipple.xy.add(vec2(co.mul(x).add(si.mul(z)), co.mul(z).sub(si.mul(x))));
                 sum.addAssign(wave(at, Math.hypot(x, z), (l) => smoothstep(r0 * 0.6, r0 * 1.5, l).mul(exp(l.mul(-1 / 5))).mul(much)));
             }
-            slope.subAssign(sum.mul(uRipple.z).mul(smoothstep(0.28, 0.62, n1.mul(0.55).add(n2.mul(0.45))).mul(0.85).add(0.25))
+            slope.subAssign(sum.mul(uRipple.z).mul(0.66).mul(smoothstep(0.28, 0.62, n1.mul(0.55).add(n2.mul(0.45))).mul(0.85).add(0.25))
                 // (rings closer together than the picture can show would only shimmer)
                 .mul(smoothstep(1.7, 0.4, across.div(max(V.y, 0.02)))));
         });
 
         // what is too small to see as shape: so much for each doubling from a finger's width up to a pixel
-        const lost = clamp(log2(foot.mul(2.4).div(0.017)), 0.35, 10.5).mul(PER_OCTAVE).mul(mix(blow.mul(blow).mul(0.5), blow.mul(blow).mul(0.45).add(0.5), open)).add(aloft.mul(aloft.negate().add(2)).mul(kA).mul(kA).mul(PER_OCTAVE * 2.6)).toConst();
+        const lost = clamp(log2(foot.mul(2.4).div(0.017)), 0.35, 10.5).mul(PER_OCTAVE).mul(mix(blow.mul(blow).mul(0.5), blow.mul(blow).mul(0.72).add(0.24), open)).add(aloft.mul(aloft.negate().add(2)).mul(kA).mul(kA).mul(PER_OCTAVE * 2.6)).add(calm.mul(calm.negate().add(2)).mul(kB).mul(kB).mul(PER_OCTAVE * 2.6)).toConst();
         const rough = sqrt(lost).toConst();
         const N = normalize(vec3(slope.x.negate(), 1, slope.y.negate())).toConst();
 
@@ -219,30 +291,48 @@ export function createWater({ terrain, atmosphere, quality }) {
         const face0 = normalize(vec3(slope.negate().add(toward.mul(lean)), 1).xzy).toConst(), d0 = dot(face0, V).toConst();
         // (the back of a wave, turned away from the eye, is not seen: the crest in front of it hides it. So a face never quite
         // turns its back but levels off edge-on; cut off there it would show as flat grey flakes)
-        const ndv = min(d0.add(sqrt(d0.mul(d0).add(0.022))).mul(0.5), 1.0).toConst(), face = normalize(face0.add(V.mul(ndv.sub(d0)))).toConst();
+        const level = (give) => min(d0.add(sqrt(d0.mul(d0).add(give))).mul(0.5), 1.0), ndv = level(0.022).toConst();
+        // (the lake has no waves to hide behind one another, and its mirror is not tipped up for them: the trees stay in it)
+        const face = normalize(face0.add(V.mul(level(mix(0.0012, 0.022, open)).sub(d0)))).toConst();
         const fres = pow(ndv.oneMinus(), exp(rough.mul(-2.69)).mul(5)).div(pow(rough, 1.5).mul(22.7).add(1)).mul(0.98).add(0.02).toVar();
+        // (a ruffled patch turns half of its facets away from the eye, and those mirror several times as much)
+        fres.addAssign(paw.mul(0.05));
         const R = reflect(V.negate(), face).toConst(), up = normalize(vec3(R.x, abs(R.y).add(0.01), R.z)).toConst();
-        const sky = skyMirror(up, log2(rough.mul(quality.clouds.mapW / 5).add(1))).toVar();
+        const heaven = skyMirror(up, log2(rough.mul(quality.clouds.mapW / 5).add(1))).toConst(), sky = vec3(heaven).toVar();
         // (round the lake the horizon is trees, on screen or off it)
         const banks = vec3(0.030, 0.042, 0.018).mul(irrSky.add(uSunColor.mul(0.25))).mul(0.32);
-        sky.assign(mix(sky, banks, open.oneMinus().mul(smoothstep(0.26, 0.07, up.y)).mul(0.94)));
+        If(open.lessThan(0.997), () => {
+            const stop = skyline(xz, up, rough.mul(0.8).add(0.012)).toConst();
+            sky.assign(mix(sky, mix(banks, banks.mul(1.7).add(irrSky.mul(0.012)), stop.y), open.oneMinus().mul(stop.x).mul(0.96)));
+        });
         // (small machines do it for the lake alone, which is small and still, and seen from close by)
-        if (Q.mirror) If(cameraPosition.y.lessThan(fine ? 260 : 40).and(dist.lessThan(fine ? 1400 : 260)).and(fres.greaterThan(fine ? 0.025 : 0.1)).and(open.lessThan(fine ? 2 : 0.5)), () => {
+        if (Q.mirror) If(cameraPosition.y.lessThan(fine ? 420 : 120).and(dist.lessThan(fine ? 1400 : 260)).and(fres.greaterThan(fine ? 0.025 : 0.1)).and(open.lessThan(fine ? 2 : 0.5)), () => {
             // (what is left of the roughness is dealt out one facet a frame: over a few frames the image is drawn out
             // toward the eye, as reflections in ruffled water are)
             const g = quality.taa ? grain().toConst() : float(0.5), g2 = fract(g.mul(17.31).add(0.27));
-            const one = normalize(vec3(slope.negate().add(toward.mul(lean.add(g.add(g2).sub(1).mul(rough).mul(1.9)))), 1).xzy);
+            const one = normalize(vec3(slope.negate().add(toward.mul(lean.add(g.add(g2).sub(1).mul(rough).mul(1.35)))), 1).xzy);
             const m = mirror(one, fract(g.mul(7.7))).toConst();
-            sky.assign(mix(sky, min(bare(picture(m.xy).rgb), vec3(12)), m.z.mul(smoothstep(260.0, 120.0, cameraPosition.y))));
+            const low = smoothstep(fine ? 420.0 : 120.0, fine ? 260.0 : 60.0, cameraPosition.y).toConst();
+            sky.assign(mix(sky, heaven, m.w.mul(low)));
+            sky.assign(mix(sky, min(bare(picture(m.xy).rgb), vec3(12)), m.z.mul(low)));
         });
 
         // ---- the sun in it: how many facets are turned just so
-        const shade = terrain.sunVisAt(xz).mul(atmosphere.cloudShadow(P)).toConst();
+        // (from high up a cloud's shadow on the sea is no black hole: light comes in under it from the bright water all round)
+        const shade = mix(terrain.sunVisAt(xz).mul(atmosphere.cloudShadow(P)), 1.0, aloft.mul(open).mul(0.42)).toConst();
         const H = normalize(V.add(uSunDir)).toConst(), want = H.xz.negate().div(H.y).sub(slope).toConst();
-        const down = dot(want, wind), side = dot(want, vec2(-WIND[1], WIND[0])), vd = lost.mul(1.16).add(0.0006), vs = lost.mul(0.84).add(0.0006);
-        const facets = exp(down.mul(down).div(vd).add(side.mul(side).div(vs)).mul(-0.5)).div(sqrt(vd.mul(vs)).mul(2 * PI));
+        const ahead = dot(want, wind), side = dot(want, vec2(-WIND[1], WIND[0])), vd = lost.mul(1.16).add(0.0006), vs = lost.mul(0.84).add(0.0006);
+        const facets = exp(ahead.mul(ahead).div(vd).add(side.mul(side).div(vs)).mul(-0.5)).div(sqrt(vd.mul(vs)).mul(2 * PI));
         const fh = pow(float(1).sub(saturate(dot(V, H))), 5).mul(0.98).add(0.02);
-        const glint = uSunColor.mul(min(facets.mul(fh).div(pow(H.y, 4).mul(4).mul(max(V.y, x.mul(0).add(rough.mul(0.8)).add(0.02)))), 9)).mul(shade);
+        // From high up the sea is not smooth but fine-grained: every pixel holds another handful of waves. The grain is taken from
+        // two sizes of one pattern, the nearest to a few pixels, so that it lies still on the water however high the eye is.
+        const grit = float(1).toVar();
+        if (quality.post >= 1) If(aloft.greaterThan(0.01).and(open.greaterThan(0.003)), () => {
+            const k = log2(across.mul(90)).toConst(), k0 = floor(k).toConst(), turned = vec2(dot(xz, wind), dot(xz, vec2(-WIND[1], WIND[0])).mul(0.45)).toConst(), drift = t.mul(0.35);
+            const at = (e) => { const u = turned.sub(vec2(drift, 0)).div(pow(2, e)), v = turned.add(vec2(drift.mul(0.4), drift.mul(0.3))).yx.div(pow(2, e)).mul(0.83); return fine ? texture(foam.tex, u).r.add(texture(foam.tex, v.add(0.4)).r).mul(0.5) : texture(foam.tex, u).r; };
+            grit.addAssign(mix(at(k0), at(k0.add(1)), fract(k)).sub(0.42).mul(aloft).mul(1.5).mul(open));
+        });
+        const glint = uSunColor.mul(grit.mul(grit)).mul(min(facets.mul(fh).div(pow(H.y, 4).mul(4).mul(max(V.y, x.mul(0).add(rough.mul(0.8)).add(0.02)))), 9)).mul(shade);
 
         // ---- what lies under it: the seabed as drawn, displaced by the ripples
         const bend0 = N.xz.mul(0.045).mul(smoothstep(0.0, 1.5, depth)).div(max(dist.mul(0.06), 1.0));
@@ -259,22 +349,28 @@ export function createWater({ terrain, atmosphere, quality }) {
         const daylight = irrSky.add(uSunColor.mul(uSunDir.y).mul(shade)).toConst();
         // Ground with water on it is dark: its grain is filled, and the light that would have left it goes round again. And
         // nothing shines down there: what the picture shows as a wet gleam on a rock is only a gleam in the open air.
-        under.assign(min(under.mul(mix(1.0, mix(0.6, 0.82, open), smoothstep(0.0, 0.05, film))), mix(under, daylight.mul(mix(0.07, 0.17, open)), smoothstep(0.0, 0.12, film))));
-        const soak = mix(vec3(0.46, 0.43, 0.62), vec3(0.33, 0.066, 0.042), open), scatter = mix(vec3(0.0105, 0.0135, 0.0065), vec3(0.0058, 0.0200, 0.0345), open).toVar();
+        // (and deep down the light comes from all sides: no slope of the bed stands out there for facing the sun)
+        // (it is dimmed as a whole: held down one colour at a time, sand would turn all the colours of the rainbow at the edge)
+        under.mulAssign(mix(1.0, mix(0.6, 0.82, open), smoothstep(0.0, 0.05, film)));
+        const grey = vec3(0.3, 0.55, 0.15); under.mulAssign(mix(1.0, min(dot(daylight, grey).mul(mix(0.07, mix(0.17, 0.088, smoothstep(4.0, 12.0, film)), open)).div(max(dot(under, grey), 1e-4)), 1.0), smoothstep(0.0, 0.12, film)));
+        // The bed of a lake in a forest is not clean sand: silt and rotted leaves lie on it from a hand's depth down, soft and
+        // dark. That is what makes such water a mirror; over a pale bed every shadow on the sand would cut the image in two.
+        under.mulAssign(mix(1.0, 0.24, smoothstep(0.04, 0.55, film).mul(open.oneMinus())));
+        const soak = mix(vec3(0.46, 0.43, 0.62), vec3(0.33, 0.066, 0.042), open), scatter = mix(vec3(0.0150, 0.0245, 0.0165), vec3(0.0058, 0.0200, 0.0345), open).toVar();
         // (the surf keeps sand and air in the water over the shallows: there it is pale)
         const stir = smoothstep(90.0, 6.0, s.off).mul(open).toConst();
         scatter.addAssign(vec3(0.030, 0.040, 0.032).mul(stir));
         const clear = exp(soak.mul(path).negate()).mul(exp(path.mul(stir).mul(-0.12))).toConst();
         // (the side of a wave that is turned to the sun lets more of it in, and a gust combs the water darker)
-        const inner = daylight.mul(scatter).div(PI).mul(clamp(dot(A.xy.mul(kA).add(slope.mul(0.5)), uSunDir.xz).mul(-2.6).add(1.02), 0.55, 1.6).mul(mix(1.12, 0.9, blow)).mul(1.35));
+        const inner = daylight.mul(scatter).div(PI).mul(clamp(dot(A.xy.mul(kA).add(slope.mul(0.5)), uSunDir.xz).mul(-2.6).add(1.02), 0.55, 1.6).mul(mix(1.12, 0.9, blow)).mul(grit).mul(1.35));
         const below = under.mul(clear).add(inner.mul(clear.oneMinus())).toVar();
         // a crest with the sun behind it lets some of it through: the green of a wave's shoulder
         const behind = pow(saturate(dot(V, normalize(vec3(uSunDir.x.negate(), 0.18, uSunDir.z.negate())))), 3).mul(saturate(bunch.mul(1.7).add(0.18).add(bore.mul(1.6))));
         below.addAssign(uSunColor.mul(shade).mul(mix(vec3(0.010, 0.016, 0.004), vec3(0.006, 0.050, 0.040), open)).mul(behind).mul(open.mul(0.8).add(0.2)));
 
         // (a skin of water over pebbles is not a mirror: every one of them breaks it)
-        fres.mulAssign(mix(1.0, smoothstep(0.0, 0.5, film).mul(0.6).add(0.4), open.oneMinus()));
-        const col = mix(below, sky, fres).add(glint).toVar();
+        fres.mulAssign(mix(1.0, smoothstep(0.0, 0.22, film).mul(0.6).add(0.4), open.oneMinus()));
+        const col = mix(below, sky.mul(grit), fres).add(glint).toVar();
 
         // ---- foam
         If(open.greaterThan(0.003), () => {
@@ -284,12 +380,12 @@ export function createWater({ terrain, atmosphere, quality }) {
             const lace = mix(web.r.mul(0.72).add(web.g.mul(0.12)).add(wide.r.mul(0.16)), wide.r.mul(0.6).add(web.r.mul(0.4)), smoothstep(0.25, 1.4, foot)).toConst();
             const fill = (much) => smoothstep(much.oneMinus().sub(0.13), much.oneMinus().add(0.13), lace);
             // breakers: solid white where the crest has just gone over, a web torn wider and wider behind it
-            const fresh = exp(s.f.mul(-8.5)).mul(smoothstep(0.0, 0.03, s.f)).mul(1.25), old = exp(s.f.mul(-1.5)).mul(0.56);
+            const fresh = exp(s.f.mul(-8.5)).mul(smoothstep(0.0, 0.03, s.f)).mul(1.25), old = exp(s.f.mul(-2.1)).mul(0.53);
             const breakers = surf.mul(s.strong.mul(0.72).add(0.28)).mul(max(fresh, old));
             // The thin edge that runs up the sand, and the wash round anything that stands in the sea. From far off that edge
             // is narrower than the map of the ground can draw it: there the ground is asked a few metres to one side or the
             // other, as the foam happens to lie, and the band is made as wide as the eye can still tell.
-            const wash = float(0).toVar();
+            const wash = float(0).toVar(), hem = float(0).toVar();
             If(min(film, depth).lessThan(9), () => {
                 const far = smoothstep(60.0, 220.0, dist).toConst(), brim = float(film).toVar(), more = float(1).toVar(), alive = float(1).toVar();
                 If(far.greaterThan(0), () => {
@@ -301,10 +397,29 @@ export function createWater({ terrain, atmosphere, quality }) {
                 });
                 wash.assign(smoothstep(more.mul(0.7), 0.03, brim).mul(0.34).add(smoothstep(more.mul(2.4), 0.2, brim).mul(0.17).mul(far.mul(0.7).add(1))).mul(mix(1.0, alive, far)).mul(open).mul(smoothstep(18.0, 3.0, s.off).mul(0.2).add(1)).mul(sin(t.mul(0.92).add(s.lag.mul(6.3))).mul(0.16).add(0.84)));
             });
+            // the front of the sheet that runs up the sand pushes a thin line of froth before it, and leaves it there as it slides back
+            // (seen from close by only: farther off it would draw an outline round every reef that comes near the surface)
+            hem.assign(smoothstep(0.075, 0.03, film.add(web.b.sub(0.5).mul(0.04))).mul(smoothstep(0.004, 0.02, film)).mul(smoothstep(30.0, 8.0, s.off)).mul(smoothstep(100.0, 50.0, dist)).mul(open).mul(0.85));
             // whitecaps: where a crest bunches up past what water will bear, in the windier patches, and the streaks they leave
             const cap = smoothstep(0.3, 0.62, bunch.add(blow.mul(0.12))).mul(0.95).add(smoothstep(0.62, 0.86, streak).mul(0.2).mul(blow)).mul(open).mul(smoothstep(2.0, 7.0, depth));
-            const white = saturate(fill(saturate(max(max(breakers, wash), cap)))).toConst();
-            const milk = daylight.mul(vec3(0.70, 0.72, 0.72)).div(PI).mul(web.g.mul(0.34).add(web.r.mul(0.2)).add(0.66));
+            // From higher up a whitecap is a fleck a few metres long, lying across the wind, gone in seconds. Each patch of sea has room for
+            // one. Its edge is as wide as a pixel is there, so that far off they do not sparkle but thin out into a paler sea.
+            // (Seen from straight above they would lie strewn on the sea like beads: there the crests themselves have to do.)
+            const flecks = float(0).toVar();
+            If(dist.greaterThan(90).and(across.lessThan(1.5)).and(V.y.lessThan(0.62)), () => {
+                const u = vec2(dot(xz, wind), dot(xz, vec2(-WIND[1], WIND[0]))).toConst(), size = vec2(15, 23), c = floor(u.div(size)).toConst(), q = u.sub(c.add(0.5).mul(size)).toConst();
+                const h = fract(sin(vec3(dot(c, vec2(12.99, 78.23)), dot(c, vec2(39.35, 11.14)), dot(c, vec2(73.16, 52.24)))).mul(43758.5)).toConst();
+                const age = fract(t.mul(0.16).add(h.x)).toConst(), alive = smoothstep(0.0, 0.08, age).mul(smoothstep(1.0, 0.25, age)), half = vec2(mix(0.45, 1.25, h.z), mix(1.3, 4.6, h.y)).mul(age.mul(0.8).add(0.6)).toConst();
+                const at = q.sub(h.yz.sub(0.5).mul(vec2(8, 12))).toConst(), bent = vec2(at.x.add(at.y.mul(at.y).mul(0.09)), at.y);
+                const wx = dFdx(u).toConst(), wy = dFdy(u).toConst(), soft = abs(wx).add(abs(wy)).mul(0.6).div(half).toConst(), r = length(bent.div(half.mul(soft.add(1))));
+                const ragged = web.r.sub(0.5).mul(0.9).mul(saturate(float(1).sub(max(soft.x, soft.y))));
+                flecks.assign(smoothstep(1.0, 0.35, r.add(ragged)).mul(alive).mul(select(h.x.add(h.y).mul(0.5).lessThan(blow.mul(0.4).add(0.08)), 1, 0)).div(soft.x.add(1).mul(soft.y.add(1))).mul(smoothstep(90.0, 220.0, dist)).mul(smoothstep(1.5, 0.6, across)).mul(smoothstep(0.62, 0.36, V.y)).mul(smoothstep(9.0, 14.0, depth)).mul(open));
+            });
+            const white = max(saturate(fill(saturate(max(max(breakers, wash), cap)))), max(hem.mul(web.g.mul(0.5).add(0.5)), flecks.mul(0.9))).toConst();
+            // Foam is a white thing with a shape: the side of a wave that is turned from the sun is grey, and so is the hollow
+            // between two heaps of it.
+            const lit = clamp(dot(normalize(vec3(slope.x.negate(), 1, slope.y.negate()).add(vec3(web.r.sub(0.5), 0, web.g.sub(0.5)).mul(surf.mul(0.7)))), uSunDir).div(uSunDir.y), 0.3, 1.25);
+            const milk = irrSky.add(uSunColor.mul(uSunDir.y).mul(shade).mul(mix(1.0, lit, smoothstep(300.0, 120.0, dist)))).mul(vec3(0.70, 0.72, 0.72)).div(PI).mul(web.g.mul(0.42).add(web.r.mul(0.3)).add(0.52));
             // (foam a moment old lies under a skin of water: a pale cloud round the white)
             col.assign(mix(col, milk.mul(vec3(0.42, 0.62, 0.62)), saturate(breakers).mul(0.3)));
             col.assign(mix(col, milk, white.mul(0.94)));
