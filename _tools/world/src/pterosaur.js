@@ -411,10 +411,13 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         skin = skin.mul(float(1).sub(vein.mul(mix(0.48, 0.60, under)))).mul(bundle.mul(under).mul(-0.25).add(1.0));
         // (the crater's animals live over its smoke: soot settles in the folds behind the arm and along the fibres, in clouds)
         if (glow) skin = mix(skin, vec3(dot(skin, vec3(0.3, 0.5, 0.2))).mul(vec3(1.0, 0.93, 0.87)), 0.16).mul(vec3(1.06, 0.88, 0.76)).mul(mix(0.30, 0.86, saturate(grain.r.mul(0.9).add(grainLay.mul(0.5)).sub(0.15))));
+        // and it is no more of one colour than the hide is: dark pigment lies across it in broad clouds, drawn out along the arm
+        const cloud = rich ? smoothstep(0.38, 0.62, noise(vec2(gF.mul(0.42).add(tint.mul(7.0)), chordV.mul(0.30).add(tint.mul(3.0)).add(gF.mul(0.08)))).r) : float(0.6);
+        skin = skin.mul(mix(0.66, 1.16, cloud));
         // what comes through it: thin skin lets the light through gold, thick skin a little of it and red; the
         // fibres, the vessels and the pigment of the tip hold it back
-        let through = mix(vec3(0.150, 0.068, 0.028), vec3(0.016, 0.0034, 0.0015), pow(saturate(thick.add(mix(0.34, -0.10, grainLay)).add(fall(0.5, 0.1, chordV).mul(0.2))), 0.7));
-        through = through.mul(mix(0.5, 1.28, grainLay)).mul(bundle.mul(-0.55).add(1.0)).mul(mix(1.0, ridge.mul(-0.5).add(1.22), see));
+        let through = mix(vec3(0.165, 0.088, 0.042), vec3(0.016, 0.0040, 0.0020), pow(saturate(thick.add(mix(0.34, -0.10, grainLay)).add(fall(0.5, 0.1, chordV).mul(0.2))), 0.7));
+        through = through.mul(mix(0.5, 1.28, grainLay)).mul(mix(vec3(0.30, 0.24, 0.22), vec3(1.10), cloud)).mul(bundle.mul(-0.55).add(1.0)).mul(mix(1.0, ridge.mul(-0.5).add(1.22), see));
         through = through.mul(mix(vec3(1.0), vec3(0.34, 0.07, 0.03), vein)).mul(mix(1.0, 0.35, tipDark)).mul(mix(0.8, 1.12, grain.g));
         // (soot stops most of it, and lies in clouds: the light finds the thin places between the fibres, and the fibres and
         // vessels stand dark against it)
