@@ -16,6 +16,7 @@ import {
     normalize, length, dot, cross, step, abs, select, positionWorld, cameraViewMatrix, dFdx, dFdy,
 } from 'three/tsl';
 import { smoothstep, grain } from './tsl.js';
+import { VOLCANO } from './island.js';
 import { mulberry32, clamp as cl, lerp, fbm2, smoothstep as sstep } from './noise.js';
 import { LAYER, fetchImage, arrayTexture } from './ground.js';
 
@@ -128,6 +129,8 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         if (coast && h < 7) c = v < 0.3 ? [0.1, 0.098, 0.096] : v < 0.75 ? [0.2, 0.18, 0.152] : [0.27, 0.225, 0.175];
         if (strata > 0.2) c = v < 0.55 ? [0.3, 0.2, 0.112] : v < 0.85 ? [0.23, 0.132, 0.072] : [0.27, 0.205, 0.135];
         if (vol > 0.42) c = v < 0.72 ? [0.062, 0.057, 0.055] : v < 0.9 ? [0.1, 0.09, 0.083] : [0.12, 0.062, 0.043];
+        // (in the pit they are pieces of its walls, and as dusty)
+        if (vol > 0.42 && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 74) c = [lerp(0.13, 0.22, v), lerp(0.1, 0.165, v), lerp(0.08, 0.125, v)];
         const dry = cl(Math.max(strata, coast && h < 7 ? 0.8 : 0, 0), 0, 1);
         const moss = cl((veg * 1.3 + island.wetAt(x, z) * 0.35 - 0.12) * (1 - strata) * (1 - vol) * (coast && h < 6 ? 0 : 1) * lerp(0.35, 1.25, w), 0, 1);
         rocks.push(x, y, z, s, Q.x, Q.y, Q.z, Q.w, shape, c[0] * bright, c[1] * bright, c[2] * bright, moss, dry, rnd(), coast ? 1.25 : 0.28);
@@ -173,9 +176,10 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     // The crater's rim, to both sides of whoever stands on it: the edge is always breaking off
     for (const p of stops) if (p.id === 'games') {
         const a0 = Math.atan2(p.cam[2] - p.site.z, p.cam[0] - p.site.x), at = (a, r) => island.heightAt(p.site.x + Math.cos(a) * r, p.site.z + Math.sin(a) * r);
-        for (let k = -22; k <= 22; k++) {
-            const a = a0 + (k + rnd()) * 0.034; let r = 56; while (r > 42 && at(a, r) - at(a, r - 2.5) < 2) r -= 0.5;
-            const q = r + 0.8 + 2.2 * rnd(); put(p.site.x + Math.cos(a) * q, p.site.z + Math.sin(a) * q, broken(0.3, 1.15), FRESH, { anywhere: true, sink: 0.35, tumble: 0.5 });
+        for (let k = -22; k <= 22; k += 0.5) {
+            // (from the shelf inwards to where it begins to fall away)
+            const a = a0 + (k + rnd()) * 0.034, shelf = at(a, 56); let r = 55; while (r > 44 && at(a, r) > shelf - 1.5) r -= 0.5;
+            const q = r - 0.4 + 3.4 * rnd(); put(p.site.x + Math.cos(a) * q, p.site.z + Math.sin(a) * q, broken(0.2, 1.0), FRESH, { anywhere: true, sink: 0.3, tumble: 0.5 });
         }
     }
     // along an edge somebody stands at, what is about to go over
