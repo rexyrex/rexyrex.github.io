@@ -941,7 +941,8 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const round = (x, y, r) => new THREE.Path().absarc(x, y, r, 0, TAU, true);
 
         // ---- the stack: a sub below, a three-way cabinet on top, their fronts in one plane
-        const stack = new THREE.Group(); stack.position.y = TOP - 0.03; stack.rotation.z = 0.02; stack.scale.setScalar(SC); g.add(stack);
+        const stack = new THREE.Group(); stack.position.y = TOP - 0.15; stack.rotation.z = 0.012;                   // (its feet have settled into the hollows of the stone: the box itself sits on it)
+        stack.rotation.x = -0.008; stack.scale.setScalar(SC); g.add(stack);
         const body = bag(), live = bag();                 // what stands still; what the sound moves or lights
         const NC = HI ? 6 : MID ? 4 : 3, NA = HI ? 5 : 3, SEG = HI ? 64 : MID ? 48 : 36;
         const RHO = 0.09, LIP = 0.14, BEV = 0.035, REC = 0.1, RIN = 0.12, FOOT = 0.07;
@@ -1110,9 +1111,11 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             const side = step(0.9, abs(ng.x)).mul(tol), sq = vec2(pg.z.sub(mid.z).mul(sign(ng.x).negate()), pg.y.sub(mid.y).add(0.42)).div(vec2(1.3, 0.44)), fq = vec2(pg.x.add(0.73), pg.y.sub(mid.y).add(mix(float(1.02), float(1.0), upper))).div(vec2(0.42, 0.14));
             const inside = (q) => step(max(abs(q.x), abs(q.y)), 0.5), isB = board.mul(upper), sUV = mix(vec2(sq.x.add(0.5), sq.y.add(0.5).mul(0.5).add(0.5)), vec2(fq.x.add(0.5), fq.y.add(0.5).mul(0.5)), isB);
             const paint = texture(stencil, sUV).r.mul(max(side.mul(inside(sq)), isB.mul(inside(fq)))).mul(smoothstep(0.24, 0.42, ragged)).mul(0.9);
+            // (the stone it stands on keeps the sky off the foot of the whole stack)
+            const base = smoothstep(-0.02, 0.42, pg.y.sub(SUB.y)).mul(0.65).add(0.35);
             let coat = bodyM.colorNode;
             coat = mix(coat, vec3(0.075, 0.074, 0.075), max(grey.mul(0.75), scrape)); coat = mix(coat, vec3(0.2, 0.135, 0.075).mul(rub.r.mul(0.7).add(0.6)), worn); coat = mix(coat, vec3(0.52, 0.51, 0.47), paint);
-            bodyM.colorNode = mix(mix(coat, vec3(0.2, 0.18, 0.14), max(dust, salted)), coat.mul(0.55), soaked);
+            bodyM.colorNode = mix(mix(coat, vec3(0.2, 0.18, 0.14), max(dust, salted)), coat.mul(0.55), soaked).mul(base.mul(0.5).add(0.5));
             bodyM.roughnessNode = mix(mix(fA.x.add(scuff.r.sub(0.5).mul(0.16).mul(tol)), float(0.8), max(max(worn, dust), max(paint, salted))), float(0.32), soaked.mul(0.7));
             // the lip keeps the sky off the edges of the baffle, and the cabinet above keeps it off the top of the one below
             const up = step((SUB.y + SUB.h + TOPC.y) / 2, pg.y);
@@ -1121,7 +1124,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             const fp = max(abs(pg.x).sub(TOPC.w / 2), abs(pg.z.sub(TOPC.z)).sub(TOPC.d / 2));
             const band = smoothstep(SUB.y + SUB.h - 0.03, SUB.y + SUB.h - 0.01, pg.y).mul(smoothstep(TOPC.y + 0.03, TOPC.y + 0.01, pg.y));
             const gap = mix(float(1), smoothstep(-0.3, 0.06, fp).mul(0.8).add(0.2), band);
-            bodyM.aoNode = fA.w.mul(recess).mul(gap);
+            bodyM.aoNode = fA.w.mul(recess).mul(gap).mul(base);
             // (and the sun: the shadow map is too coarse for a gap a hand deep, and would let it in)
             const sunny = step(fA.z, 1.5).mul(mix(float(1), smoothstep(0.06, 0.2, fp), band));
             bodyM.receivedShadowNode = TSL.Fn(([shadow]) => shadow.mul(sunny));

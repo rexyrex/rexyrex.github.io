@@ -56,7 +56,7 @@ export function createProps({ island, places, quality, atmosphere, terrain, nois
     // ==== ranger outpost ===========================================================
     {
         const s = SITES.mac, hut = createOutpost({ x: s.x, z: s.z, ground, surf, noiseTex, terrain, atmosphere, fine: quality.post });
-        group.add(hut.group, hut.bank); updates.push(hut.update); clear.push([s.x, s.z, 6]);
+        group.add(hut.group, hut.bank); updates.push(hut.update); clear.push([s.x, s.z, 6]); stands.push(...hut.stands);
     }
 
     // ==== base camp ================================================================
