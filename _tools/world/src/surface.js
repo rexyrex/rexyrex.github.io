@@ -367,6 +367,13 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             const contact = footprints.at(xz, true).g.mul(smoothstep(120.0, 60.0, dist)).mul(cliff ? max(float(1).sub(carved), smoothstep(0.6, 0.85, n0.y)) : 1.0);
             col.mulAssign(float(1).sub(contact.mul(0.42))); ao.mulAssign(float(1).sub(contact.mul(0.5)));
         }
+        // Between the blades of a meadow lies what grew there last year: a thatch of dead stalks, in drifts, bleached where
+        // the sun gets at it. (Whatever has turned green so far is turf.)
+        If(dist.lessThan(150.0).and(veg.greaterThan(0.02)), () => {
+            const turf = smoothstep(0.02, 0.3, float(1).sub(col.r.div(max(col.g, 0.001)))).mul(float(1).sub(max(carved, stone))).toConst(), lum = dot(col, vec3(0.3, 0.59, 0.11)).toConst();
+            const thatch = smoothstep(0.36, 0.64, nm.g.mul(0.35).add(ns.a.mul(0.3)).add(noise(xz, 1.9).g.mul(0.35))).mul(turf).mul(smoothstep(150.0, 70.0, dist)).toConst();
+            col.assign(mix(col, vec3(1.42, 1.08, 0.5).mul(lum).mul(mix(0.8, 1.25, noise(xz.yx, 0.9).r)), thatch.mul(0.72)));
+        });
         // Seen from the air the floor of a wood is hardly ever bare: shrubs and ferns stand between the trunks, and from the
         // height of the map lower crowns fill whatever the crowns that are drawn leave open. So from some way off they are
         // painted there: domes the size of a bush, further off the size of a tree, light where they face the sun and dark
