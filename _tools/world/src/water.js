@@ -226,17 +226,23 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         const bare = atmosphere.airTaken(cameraPosition, P);
         const across = dist.mul(uPixel).toConst(), foot = max(across, across.div(max(V.y, 0.02)).div(quality.light.aniso)).toConst();   // metres a pixel covers
 
+        // How much of the sea one pixel covers away from the eye: low across the water a great deal. Whatever is not many times longer
+        // than that is squeezed into a line there. So before it comes to that a wave stops being a slope and becomes roughness,
+        // a patch of wind becomes the average of all patches, and the far sea is a sheen with nothing in it but what is really broad.
+        const span = across.div(max(V.y, 0.004)).toConst(), blurA = smoothstep(1.5, 9.0, span).mul(open).toConst(), blurB = smoothstep(0.6, 3.0, span).mul(open).toConst();
+        const broad = (v, size) => mix(v, 0.5, smoothstep(size / 26, size / 8, span).mul(open));
+
         const foamAt = (size, off = null) => texture(foam.tex, off ? xz.div(size).add(off) : xz.div(size));
 
         // wind does not lie evenly on water: it comes down in patches that ruffle it and leave slicks between
         const gustA = texture(foam.tex, xz.div(1730).sub(wind.mul(t.mul(0.0011)))).b, gustB = texture(foam.tex, xz.div(390).sub(wind.mul(t.mul(0.004))).add(0.31)).b;
-        const gust = gustA.mul(0.62).add(gustB.mul(0.38)).toConst(), blow = mix(smoothstep(0.4, 0.72, gust).mul(0.5).add(0.07), smoothstep(0.2, 0.72, gust).mul(0.85).add(0.42), open).toVar();
+        const gust = broad(gustA, 500).mul(0.62).add(broad(gustB, 120).mul(0.38)).toConst(), blow = mix(smoothstep(0.4, 0.72, gust).mul(0.5).add(0.07), smoothstep(0.2, 0.72, gust).mul(0.85).add(0.42), open).toVar();
         // Out toward the horizon the patches are what one sees of the sea: lanes where the wind is down on it, dark, and between them
         // slicks that shine. They are drawn out along the wind, and the farther off the larger they have to be to be told apart.
         If(open.greaterThan(0.003).and(dist.greaterThan(250)).and(V.y.lessThan(0.6)), () => {
             const turned = vec2(dot(xz, wind), dot(xz, vec2(-WIND[1], WIND[0]))).toConst(), way = t.mul(0.0011);
-            const lane = texture(foam.tex, turned.div(vec2(9800, 3100)).sub(vec2(way.mul(0.4), 0.2))).b.mul(0.5).add(texture(foam.tex, turned.div(vec2(2900, 760)).sub(vec2(way.mul(1.3), 0.6))).b.mul(0.5));
-            blow.assign(mix(blow, smoothstep(0.4, 0.57, lane).mul(1.1).add(0.18), smoothstep(250.0, 1200.0, dist).mul(smoothstep(0.6, 0.35, V.y)).mul(0.5).mul(open)));
+            const lane = broad(texture(foam.tex, turned.div(vec2(9800, 3100)).sub(vec2(way.mul(0.4), 0.2))).b, 1100).mul(0.5).add(broad(texture(foam.tex, turned.div(vec2(2900, 760)).sub(vec2(way.mul(1.3), 0.6))).b, 260).mul(0.5));
+            blow.assign(mix(blow, smoothstep(0.4, 0.57, lane).mul(1.1).add(0.18), smoothstep(250.0, 1200.0, dist).mul(smoothstep(0.6, 0.35, V.y)).mul(blurB.mul(0.4).add(0.5)).mul(open)));
         });
         // On the lake it is smaller than that, and the wood lets it down here and there: cat's paws, that run over the still
         // water and go out. (Down by the shore they are too far off and too flat to be told from the ripples.)
@@ -258,9 +264,11 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         const A = vec4(0).toVar();
         If(open.greaterThan(0.003), () => { A.assign(pair(0, xz, 37, 1.7)); });
         const B = pair(1, xz, -51, 1.31).toConst(), D = pair(2, xz, 23, 1.6).toConst();
-        const bunch = A.w.mul(kA).add(B.w.mul(kB)).toConst();
+        // (what is left of each as shape)
+        const asA = aloft.oneMinus().mul(blurA.oneMinus()).toConst(), asB = calm.oneMinus().mul(blurB.oneMinus()).toConst();
+        const bunch = A.w.mul(kA).mul(blurA.oneMinus()).add(B.w.mul(kB).mul(blurB.oneMinus())).toConst();
         // (a crest is narrower than a trough: where the surface is bunched up it is also steeper)
-        const slope = A.xy.mul(kA).mul(aloft.oneMinus()).add(B.xy.mul(kB).mul(calm.oneMinus())).add(D.xy.mul(kC)).mul(clamp(bunch.mul(0.9), -0.3, 0.5).add(1)).toVar();
+        const slope = A.xy.mul(kA).mul(asA).add(B.xy.mul(kB).mul(asB)).add(D.xy.mul(kC)).mul(clamp(bunch.mul(0.9), -0.3, 0.5).add(1)).toVar();
 
         // how steeply the bed goes down here, off the pixels next door
         const steep = max(abs(dFdx(bed)).div(max(length(dFdx(xz)), 1e-3)), abs(dFdy(bed)).div(max(length(dFdy(xz)), 1e-3))).toConst();
@@ -282,11 +290,12 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             // ended on the flat sheet but followed back toward the eye, over the shape of the waves: where it first dips under a
             // crest, there it ends. (From above a face is a thin line and nothing more: there the foam alone tells where the waves are.) Along so short a way a wave is the same all along its length, and nothing has to be looked up.
             if (quality.post >= 1) If(S.off.lessThan(125).and(open.greaterThan(0.5)).and(dist.lessThan(700)).and(V.y.lessThan(0.34)), () => {
-                // which way `off` grows, and how fast, from the pixels next door
+                // which way `off` grows, and how fast, from the pixels next door. (Round a reef it grows many times faster than off a beach,
+                // and all ways at once: a wave with a shape would close into a ring there.)
                 const ax = dFdx(xz).toConst(), ay = dFdy(xz).toConst(), ox = dFdx(S.off), oy = dFdy(S.off), det = ax.x.mul(ay.y).sub(ax.y.mul(ay.x)).toConst();
-                const out = vec2(ox.mul(ay.y).sub(oy.mul(ax.y)), oy.mul(ax.x).sub(ox.mul(ay.x))).div(select(abs(det).lessThan(1e-9), 1e-9, det)).toVar(); out.mulAssign(min(float(1.6).div(max(length(out), 1e-3)), 1));
+                const out = vec2(ox.mul(ay.y).sub(oy.mul(ax.y)), oy.mul(ax.x).sub(ox.mul(ay.x))).div(select(abs(det).lessThan(1e-9), 1e-9, det)).toVar(); const fall = length(out).toConst(); out.mulAssign(min(float(1.6).div(max(fall, 1e-3)), 1));
                 const flat = max(length(V.xz), 1e-3).toConst(), rise = V.y.div(flat).toConst(), back = V.xz.div(flat).toConst(), per = dot(back, out).toConst();
-                const before = S.strongOf(S.id.sub(1)).toConst(), after = S.strongOf(S.id.add(1)).toConst(), good = smoothstep(0.5, 0.2, steep).mul(smoothstep(700.0, 400.0, dist)).mul(smoothstep(0.36, 0.2, rise)).mul(open).toConst();
+                const before = S.strongOf(S.id.sub(1)).toConst(), after = S.strongOf(S.id.add(1)).toConst(), good = smoothstep(2.3, 1.5, fall).mul(smoothstep(0.08, 0.3, fall)).mul(smoothstep(0.5, 0.2, steep)).mul(smoothstep(700.0, 400.0, dist)).mul(smoothstep(0.36, 0.2, rise)).mul(open).toConst();
                 // (a crest is no ruler: it is higher here, lower there, and where it has gone over its top is torn. Asked at the foot of the
                 // wave, so that the whole of it from front to back is one height.)
                 const foot = xz.sub(out.mul(S.f.mul(SURF.length))).toConst(), torn = texture(foam.tex, foot.div(26).add(S.id.mul(0.31))).level(0).toConst(), heap = torn.b.mul(0.9).add(torn.r.mul(0.35)).add(0.38).toConst();
@@ -358,7 +367,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         });
 
         // what is too small to see as shape: so much for each doubling from a finger's width up to a pixel
-        const lost = clamp(log2(foot.mul(2.4).div(0.017)), 0.35, 10.5).mul(PER_OCTAVE).mul(mix(blow.mul(blow).mul(0.5), blow.mul(blow).mul(0.72).add(0.24), open)).add(aloft.mul(aloft.negate().add(2)).mul(kA).mul(kA).mul(PER_OCTAVE * 2.6)).add(calm.mul(calm.negate().add(2)).mul(kB).mul(kB).mul(PER_OCTAVE * 2.6)).toConst();
+        const lost = clamp(log2(foot.mul(2.4).div(0.017)), 0.35, 10.5).mul(PER_OCTAVE).mul(mix(blow.mul(blow).mul(0.5), blow.mul(blow).mul(0.72).add(0.24), open)).add(asA.mul(asA).oneMinus().mul(kA).mul(kA).mul(PER_OCTAVE * 2.6)).add(asB.mul(asB).oneMinus().mul(kB).mul(kB).mul(PER_OCTAVE * 2.6)).toConst();
         const rough = sqrt(lost).toConst();
         const N = normalize(vec3(slope.x.negate(), 1, slope.y.negate())).toConst();
 
@@ -453,7 +462,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             If(dist.lessThan(400), () => { const at = P.sub(V.mul(sight)); known.mulAssign(max(smoothstep(0.5, 1.1, at.y.sub(terrain.gridHeight(at.xz))).mul(smoothstep(-2.2, -0.8, at.y)).oneMinus(), smoothstep(250.0, 400.0, dist))); });
             If(known.greaterThan(0).and(depth.lessThan(30)), () => {
                 const sn = V.xz.mul(1 / 1.33).toConst(), on = xz.sub(sn.div(sqrt(float(1).sub(dot(sn, sn)))).mul(min(depth, 12))).toConst();
-                const lod = (size) => clamp(log2(dist.mul(0.15 / size)), 0.0, 7.0), look = (at, size) => texture(noiseTex, at.div(size)).level(lod(size));
+                const lod = (size) => clamp(log2(max(dist.mul(0.15), span.mul(24)).div(size)), 0.0, 7.0), look = (at, size) => texture(noiseTex, at.div(size)).level(lod(size));
                 const nb = look(on, 190.0).r, nm = look(on, 31.0).toConst(), ns = look(vec2(on.x.mul(0.8).sub(on.y.mul(0.6)), on.x.mul(0.6).add(on.y.mul(0.8))), 53.0).r;
                 // (the same sand and the same meadows as the land's own shader lays there, see surface.js)
                 const sand = vec3(0.50, 0.42, 0.29).mul(mix(1.0, 0.45, smoothstep(1.0, 14.0, depth))), meadow = smoothstep(0.50, 0.64, nb.mul(0.45).add(nm.r.mul(0.35)).add(ns.mul(0.2)).add(0.03)).mul(smoothstep(1.1, 2.2, depth.sub(nm.g.sub(0.5)))).mul(smoothstep(19.0, 9.0, depth));
@@ -485,7 +494,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         scatter.addAssign(vec3(0.030, 0.040, 0.032).mul(stir));
         const clear = exp(soak.mul(path).negate()).mul(exp(path.mul(stir).mul(-0.12))).toConst();
         // (the side of a wave that is turned to the sun lets more of it in, and a gust combs the water darker)
-        const inner = daylight.mul(scatter).div(PI).mul(clamp(dot(A.xy.mul(kA).add(slope.mul(0.5)), uSunDir.xz).mul(-2.6).add(1.02), 0.55, 1.6).mul(mix(1.12, 0.9, blow)).mul(grit).mul(1.35));
+        const inner = daylight.mul(scatter).div(PI).mul(clamp(dot(A.xy.mul(kA).mul(blurA.oneMinus()).add(slope.mul(0.5)), uSunDir.xz).mul(-2.6).add(1.02), 0.55, 1.6).mul(mix(1.12, 0.9, blow)).mul(grit).mul(1.35));
         const below = under.mul(clear).add(inner.mul(clear.oneMinus())).toVar();
         // a crest with the sun behind it lets some of it through: the green of a wave's shoulder
         const behind = pow(saturate(dot(V, normalize(vec3(uSunDir.x.negate(), 0.18, uSunDir.z.negate())))), 3).mul(saturate(bunch.mul(1.7).add(0.18).add(bore.mul(1.6))));
@@ -499,7 +508,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         If(open.greaterThan(0.003), () => {
             const wide = foamAt(83, vec2(0.21, 0.4)).toConst();
             const along = vec2(dot(xz, wind), dot(xz, vec2(-WIND[1], WIND[0])));
-            const streak = texture(foam.tex, along.div(vec2(190, 64)).sub(vec2(t.mul(0.0016), 0))).a.toConst();
+            const streak = texture(foam.tex, along.div(vec2(190, 64)).sub(vec2(t.mul(0.0016), 0))).a.mul(smoothstep(4.0, 1.0, span)).toConst();
             const lace = mix(web.r.mul(0.72).add(web.g.mul(0.12)).add(wide.r.mul(0.16)), wide.r.mul(0.6).add(web.r.mul(0.4)), smoothstep(0.25, 1.4, foot)).toConst();
             const fill = (much) => smoothstep(much.oneMinus().sub(0.13), much.oneMinus().add(0.13), lace);
             // breakers: solid white where the crest has just gone over, a web torn wider and wider behind it
