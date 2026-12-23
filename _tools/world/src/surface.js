@@ -31,7 +31,7 @@ const MEAN = { rock: [0.195, 0.168, 0.140], strata: [0.290, 0.205, 0.132], basal
 // `cliff`: null for the terrain, which finds its lie in the island's maps; for a carved cliff
 // { normal, out, cavity, carved }: the stone's own normal, the way the whole face looks out (x, z), how open the spot
 // is, and how much of a cliff it is. (At its hem it is none: it lies on the slope, and has to look as the slope does.)
-export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, quality, footprints, uLava, sunDir = null, cliff = null }) {
+export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, quality, footprints, uLava, sunDir = null, shadowTex = null, cliff = null }) {
     const FULL = quality.post >= 2, BIAS = quality.taa ? 0.62 : 1, tracks = cliff ? null : createTracks();
     // close by, the loose ground has depth: what lies lower is seen past what stands higher, and stones throw shade
     const RELIEF = quality.post >= 2 && !!sunDir, deep = shared(DEEP);
@@ -484,6 +484,42 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             const contact = footprints.at(xz, true).g.mul(smoothstep(120.0, 60.0, dist)).mul(cliff ? max(float(1).sub(carved), smoothstep(0.6, 0.85, n0.y)) : 1.0);
             col.mulAssign(float(1).sub(contact.mul(0.42))); ao.mulAssign(float(1).sub(contact.mul(0.5)));
         }
+        // Between the blades of a meadow lies what grew there last year: a thatch of dead stalks, in drifts, bleached where
+        // the sun gets at it. (Whatever has turned green so far is turf.)
+        If(dist.lessThan(150.0).and(veg.greaterThan(0.02)), () => {
+            const turf = smoothstep(0.02, 0.3, float(1).sub(col.r.div(max(col.g, 0.001)))).mul(float(1).sub(max(carved, stone))).toConst(), lum = dot(col, vec3(0.3, 0.59, 0.11)).toConst();
+            const thatch = smoothstep(0.36, 0.64, nm.g.mul(0.35).add(ns.a.mul(0.3)).add(noise(xz, 1.9).g.mul(0.35))).mul(turf).mul(smoothstep(150.0, 70.0, dist)).toConst();
+            col.assign(mix(col, vec3(1.42, 1.08, 0.5).mul(lum).mul(mix(0.8, 1.25, noise(xz.yx, 0.9).r)), thatch.mul(0.72)));
+        });
+        // Seen from the air the floor of a wood is hardly ever bare: shrubs and ferns stand between the trunks, and from the
+        // height of the map lower crowns fill whatever the crowns that are drawn leave open. So from some way off they are
+        // painted there: domes the size of a bush, further off the size of a tree, light where they face the sun and dark
+        // between, every stand in a green of its own.
+        If(dist.greaterThan(60.0).and(veg.greaterThan(0.1)), () => {
+            // (how high the shade of the trees stands here, from light.js: there is some wherever trees are, and none in a glade)
+            const shaded = shadowTex ? texture(shadowTex, infoUV(xz)).level(0).a.toConst() : float(4);
+            // (A tree by itself in a meadow has a shade too, and no wood round it. So one looks ten metres to either side of
+            // the light as well: no one crown is as wide as that.)
+            const under = (at) => smoothstep(0.3, 3.5, at), beside = (k) => { const l = Math.hypot(sunDir.x, sunDir.z) / k; return under(texture(shadowTex, infoUV(xz.add(vec2(sunDir.z / l, -sunDir.x / l)))).level(0).a); };
+            const stand = shadowTex && sunDir ? smoothstep(1.1, 2.0, under(shaded).add(beside(10)).add(beside(-10)).add(nm.g.sub(0.5).mul(0.9))) : under(shaded);
+            const far = smoothstep(420.0, 1000.0, dist).toConst(), wood = max(stand, smoothstep(480.0, 900.0, dist).mul(0.85)).mul(smoothstep(0.18, 0.46, veg.add(nm.g.sub(0.5).mul(0.3)))).mul(smoothstep(60.0, 150.0, dist)).mul(float(1).sub(max(carved, stone))).mul(float(1).sub(smoothstep(0.1, 0.4, trail))).mul(float(1).sub(smoothstep(0.2, 0.5, strata))).mul(float(1).sub(max(beach, bank))).mul(float(1).sub(smoothstep(0.35, 0.7, volcanic))).toConst();
+            // The shade in that map is thin near the foot of what throws it, and beyond the reach of the shadow maps there is no
+            // other: a tree standing by itself would hover. So it is made up for here.
+            if (sunDir) { const foot = smoothstep(0.1, 1.2, shaded).mul(smoothstep(9.0, 3.0, shaded)).mul(smoothstep(...(quality.treeShadows ? [quality.shadowFar * 0.66, quality.shadowFar * 0.82] : [60.0, 90.0]), dist)).mul(float(1).sub(carved)).toConst(); col.mulAssign(float(1).sub(foot.mul(0.5))); }
+            // (drawn out here and pushed together there, with a stand of old broad ones among them, or they are pebbles)
+            const small = step(far, grainAt(9)).toConst(), size = mix(1.0, 0.36, small).toConst(), pushed = xz.add(vec2(nm.r, nm.g).add(vec2(nb.g, nb.b)).sub(1.0).mul(mix(12.0, 3.5, small))).toConst(), old = smoothstep(0.5, 0.7, nb.g.mul(0.5).add(nm.a.mul(0.5))).toConst();
+            const dome = (off) => { const at = pushed.div(size).add(off).toConst(), low = noise(at, 47.0).a, broad = noise(vec2(at.x.mul(0.8).sub(at.y.mul(0.6)), at.x.mul(0.6).add(at.y.mul(0.8))), 83.0).a; return max(low.mul(mix(0.95, 0.6, old)), broad.mul(mix(0.7, 1.1, old))); };
+            const top = dome(vec2(0.0)).toConst(), lean = vec2(dome(vec2(1.5, 0.0)), dome(vec2(0.0, 1.5))).sub(top).mul(mix(-3.2, -2.0, small)).toConst(), up = normalize(vec3(lean.x, 1.0, lean.y)).toConst();
+            const sunny = smoothstep(0.25, 1.0, sunDir ? dot(up, vec3(sunDir.x, sunDir.y, sunDir.z)) : up.y).mul(smoothstep(0.3, 0.75, top)).toConst();
+            const leaf = mix(vec3(0.021, 0.05, 0.004), vec3(0.056, 0.074, 0.005), smoothstep(0.34, 0.66, nb.r.mul(0.5).add(nm.b.mul(0.5)))).mul(mix(0.6, 1.4, ns.b)).toConst();
+            // (near enough to tell one from the next they are bushes: no smooth hills but leaf and gap, no brighter than leaves are)
+            const ragged = noise(xz, 2.6).g.mul(0.6).add(noise(xz.yx, 0.9).g.mul(0.4)).toConst(), bush = mix(leaf, vec3(0.034, 0.042, 0.013), 0.45).mul(smoothstep(0.3, 0.68, ragged).mul(1.1).add(0.5)).mul(mix(0.85, 1.3, sunny)).toConst();
+            // (and there the litter shows where none stands)
+            const roof = wood.mul(max(far, smoothstep(0.2, 0.5, top.add(ragged.sub(0.5).mul(0.35))).mul(0.85))).toConst();
+            col.mulAssign(float(1).sub(wood.mul(float(1).sub(far)).mul(smoothstep(0.42, 0.2, top)).mul(0.4)));
+            col.assign(mix(col, mix(leaf.mul(mix(0.3, 1.9, sunny)), bush, small), roof)); ao.assign(mix(ao, mix(mix(0.35, 0.7, small), 1.0, smoothstep(0.2, 0.7, top)), roof)); rough.assign(mix(rough, 0.95, roof)); hgt.assign(mix(hgt, 0.5, roof));
+            n.assign(normalize(mix(n, up, roof.mul(0.8))));
+        });
         const cav = mix(0.72, 1.06, smoothstep(0.08, 0.6, hgt));
         col.mulAssign(cav);
         // (The sun's shadow is cast by the sides of things that look away from it, so in a notch of a wall that looks away

@@ -37,16 +37,20 @@ async function textures(base, s, aniso) {
     };
 }
 
-// The smaller sizes of the leaf atlas. Averaged in the ordinary way a leaf fades as it shrinks: from a few steps
-// away a bush turns into a veil, half there everywhere. So each picture's outline is drawn again at every size, set
-// so that as much of it is leaf as there was at full size: leaves run together into clusters, and the gaps stay gaps.
+// The smaller sizes of the leaf atlas. How much of a pixel is leaf is how often it is drawn as leaf (see `dress` in
+// grove.js), and an average keeps that right at every size; but a spray that is half needles and half air is then a
+// veil, half there everywhere, where a real one has a dozen more behind it. So each picture is made a little fuller
+// from size to size, and what is full stays full: the middle of a spray closes, its fringe goes on being half air,
+// and a crown against the sky has the soft edge it has in a photograph. (An outline redrawn hard at every size,
+// which keeps the amount of leaf as well, makes paper cut-outs of the sprays, and of the crown a stack of plates.)
 // (a frond, long and narrow and mostly seen aslant, needs a little more than it had, or a palm far off is a bare pole)
+const FULLER = [1, 1.05, 1.12, 1.2, 1.25];
 async function shrink(t, tiles) {
     let { data: S, width: w, height: h } = t.image, A = new Uint8Array(w * h); for (let i = 0; i < A.length; i++) A[i] = S[i * 4 + 3];
     const span = (r, w, h) => [Math.round(r[0] * w), Math.round(r[1] * h), Math.round((r[0] + r[2]) * w), Math.round((r[1] + r[3]) * h)];
     const full = tiles.map((r) => { const [x0, y0, x1, y1] = span(r, w, h); let n = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (A[y * w + x] > 127) n++; return n / Math.max(1, (x1 - x0) * (y1 - y0)); });
     const out = [t.image], hist = new Uint32Array(256), full0 = h / w;
-    while (w > 1 || h > 1) {
+    for (let level = 1; w > 1 || h > 1; level++) {
         const W = Math.max(1, w >> 1), H = Math.max(1, h >> 1), D = new Uint8Array(W * H * 4), B = new Uint8Array(W * H), dx = w > 1 ? 1 : 0, dy = h > 1 ? w : 0;
         for (let y = 0; y < H; y++) {
             for (let x = 0, o = y * W, i = y * 2 * w; x < W; x++, o++, i += 2) {
@@ -59,8 +63,9 @@ async function shrink(t, tiles) {
         tiles.forEach((r, j) => {
             const [x0, y0, x1, y1] = span(r, W, H), n = (x1 - x0) * (y1 - y0); if (n < 24) return;          // (too small to have an outline)
             hist.fill(0); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) hist[B[y * W + x]]++;
-            let c = 0, v = 255; const want = full[j] * n * (r[3] * full0 > r[2] * 2 ? 1.35 : 1); while (v > 24 && c + hist[v] < want) c += hist[v--];
-            const k = Math.min(5, 128 / v); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) D[(y * W + x) * 4 + 3] = Math.min(255, B[y * W + x] * k);
+            const want = Math.min(0.97, full[j] * (r[3] * full0 > r[2] * 2 ? 1.35 : 1) * FULLER[Math.min(level, FULLER.length - 1)]) * n * 255; let lo = 1, hi = 6;
+            for (let q = 0; q < 12; q++) { const k = (lo + hi) / 2; let sum = 0; for (let v = 1; v < 256; v++) sum += hist[v] * Math.min(255, v * k); if (sum < want) lo = k; else hi = k; }
+            for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) D[(y * W + x) * 4 + 3] = Math.min(255, B[y * W + x] * lo);
         });
         out.push({ data: D, width: W, height: H }); S = D; A = B; w = W; h = H;
     }
@@ -97,6 +102,9 @@ function shapes(raw, thin) {
     for (const s of cards) { const c = s[1], pick = (a, w) => [0, 2, 3, 5].flatMap((k) => a.slice(k * w, k * w + w)); s.push({ n: 4, rows: 0, p: pick(c.p, 3), uv: pick(c.uv, 2), q: pick(c.q, 1), top: c.top }); }
     const plants = {};
     for (const [name, H] of Object.entries(head.plants)) {
+        // A fir's sprays are photographed lying flat, and flat they lie along its boughs: from the side one sees shelves.
+        // Each is turned about its own stem, some one way and some the other, as twigs grow all round a bough.
+        const roll = /fir|young|spruce|giant|shore/.test(name) ? 1.8 : 0;
         const weight = (L, every = 1) => {
             const out = { leaf: null, wood: null, tris: 0 }, x = H.x / 32767, C = H.c, E = H.e;
             const flat = L.cards && !L.cards.rows, nC = L.cards ? Math.floor(L.cards.n / every) : 0, vC = flat ? 4 : L.cards ? (L.cards.rows + 1) * 3 : 0, nL = L.leaf ? L.leaf.v : 0, V = nC * vC + nL, I = nC * (flat ? 6 : L.cards ? L.cards.rows * 12 : 0) + (L.leaf ? L.leaf.n : 0);
@@ -105,7 +113,8 @@ function shapes(raw, thin) {
                 if (nC) {
                     const c = L.cards, cp = get(Int16Array, c.p, c.n * 3), cq = get(Int8Array, c.q, c.n * 4), cs = get(Uint16Array, c.s, c.n), ck = get(Uint8Array, c.k, c.n), ca = get(Uint8Array, c.a, c.n * 2), wide = every > 1 ? every ** 0.42 : 1;
                     for (let j = 0, end = nC * every; j < end; j += every) {
-                        const K = cards[ck[j]][2 - c.rows], s = cs[j] / 65535 * c.sm * wide, q = [cq[j * 4] / 127, cq[j * 4 + 1] / 127, cq[j * 4 + 2] / 127, cq[j * 4 + 3] / 127], ql = Math.hypot(...q) || 1; for (let k = 0; k < 4; k++) q[k] /= ql;
+                        const K = cards[ck[j]][2 - c.rows], s = cs[j] / 65535 * c.sm * wide; let q = [cq[j * 4] / 127, cq[j * 4 + 1] / 127, cq[j * 4 + 2] / 127, cq[j * 4 + 3] / 127], ql = Math.hypot(...q) || 1; for (let k = 0; k < 4; k++) q[k] /= ql;
+                        if (roll) { const t = (((j * 0.7548777 + 0.31) % 1) - 0.5) * roll; q = qmul(q, [0, Math.sin(t / 2), 0, Math.cos(t / 2)]); }
                         const v0 = v, ph = (j * 97) % 256;
                         for (let k = 0; k < K.n; k++, v++) {
                             const lx = K.p[k * 3] * s, ly = K.p[k * 3 + 1] * s, lz = K.p[k * 3 + 2] * s, tx = 2 * (q[1] * lz - q[2] * ly), ty = 2 * (q[2] * lx - q[0] * lz), tz = 2 * (q[0] * ly - q[1] * lx);
