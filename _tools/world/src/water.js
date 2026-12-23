@@ -27,7 +27,7 @@ const SURF = { period: 6.8, length: 17, run: 0.3 };              // seconds betw
 const RING = { k: 2.1, w: 5.6, stones: [[-7, 1.6, 0.6, 1.6], [7, -2.4, 0.55, 1.35], [-5.6, 4.6, 0.4, 0.8]] };
 // the rings round whatever stands in the lake or drinks from it: waves to a metre and how fast, how many animals, and how
 // many places of each (four feet and a muzzle)
-const WADE = { k: 15, w: 7.4, animals: 6, points: 5 };
+const WADE = { k: 11.5, w: 6.6, animals: 6, points: 5 };
 const EDGE = 60000;                                    // how far out the sea is drawn
 
 // What stands round the lake, for the reflections that find nothing on the screen: in each direction from its middle the
@@ -272,7 +272,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             // (and between them the wood keeps the wind off: there it is a mirror)
             blow.assign(blow.mul(high.mul(-0.7).add(1)).add(paw.mul(0.7)));
         });
-        const kA = open.mul(smoothstep(0.6, 9.0, depth).mul(0.9).add(0.1)).toConst(), kB = mix(blow.mul(0.26).add(paw.mul(0.3)), blow.mul(0.35).add(0.68), open).mul(smoothstep(0.05, 2.0, depth).mul(0.65).add(0.35)).toConst(), kC = blow.mul(mix(0.8, 1.0, open)).add(open.oneMinus().mul(0.09)).toConst();
+        const kA = open.mul(smoothstep(0.6, 9.0, depth).mul(0.9).add(0.1)).toConst(), kB = mix(blow.mul(0.26).add(paw.mul(0.3)), blow.mul(0.35).add(0.68), open).mul(smoothstep(0.05, 2.0, depth).mul(0.65).add(0.35)).toConst(), kC = blow.mul(mix(0.8, 1.0, open)).add(open.oneMinus().mul(0.06)).toConst();
         // From high up the long waves are still wider than a pixel, but the light they send back is that of the thousands of
         // small ones riding on them: they hardly show as slopes of their own, and what they were counts as roughness instead.
         // (Not low across the water: there one sees their flanks, one behind the other, as far as the eye can tell them apart.)
@@ -371,7 +371,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             const wave = (from, far, w0) => {
                 const v = xz.sub(from), l = length(v).add(1e-3).toConst(), ph = l.add(far).mul(RING.k).sub(beat).add(late).toConst();
                 // (a tall ring runs ahead of the fine ones it drags along: on its back they show as a finer comb)
-                return v.div(l).mul((fine ? sin(ph).mul(0.75).add(sin(ph.mul(2.7).add(n2.mul(5))).mul(0.3)) : sin(ph).mul(0.85)).mul(w0(l)));
+                return v.div(l).mul((fine ? sin(ph).mul(0.8).add(sin(ph.mul(2.7).add(n2.mul(5))).mul(0.13)) : sin(ph).mul(0.85)).mul(w0(l)));
             };
             const sum = wave(uRipple.xy, 0, (l) => smoothstep(2.6, 5.0, l).mul(exp(l.mul(-1 / 17)))).toVar();
             const co = uRipple.w.cos().toConst(), si = uRipple.w.sin().toConst();
@@ -379,7 +379,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
                 const at = uRipple.xy.add(vec2(co.mul(x).add(si.mul(z)), co.mul(z).sub(si.mul(x))));
                 sum.addAssign(wave(at, Math.hypot(x, z), (l) => smoothstep(r0 * 0.6, r0 * 1.5, l).mul(exp(l.mul(-1 / 5))).mul(much)));
             }
-            slope.subAssign(sum.mul(uRipple.z).mul(0.66).mul(smoothstep(0.28, 0.62, n1.mul(0.55).add(n2.mul(0.45))).mul(0.85).add(0.25))
+            slope.subAssign(sum.mul(uRipple.z).mul(0.46).mul(smoothstep(0.28, 0.62, n1.mul(0.55).add(n2.mul(0.45))).mul(0.85).add(0.25))
                 // (rings closer together than the picture can show would only shimmer)
                 .mul(smoothstep(1.7, 0.4, across.div(max(V.y, 0.02)))));
         });
@@ -396,9 +396,9 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
                         Loop({ start: 1, end: WADE.points + 1, type: 'int', name: 'leg' }, ({ leg }) => {
                             const q = uWade.element(who.mul(WADE.points + 1).add(leg)).toConst(), v = xz.sub(q.xy).toConst(), r = length(v).add(1e-3).toConst(), own = float(leg).mul(2.3).add(c.w).toConst();
                             const burst = sin(r.mul(1.9).sub(t.mul(1.9 * WADE.w / WADE.k)).add(own.mul(1.7))).mul(0.45).add(0.55);
-                            sum.addAssign(v.div(r).mul(sin(r.add(uneven.mul(0.22)).mul(WADE.k).sub(t.mul(WADE.w)).add(own)).mul(q.z).mul(burst).mul(smoothstep(q.w.mul(0.7), q.w.mul(1.5), r)).mul(exp(r.mul(-0.75)))));
+                            sum.addAssign(v.div(r).mul(sin(r.add(uneven.mul(0.22)).mul(WADE.k).sub(t.mul(WADE.w)).add(own)).mul(q.z).mul(burst).mul(smoothstep(q.w.mul(0.7), q.w.mul(1.5), r)).mul(exp(r.mul(-0.42)))));
                             // (and close about the leg it stands up in a collar, a hand's breadth wide, that catches another part of the sky)
-                            sum.addAssign(v.div(r).mul(q.z).mul(exp(r.sub(q.w).max(0).mul(-5))).mul(6));
+                            sum.addAssign(v.div(r).mul(q.z).mul(exp(r.sub(q.w).max(0).mul(-5))).mul(1.8));
                         });
                     });
                 });
@@ -444,7 +444,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             const g = quality.taa ? grain().toConst() : float(0.5), g2 = fract(g.mul(17.31).add(0.27));
             // Low over a lake the rings come straight at the eye and only draw an image out in height: its sides would stay as straight as
             // the thing's own. It is the small ripples crossing them that shake those to and fro, the more the farther from its foot.
-            const beside = vec2(toward.y.negate(), toward.x).toConst(), shaken = dot(D.xy.add(B.xy), beside).mul(0.62).add(quality.taa ? g2.sub(0.5).mul(rough).mul(1.2) : 0).mul(open.oneMinus());
+            const beside = vec2(toward.y.negate(), toward.x).toConst(), shaken = dot(D.xy.add(B.xy), beside).mul(0.3).add(quality.taa ? g2.sub(0.5).mul(rough).mul(1.2) : 0).mul(open.oneMinus());
             const one = normalize(vec3(slope.negate().add(toward.mul(lean.add(g.add(g2).sub(1).mul(rough).mul(1.35)))).add(beside.mul(shaken)), 1).xzy);
             const found = mirror(one, fract(g.mul(7.7))), m = found.at.toConst();
             const low = smoothstep(fine ? 420.0 : 120.0, fine ? 260.0 : 60.0, cameraPosition.y).toConst();
@@ -457,7 +457,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             // the blurred sky. So out there most rays have nothing to show, and need no look at all.)
             const much = m.z.add(m.w.mul(open.oneMinus())).mul(low).toConst();
             If(much.greaterThan(0.002), () => {
-                const spread = min(rough.add(0.006).mul(2), up.y.mul(0.8)).mul(found.long.div(found.long.add(dist))).div(uPixel.mul(screenSize.y)).toConst(), seen = vec3(0).toVar(), TAPS = fine ? 5 : 3;
+                const spread = min(rough.add(0.006).mul(mix(3.6, 2.0, open)), up.y.mul(0.8)).mul(found.long.div(found.long.add(dist))).div(uPixel.mul(screenSize.y)).toConst(), seen = vec3(0).toVar(), TAPS = fine ? 5 : 3;
                 const down = smoothstep(4.0, 25.0, found.long).toConst();
                 for (let k = 0; k < TAPS; k++) seen.addAssign(min(picture(m.xy.add(vec2(0, spread.mul(mix(down, -1, g.add(k).div(TAPS)))))).rgb, vec3(12)));
                 sky.assign(mix(sky, bare(seen.div(TAPS)), much));
@@ -529,12 +529,12 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         // (Looked down on from above it is another water: tan where one could stand, and a few steps farther out dark, with the wood and the sky in it. And the
         // silt lies in a haze of its own, that takes no shadow of a tree with an edge.)
         If(open.lessThan(0.997), () => {
-            const above = smoothstep(0.22, 0.6, V.y).toConst(), silt = daylight.mul(vec3(0.185, 0.160, 0.088)).mul(texture(foam.tex, xz.div(41)).b.mul(0.9).add(0.55)).div(PI);
+            const above = smoothstep(0.22, 0.6, V.y).toConst(), silt = daylight.mul(vec3(0.185, 0.160, 0.088)).mul(texture(foam.tex, xz.div(41)).b.sub(0.5).mul(mix(0.9, 0.35, above)).add(1)).div(PI);
             // (nor is any shadow in it black: the light in the water beside it fills it)
             const lies = max(under.mul(mix(1.0, mix(0.24, 0.62, above), smoothstep(0.04, 0.55, film))), silt.mul(smoothstep(0.03, 0.3, film).mul(mix(0.42, 0.5, above))));
-            under.assign(mix(mix(lies, silt.mul(mix(0.5, 0.42, above)), smoothstep(0.3, 1.0, min(film, depth))), under, open));
+            under.assign(mix(mix(lies, silt.mul(mix(0.5, 0.12, above)), smoothstep(mix(0.3, 0.05, above), mix(1.0, 0.45, above), min(film, depth))), under, open));
         });
-        const over = smoothstep(0.2, 0.45, V.y).toConst(), soak = mix(mix(vec3(0.36, 0.29, 0.52), vec3(0.34, 0.15, 0.23), over), vec3(0.33, 0.066, 0.042), open), scatter = mix(mix(vec3(0.0150, 0.0245, 0.0165), vec3(0.0062, 0.0215, 0.0190), over), vec3(0.0058, 0.0200, 0.0345), open).toVar();
+        const over = smoothstep(0.2, 0.45, V.y).toConst(), soak = mix(mix(vec3(0.36, 0.29, 0.52), vec3(0.60, 0.33, 0.42), over), vec3(0.33, 0.066, 0.042), open), scatter = mix(mix(vec3(0.0150, 0.0245, 0.0165), vec3(0.0062, 0.0215, 0.0190), over), vec3(0.0058, 0.0200, 0.0345), open).toVar();
         // (the surf keeps sand and air in the water over the shallows: there it is pale)
         const stir = smoothstep(90.0, 6.0, s.off).mul(open).toConst();
         scatter.addAssign(vec3(0.030, 0.040, 0.032).mul(stir));
@@ -547,7 +547,8 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         below.addAssign(uSunColor.mul(shade).mul(mix(vec3(0.010, 0.016, 0.004), vec3(0.006, 0.050, 0.040), open)).mul(behind).mul(open.mul(0.8).add(0.2)));
 
         // (a skin of water over pebbles is not a mirror: every one of them breaks it)
-        fres.mulAssign(mix(1.0, smoothstep(0.0, 0.22, film).mul(0.6).add(0.4), open.oneMinus()));
+        // (nor does it show the blue of the sky to who looks down on it from a hill: along the shore one sees the ground, a little darker with every step)
+        fres.mulAssign(mix(1.0, mix(smoothstep(0.0, 0.16, film).mul(0.4).add(0.6), smoothstep(0.0, 0.7, film).mul(0.75).add(0.25), over), open.oneMinus()));
         const col = mix(below, sky.mul(grit), fres).add(glint).toVar();
 
         // ---- foam
@@ -672,11 +673,11 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             if (n === WADE.animals || !a.feet || !a.mesh.visible) continue;
             const o = n * (WADE.points + 1); let wet = false;
             for (let i = 0; i < WADE.points; i++) at[o + 1 + i].set(a.x, a.z, 0, 0.1);
-            a.feet.f.forEach((f, i) => { if (f.y < -0.12) { wet = true; at[o + 1 + i].set(f.x, f.z, 0.42, 0.17 * a.scale); } });
+            a.feet.f.forEach((f, i) => { const deep = THREE.MathUtils.smoothstep(-f.y, 0.0, 0.14); if (deep > 0) { wet = true; at[o + 1 + i].set(f.x, f.z, (0.3 + 0.2 * deep) * Math.min(0.75 + 0.3 * a.scale, 1.7), 0.17 * a.scale); } });
             if (!wet) continue;
             // (the muzzle, a little ahead of the joint its head turns on; it stirs the water as it comes down to it)
             if (a.feet.f.length < WADE.points && a.bone.head) { nose.set(0.62, -0.12, 0).applyMatrix4(a.bone.head.matrixWorld); at[o + WADE.points].set(nose.x, nose.z, 0.32 * THREE.MathUtils.smoothstep(-nose.y, -0.5, -0.12), 0.1); }
-            at[o].set(a.x, a.z, 6.5, (a.seed || 0) * 40); n++;
+            at[o].set(a.x, a.z, 9, (a.seed || 0) * 40); n++;
         }
         uWading.value = n;
     };
