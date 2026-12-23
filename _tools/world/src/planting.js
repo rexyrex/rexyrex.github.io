@@ -88,7 +88,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
             if (!dapple && H(name) * s > limit) { const low = [...FERN, 'young0', 'young1', 'bush0', 'gnarl'].filter((q) => H(q) * 0.7 < limit); if (!low.length) continue; name = low[Math.floor(r3 * 0.999 * low.length)]; s = Math.min(s0, limit / H(name)); if (s < 0.45) continue; }
             const tall = H(name) * s;
             if (sunlight && SHAPE[name]) sunlight.addTree(x, z, SHAPE[name], tall, Rad(name) * s * 1.05);
-            add(name, x, h - 0.12, z, s, r1 * 6.283 * 17 % 6.283, hue, lerp(0.84, 1.12, r3 * 7 % 1) * tone(name), r4);
+            add(name, x, h - 0.12, z, s, r1 * 6.283 * 17 % 6.283, green(name, hue, x, z), lerp(0.84, 1.12, r3 * 7 % 1) * tone(name), r4);
             trees.push([x, h, z, Rad(name) * s, tall]); shade(x, z, 0.7 * s);
         }
     }
@@ -104,7 +104,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
             const site = wood(x, z, h, veg), old = r4 > 0.985 - 0.035 * site.age; let [name, hue] = species(site, r2, r3); if (old) name = r3 < 0.7 ? 'giant' : 'spruce0'; else if (name === 'giant') name = 'spruce1';
             const s = old ? lerp(0.95, 1.22, r2) : lerp(0.32, 0.5 + 0.28 * site.age, r2 * 5 % 1);
             if (sunlight && SHAPE[name]) sunlight.addTree(x, z, SHAPE[name], H(name) * s, Rad(name) * s * 1.05);
-            add(name, x, h - 0.12, z, s, r1 * 6.283 * 17 % 6.283, hue, lerp(0.76, 1.08, r4 * 9 % 1) * tone(name), r3 * 7 % 1);
+            add(name, x, h - 0.12, z, s, r1 * 6.283 * 17 % 6.283, green(name, hue, x, z), lerp(0.76, 1.08, r4 * 9 % 1) * tone(name), r3 * 7 % 1);
         }
     }
 
