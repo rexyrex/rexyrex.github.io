@@ -111,9 +111,9 @@ export async function loadRocks({ base = '/assets/island/ground/', size = 512 } 
     } catch (e) { return null; }
 }
 
-export function createRocks({ island, places, quality, terrain, noiseTex, scans, ground = null, footprints = null, keepClear = [] }) {
+export function createRocks({ island, places, quality, terrain, noiseTex, scans, ground = null, footprints = null, keepClear = [], sunDir = null }) {
     const group = new THREE.Group(); group.name = 'rocks';
-    const FULL = quality.post >= 2;
+    const FULL = quality.post >= 2, sun = sunDir ? [sunDir.x / Math.hypot(sunDir.x, sunDir.z), sunDir.z / Math.hypot(sunDir.x, sunDir.z)] : [0, 0];
 
     // ---- where they lie ----------------------------------------------------------------------------------
     const rocks = [], clear = [];                // 16 numbers a rock, as the instances are laid out below
@@ -136,7 +136,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     const broken = (lo, hi) => Math.min(hi, lo * Math.pow(1 - rnd() * 0.9999, -1 / 1.75));
 
     // (`at`: how high it lies, where that is not the ground's own height: on a ledge of a carved cliff)
-    const put = (x, z, s, set, { sink = 0.3, tumble = 0.35, at = null, anywhere = false, seen = false } = {}) => {
+    const put = (x, z, s, set, { sink = 0.3, tumble = 0.35, at = null, anywhere = false, seen = false, melt = false } = {}) => {
         const h = at === null ? island.heightAt(x, z) : at;
         if (h < -2.5 || !(anywhere || seen || free(x, z, s))) return false;
         const strata = island.strataAt(x, z), vol = island.volcanicAt(x, z), veg = island.vegAt(x, z), coast = coastAt(x, z);
@@ -148,12 +148,16 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         Q.setFromUnitVectors(UP, NRM); E.set((rnd() - 0.5) * 2 * tumble, rnd() * 6.283, (rnd() - 0.5) * 2 * tumble); Q.multiply(Q2.setFromEuler(E));
         // (in the crater none lies where the lake would have it)
         const v = rnd(), w = rnd(), bright = lerp(0.72, 1.25, rnd()), inPit = vol > 0.42 && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 74;
-        if (inPit && h < lake + 5) return false;
+        if (inPit && h < lake + 5 && !melt) return false;
         let lo = 1e9, hi = -1e9; const luck = rnd();
         for (let i = 0; i < b.pts.length; i += 3) { wear(V.set(b.pts[i], b.pts[i + 1], b.pts[i + 2]), b.half, b.round, luck).applyQuaternion(Q); if (V.y < lo) lo = V.y; if (V.y > hi) hi = V.y; }
         // (on a slope it stands on the lowest ground it touches)
         let g = h; if (at === null) for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g = Math.min(g, island.heightAt(x + a * s * 0.6, z + c * s * 0.6));
         if (anywhere && at === null) g = lerp(h - 0.12 * s, g, 0.6);
+        // (Where a cliff was carved the ground it was dealt a place on may have broken away: then it has gone too.)
+        // (If it broke off a step lower down the stone lies on the step.)
+        const left = at === null && island.leftAt ? island.leftAt(x, z) : null;
+        if (left && left[0] < h - 0.15 - 0.2 * s) { if (left[1] - left[0] > 0.5 + 0.4 * s) return true; g += left[0] - h; }
         const y = g - (lo + (hi - lo) * sink) * s;
         // what stone it is
         let c = [lerp(0.15, 0.2, v), lerp(0.14, 0.172, v), lerp(0.122, 0.138, v)];
@@ -164,10 +168,11 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         if (inPit) c = [lerp(0.13, 0.22, v), lerp(0.1, 0.165, v), lerp(0.08, 0.125, v)];
         // (further down they are as black as the wall they came off)
         if (inPit && h < lake + 32) c = c.map((q) => q * 0.42);
-        const dry = cl(Math.max(strata, coast && h < 7 ? 0.8 : inPit ? 0.55 : 0), 0, 1);
+        if (melt) c = [0.062, 0.054, 0.05];
+        const dry = cl(Math.max(strata, coast && h < 7 ? 0.8 : melt ? 0 : inPit ? 0.55 : 0), 0, 1);
         const moss = cl((veg * 1.3 + island.wetAt(x, z) * 0.35 - 0.12) * (1 - strata) * (1 - vol) * (coast && h < 6 ? 0 : 1) * lerp(0.35, 1.25, w), 0, 1);
         rocks.push(x, y, z, s, Q.x, Q.y, Q.z, Q.w, shape, c[0] * bright, c[1] * bright, c[2] * bright, moss, dry, luck, coast ? 1.25 : 0.28);
-        if (footprints && s > 0.12 && stops.some((p) => Math.hypot(x - p.cam[0], z - p.cam[2]) < 64)) footprints.add(x, z, s * 0.74, s > 0.9, true, 1);
+        if (footprints && s > 0.12 && stops.some((p) => Math.hypot(x - p.cam[0], z - p.cam[2]) < 64)) { footprints.add(x, z, s * 0.74, false, true); if (s > 0.3) footprints.add(x - sun[0] * s * 0.5, z - sun[1] * s * 0.5, s * 0.62, s > 0.9, false, 1); }   // (its shade lies on the side away from the sun)
         if (s > 0.55) for (const p of stops) if (Math.hypot(x - p.focus.x, z - p.focus.z) < (p.zone || 0) + 12) { clear.push([x, z, s * 0.8]); break; }
         return true;
     };
@@ -233,7 +238,9 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
             if (quality.flora < 0.5 && Math.abs(k) < 5) continue;          // (the ones placed by hand stand there)
             // (from the shelf inwards to where it begins to fall away)
             const a = a0 + (k + rnd()) * 0.034, shelf = at(a, 56); let r = 55; while (r > 44 && at(a, r) > shelf - 1.5) r -= 0.5;
-            const q = r - 0.4 + 3.4 * rnd(); put(p.site.x + Math.cos(a) * q, p.site.z + Math.sin(a) * q, broken(0.2, 1.0), FRESH, { anywhere: true, sink: quality.flora < 0.5 ? 0.55 : 0.3, tumble: 0.5 });
+            // (and back from there to where the edge has not broken off yet)
+            let q = r - 0.4 + 3.4 * rnd(); for (let k2 = 0; k2 < 14; k2++) { const X = p.site.x + Math.cos(a) * q, Z = p.site.z + Math.sin(a) * q, l = island.leftAt && island.leftAt(X, Z); if (!l || l[0] > island.heightAt(X, Z) - 0.3) break; q += 0.4; }
+            put(p.site.x + Math.cos(a) * q, p.site.z + Math.sin(a) * q, broken(0.2, 1.0), FRESH, { anywhere: true, sink: quality.flora < 0.5 ? 0.55 : 0.3, tumble: 0.5 });
         }
     }
     // along an edge somebody stands at, what is about to go over
@@ -261,6 +268,29 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     for (const [cx, cz, a, r, s] of rim) for (let k = 0; k < 7; k++) {
         const b = a + (rnd() - 0.5) * 2.6 * s / r, q = r + s * (0.55 + 0.7 * rnd());
         put(cx + Math.cos(b) * q, cz + Math.sin(b) * q, broken(0.08, 0.34) * Math.min(1, 0.5 + s * 0.5), FRESH, { anywhere: true, sink: 0.4, tumble: 0.8 });
+    }
+
+    // On the slopes of the canyon across from its stop, what the walls above have let go of
+    for (const p of stops) if (p.id === 'log') for (let k = 0; k < 420 * many; k++) {
+        const t = 34 + 110 * rnd(), a = (rnd() - 0.35) * 1.3, c = Math.cos(a), q = Math.sin(a), x = p.cam[0] + (p.fwd[0] * c - p.fwd[1] * q) * t, z = p.cam[2] + (p.fwd[1] * c + p.fwd[0] * q) * t;
+        if (island.strataAt(x, z) < 0.4 || island.heightAt(x, z) < 6 || island.slopeAt(x, z) < 0.04 || fbm2(x / 19 + 3, z / 19, 2) < -0.1) continue;
+        cluster(x, z, broken(0.55, 2.6), 2, FRESH, { seen: true, sink: 0.34, tumble: 0.6 });
+    }
+    // (and where the brow of the shelf breaks off, a piece of it)
+    put(326.7, 495.6, 1.25, [SHAPE.block], { at: 42.9, anywhere: true, sink: 0.35, tumble: 0.2 });
+    // And round the lake, where it meets the wall, what has fallen in and not sunk: a shelf of black rubble, wide in the bays and
+    // gone where the wall stands sheer out of the melt.
+    {
+        // (the lake's level, found as lava.js finds it)
+        let level = -1e9; for (let a = 0; a < 6.283; a += 0.3) for (const r of [0, 10, 20, 30, 36]) level = Math.max(level, island.heightAt(VOLCANO.x + Math.cos(a) * r, VOLCANO.z + Math.sin(a) * r));
+        level += 1.7;
+        const shore = (a) => { let r = 30; while (r < 66 && island.heightAt(VOLCANO.x + Math.cos(a) * r, VOLCANO.z + Math.sin(a) * r) < level) r += 0.25; return r; };
+        for (let k = 0; k < 520 * many; k++) {
+            const a = rnd() * 6.283, heaped = fbm2(Math.cos(a) * 3.1 + 5, Math.sin(a) * 3.1, 3), out = rnd(), s = broken(0.42, 2.4) * (1 - 0.4 * out);
+            if (heaped < -0.2 + 0.3 * rnd()) continue;
+            const r = shore(a) - 1.4 - out * out * (3 + 9 * Math.max(0, heaped));
+            put(VOLCANO.x + Math.cos(a) * r, VOLCANO.z + Math.sin(a) * r, s, FRESH, { at: level + 0.1, anywhere: true, melt: true, sink: 0.45, tumble: 0.6 });
+        }
     }
 
     // ---- how they are drawn ------------------------------------------------------------------------------

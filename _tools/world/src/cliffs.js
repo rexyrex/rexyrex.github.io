@@ -46,7 +46,7 @@ function sediment(x, z, bend, back, noise) {
         if (i !== last) {
             const bed = SEDIMENT[i], thick = Math.min((SEDIMENT[i + 1] ? SEDIMENT[i + 1][0] : bed[0] + 4) - bed[0], 12), firm = smoothstep(0.35, 0.6, bed[1]);
             last = i; mid = bed[0] + thick * 0.5; sheer = lerp(0.35, 1, firm) * back;
-            out = lerp(-1.35, 0.55 + 0.6 * bed[1], firm) + block(x, z, blockSize(thick, i), i * 5.1, 40 + i, lerp(0.5, 1.6, firm), 0.16 * firm, 0.8 * firm) * (1 - 0.85 * smoothstep(MASS[2], MASS[3], noise(x / MASS[0] + i * MASS[1], z / MASS[0])));
+            out = lerp(-1.35, 0.55 + 0.6 * bed[1], firm) + block(x, z, blockSize(thick, i), i * 5.1, 40 + i, lerp(0.5, 2.3, firm), 0.27 * firm, 1.1 * firm) * (1 - 0.6 * smoothstep(MASS[2], MASS[3], noise(x / MASS[0] + i * MASS[1], z / MASS[0])));
         }
         proud = out;
         return out + (yb - mid) * sheer + big;
@@ -183,7 +183,7 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
         if (lookedAt(x, z)) d = 60;
         return Math.max(5, Math.round((d < 14 && scale === 1 ? 44 : d < 45 ? 31 : d < 100 ? 22 : d < 210 ? 13 : d < 400 ? 9 : 5) / scale));
     };
-    const worn = [], tiles = new Map(), ledges = [];         // (spots on the treads of the near cliffs, where what has fallen can lie)
+    const worn = [], tiles = new Map(), tops = new Map(), ledges = [];         // (spots on the treads of the near cliffs, where what has fallen can lie)
     let tris = 0, over = [], row = [];                          // (the chunks of the row before, and of this one, as they came out)
 
     const chunk = (x0, z0, ci) => {
@@ -325,6 +325,15 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
             let y = ny - 2; while (y >= 0 && f[c + y * SS] >= 0) y--;
             const h = Math.max(drawn[o], y < 0 ? -1e9 : y0 + (y + ty[c + y * SS]) * v); if (h < H[o] - 0.4) worn.push(o, h);
         }
+        // (And near whoever stands somewhere, how high the stone stands now in every column: what lies about is asked of this.)
+        if (v < 1.3) {
+            const top = new Float32Array(SS);
+            for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+                const c = j * S + i; let y = ny - 2; while (y >= 0 && f[c + y * SS] >= 0) y--;
+                top[c] = Math.max(lin(drawn, xo + i * v, zo + j * v), y < 0 ? -1e9 : y0 + (y + ty[c + y * SS]) * v);
+            }
+            tops.set(Math.round((x0 + HALF) / SIDE) * 1000 + Math.round((z0 + HALF) / SIDE), { top, S, v, xo, zo });
+        }
         // surface nets: one point in every cube the surface passes through, a face across every edge it cuts
         const idx = new Int32Array(D * D * (ny - 1)).fill(-1), pos = [], nor = [], out = [], ind = [], lies = [];
         // (only as far down and up as the skin goes between the four columns round a cube)
@@ -389,7 +398,7 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
                 let i = inner.get(a); if (i !== undefined) return i;
                 i = pos.length / 3; inner.set(a, i);
                 for (let k = 0; k < 3; k++) pos.push(pos[a * 3 + k] - nor[a * 4 + k] / 127 * fold);
-                for (let k = 0; k < 4; k++) { nor.push(nor[a * 4 + k]); out.push(out[a * 4 + k]); }
+                for (let k = 0; k < 4; k++) { nor.push(nor[a * 4 + k]); out.push(k < 3 ? out[a * 4 + k] : 127); }
                 return i;
             };
             for (const key of lone.keys()) { const a = Math.floor(key / V), b = key % V; if (!near(a) || !near(b)) continue; const c = deep(a), d = deep(b); ind.push(b, a, c, b, c, d); }
@@ -430,18 +439,25 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(t.pos), 3));
         g.setAttribute('stone', new THREE.BufferAttribute(new Int8Array(t.nor), 4, true));       // the skin's normal, and how open the spot is
-        g.setAttribute('outward', new THREE.BufferAttribute(new Int8Array(t.out), 4, true));     // which way the whole face looks (x, z), and how much of it is carved
+        g.setAttribute('outward', new THREE.BufferAttribute(new Int8Array(t.out), 4, true));     // which way the whole face looks (x, z), how much of it is carved, and whether it is folded in
         g.setIndex(new THREE.BufferAttribute(new Uint32Array(t.ind), 1));
         g.computeBoundingSphere();
         geometries.push(g);
     }
     for (let n = 0; n < worn.length; n += 2) H[worn[n]] = worn[n + 1];
     island.ledges = ledges;
+    // How high what is left of the ground stands at a place: the height map's word, but where a cliff was carved from close by the
+    // stone's own (the lowest and the highest of the four columns round the place).
+    island.leftAt = (x, z) => {
+        const t = tops.get(Math.floor((x + HALF) / SIDE) * 1000 + Math.floor((z + HALF) / SIDE)); if (!t) return null;
+        const i = Math.max(0, Math.min(t.S - 2, Math.floor((x - t.xo) / t.v))), j = Math.max(0, Math.min(t.S - 2, Math.floor((z - t.zo) / t.v))), c = j * t.S + i;
+        const four = [t.top[c], t.top[c + 1], t.top[c + t.S], t.top[c + t.S + 1]]; return [Math.min(...four), Math.max(...four)];
+    };
     return { drawn, geometries, tris };
 }
 
 // what surface.js needs to know of a carved face
 export const cliffLook = () => {
     const s = varying(attribute('stone', 'vec4')), o = varying(attribute('outward', 'vec4'));
-    return { normal: s.xyz, out: o.xy, cavity: s.w, carved: o.z };
+    return { normal: s.xyz, out: o.xy, cavity: s.w, carved: o.z, fold: o.w };
 };
