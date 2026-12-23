@@ -5,7 +5,7 @@
 //   world.setProgress(2.4);     // scroll-bound: between the third and fourth stops
 //   world.flyTo(5);             // glide to a stop
 import * as THREE from 'three/webgpu';
-import { positionWorld } from 'three/tsl';
+import { positionWorld, uniform } from 'three/tsl';
 import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import { TIERS, ORDER } from './quality.js';
 import { createIsland, SITES, WORLD, VOLCANO } from './island.js';
@@ -124,6 +124,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     sun.shadow.mapSize.set(q.shadowSize, q.shadowSize);
     sun.shadow.bias = -0.00035;
     sun.shadow.normalBias = +flags.nbias || 0.35;
+    const nearLift = uniform(sun.shadow.normalBias);           // (what the nearest map ends up with, for the animals' skin: see spreadShadows)
     sun.shadow.camera.near = 1; sun.shadow.camera.far = 3000;
     sun.shadow.camera.layers.enable(SHADOW_LAYER);
     const csm = new CSMShadowNode(sun, { cascades: q.cascades, maxFar: q.shadowFar, mode: 'practical', lightMargin: 600 });
@@ -154,7 +155,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     flora.start(renderer, csm);
     sunlight.bakeCanopy(places.filter((p) => !p.aerial).map((p) => [p.site.x, p.site.z, 16, 38]));
     await say('Waking the animals', 0.88);
-    const fauna = createFauna({ island, places, quality: q, noiseTex, groundTex, sites: SITES, bodies: await bodiesP, shadowNormalBias: sun.shadow.normalBias });
+    const fauna = createFauna({ island, places, quality: q, noiseTex, groundTex, sites: SITES, bodies: await bodiesP, shadowNormalBias: nearLift });
     scene.add(fauna.group);
     scenes.attach(fauna);
     await say('Carving the stones', 0.89);
@@ -250,7 +251,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
         sun.position.copy(camera.position).addScaledVector(sunDir, 1500);
         sunlight.update(renderer, camera);
         // the cascades are cut to fit what the lens sees: they are cut again when it changes
-        if (csm.mainFrustum && (Math.abs(camera.fov - csmFov) > 1.5 || camera.aspect !== csmAspect)) { csmFov = camera.fov; csmAspect = camera.aspect; csm.updateFrustums(); if (q.shadowTaps) spreadShadows(csm, 0.09); shadowFrame = 0; }
+        if (csm.mainFrustum && (Math.abs(camera.fov - csmFov) > 1.5 || camera.aspect !== csmAspect)) { csmFov = camera.fov; csmAspect = camera.aspect; csm.updateFrustums(); if (q.shadowTaps) nearLift.value = spreadShadows(csm, 0.09); shadowFrame = 0; }
         if (q.shadowEvery) { const cut = shadowFrame < 3 || shadowEye.distanceToSquared(camera.position) > 900; shadowEye.copy(camera.position); paceShadows(csm, q.shadowEvery, shadowFrame++, cut); }
         atmosphere.update(renderer, camera, clockT);
         if (!draw) return;

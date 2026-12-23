@@ -38,7 +38,13 @@ export const softShadow = (taps) => Fn(({ depthTexture, shadowCoord, shadow, dep
     }
     return sum.div(taps);
 });
-export const spreadShadows = (csm, metres) => { for (const l of csm.lights) { const c = l.shadow.camera, w = c.right - c.left; if (w > 0) l.shadow.radius = Math.max(0.7, (metres * l.shadow.mapSize.x) / w); } };
+// The lookup is lifted off the surface by about what a pixel of that map and the soft edge can be wrong by, and no
+// more: lifted further, a shadow lets go of the foot that casts it and a thin leg casts none at all. (`bias`
+// counts in the depth of the sun's camera, which is three kilometres: a harmless looking 0.00035 was a metre.)
+export const spreadShadows = (csm, metres) => {
+    for (const l of csm.lights) { const c = l.shadow.camera, w = c.right - c.left; if (w > 0) { const px = w / l.shadow.mapSize.x; l.shadow.radius = Math.max(0.7, metres / px); l.shadow.normalBias = px * 1.2 + metres * 0.35; l.shadow.bias = -(px * 1.5 + 0.03) / (c.far - c.near); } }
+    return csm.lights.length ? csm.lights[0].shadow.normalBias : 0.35;
+};
 
 // The nearest cascade is drawn every frame, the ones behind it less often: `every` holds how many frames each
 // waits. (A shadow map keeps the matrix it was drawn with, so one that is a few frames old is still in the right

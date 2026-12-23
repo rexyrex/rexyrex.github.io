@@ -136,7 +136,9 @@ export class Temporal extends THREE.Node {
             const off = hist.sub(mean).toConst(), r3 = abs(off).div(spread).toConst(), over = max(r3.x, max(r3.y, r3.z)).toConst();
             If(over.greaterThan(1), () => { hist.assign(mean.add(off.div(over))); known.mulAssign(mix(1.0, 0.5, saturate(over.sub(1).mul(0.5)))); });
             // (an animal says in the fourth channel how fast it moves by itself: there only the last few frames count)
-            known.assign(min(known, mix(2.5, 64.0, saturate(calm).pow(2))));
+            // (and a long memory under something quick is not its own: it is the wall it flies past, which would show through)
+            const most = mix(2.5, 64.0, saturate(calm).pow(2)).toConst();
+            known.assign(select(known.greaterThan(most.mul(1.6).add(3)), min(known, 0.5), min(known, most)));
             // ---- together
             const gone = lost.or(swapped).toConst(), n = gone.select(float(0), known).toConst();
             const floorA = mix(this.keep, this.keep.mul(2.2), saturate(speed.mul(0.25)));
