@@ -260,8 +260,8 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
         const low = skyLookup(normalize(vec3(h.x, up.mul(0.6).add(mix(0.08, 0.012, far)).add(fall.mul(0.25)), h.y))).toConst();
         return {
             thin: low.mul(0.92),
-            // (mist is drops of water: white, whatever sky lights it, and only as blue as the whole of that sky together)
-            mist: mix(vec3(dot(low, vec3(0.3, 0.5, 0.2))).mul(vec3(0.97, 1.02, 1.09)), low, far.mul(0.6).add(0.4)).mul(mix(0.72, 1.0, far)).add(uSunColor.mul(hg(mu, float(0.62))).mul(mix(0.075, 0.02, far))),
+            // (mist is drops of water, whiter than the sky that lights it; but most of what hangs in clear air is far finer, and blue)
+            mist: mix(vec3(dot(low, vec3(0.3, 0.5, 0.2))).mul(vec3(0.97, 1.02, 1.09)), low, far.mul(0.3).add(0.7)).mul(mix(0.72, 1.0, far)).add(uSunColor.mul(hg(mu, float(0.62))).mul(mix(0.05, 0.02, far))),
         };
     };
     const farOf = (tau) => smoothstep(0.5, 2.6, tau.mist.add(tau.thin).add(tau.veil));
