@@ -20,7 +20,7 @@ const BETA_R = [5.802e-3, 13.558e-3, 33.1e-3];  // per km
 const BETA_M = 3.996e-3, BETA_M_EXT = 4.44e-3;
 const BETA_O = [0.650e-3, 1.881e-3, 0.085e-3];
 const HR = 8, HM = 1.2;
-const G = 0.78;
+const G = 0.85;
 const ALBEDO = 0.08;                            // open sea
 
 // (`strength`: the sun outside the air, in the colour a camera set for daylight gives it)
@@ -226,7 +226,7 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
     const uFogBase = uniform(0.000034);      // the air itself, per metre
     const uFogLow = uniform(0.00042);        // the mist, at sea level
     const uFogHeight = uniform(62.0);
-    const uFogVeil = uniform(0.23);          // and the sea air a few hundred metres deep, damp and full of salt, that makes a mountain a mountain
+    const uFogVeil = uniform(0.38);          // and the sea air a few hundred metres deep, damp and full of salt, that makes a mountain a mountain
     const TINT = vec3(0.5, 0.95, 1.95), SALT = vec3(0.84, 1.0, 1.2);      // how unevenly the air takes the three colours; salt takes them nearly alike
     const airTau = (from, to) => {
         const v = to.sub(from), d = length(v), dy = v.y, a = from.y.div(uFogHeight).negate(), b = to.y.div(uFogHeight).negate();
@@ -257,13 +257,13 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
     const farOf = (tau) => smoothstep(0.5, 2.6, tau.mist.add(tau.thin).add(tau.veil));
     // what a colour at `to` looks like from `from`
     const throughAir = (c, from, to) => {
-        const tau = airTau(from, to), air = airColor(normalize(to.sub(from)), farOf(tau).toConst()), T = exp(TINT.mul(tau.thin).add(SALT.mul(tau.veil)).negate()), M = exp(tau.mist.negate());
+        const tau = airTau(from, to), air = airColor(normalize(to.sub(from)), farOf(tau).toConst()), T = exp(TINT.mul(tau.thin).negate()), M = exp(SALT.mul(tau.veil).add(tau.mist).negate());
         return mix(air.mist, mix(air.thin, c, T), M);
     };
     // and back: what a thing looks like without the air in front of it. (For what is seen through the water, or in it: that
     // was drawn with its haze already, and the water's own is still to come.) Returns a function of the colour.
     const airTaken = (from, to) => {
-        const tau = airTau(from, to), air = airColor(normalize(to.sub(from)), farOf(tau).toConst()), T = exp(TINT.mul(tau.thin).add(SALT.mul(tau.veil)).negate()).toConst(), M = exp(tau.mist.negate()).toConst();
+        const tau = airTau(from, to), air = airColor(normalize(to.sub(from)), farOf(tau).toConst()), T = exp(TINT.mul(tau.thin).negate()).toConst(), M = exp(SALT.mul(tau.veil).add(tau.mist).negate()).toConst();
         const own = air.mist.mul(M.oneMinus()).add(air.thin.mul(T.oneMinus()).mul(M)).toConst(), k = max(T.mul(M), 0.06).toConst();
         return (c) => max(c.sub(own), 0).div(k);
     };
