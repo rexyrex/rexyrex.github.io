@@ -139,9 +139,11 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
     // clouds shrink as they come over it and grow again beyond. 1 out at sea, 0 over the middle.
     const roomFor = (xz) => smoothstep(700.0, 2100.0, length(xz.sub(vec2(-40, 60))));
 
+    // (Seen from the side their level bases would lie one behind the other like boards. So the farther out the fewer of them there are:
+    // only the tall ones stand on the horizon, with the haze between them.)
     // x: how far a cloud reaches above its base here, or how far off the nearest is (below zero); y: how big it is; z: how high the shade
     // of the clouds up-sun stands
-    const column = (xz, drift) => { const f = texture(field.tex, xz.add(drift).div(TILE)).level(0).rgb, less = float(1).sub(roomFor(xz)).mul(850); return vec3(f.x.sub(less), f.y, f.z.sub(less)); };
+    const column = (xz, drift) => { const f = texture(field.tex, xz.add(drift).div(TILE)).level(0).rgb, less = float(1).sub(roomFor(xz)).mul(850).add(smoothstep(7000.0, 34000.0, length(xz)).mul(210)); return vec3(f.x.sub(less), f.y, f.z.sub(less)); };
 
     // metres inside the cloud (below zero outside). p.y is counted from the clouds' base.
     // (whole numbers of them to a square of sky, so the pattern still meets itself when the drift comes round)
@@ -220,6 +222,7 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
         // (a ray that ran out of steps has not found the sky empty: whoever asks where to begin looking begins here)
         if (mark) If(mark.greaterThan(FAR).and(t.lessThan(t1)), () => { mark.assign(t); });
         If(weight.greaterThan(1e-5), () => {
+            const silver = smoothstep(0.04, 0.5, through).mul(0.75).add(0.25).toConst();
             const lit = (h, sunSteps) => {
                 const all = max(h.at.w, 1e-9).toConst(), at = h.at.xyz.div(all).toConst(), what = h.what.div(all).toConst();
                 // toward the sun: a few strides, each longer than the last and each looking less sharply: taken as all or nothing,
@@ -238,7 +241,9 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
                 const h01 = saturate(at.y.div(max(what.x, 60))).toConst(), open = mix(0.5, 1.0, smoothstep(0.35, 0.95, what.z)).toConst();
                 // sunlight inside a cloud has bounced many times: a sharp forward lobe where it is thin, and under
                 // it two broad ones that reach much deeper
-                const lobe = hg(mu, float(0.78)).mul(0.9).add(hg(mu, float(-0.25)).mul(0.25)), mid = hg(mu, float(0.42)).mul(0.55).add(0.055);
+                // (The sharp one is the silver lining, and belongs to an edge with nothing but sky behind it. Where one head stands in front of
+                // another, both would else be drawn round with a white line.)
+                const lobe = hg(mu, float(0.78)).mul(0.9).mul(silver).add(hg(mu, float(-0.25)).mul(0.25)), mid = hg(mu, float(0.42)).mul(0.55).add(0.078);
                 const sun = lobe.mul(exp(tau.negate())).add(mid.mul(exp(tau.mul(-0.28)))).add(exp(tau.mul(-0.07)).mul(0.035));
                 // from the sky above, from the bright air all round, and a little off the sea below
                 const amb = skyLookup(vec3(0, 1, 0)).mul(mix(0.18, 0.62, h01)).add(skyLookup(vec3(rd.x, 0.25, rd.z)).mul(mix(0.16, 0.26, h01))).add(uSunColor.mul(vec3(0.021, 0.023, 0.024)).mul(mix(1.0, 0.5, h01))).mul(open);
@@ -256,8 +261,8 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
             } else { light.assign(lit(A, sunSteps)); reach.assign(A.reach.div(weight)); }
             // the air in front of it dims what is far off, blue first, and puts the sky's own light in its place;
             // the furthest melt into the horizon
-            const air = exp(vec3(1.3e-5, 1.9e-5, 3.2e-5).mul(reach).mul(smoothstep(6000.0, 34000.0, reach).mul(0.75).add(1.0)).negate());
-            const gone = saturate(through.sub(0.05).div(0.95)); through.assign(mix(gone, 1.0, smoothstep(26000.0, 45000.0, reach)));
+            const air = exp(vec3(1.5e-5, 1.95e-5, 2.7e-5).mul(reach).mul(smoothstep(6000.0, 34000.0, reach).mul(0.75).add(1.0)).negate());
+            const gone = saturate(through.sub(0.05).div(0.95)); through.assign(mix(gone, 1.0, smoothstep(9000.0, 42000.0, reach)));
             light.assign(mix(sky, light, air).mul(float(1).sub(through)));
         });
         return vec4(light, through);
