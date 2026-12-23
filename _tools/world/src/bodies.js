@@ -112,7 +112,7 @@ function skin(maps, quality, shadowBias, tone = 1) {
     // Dry hide is dusty and scuffed, and most of it throws back no sheen at all. With the full mirror of clean horn on every
     // scale the black bars went the grey of the sky wherever the sun or the open sky stood before them. What is smooth or
     // wet (eye, teeth, gums, a leg out of the water) keeps its shine.
-    const sheen = mix(0.60, 1, max(smoothstep(0.30, 0.20, rough), wet)).toVar();
+    const sheen = mix(0.53, 1, max(smoothstep(0.30, 0.20, rough), wet)).toVar();
     // (skimmed at a flat angle any hide mirrors the sun, dust or no dust: that is the bright edge along the back of an animal
     // that stands against the light)
     const graze = pow(clamp(dot(normalViewGeometry, V), 0, 1).oneMinus(), 2.5);

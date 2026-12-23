@@ -188,7 +188,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             // the rex: picks a stone, turns to it, puts its head down and shoves
             const rex = fauna && fauna.rex, h = henge;
             if (!rex || fauna.rexPlace !== pl.index || !rex.act) { h.phase = 'idle'; h.until = 0; h.hit = false; uTouch.value.w = 0; return; }
-            const act = rex.act;
+            const act = rex.act, plain = !rex.touch;       // (plain: the simple animal of the lowest tier, that knows one lunge of one length and no stone)
             if (h.phase === 'idle') {
                 act.step += (0 - act.step) * Math.min(1, dt * 8); act.lunge = Math.max(0, act.lunge - dt * 1.5); if (act.lunge === 0) act.face = null;
                 if (!h.until) h.until = t + 1.1;
@@ -205,10 +205,10 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
                 act.step += ((Math.abs(d) > 0.05 ? 1 : 0) - act.step) * Math.min(1, dt * 8);
                 if (Math.abs(d) < 0.02) { h.phase = 'lower'; h.t0 = t; h.hit = false; act.face = faces[h.target] || (faces[h.target] = new Face(cut.mesh.geometry, h.target)); act.face.aim(poseOf(st, st.alpha), rex.x, rex.z, rex.heading); act.near = COIL; act.follow = null; }
             } else if (h.phase === 'lower') {      // the head comes down in front of the stone, and the weight goes back on the hips
-                const u = (t - h.t0) / 0.85; act.step *= Math.pow(0.002, dt); act.lunge = ss(0, 1, u);
-                if (u >= 1.1) { h.phase = 'lunge'; h.t0 = t; }
+                const u = (t - h.t0) / 0.85; act.step *= Math.pow(0.002, dt); act.lunge = plain ? 0 : ss(0, 1, u);
+                if (u >= (plain ? 0.2 : 1.1)) { h.phase = 'lunge'; h.t0 = t; }
             } else if (h.phase === 'lunge') {      // and forward, faster and faster, until the muzzle is on the rock: in that moment it begins to tip
-                const u = Math.min(1, (t - h.t0) / 0.46); act.step *= Math.pow(0.002, dt); act.lunge = 1;
+                const u = Math.min(1, (t - h.t0) / 0.46); act.step *= Math.pow(0.002, dt); act.lunge = plain && !h.hit ? u * u : 1;
                 if (!h.hit) { act.near = COIL * (1 - u * u); if (u >= 1) { h.hit = true; act.near = 0; push(h.target); h.t0 = t; } }
                 else { const v = t - h.t0; act.follow = 0.46 * (1 - Math.exp(-v / 0.24)); if (v >= 0.62) { h.phase = 'back'; h.t0 = t; } }
             } else {
@@ -217,7 +217,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             }
             // (the stone as it lies now, for the muzzle to be held off; and the shade of the one on the other)
             if (act.face) act.face.pose(poseOf(stones[h.target], stones[h.target].alpha));
-            uTouch.value.set(rex.touch.x, rex.touch.y, rex.touch.z, act.face ? 0.62 * act.lunge * ss(0.5, 0.03, rex.gap) : 0);
+            if (!plain) uTouch.value.set(rex.touch.x, rex.touch.y, rex.touch.z, act.face ? 0.62 * act.lunge * ss(0.5, 0.03, rex.gap) : 0);
         };
         sets.push({ x: s.x, z: s.z, range: 420, run });
         henge.hover = (id) => { h2(id); };
