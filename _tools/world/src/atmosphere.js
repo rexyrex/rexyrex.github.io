@@ -233,12 +233,20 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
     const skyMirror = (dir, lod) => map.now.sample(clouds.mapUV(dir)).level(lod).rgb;
     // The dome on small machines shows that picture several times as large as it was drawn. Read the plain way the edge of a cloud would
     // climb from texel to texel in stairs: so it is read through a rounder curve, sixteen texels in four looks.
+    // (That curve blurs too, and clouds out of focus over a sharp mountain are a stage set. So it is made good again: what the picture has more than a
+    // blurred copy of it is added once more. And the places are shaken a little by a fine noise, for an edge has detail smaller than a texel.)
     const mapped = (dir) => {
-        const size = vec2(clouds.Q.mapW, clouds.Q.mapH), at = clouds.mapUV(dir).mul(size).sub(0.5).toConst(), i = floor(at).toConst(), f = at.sub(i).toConst(), g = f.oneMinus().toConst();
+        const size = vec2(clouds.Q.mapW, clouds.Q.mapH), crisp = quality.post >= 1, uv0 = clouds.mapUV(dir).mul(size).sub(0.5).toConst();
+        const at = (crisp ? uv0.add(texture(noiseTex, uv0.div(43)).level(1).rg.sub(0.5).mul(2.7)).add(texture(noiseTex, uv0.div(13).add(0.3)).level(1).gb.sub(0.5).mul(1.0)) : uv0).toConst(), i = floor(at).toConst(), f = at.sub(i).toConst(), g = f.oneMinus().toConst();
         const w0 = g.mul(g).mul(g).div(6).toConst(), w3 = f.mul(f).mul(f).div(6).toConst(), w1 = f.mul(f).mul(f.mul(0.5).sub(1)).add(2 / 3).toConst(), w2 = vec2(1).sub(w0).sub(w1).sub(w3).toConst();
         const lo = w0.add(w1).toConst(), hi = w2.add(w3).toConst(), a = i.sub(0.5).add(w1.div(lo)).div(size).toConst(), b = i.add(1.5).add(w3.div(hi)).div(size).toConst();
         const read = (m) => { const at = (x, y) => m.sample(vec2(x, y)).level(0).rgb; return mix(mix(at(a.x, a.y), at(b.x, a.y), hi.x), mix(at(a.x, b.y), at(b.x, b.y), hi.x), hi.y); };
-        return mix(read(map.was), read(map.now), map.uBlend);
+        const c = mix(read(map.was), read(map.now), map.uBlend);
+        if (!crisp) return c;
+        const o = at.add(0.5).div(size).toConst(), soft = mix(map.was.sample(o).level(1.6).rgb, map.now.sample(o).level(1.6).rgb, map.uBlend).toConst(), k = c.toConst();
+        // (it may darken a cloud, but not the blue beside one: that would be a dark line drawn round it)
+        const grey = smoothstep(0.5, 0.85, k.r.div(max(k.b, 1e-4)));
+        return max(k.add(k.sub(soft).mul(1.1).clamp(soft.mul(-0.22).mul(grey), soft.mul(0.3))), 0);
     };
 
     // ---- the thin air between the eye and everything. It takes blue out of what is behind it and gives its own
