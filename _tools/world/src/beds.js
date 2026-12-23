@@ -16,7 +16,7 @@ const stack = (y0, y1, seed, next) => {
 };
 
 // Cream and ochre sandstone in thick banks, thin dark mudstones between them, now and then an iron-red band.
-const CREAM = [0.45, 0.375, 0.28], OCHRE = [0.37, 0.265, 0.165], RUST = [0.27, 0.15, 0.095], MUD = [0.2, 0.172, 0.145], GREY = [0.33, 0.3, 0.255];
+const CREAM = [0.36, 0.285, 0.2], OCHRE = [0.32, 0.225, 0.14], RUST = [0.25, 0.145, 0.092], MUD = [0.2, 0.15, 0.108], GREY = [0.29, 0.238, 0.18];
 const blend = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
 export const SEDIMENT = stack(-14, 140, 77, (rnd, i) => {
     const soft = i % 2 === 1, r = rnd(), k = rnd();
@@ -26,7 +26,7 @@ export const SEDIMENT = stack(-14, 140, 77, (rnd, i) => {
 });
 
 // Basalt flows with a rubbly, oxidised crust between one and the next, and thin beds of ash.
-const FLOW = [0.075, 0.07, 0.07], PALE = [0.125, 0.115, 0.107], CRUST = [0.15, 0.072, 0.047], ASH = [0.17, 0.148, 0.125];
+const FLOW = [0.05, 0.046, 0.046], PALE = [0.082, 0.075, 0.071], CRUST = [0.115, 0.055, 0.036], ASH = [0.12, 0.1, 0.083];
 export const LAVA = stack(150, 330, 31, (rnd, i) => {
     const soft = i % 2 === 1, r = rnd(), k = rnd();
     if (soft) { const c = blend(r < 0.6 ? CRUST : ASH, r < 0.6 ? FLOW : CRUST, k * 0.5); return [lerp(0.7, 2.4, rnd()), lerp(0, 0.25, rnd()), ...c]; }
@@ -34,7 +34,7 @@ export const LAVA = stack(150, 330, 31, (rnd, i) => {
 });
 
 // how far the beds are bent up and down (metres), from the broadest noise; the shader does the same sum
-export const BEND = 7;
+export const BEND = 4;
 
 // index of the bed at height y (y already bent)
 export const bedAt = (beds, y) => { let i = 0; for (let b = COUNT >> 1; b; b >>= 1) if (y >= beds[i + b][0]) i += b; return i; };

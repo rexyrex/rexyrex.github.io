@@ -26,7 +26,7 @@ OUT = Path(__file__).resolve().parents[3] / 'assets' / 'island' / 'ground'
 #   name         source                 average reflectance      flatten  saturation
 LAYERS = [
     ('litter',   'forest_leaves_03',    (0.085, 0.063, 0.038),   0.5,     0.9),
-    ('soil',     'brown_mud_leaves_01', (0.105, 0.080, 0.050),   0.35,    0.8),
+    ('soil',     'brown_mud_leaves_01', None,                    0.35,    0.9),
     ('grass',    'forrest_ground_01',   (0.105, 0.098, 0.048),   0.6,     0.85),
     ('gravel',   'rocky_trail',         (0.205, 0.175, 0.140),   0.7,     1.0),
     ('sand',     'coast_sand_01',       (0.330, 0.270, 0.195),   0.75,    0.9),
@@ -67,8 +67,20 @@ def layer(spec):
     c = c * np.exp(-flat * drift)[..., None]
     lum = (c @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32))[..., None]
     c = lum + (c - lum) * sat
-    c = np.clip(c * (np.array(target) / c.mean((0, 1))), 0, 1)
-    c = np.clip(c * (np.array(target) / c.mean((0, 1))), 0, 1)
+    if name == 'soil':
+        # red laterite with clover on it: the earth is turned to the island's brown, the leaves are left green
+        leaf = np.clip((c[..., 1] - c[..., 0] * 0.93) / (lum[..., 0] * 0.35 + 0.004), 0, 1)[..., None]
+        y = c @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+        c = np.where(leaf > 0, c * leaf, 0) * np.array([0.95, 1.0, 0.7]) + (1 - leaf) * y[..., None] * np.array([1.32, 0.95, 0.62])
+        return finish(c, target, d)
+    return finish(c, target, d)
+
+
+def finish(c, target, d):
+    # (twice: what is clipped the first time is made up the second)
+    for _ in range(2):
+        k = np.array(target) / c.mean((0, 1)) if target else 0.075 / c.mean()
+        c = np.clip(c * k, 0, 1)
     n = load(d, 'nor_gl') * 2 - 1
     # (a scan tilted as a whole leans every stone one way)
     n[..., 0] -= n[..., 0].mean(); n[..., 1] -= n[..., 1].mean()
@@ -85,7 +97,7 @@ def main():
     for spec in LAYERS:
         got.append(layer(spec)); c, n, h, r, a = got[-1]
         print(f'{spec[0]:8s} rough {r.mean():.2f}  ao {a.mean():.2f}  height {h.mean():.2f}±{h.std():.2f}  tilt {np.hypot(n[..., 0], n[..., 1]).mean():.2f}')
-    for size, qc, qd in ((1024, 76, 78), (512, 74, 76)):
+    for size, qc, qd in ((1024, 80, 56), (512, 80, 62)):
         half = size // 2; k = len(got)
         color = np.zeros((size * k, size, 3), np.uint8); data = np.zeros((size * k, size * 2 + half // 2 * 2, 1), np.uint8)
         for i, (c, n, h, r, a) in enumerate(got):

@@ -47,13 +47,13 @@ function sediment(x, z, bend) {
             const thick = Math.min(top - bed[0], 8);
             hard = clamp(bed[1] + 0.35 * perlin2(x / 23 + i * 3.7, z / 23), 0, 1);
             const s = 2.2 + thick * 0.75, c = cells(x / s + i * 5.1, z / s, 40 + i);
-            crack = 1 - smoothstep(0.03, 0.17, c[1] - c[0]);
+            crack = 1 - smoothstep(0.03, 0.13, c[1] - c[0]);
             // a block that has fallen out leaves a gap as deep as itself
-            out = lerp(-1.55, 0.95, hard) + (c[2] - 0.5) * 1.25 * hard - (c[2] < 0.16 ? 1.3 * hard : 0) - crack * 0.75 * hard;
+            out = lerp(-1.55, 0.95, hard) + (c[2] - 0.5) * 1.7 * hard - (c[2] < 0.18 ? 1.3 * hard : 0) - crack * 0.9 * hard;
         }
         const e = (yb - bed[0]) / Math.max(0.3, top - bed[0]);
         // a bank of sandstone is rounded at its top edge and sharp underneath
-        const round = -0.55 * hard * smoothstep(0.62, 1.0, e);
+        const round = -0.4 * hard * smoothstep(0.8, 1.0, e);
         const lam = 0.14 * Math.sin(yb * 5.1 + wander * 4) + 0.1 * Math.sin(yb * 11.7);
         // the foot of a wall is buried in what has come down from it
         return out + round + lam * (0.5 + hard * 0.5) + big + wander;
@@ -136,7 +136,7 @@ export function carveCliffs({ island, noiseTex, places, quality }) {
         if (k > 0.02) { drawn[o] = lerp(H[o], lo, smoothstep(0.02, 0.5, k)); if (H[o] - drawn[o] > 0.02) inside[o] = 1; }
     }
     const grown = new Uint8Array(N * N);
-    for (let j = 2; j < N - 2; j++) for (let i = 2; i < N - 2; i++) { if (!inside[j * N + i]) continue; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) grown[(j + b) * N + i + a] = 1; }
+    for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { if (!inside[j * N + i]) continue; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) grown[(j + b) * N + i + a] = 1; }
 
     // ---- lookups between the grid's points
     const lin = (a, x, z) => { const fx = clamp((x + HALF) / cell, 0, N - 1.001), fz = clamp((z + HALF) / cell, 0, N - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, o = j * N + i; return (a[o] * (1 - u) + a[o + 1] * u) * (1 - v) + (a[o + N] * (1 - u) + a[o + N + 1] * u) * v; };
@@ -173,11 +173,11 @@ export function carveCliffs({ island, noiseTex, places, quality }) {
         lo = Math.max(lo, -9); if (hi < -8) return;
         const y0 = Math.floor(lo / v - 1) * v, ny = Math.ceil((hi - y0) / v) + 3;
         const f = new Float32Array(S * S * ny), dd = new Float32Array(S * S * ny);
-        const ux = new Float32Array(S * S), uz = new Float32Array(S * S);
+        const ux = new Float32Array(S * S), uz = new Float32Array(S * S), need = new Uint8Array(S * S);
         for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
             const x = x0 + i * v, z = z0 + j * v, c = j * S + i;
             const g0 = lin(ox, x, z), g1 = lin(oz, x, z), gl = Math.hypot(g0, g1), k = lin(K, x, z), q = 1 / (gl + 0.12), dx = -g0 * q, dz = -g1 * q;
-            ux[c] = dx; uz[c] = dz;
+            ux[c] = dx; uz[c] = dz; need[c] = lin(grown, x, z) > 0 ? 1 : 0;
             // (the skin's hem lies a finger under the ground)
             const hem = 0.07 * (1 - smoothstep(0.0, 0.12, k)), here = hAt(i, j) - hem;
             const r = k > 0.004 ? REACH * k : 0;
@@ -221,6 +221,7 @@ export function carveCliffs({ island, noiseTex, places, quality }) {
         // two never show a gap even where they are cut to different sizes)
         const q4 = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (flip) ind.push(a, b, c, b, d, c); else ind.push(a, c, b, b, c, d); };
         for (let y = 0; y < ny - 1; y++) for (let j = 0; j < C; j++) for (let i = 0; i < C; i++) {
+            if (!need[j * S + i]) continue;             // (here the ground lies over the skin anyway)
             const o = y * SS + j * S + i, id = (a, b, c) => (a < 0 || b < 0 || c < 0 ? -1 : idx[b * C * C + c * C + a]);
             const s = f[o] < 0;
             if (s !== (f[o + 1] < 0)) q4(id(i, y, j), id(i, y - 1, j), id(i, y, j - 1), id(i, y - 1, j - 1), s);
