@@ -220,7 +220,7 @@ youngfir('young0', 6.1, 1.75, 15, 58, 20, 61); youngfir('young1', 3.9, 1.35, 11,
 # a plantation; what makes an old one is the difference: giants with broken heads that stand out over all the others,
 # spruces clothed to the ground, dead poles, and on the wind's edge pines that lean and carry their green in flat shelves.
 # Every bough is a line that leaves the stem at some slope and sags; sprays sit along it to both sides, and hang.
-def grown(name, H, seed, boughs, lean=(0.0, 0.0), girth=0.012, n1=300, n2=80, bark=0, tip=True, spray=1.2, hang=0.35, r0=None):
+def grown(name, H, seed, boughs, lean=(0.0, 0.0), girth=0.012, n1=300, n2=80, bark=0, tip=True, spray=1.2, hang=0.35, r0=None, loose=0.12):
     r = np.random.default_rng(seed); pos, q, s, k = [], [], [], []; stem = lambda y: np.array([lean[0] * (y / H) ** 1.7 * H, y, lean[1] * (y / H) ** 1.7 * H])
     def add_(at, out, up, L):
         y = unit(out); z = unit(np.cross(np.cross(y, up), y)); pos.append(at); q.append(np.stack([np.cross(y, z), y, z], 1)); s.append(L); k.append(SP[len(s) % len(SP)])
@@ -232,7 +232,7 @@ def grown(name, H, seed, boughs, lean=(0.0, 0.0), girth=0.012, n1=300, n2=80, ba
         for j in range(n):
             # (none against the stem: no light gets there, and one sees in between the boughs to the wood)
             t = 0.2 + 0.8 * ((j + r.uniform(0.2, 0.8)) / n) ** 0.8; e = 1 if j % 2 else -1; along = unit(path(min(t + 0.05, 1.05)) - path(t - 0.05)); big = spray * r.uniform(0.7, 1.15) * (1.0 - 0.25 * t) * min(1, 0.55 + 0.18 * l)
-            add_(path(t), along * 0.75 + side * e * r.uniform(0.45, 0.95) + np.array([0, -hang * r.uniform(0.3, 1.2), 0]), np.array([0, 1, 0]) + side * e * r.uniform(-0.25, 0.5) + r.normal(0, 0.12, 3), big)
+            add_(path(t), along * 0.75 + side * e * r.uniform(0.45, 0.95) + np.array([0, -hang * r.uniform(0.3, 1.2), 0]), np.array([0, 1, 0]) + side * e * r.uniform(-0.25, 0.5) + r.normal(0, loose, 3), big)
         add_(path(0.92), unit(path(1.0) - path(0.85)) + np.array([0, -hang * 0.25, 0]), np.array([0, 1, 0]) + side * r.normal(0, 0.3), spray * min(1, 0.5 + 0.15 * l))
     if tip:
         # (one thin leader, and the last boughs lie close to it: a tuft at the very top is a ball on a stick)
@@ -285,10 +285,10 @@ def dead(H):
     return f
 grown('spruce0', 31.0, 71, spruce(31.0, 5.0, 40), spray=1.6, hang=0.45, girth=0.012, n1=360, n2=90)
 grown('spruce1', 19.0, 72, spruce(19.0, 3.9, 27, ragged=0.2), spray=1.4, hang=0.4, girth=0.012, lean=(0.02, -0.015), n1=200, n2=60)
-grown('giant', 43.0, 73, giant(43.0, 6.6, 5), spray=1.9, hang=0.36, girth=0.0125, lean=(0.03, 0.02), n1=340, n2=90)
-grown('shore0', 12.5, 74, shore(12.5, 4.9, 6, 0.0), spray=1.35, hang=-0.1, girth=0.016, lean=(0.24, 0.05), n1=200, n2=60)
+grown('giant', 43.0, 73, giant(43.0, 6.6, 5), spray=1.6, hang=0.75, girth=0.0125, lean=(0.03, 0.02), n1=380, n2=100, loose=0.42)
+grown('shore0', 12.5, 74, shore(12.5, 4.9, 6, 0.0), spray=1.2, hang=0.12, loose=0.4, girth=0.016, lean=(0.24, 0.05), n1=200, n2=60)
 grown('snag', 21.0, 76, dead(21.0), tip=False, girth=0.0125, bark=0, lean=(0.02, 0.01))
-grown('shore1', 16.5, 75, shore(16.5, 5.4, 8, 0.4), spray=1.45, hang=-0.06, girth=0.0135, lean=(0.13, -0.05), n1=200, n2=60)
+grown('shore1', 16.5, 75, shore(16.5, 5.4, 8, 0.4), spray=1.3, hang=0.12, loose=0.4, girth=0.0135, lean=(0.13, -0.05), n1=200, n2=60)
 
 # ---- bushes: boughs out of one root, leaning every way. The skirt of the forest's edge.
 def bush(name, pics, n, R, H, size, seed, spread_=1.0):
