@@ -135,6 +135,11 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             col.assign(mix(col, a2.c.rgb, second)); hgt.assign(mix(hgt, a2.c.a, second)); rough.assign(mix(rough, a2.r, second)); ao.assign(mix(ao, a2.ao, second)); s.assign(mix(s, a2.s, second));
             If(second.greaterThan(0.5), () => { sP.assign(a2.p); sL.assign(l2); sSize.assign(a2.size); });
         });
+        // The hollows trodden in sand are no deeper in one place than in another, in the picture: here they are, and they are
+        // let go within a dozen metres. Further off so many alike would only show how often the picture repeats.
+        const sandy = select(l1.equal(LAYER.sand), float(1).sub(second), float(0)).add(select(l2.equal(LAYER.sand), second, float(0))).toConst();
+        const flat = float(1).sub(sandy.mul(float(1).sub(mix(0.16, 1.0, smoothstep(13.0, 4.0, dist)).mul(mix(0.45, 1.05, smoothstep(0.36, 0.62, nm.a.mul(0.6).add(ns.b.mul(0.4)))))))).toConst();
+        s.mulAssign(flat); hgt.assign(mix(0.5, hgt, flat)); ao.assign(mix(1.0, ao, flat));
         // the shade a stone or a leaf throws on what lies beside it: three steps toward the sun over the same square
         const shade0 = float(1).toVar();
         if (RELIEF) If(close.greaterThan(0.01), () => {

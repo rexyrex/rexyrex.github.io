@@ -91,18 +91,24 @@ def layer(spec):
 
 
 def hollows(n, metres, rnd):
-    """Trodden dry sand, in metres of height: hollows a foot long, pressed over each other, all their edges fallen in."""
+    """Trodden dry sand, in metres of height: hollows pressed over each other, all their edges fallen in.
+
+    No two alike, and not everywhere: a few as long as a stride, many no longer than a hand, all shallow, crowded
+    here and missing there. Alike and evenly strewn they are an egg box."""
     x = np.arange(n) / n * metres; X, Z = np.meshgrid(x, x); H = np.zeros((n, n))
-    for _ in range(150):
-        cx, cz, a, long, deep = rnd.random() * metres, rnd.random() * metres, rnd.random() * np.pi, 0.1 + 0.12 * rnd.random(), 0.012 + 0.022 * rnd.random()
+    spots = rnd.random((5, 2)) * metres
+    for _ in range(190):
+        cx, cz = spots[rnd.integers(5)] + rnd.standard_normal(2) * 0.42 if rnd.random() < 0.6 else rnd.random(2) * metres
+        a, long = rnd.random() * np.pi, 0.045 + 0.25 * rnd.random() ** 2.6
+        deep, slim = (0.02 + 0.06 * rnd.random()) * long ** 0.75, 0.38 + 0.6 * rnd.random()
         dx = (X - cx + metres / 2) % metres - metres / 2; dz = (Z - cz + metres / 2) % metres - metres / 2
         u, v = dx * np.cos(a) + dz * np.sin(a), dz * np.cos(a) - dx * np.sin(a)
-        q = (u / long) ** 2 + (v / (long * 0.62)) ** 2; w = np.exp(-q)
+        q = (u / long) ** 2 + (v / (long * slim)) ** 2; w = np.exp(-q)
         # (pressed in, what lay there smoothed away; what was pushed out stands round it)
         H = H * (1 - 0.7 * w) - deep * w * (1 - 0.55 * q)
     f = np.hypot(np.fft.fftfreq(n)[:, None], np.fft.rfftfreq(n)[None, :]) * n / metres      # waves to a metre
     spec = np.fft.rfft2(rnd.standard_normal((n, n))) * np.where(f > 0, 1 / np.maximum(f, 0.3) ** 1.7, 0) * np.exp(-(f / 26) ** 2)
-    rough = np.fft.irfft2(spec, s=(n, n)); H += rough / rough.std() * 0.006
+    rough = np.fft.irfft2(spec, s=(n, n)); H += rough / rough.std() * 0.005
     return H, metres
 
 
