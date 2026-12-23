@@ -1360,17 +1360,25 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const flock = createFlock(NB, { shadows: quality.fauna >= 1, noiseTex, moving: !!quality.taa, detail: quality.fauna >= 1 ? 1.25 : 0.8, lights: skyLights, glow: lava ? { x: lava.x, y: lava.y, z: lava.z, radius: 62, strength: 4 } : null }); group.add(flock.mesh);
         // (they keep below the lens and lean gently into their turns: level with it, or on one wing tip, a pterosaur is seen along the
         // edge of its wings, and that is a paddle)
-        const KETTLE = [[19, 5.5, 0.4], [26, 1.5, 2.6], [31, 8, 4.6]];      // radius, height, where on the circle it starts
+        const KETTLE = [[19, 4.5, 0.4], [26, -0.5, 2.6], [31, 8.5, 4.6]];      // radius, height, where on the circle it starts
         // where each one is at a given moment (right, forward, up of the lake's middle): all of it a
         // function of time, so a still can be replayed
         // `wide` is 1 on a wide screen, where the page's panel takes the left of the view and the kettle stands
         // off to the right, and 0 on an upright one, where it draws in and stands further off to stay inside a narrow frame
-        const path = (i, t, out, wide = 1) => {
+        const way = (i, t, out, wide) => {
             let r, f, u;
-            if (i < 3) { const k = KETTLE[i], a = (7.2 / k[0]) * t + k[2]; r = k[0] * Math.cos(a) + 2; f = k[0] * 0.72 * Math.sin(a) + 4; u = k[1] + 2.4 * Math.sin(0.23 * t + i * 2.1); }
+            if (i < 3) { const k = KETTLE[i], a = (7.2 / k[0]) * t + k[2]; r = k[0] * Math.cos(a) + 2; f = k[0] * 0.72 * Math.sin(a) + 4; u = k[1] + 1.4 * Math.sin(0.23 * t + i * 2.1); }
             else if (i === 3) { const a = 0.4 * t + 2.2; r = 30 * Math.cos(a) + 1; f = 20 * Math.sin(a) + 2; u = 1.5 - 7.5 * Math.cos(a - 0.5) + 2.5 * Math.sin(2 * a); }            // the stoop: low over the lava on the near side
             else { const q = t - (i - 4) * 1.25; r = 22 * Math.sin(0.5 * q); f = 15 * Math.sin(1.0 * q + 0.6) + 4; u = 6 * Math.sin(0.75 * q + 1.0) + 1; }                       // tag, through a figure of eight
-            r = r * lerp(0.36, 0.72, wide) + 6 * wide; f = f * lerp(0.8, 0.9, wide) + 3;
+            out[0] = r * lerp(0.3, 0.72, wide) + 4 * wide; out[1] = u; out[2] = f * lerp(0.8, 0.9, wide) + 3 + 3 * wide;
+            return out;
+        };
+        // Where two ways cross, one goes over and the other under, always the same one. And none of them comes up to the lens or down to the crust.
+        const OVER = [4, 2, 5, 1, 0, 3], me = [0, 0, 0], it = [0, 0, 0];
+        const path = (i, t, out, wide = 1) => {
+            way(i, t, me, wide); const r = me[0], f = me[2]; let u = me[1];
+            for (let j = 0; j < NB; j++) if (j !== i) { way(j, t, it, wide); u += (OVER[i] > OVER[j] ? 3 : -3) * ss(13, 2.5, Math.hypot(r - it[0], f - it[2])); }
+            if (u > 8) u = 8 + (u - 8) * 0.35; else if (u < -5) u = -5 + (u + 5) * 0.35;
             out[0] = C[0] + rx * r + fx * f; out[1] = C[1] + u; out[2] = C[2] + rz * r + fz * f;
             return out;
         };
