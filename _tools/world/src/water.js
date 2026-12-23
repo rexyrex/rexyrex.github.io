@@ -11,7 +11,7 @@
 // and the river are fresh water off a forest: stained like weak tea, so they go gold, olive, then dark.
 import * as THREE from 'three/webgpu';
 import {
-    Fn, uniform, texture, vec2, vec3, vec4, float, mix, max, min, abs, clamp, normalize, dot, pow, sqrt, exp, log2, reflect, length, sin, floor, fract, select,
+    Fn, uniform, texture, vec2, vec3, vec4, float, mix, max, min, abs, clamp, normalize, dot, pow, sqrt, exp, log2, reflect, length, sin, cos, floor, fract, select,
     positionLocal, positionWorld, positionView, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, cameraNear, cameraFar, modelViewProjection, screenUV, screenSize, viewportTexture, viewportDepthTexture,
     saturate, step, perspectiveDepthToViewZ, Loop, If, Break, dFdx, dFdy, uniformArray, atan, int,
 } from 'three/tsl';
@@ -50,7 +50,7 @@ const skylineOf = () => {
 };
 
 export function createWater({ terrain, atmosphere, noiseTex, quality }) {
-    const Q = quality.sea, fine = quality.post >= 2;
+    const Q = quality.sea, fine = quality.post >= 2, grained = quality.post >= 1;
     const waves = createWaves({ quality, wind: WIND }), foam = createFoam(quality.texSize);
     // What is already drawn, and how far away it is, as the water finds them. One capture of each, read as
     // often as needed: asked for afresh at every use, each use would copy the whole frame again.
@@ -72,6 +72,18 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         return vec4(s.x.mul(co).add(s.y.mul(sn)), s.y.mul(co).sub(s.x.mul(sn)), s.z.mul(stretch), s.w);
     };
     const pair = (c, xz, deg, stretch, lod) => (Q.twice ? read(c, xz, 0, 1, lod).mul(0.8).add(read(c, xz, deg, stretch, lod).mul(0.6)) : read(c, xz, 0, 1, lod));
+    // The sea has waves of every length, and out to the horizon one sees those that are just long enough to be told apart: a fine grain, the
+    // same at every distance. A sheet has its few lengths and beyond some hundred metres is a smooth nothing. So as they shrink it is
+    // laid out larger, turn by turn: `far` says by how many turns, and between two of them the one goes over into the other.
+    const farther = (c, xz, deg, stretch, far, dx, dy) => {
+        const k = far.add(Q.twice ? 0.4097 : 0).toConst(), n = floor(k).toConst(), f = k.sub(n).mul(PI / 2).toConst();
+        const turn = (n) => {
+            const a = n.mul((deg * PI) / 180).toConst(), co = cos(a).toConst(), sn = sin(a).toConst(), size = pow(stretch, n).mul(SIZES[c]).toConst(), on = (v) => vec2(v.x.mul(co).sub(v.y.mul(sn)), v.x.mul(sn).add(v.y.mul(co))).div(size);
+            const s = texture(waves.tex[c], on(xz).add(n.mul(deg * 0.013))).grad(on(dx), on(dy)).toConst();
+            return vec4(s.x.mul(co).add(s.y.mul(sn)), s.y.mul(co).sub(s.x.mul(sn)), s.z, s.w);
+        };
+        return turn(n).mul(cos(f)).add(turn(n.add(1)).mul(sin(f)));
+    };
 
     // ---- the surf. Every wave that comes ashore slows as the bed rises, so its crest swings round to lie along the
     // beach; how deep the water is stands in for how far off the beach is. A crest is a whole number of `phase`.
@@ -267,15 +279,24 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         const down = smoothstep(0.14, 0.5, V.y).toConst(), aloft = smoothstep(0.25, 1.0, across).mul(0.78).mul(down).toConst();
         // (still more so the ones a tree long: each would show as a wave of its own, and make the island a model on a table)
         // (and from the air also out toward the horizon, where each would be a grey lens as long as a wood)
-        const calm = smoothstep(0.16, 0.62, across).mul(0.8).mul(max(down, smoothstep(50.0, 130.0, cameraPosition.y).mul(smoothstep(0.02, 0.1, V.y)))).toVar();
+        const calm = smoothstep(0.16, 0.62, across).mul(0.8).mul(max(down, smoothstep(50.0, 130.0, cameraPosition.y).mul(smoothstep(0.02, 0.1, V.y)).mul(grained ? 0.5 : 1))).toVar();
         // (On small machines the waves as long as a tree come from a coarse picture read once. From a cliff they would lie on the sea as pale
         // and green blots: so there more of them counts as roughness.)
-        if (!Q.twice) calm.assign(max(calm, smoothstep(35.0, 120.0, dist).mul(0.5)));
+        if (!Q.twice && !grained) calm.assign(max(calm, smoothstep(35.0, 120.0, dist).mul(0.5)));
         const A = vec4(0).toVar();
-        If(open.greaterThan(0.003), () => { A.assign(pair(0, xz, 37, 1.7)); });
-        const B = pair(1, xz, -51, 1.31).toConst(), D = pair(2, xz, 23, 1.6).toConst();
+        const B = vec4(0).toVar(), D = vec4(0).toVar(), turnsA = float(0).toVar(), turnsB = float(0).toVar();
+        If(open.greaterThan(0.003), () => {
+            if (grained) {
+                const dx = dFdx(xz).toConst(), dy = dFdy(xz).toConst();
+                turnsA.assign(log2(max(span.div(4.5), 1)).div(Math.log2(1.7))); turnsB.assign(clamp(log2(max(span.div(1.1), 1)).div(Math.log2(1.6)), 0, 6));
+                const turnsD = clamp(log2(max(span.div(0.14), 1)).div(Math.log2(1.6)), 0, 5).toConst();
+                A.assign(farther(0, xz, 37, 1.7, turnsA, dx, dy)); B.assign(farther(1, xz, -51, 1.6, turnsB, dx, dy)); D.assign(farther(2, xz, 23, 1.6, turnsD, dx, dy).mul(exp(turnsD.mul(-0.12))));
+            } else { A.assign(pair(0, xz, 37, 1.7)); B.assign(pair(1, xz, -51, 1.31)); D.assign(pair(2, xz, 23, 1.6)); }
+        }).Else(() => { B.assign(pair(1, xz, -51, 1.31)); D.assign(pair(2, xz, 23, 1.6)); });
         // (what is left of each as shape)
-        const asA = aloft.oneMinus().mul(blurA.oneMinus()).toConst(), asB = calm.oneMinus().mul(blurB.oneMinus()).toConst();
+        // (the longer the waves that stand for it, the flatter they are)
+        const leftA = grained ? exp(turnsA.mul(-0.22)).toConst() : blurA.oneMinus(), leftB = grained ? exp(turnsB.mul(-0.14)).mul(smoothstep(14.0, 40.0, span).oneMinus()).toConst() : blurB.oneMinus();
+        const asA = aloft.oneMinus().mul(leftA).toConst(), asB = calm.oneMinus().mul(leftB).toConst();
         const bunch = A.w.mul(kA).mul(blurA.oneMinus()).add(B.w.mul(kB).mul(blurB.oneMinus())).toConst();
         // (a crest is narrower than a trough: where the surface is bunched up it is also steeper)
         const slope = A.xy.mul(kA).mul(asA).add(B.xy.mul(kB).mul(asB)).add(D.xy.mul(kC)).mul(clamp(bunch.mul(0.9), -0.3, 0.5).add(1)).toVar();
