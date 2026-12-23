@@ -351,11 +351,15 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             // ray would tear it into leaves and gaps instead; so each looks at several places, one above the other.
             // (No look goes below the foot of what is mirrored; and close to a thing they only go up it: under a belly the picture
             // shows the bed, and that is no part of the image.)
-            const spread = min(rough.add(0.006).mul(2), up.y.mul(0.8)).mul(found.long.div(found.long.add(dist))).div(uPixel.mul(screenSize.y)).toConst(), seen = vec3(0).toVar(), TAPS = fine ? 5 : 3;
-            const down = smoothstep(4.0, 25.0, found.long).toConst();
-            for (let k = 0; k < TAPS; k++) seen.addAssign(min(picture(m.xy.add(vec2(0, spread.mul(mix(down, -1, g.add(k).div(TAPS)))))).rgb, vec3(12)));
-            // (not at sea: there a pixel holds facets turned every way, and what they all see together is the blurred sky)
-            sky.assign(mix(sky, bare(seen.div(TAPS)), m.z.add(m.w.mul(open.oneMinus())).mul(low)));
+            // (Where a ray ends counts for the lake alone: at sea a pixel holds facets turned every way, and what they all see together is
+            // the blurred sky. So out there most rays have nothing to show, and need no look at all.)
+            const much = m.z.add(m.w.mul(open.oneMinus())).mul(low).toConst();
+            If(much.greaterThan(0.002), () => {
+                const spread = min(rough.add(0.006).mul(2), up.y.mul(0.8)).mul(found.long.div(found.long.add(dist))).div(uPixel.mul(screenSize.y)).toConst(), seen = vec3(0).toVar(), TAPS = fine ? 5 : 3;
+                const down = smoothstep(4.0, 25.0, found.long).toConst();
+                for (let k = 0; k < TAPS; k++) seen.addAssign(min(picture(m.xy.add(vec2(0, spread.mul(mix(down, -1, g.add(k).div(TAPS)))))).rgb, vec3(12)));
+                sky.assign(mix(sky, bare(seen.div(TAPS)), much));
+            });
         });
 
         // ---- the sun in it: how many facets are turned just so
