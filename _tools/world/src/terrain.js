@@ -178,7 +178,7 @@ export function createTerrain({ island, cliffs, rockTex, groundTex, noiseTex, at
     const infoBAt = (worldXZ) => texture(infoB, infoUV(worldXZ));
 
     const shadeAt = (x, z) => { const i = Math.min(N - 1, Math.max(0, Math.round((x + half) / cell))), j = Math.min(N - 1, Math.max(0, Math.round((z + half) / cell))); return sunVis[j * N + i] / 255; };
-    return { group, update, material: mat, uLava, hTex, infoA, infoB, infoC, shadowTex, shadowData, gridHeight, groundHeight, sunVisAt, infoAAt, infoBAt, infoUV, shadeAt };
+    return { group, update, material: mat, ground, uLava, hTex, infoA, infoB, infoC, shadowTex, shadowData, gridHeight, groundHeight, sunVisAt, infoAAt, infoBAt, infoUV, shadeAt };
 }
 
 // (N+1)^2 vertices at integer coordinates centred on 0. `hole` leaves out the

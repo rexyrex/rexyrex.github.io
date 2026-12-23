@@ -3,7 +3,7 @@
 import * as THREE from 'three/webgpu';
 import {
     Fn, attribute, uniform, texture, vec2, vec3, float, mix, max, min, abs, normalize, dot, length, saturate, floor, fract, step, sin, cos, atan, fwidth, exp,
-    positionGeometry, positionWorld, normalGeometry, cameraViewMatrix, modelWorldMatrix, vec4,
+    positionGeometry, positionWorld, normalGeometry, cameraViewMatrix, cameraPosition, modelWorldMatrix, vec4, reflect,
 } from 'three/tsl';
 import { smoothstep, time } from './tsl.js';
 import { mulberry32, lerp, clamp, smoothstep as ss } from './noise.js';
@@ -68,8 +68,8 @@ export function createStump({ x, z, top, machine, mug, radius = 2.25, island, te
     const green = smoothstep(0.5, 0.66, damp.add(cush.g.mul(0.42)).add(tuft.sub(0.5).mul(0.5))).mul(smoothstep(0.0, 0.16, off.add(tuft.sub(0.5).mul(0.2))));
     bark = over(bark, { ...ms, rgb: ms.rgb.mul(mix(vec3(0.17, 0.2, 0.42), vec3(0.72, 0.8, 1.8), saturate(green.mul(0.45).add(tuft.mul(0.5)).add(ms.h.sub(0.5).mul(0.5))))) }, green);
     // where it goes into the ground: earth splashed and crept up it unevenly, and the last of the light lost in the crease
-    const er = surf.around(EARTH, P, n0, 0.8), soil = smoothstep(0.17, 0.0, off.add(mid.r.sub(0.5).mul(0.34)).add(b.h.sub(0.5).mul(0.12)));
-    bark = over(bark, { ...er, rgb: er.rgb.mul(0.42) }, soil); bark.rgb = bark.rgb.mul(smoothstep(-0.05, 0.22, off).mul(0.62).add(0.38));
+    const er = surf.around(EARTH, P, n0, 0.8), soil = smoothstep(0.1, -0.02, off.add(mid.r.sub(0.5).mul(0.3)).add(b.h.sub(0.5).mul(0.2)).add(tuft.sub(0.5).mul(0.12)));
+    bark = over(bark, { ...er, rgb: er.rgb.mul(vec3(0.17, 0.165, 0.15)) }, soil.mul(0.9)); bark.rgb = bark.rgb.mul(smoothstep(-0.05, 0.3, off.add(mid.g.sub(0.5).mul(0.16))).mul(0.66).add(0.34));
     // the sawn face
     let cut;
     if (surf.kit) { const c = texture(surf.kit.sawn.c, at).bias(-0.6), l = texture(surf.kit.sawn.n, at).bias(-0.6).rg.mul(2).sub(1); cut = { rgb: c.rgb, bend: vec3(l.x, 0, l.y).mul(0.9) }; }
@@ -86,7 +86,7 @@ export function createStump({ x, z, top, machine, mug, radius = 2.25, island, te
     const mesh = new THREE.Mesh(o.geometry(), m); mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'stump'; mesh.userData.footprint = false;
     // (its end in the ground is ragged: crumbs of soil lie over the last of it)
     m.maskNode = off.add(tuft.sub(0.5).mul(0.22)).add(mid.g.sub(0.5).mul(0.12)).greaterThan(-0.045);
-    const banks = createBanks({ terrain, surf, noiseTex, tone: 0.42, moss: 0.35 });
+    const banks = createBanks({ terrain, surf, noiseTex, tone: 0.24, moss: 0.35, wood: true });
     banks.ring(x, z, (a) => { const i = Math.round(((a % 6.28319) / 6.28319) * NA), k = (NV * (NA + 1) + i) * 3; return Math.hypot(side.p[k] - x, side.p[k + 2] - z) - 0.1; }, { wide: 0.42, high: 0.12, n: fine ? 96 : 40, rnd, inner: 0.34 });
     const g = new THREE.Group(); g.add(mesh, banks.mesh());
     // grass comes up to it and in between its roots
@@ -97,7 +97,9 @@ export function createStump({ x, z, top, machine, mug, radius = 2.25, island, te
 // ---- the machine. Bead-blasted aluminium with a cut edge, black keys in a sunken well, a glass trackpad, a glass
 // screen. One mesh for all of it: `pt` says what a corner is made of
 //   0 aluminium  1 a key  2 the deck (which part of it, by where it is)  3 the lid's face (likewise)  4 rubber, sockets
-export function createLaptop({ surf, noiseTex, quality, apps, icons, onIcon }) {
+// `beast`: [end, end] of rounded bars in the island's own space with their thickness as w: as much of the animal in
+// front of the machine as its glass can show
+export function createLaptop({ surf, noiseTex, quality, atmosphere, beast, apps, icons, onIcon }) {
     const all = bundle({ uv: 2, pt: 1 }), fine = quality.post > 0, st = fine ? 7 : 3, R = 0.13;
     const edge = (h) => [[-0.014, 0, 0.3, -1], [-0.004, 0.006, 1, -0.5], [0, 0.02, 1, 0], [0, h - 0.016, 1, 0], [0, h - 0.016, 0.75, 0.6], [-0.009, h - 0.003, 0.75, 0.6], [-0.009, h - 0.003, 0.3, 1], [-0.013, h, 0, 1]];
     const body = slab(Wd, Dp, R, edge(BT), { steps: st, foot: true, top: false }); all.add(body, null, { pt: 0 });
@@ -157,7 +159,22 @@ export function createLaptop({ surf, noiseTex, quality, apps, icons, onIcon }) {
     m.metalnessNode = mix(float(0.95), float(0.0), dark);
     // skin leaves grease on what it touches: the keys' tops shine a little, the pad is clouded
     m.roughnessNode = mix(mix(float(0.44).add(fineN.sub(0.5).mul(0.05)), float(0.27).add(smear.g.mul(0.2)), pad), mix(mix(float(0.62), float(0.4), smear.r.mul(key)), float(0.045).add(smear.r.mul(0.03)), pane), dark);
-    m.emissiveNode = mix(cell(uScreen.x), cell(uScreen.y), uScreen.z).mul(shown).mul(1.75);
+    // What the glass mirrors, faintly: the open sky behind the animal, the dark line of the woods under it, and the
+    // animal itself
+    const sheen = Fn(() => {
+        const V = normalize(cameraPosition.sub(positionWorld)), N = normalize(modelWorldMatrix.mul(vec4(normalGeometry, 0)).xyz), R = reflect(V.negate(), N).toVar(), fres = float(1).sub(saturate(dot(N, V))).pow(5).mul(0.95).add(0.05);
+        const edge = texture(noiseTex, vec2(atan(R.z, R.x).mul(0.9), 0.37)).g.sub(0.5).mul(0.1).add(0.13);
+        const c = mix(vec3(0.03, 0.042, 0.018).mul(atmosphere.uSunColor.g.mul(0.2)), atmosphere.skyMirror(normalize(vec3(R.x, max(R.y, 0.03), R.z)), float(1)), smoothstep(-0.02, 0.02, R.y.sub(edge))).toVar();
+        for (let i = 0; i < beast.array.length; i += 2) {
+            // (how near the mirrored line of sight comes to the bar, and where along both)
+            const a = beast.element(i), d = beast.element(i + 1).xyz.sub(a.xyz), w = a.xyz.sub(positionWorld), dd = dot(d, d).max(1e-4), dr = dot(d, R), wr = dot(w, R), wd = dot(w, d), den = dd.sub(dr.mul(dr)).max(1e-4);
+            const s = saturate(dr.mul(wr).sub(wd).div(den)), t = max(wr.add(s.mul(dr)), 0), gap = length(w.add(d.mul(s)).sub(R.mul(t))), thick = mix(a.w, beast.element(i + 1).w, s);
+            const rough = texture(noiseTex, vec2(s.mul(0.6).add(i * 0.17), gap.mul(0.5))).g;
+            c.assign(mix(c, vec3(0.13, 0.085, 0.05).mul(atmosphere.uSunColor.g).mul(0.09).mul(rough.add(0.5)), smoothstep(thick, thick.mul(0.82), gap.add(rough.sub(0.5).mul(0.12)))));
+        }
+        return c.mul(fres).mul(1.35);
+    });
+    m.emissiveNode = mix(cell(uScreen.x), cell(uScreen.y), uScreen.z).mul(shown).mul(1.75).add(quality.post > 1 ? sheen().mul(pane).mul(metalRim.oneMinus()) : vec3(0));
     const mesh = new THREE.Mesh(all.geometry(), m); mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'laptop';
     return { mesh, uScreen };
 }
@@ -178,13 +195,15 @@ export function createMug({ noiseTex, quality }) {
     const risk = max(smoothstep(0.575, 0.625, P.y).mul(0.13), max(smoothstep(0.07, 0.0, P.y).mul(0.15), smoothstep(0.5, 0.54, P.x).mul(0.12)));
     const chipD = n2.g.mul(0.72).add(n3.mul(0.28)).add(risk).sub(0.76), chip = smoothstep(0.0, 0.012, chipD).mul(steel.oneMinus()).mul(brew.oneMinus()), rust = smoothstep(-0.035, 0.0, chipD).mul(chip.oneMinus()).mul(steel.add(brew).oneMinus());
     const speck = smoothstep(0.8, 0.86, n3).mul(0.25), drip = smoothstep(0.6, 0.72, n1.g).mul(smoothstep(0.2, 0.55, P.y)).mul(smoothstep(0.62, 0.55, P.y)).mul(0.35);
-    let c = mix(vec3(0.66, 0.635, 0.56), vec3(0.03, 0.075, 0.19), rim);
+    let c = mix(vec3(0.55, 0.53, 0.47), vec3(0.03, 0.075, 0.19), rim);
     c = mix(c.mul(speck.oneMinus()), vec3(0.2, 0.11, 0.045), drip.mul(rim.oneMinus())); c = mix(c, vec3(0.24, 0.105, 0.035), rust.mul(0.55)); c = mix(c, mix(vec3(0.02, 0.018, 0.018), vec3(0.11, 0.04, 0.014), smoothstep(0.4, 0.65, n1.g)), chip);
     // coffee: nearly black, a paler skin of oil and small bubbles against the wall
     const r = length(P.xz), foam = smoothstep(0.283, 0.306, r.add(n3.sub(0.5).mul(0.03))).mul(brew);
     c = mix(c, mix(vec3(0.016, 0.0065, 0.003), vec3(0.15, 0.085, 0.04), foam.mul(0.7)), brew); c = mix(c, vec3(0.56, 0.55, 0.53), steel);
     c = c.mul(smoothstep(-0.02, 0.13, P.y).mul(0.5).add(0.5));                      // (and little under its belly)
-    m.colorNode = c.mul(mix(1.0, 0.5, smoothstep(0.6, 0.5, P.y).mul(smoothstep(0.327, 0.318, r)).mul(brew.oneMinus()).mul(steel.oneMinus())));                // (little light finds its way down inside)
+    // (little light finds its way down inside: where the wall looks toward the middle)
+    const within = smoothstep(-0.05, -0.2, dot(normalGeometry.xz, P.xz.div(max(r, 0.01))));
+    m.colorNode = c.mul(mix(1.0, 0.5, smoothstep(0.6, 0.5, P.y).mul(within).mul(brew.oneMinus()).mul(steel.oneMinus())));
     m.roughnessNode = mix(mix(mix(float(0.13).add(n1.g.sub(0.4).max(0).mul(0.3)), 0.85, chip), mix(float(0.035), float(0.4), foam), brew), float(0.24), steel); m.metalnessNode = steel;
     const wave = vec3(sin(P.x.mul(23).add(P.y.mul(9))), 0, cos(P.z.mul(21).add(P.y.mul(7)))).mul(0.018);
     m.normalNode = Fn(() => normalize(modelWorldMatrix.mul(vec4(normalize(normalGeometry.add(wave.mul(brew.oneMinus()))), 0)).xyz))().transformDirection(cameraViewMatrix);
