@@ -4,7 +4,7 @@
 // and flora.js grows the plants it can draw by itself.
 import * as THREE from 'three/webgpu';
 
-const VERSION = 3, SHAPES = 4;
+const VERSION = 3, SHAPES = 5;
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 const late = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('late')), ms))]);
 const picture = async (url) => { const img = new Image(); img.decoding = 'async'; img.src = url; await img.decode(); return img; };

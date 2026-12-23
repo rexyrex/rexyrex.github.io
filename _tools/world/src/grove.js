@@ -102,7 +102,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     })();
     const patch = texture(noiseTex, iA.xz.mul(1 / 260)).level(0).r;
     // no two plants quite the same green, and whole stands lean one way or the other
-    const tint = varying(mix(vec3(0.82, 1.0, 0.98), vec3(1.16, 1.03, 0.84), saturate(iB.y.mul(0.65).add(patch.mul(0.5)).sub(0.08))).mul(iB.z));
+    const tint = varying(mix(vec3(0.72, 0.98, 0.74), vec3(1.14, 1.03, 0.76), saturate(iB.y.mul(0.65).add(patch.mul(0.5)).sub(0.08))).mul(iB.z));
 
     // ---- leaves
     // How a scanned leaf takes the light, whoever draws it: N, T and C are its own normal, the direction along its
@@ -194,7 +194,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     const K = quality.name === 'ultra' ? 1 : quality.name === 'high' ? 0.8 : 0.55;
     const CLASS = {
         // (a tree has two weights and then its picture. What casts its shadow is lighter: nobody counts the leaves of a shadow)
-        tree: { to: K === 1 ? [47, 114] : K >= 0.8 ? [36, 98] : [24, 92], far: true, cast: [0, 1, 2], lens: true, round: [0.3, 0.34], edge: EDGE, deep: [0.12, 1.5, 0.22], depth: [0.42, 0.5, 0.55, 1.7] },
+        tree: { to: K === 1 ? [47, 114] : K >= 0.8 ? [36, 98] : [24, 92], far: true, cast: [0, 1, 2], lens: true, round: [0.3, 0.34], edge: EDGE, deep: [0.12, 1.5, 0.22], depth: [0.3, 0.6, 0.5, 1.7] },
         stand: { to: K === 1 ? [34, 105] : K >= 0.8 ? [27, 90] : [19, 80], far: true, cast: [0, 1, 2], lens: true, round: [0.15, 0.25], deep: [0.1, 1.0, 0.18], depth: [0.35, 0.5, 0.6, 1.2], edge: [0.06, 0.2] },       // palms and tree ferns
         bush: { to: [20, 58, 190], cast: [0, 1], lens: false, round: [0.3, 0.4, 0.55], edge: [0.1, 0.4], deep: [0.04, 0.7, 0.12], depth: [0.4, 0.5, 0.6, 1.3] },
         plant: { to: [14, 38, 95], cast: [0], lens: false, round: [0.25, 0.35, 0.5], edge: [0.08, 0.3] },
@@ -267,16 +267,17 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     const RINGS = [0.1, 0.6, 1.1], SIDES = 8, SUNS = 8, sunH = Math.hypot(sunDir.x, sunDir.z), sunAz = Math.atan2(sunDir.z, sunDir.x);
     const LIT = 1.6, LEAN = 0.85;           // (how the two are fitted into a byte)
     const bake = (renderer) => {
-        const fine = K === 1 ? 14 : K >= 0.8 ? 11 : 8, W = K >= 0.8 ? 4096 : 2048, S = 4, big = K === 1 ? 2048 : K >= 0.8 ? 1536 : 1024, most = big / S - 6, list = all.filter((k) => k.cls.far), frames = [];
+        const fine = K === 1 ? 14 : K >= 0.8 ? 11 : 8, W = K >= 0.8 ? 4096 : 2048, S = 4, big = K === 1 ? 2048 : 1536, most = big / S - 6, list = all.filter((k) => k.cls.far), frames = [];
         // how much room each needs; the strips of eight go on shelves, the tallest first, each on the first with room left
         const strips = [], shelves = []; let H = 0;
-        // (no taller than the shot it is made from, and no wider than an eighth of a shelf)
+        // (no taller and no wider than the shot it is made from, nor wider than an eighth of a shelf)
         for (const k of list) {
             const g = k.plant.lods[0], px = /ash|laurel/.test(k.name) ? fine * 1.3 : fine; let R = 0, T = 0;          // (the broad ones are planted larger than they were modelled)
             for (const q of [g.leaf, g.wood]) if (q) { const p = q.attributes.position.array; for (let i = 0; i < p.length; i += 3) { R = Math.max(R, Math.hypot(p[i], p[i + 2])); T = Math.max(T, p[i + 1]); } }
             R *= 1.02; T *= 1.01; k.far = { R, H: T, rings: [] };
+            // (seen level with it a tree may be near, and fills the height of a screen; from steeply above it is far off, and small)
             RINGS.forEach((e, r) => {
-                const lo = -R * Math.sin(e) - 0.3, hi = T * Math.cos(e) + R * Math.sin(e), q = Math.min(px, most / (hi - lo), (W / SIDES - 4) / (2 * R)), w = Math.max(24, Math.ceil(2 * R * q / 4) * 4), h = Math.max(24, Math.ceil((hi - lo) * q / 4) * 4);
+                const lo = -R * Math.sin(e) - 0.3, hi = T * Math.cos(e) + R * Math.sin(e), q = Math.min(px * [1.3, 1.12, 0.65][r], most / (hi - lo), Math.min(W / SIDES - 4, most) / (2 * R)), w = Math.max(24, Math.ceil(2 * R * q / 4) * 4), h = Math.max(24, Math.ceil((hi - lo) * q / 4) * 4);
                 strips.push({ k, r, e, w, h, lo, hi });
             });
         }
@@ -321,13 +322,13 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         };
         const T = varying(qrot(frame, vec3(1, 0, 0))), B = varying(qrot(frame, vec3(0, 1, 0))), C = varying(attribute('crown', 'vec4').xyz), nx = rl.r.mul(2).sub(1), ny = rl.g.mul(2).sub(1);
         const raw = T.mul(nx).add(B.mul(ny)).add(N.mul(sqrt(max(float(1).sub(nx.mul(nx)).sub(ny.mul(ny)), 0.05)))), facing = normalize(normalize(raw).mul(select(dot(raw, dirF).lessThan(0), -1, 1)).mul(0.68).add(normalize(C).mul(0.32)));
-        const ll = sitter(THREE.DoubleSide, cut, Fn(() => lightOf(facing.toVar(), 0.55, mix(0.42, 1.0, smoothstep(0.02, 0.45, a.x)).mul(mix(0.55, 1, rl.b))))()), wl = sitter(THREE.FrontSide, rooted, Fn(() => lightOf(normalize(varying(frame.xyz)).toVar(), 0, a.x.mul(mix(0.35, 1.0, smoothstep(0.0, 0.9, P.y)))))());
+        const ll = sitter(THREE.DoubleSide, cut, Fn(() => lightOf(facing.toVar(), 0.55, mix(0.26, 1.0, smoothstep(0.02, 0.6, a.x)).mul(mix(0.5, 1, rl.b))))()), wl = sitter(THREE.FrontSide, rooted, Fn(() => lightOf(normalize(varying(frame.xyz)).toVar(), 0, a.x.mul(mix(0.35, 1.0, smoothstep(0.0, 0.9, P.y)))))());
         const leaf = new THREE.Mesh(new THREE.BufferGeometry(), lc), wood = new THREE.Mesh(new THREE.BufferGeometry(), wc); leaf.frustumCulled = wood.frustumCulled = false; stage.add(leaf, wood);
         // the print: sixteen samples of the shot to every pixel of it, a little sharpened, and carried out past the outline
         // (a picture that was rendered is read from its top edge downwards)
         const wall = new THREE.Scene(), eye = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1), uUV = uniform(new THREE.Vector2()), at = vec2(uv().x.mul(uUV.x), float(1).sub(uv().y.mul(uUV.y)));
         const read = (l) => texture(shot.texture, at).level(l), print = (l, root) => {
-            const s0 = read(l), s1 = read(l + 1), s2 = read(l + 3), un = s0.rgb.add(s2.rgb.mul(0.02)).div(s0.a.add(s2.a.mul(0.02)).add(1e-4)), soft = s1.rgb.add(s2.rgb.mul(0.02)).div(s1.a.add(s2.a.mul(0.02)).add(1e-4)), k = saturate(un.add(un.sub(soft).mul(0.45)));
+            const s0 = read(l), s1 = read(l + 1), s2 = read(l + 3), un = s0.rgb.add(s2.rgb.mul(0.02)).div(s0.a.add(s2.a.mul(0.02)).add(1e-4)), soft = s1.rgb.add(s2.rgb.mul(0.02)).div(s1.a.add(s2.a.mul(0.02)).add(1e-4)), k = saturate(un.add(un.sub(soft).mul(0.7)));
             const m = flat({ depthTest: false, depthWrite: false }); m.fragmentNode = root ? vec4(sqrt(k), 1) : vec4(k, s0.a); m.blending = THREE.NoBlending; return m;
         };
         const pl = print(2, false), pc = print(3, true), sheet = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0), pl); sheet.frustumCulled = false; wall.add(sheet);
@@ -396,9 +397,9 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         m.sunNode = max(lit, 0).mul(against.mul(0.5).add(1.12)).mul(mix(0.6, 1.22, smoothstep(-0.55, 0.65, drum))); m.fillNode = max(c0.sub(dot(lean, toS)), 0); m.sunV = sunDir3.transformDirection(cameraViewMatrix);
         // what sees much of the sun's round sees much of the sky; and it faces the way most of its light comes from
         const outward = varying(vec4(cos(iB.x), sin(iB.x), 0, 0)), wl2 = vec2(lean.x.mul(outward.x).add(lean.y.mul(outward.y)), lean.y.mul(outward.x).sub(lean.x.mul(outward.y)));
-        m.normalNode = normalize(vec3(wl2.x.mul(2.2), 0.55, wl2.y.mul(2.2)).add(varying(toEye).mul(0.25))).transformDirection(cameraViewMatrix); m.aoNode = saturate(c0.div(0.4)).pow(1.1).mul(1 - LEAST).add(LEAST);
+        m.normalNode = normalize(vec3(wl2.x.mul(2.2), 0.55, wl2.y.mul(2.2)).add(varying(toEye).mul(0.25))).transformDirection(cameraViewMatrix); m.aoNode = saturate(c0.div(0.4)).pow(1.1).mul(0.86 - LEAST).add(LEAST + 0.14);
         // (the further off, the more lit air there is between one row of trees and the next)
-        m.insideNode = smoothstep(0.3, 0.04, c0).mul(seenFrom.y.mul(0.5).add(1));
+        m.insideNode = smoothstep(0.32, 0.05, c0).mul(seenFrom.y.mul(0.5).add(1));
         m.roughnessNode = float(0.9); m.metalnessNode = float(0); m.envMapIntensity = 0.9;
         // Its own trunk and boughs are in the shadow maps too, close by, and the board stands in the middle of them: what
         // falls on it is looked up a crown's width nearer the sun, where only the shade of others arrives.

@@ -74,6 +74,15 @@ for name, H in head['plants'].items():
             for q in np.unique(part[~bole]):
                 v = np.where(part == q)[0]; d = np.hypot(*(p[v][:, [0, 2]] - stem(p[v][:, 1])).T); a = p[v][d < np.quantile(d, 0.15) + 1e-6].mean(0); b = p[v][d > np.quantile(d, 0.85) - 1e-6].mean(0)
                 if np.linalg.norm(b - a) > 0.7 and np.mean([np.linalg.norm(green - (a + (b - a) * t), axis=1).min() for t in (0.45, 0.6, 0.75, 0.9, 1)]) > 0.5: p[v] = a + (p[v] - a) * rng.uniform(0.16, 0.4)
+        # ---- a spruce is green in to its bole: seen bare through every gap between the boughs it is a pole that stands in front of
+        # them. Short sprays off the stem itself, all the way up and all the way round, taken from where the crown is thickest
+        if name.startswith('spruce') and c:
+            dice = np.random.default_rng(11); n = int(c['n'] * 0.06); low, high = np.quantile(mid[:, 1], [0.05, 0.93])
+            for i, s in enumerate(np.argsort(ca[:, 0] + dice.uniform(0, 12, len(ca)))[:n]):
+                y = low + (high - low) * (i + dice.uniform()) / n; az = i * 2.39996 + dice.uniform(-0.4, 0.4); out = np.array([np.cos(az), 0, np.sin(az)]); o = stem(np.array([y]))[0]
+                Y = unit(out + np.array([0, dice.uniform(-0.45, 0.1), 0])); side = unit(np.cross(Y, [0, 1, 0])); X = unit(side + np.array([0, dice.uniform(-0.5, 0.5), 0])); X = unit(X - Y * (X @ Y)); Z = np.cross(X, Y)
+                cp[s] = np.array([o[0], y, o[1]]) + out * 0.1; cq[s] = quat(np.stack([X, Y, Z], 1)[None])[0]; cs[s] = np.median(cs) * dice.uniform(0.6, 0.95) * (1.1 - 0.5 * y / tall); ca[s, 0] = 110; mid[s] = cp[s] + Y * 0.5 * np.array(TOP)[ck[s]] * cs[s]
+            print(name, l, 'sprays off the stem', n, 'of', c['n'])
         # ---- they sag, and lift again at the tip
         def sag(q, wood):
             o = stem(q[:, 1]); d = np.hypot(q[:, 0] - o[:, 0], q[:, 2] - o[:, 1]); r = np.interp(q[:, 1] / tall, [0, 0.35, 1], [1, 1, 0.35]) * wide; t = np.clip(d / r, 0, 1.3); dy = -np.sin(np.pi * np.clip(t, 0, 1.15)) * 0.085 * r * np.clip(q[:, 1] / 2, 0, 1); return dy if not wood else np.where(bole, 0, dy)
