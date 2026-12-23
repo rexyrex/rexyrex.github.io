@@ -881,7 +881,7 @@ class Animal {
         this.pitch = Math.atan2(hf - hb, 2 * L) * 0.6;
         this.grounded = false;
         // (one that stands on its own feet is seated by them: see gait.js)
-        if (this.track) m.position.y = hc - sink; else if (this.feet) { this.feet.plant(); m.position.y = this.feet.level() - sink; this.tail.reset(); this.was = heading; this.rate = 0; this.grounded = true; }
+        if (this.track) { m.position.y = hc - sink; if (!this.under) { this.under = true; this.tail.reset(); } } else if (this.feet) { this.feet.plant(); m.position.y = this.feet.level() - sink; this.tail.reset(); this.was = heading; this.rate = 0; this.grounded = true; }
         if (this.blob) {
             island.normalAt(x, z, _n3, 3);
             _nv.set(_n3[0], _n3[1], _n3[2]);

@@ -74,7 +74,7 @@ const _s = [0, 0, 0], _w = [0, 0, 0], wrap = (a) => { while (a > Math.PI) a -= 2
 // ---- a tail that comes after: each length of it follows the one before, late
 export class Tail {
     constructor(animal, n) { this.a = animal; this.n = n; this.v = new Float32Array(n + 1); this.reset(); }
-    reset() { this.v.fill(this.a.heading); }
+    reset() { this.v.fill(this.a.heading || 0); }
     step(dt) { const v = this.v; v[0] = this.a.heading; for (let i = 1; i <= this.n; i++) { const d = wrap(v[i - 1] - v[i]); v[i] += d * Math.min(1, dt * (3.4 - 0.25 * i)); if (Math.abs(wrap(v[0] - v[i])) > 1.4) v[i] = v[0] - Math.sign(wrap(v[0] - v[i])) * 1.4; } }
     yaw(i) { return cl(wrap(this.v[i - 1] - this.v[i]), -0.4, 0.4); }
 }

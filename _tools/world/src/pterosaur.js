@@ -71,17 +71,35 @@ function pterosaurGeometry(detail = 1) {
             rings.push(ring);
         }
         for (let i = 0; i < rings.length - 1; i++) band(rings[i], rings[i + 1], false);
+
+        // The coat: pterosaurs were covered in a short down. A few more skins, one outside the other, each laid back a
+        // little toward the tail and each with more of it missing, so that what is left stands up as tufts. How far out
+        // a skin is goes in the part's number, a third of it at most (see `coat` in the material).
+        if (detail >= 1) {
+            const COAT = 4, cs = 2, cn = 14, endT = 14;                   // (as far as the back of the skull)
+            const long = (x) => 0.052 * ease((x + 0.86) / 0.3) * (1 - 0.72 * ease((x - 0.82) / 0.2)) * (1 - ease((x - 1.08) / 0.14)) + 0.004;
+            for (let h = 1; h <= COAT; h++) {
+                const out = h / COAT, shell = [];
+                for (let i = 0; i <= endT * cs; i++) {
+                    const t = i / cs; catmull(SPINE, t, q); catmull(SPINE, t + 0.02, q1); let tx = q1[0] - q[0], ty = q1[1] - q[1]; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+                    const len = long(q[0]) * out, u = (q[0] + 0.9) / 3.28, ring = [];
+                    for (let k = 0; k < cn; k++) { const a = (k / cn) * 6.2832, c = Math.cos(a), up = c * ((c > 0 ? q[2] : q[3]) + len); ring.push(v(q[0] - ty * up - tx * len * 0.9, q[1] + tx * up - ty * len * 0.9, Math.sin(a) * (q[4] + len), BODY + out * 0.3, u, c, 1)); }
+                    shell.push(ring);
+                }
+                for (let i = 0; i < shell.length - 1; i++) band(shell[i], shell[i + 1], false);
+            }
+        }
     }
 
-    // ---- the crest: a blade sweeping up and back from the skull ---------------------
+    // ---- the crest: a long thin blade that carries the line of the skull up and back ---
     {
         const STEPS = N(12), SIDES = N(10), rings = [];
-        const P0 = [1.1, 0.565], P1 = [0.78, 0.8], P2 = [0.3, 1.04];
+        const P0 = [1.17, 0.552], P1 = [0.74, 0.70], P2 = [0.2, 0.99];
         for (let i = 0; i <= STEPS; i++) {
             const s = i / STEPS, a = 1 - s;
             const x = a * a * P0[0] + 2 * a * s * P1[0] + s * s * P2[0], y = a * a * P0[1] + 2 * a * s * P1[1] + s * s * P2[1];
             let tx = 2 * a * (P1[0] - P0[0]) + 2 * s * (P2[0] - P1[0]), ty = 2 * a * (P1[1] - P0[1]) + 2 * s * (P2[1] - P1[1]); const tl = Math.hypot(tx, ty); tx /= tl; ty /= tl;
-            const w = 0.15 * Math.pow(1 - Math.pow(s, 2.4), 0.8) + 0.004, th = 0.022 * (1 - 0.65 * s) + 0.002, ring = [];
+            const w = (0.062 + 0.056 * ease(s / 0.3)) * Math.pow(1 - Math.pow(s, 2.1), 0.85) + 0.004, th = 0.030 * (1 - 0.75 * Math.sqrt(s)) + 0.002, ring = [];
             for (let k = 0; k < SIDES; k++) { const an = (k / SIDES) * 6.2832, c = Math.cos(an); ring.push(v(x - ty * c * w, y + tx * c * w, Math.sin(an) * th, CREST, s, c, 1)); }
             rings.push(ring);
         }
@@ -286,7 +304,7 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         const mMem = is(MEMBRANE), mCrest = is(CREST), mLimb = max(is(ARM), is(LEG)), mClaw = is(CLAW), mBody = is(BODY);
 
         // ---- body: dark along the back, pale underneath, the way most things that fly are
-        const back = mix(K('#35373b'), K('#292a2d'), tint), flank = mix(K('#77736c'), K('#68645e'), tint), belly = K('#d8d0c0');
+        const back = mix(K('#3b342c'), K('#2a2622'), tint), flank = mix(K('#7d6d58'), K('#695c4b'), tint), belly = K('#c9baa0');
         const round = w.add(grain.g.sub(0.5).mul(0.5));
         let body = mix(mix(belly, flank, smoothstep(-0.72, -0.1, round)), back, smoothstep(0.02, 0.7, round));
         body = mix(body, back, smoothstep(0.55, 0.8, fine.a).mul(smoothstep(-0.5, 0.0, round)).mul(fall(0.6, 0.1, round)).mul(0.55));    // flecked where the back meets the flank
@@ -296,7 +314,11 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         const eyeD = length(vec3(P.x, P.y, abs(P.z)).sub(vec3(1.06, 0.552, 0.087)));
         const stripe = fall(0.05, 0.02, abs(P.y.sub(0.556).add(P.x.sub(1.06).mul(0.16)))).mul(smoothstep(0.9, 0.99, P.x)).mul(fall(1.3, 1.16, P.x));
         body = mix(body, K('#26211d'), stripe.mul(0.9));
-        body = body.mul(mix(0.72, 1.15, fine.r)).mul(mix(0.86, 1.1, grain.b));     // the short fur pterosaurs wore
+        body = body.mul(mix(0.72, 1.15, fine.r)).mul(mix(0.86, 1.1, grain.b));
+        // the down: how far out this skin of it lies, and tufts drawn out toward the tail, darker at the root than at the tip
+        const coat = saturate(part.div(0.3)).mul(fall(0.45, 0.4, part)), around = clamp(w, -1, 1).acos(), tuft = rich ? noise(vec2(u.mul(3.9), around.mul(0.95).add(tint.mul(7.0)))).g.mul(0.62).add(noise(vec2(u.mul(6.3).add(0.37), around.mul(2.3))).g.mul(0.38)) : float(0.5);
+        const furred = fall(1.2, 1.02, P.x);
+        if (rich) body = body.mul(mix(vec3(1.0), mix(vec3(0.50, 0.46, 0.42), vec3(1.22, 1.17, 1.08), coat.mul(0.75).add(tuft.sub(0.36).mul(1.5)).saturate()), furred));
         // the eye: bare yellow skin round a dark lid, an amber iris, the pupil
         const bare = fall(0.07, 0.036, eyeD), lid = fall(0.039, 0.031, eyeD), iris = fall(0.03, 0.026, eyeD), pupil = fall(0.02, 0.015, eyeD);
         body = mix(body, K('#c9ad6a'), bare.mul(0.6));
@@ -316,7 +338,7 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
 
         // ---- crest: the one bright thing on the animal, streaked along its length and dark at the rim
         const streak = rich ? noise(vec2(u.mul(0.9), w.mul(2.3).add(tint))).r : sin(w.mul(17.0).add(sin(u.mul(7.0)).mul(1.5))).mul(0.2).add(0.5);
-        let crest = mix(K('#a8301a'), K('#d07a1e'), fall(0.1, -0.9, w).mul(mix(0.5, 1.0, tint)));           // red, running to orange at its upper edge
+        let crest = mix(K('#8e3a22'), K('#c08a4a'), fall(0.0, -0.95, w).mul(mix(0.45, 1.0, tint)));         // rust, running to ochre at its lower edge
         crest = mix(K('#4a3528'), crest, smoothstep(0.0, 0.3, u)).mul(mix(0.5, 1.3, streak)).mul(sin(w.mul(26.0).add(sin(u.mul(8.0)).mul(2.0))).mul(0.1).add(0.95));
         crest = mix(crest, K('#1d1512'), max(smoothstep(0.62, 1.0, w).mul(smoothstep(0.15, 0.6, u)), smoothstep(0.78, 1.0, u)).mul(0.85));
 
@@ -387,7 +409,7 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         let through = mix(vec3(0.66, 0.34, 0.185), vec3(0.075, 0.01, 0.003), saturate(thick));
         through = through.mul(mix(0.5, 1.28, grainLay)).mul(bundle.mul(-0.4).add(1.0)).mul(mix(1.0, ridge.mul(-0.3).add(1.15), see));
         through = through.mul(mix(vec3(1.0), vec3(0.34, 0.07, 0.03), vein)).mul(mix(1.0, 0.35, tipDark)).mul(mix(0.8, 1.12, grain.g));
-        through = through.mul(mMem).add(K('#b0421c').mul(mCrest).mul(0.3)).mul(ax.w);
+        through = through.mul(mMem).add(K('#9c4a24').mul(mCrest).mul(0.16)).mul(ax.w);
 
         let c = body;
         c = mix(c, crest, mCrest); c = mix(c, limb, mLimb); c = mix(c, K('#1c1713'), mClaw); c = mix(c, skin, mMem);
@@ -446,6 +468,8 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
             shine = shine.add(vec3(gc.r, gc.g, gc.b).mul(reach).mul(glow.strength || 1).mul(c.mul(facing).add(through.mul(farFacing).mul(0.34)).add(mirror)));
         }
         m.emissiveNode = shine;
+        // (each skin of the coat keeps only the tufts that reach it)
+        if (rich) m.maskNode = m.maskShadowNode = coat.lessThan(0.02).or(tuft.sub(0.36).mul(2.6).greaterThan(coat));
         material = m;
     }
     const mesh = new THREE.Mesh(g, material); mesh.castShadow = shadows; mesh.receiveShadow = false; mesh.frustumCulled = false; mesh.name = 'pterosaurs';
