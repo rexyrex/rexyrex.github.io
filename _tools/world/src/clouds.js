@@ -34,7 +34,7 @@ export function bakeCloudField(sunDir, seed = 20, cover = 0.14) {
         for (let j = j0; j <= j1; j++) {
             const dz = (j + 0.5) * cell - cz, row = wrap(j) * N;
             for (let i = i0; i <= i1; i++) {
-                const dx = (i + 0.5) * cell - cx, qq = dx * dx + dz * dz, k = qq * rr, v = k < 1 ? (y > 0 ? y * Math.pow(1 - Math.pow(k, 1.25), 0.62) : -1500) : r - Math.sqrt(qq), o = row + wrap(i);
+                const dx = (i + 0.5) * cell - cx, qq = dx * dx + dz * dz, k = qq * rr, v = k < 1 ? (y > 0 ? y * Math.pow(1 - Math.pow(k, 1.25), 0.62) : -1500) : r - Math.sqrt(qq) - (y > 0 ? 0 : 130), o = row + wrap(i);
                 if (v > T[o]) { T[o] = v; size[o] = g; }
             }
         }
@@ -55,10 +55,12 @@ export function bakeCloudField(sunDir, seed = 20, cover = 0.14) {
             // none is much taller than it is wide, and a small one not even that, or it would be a sugar loaf)
             const r = R * (0.3 + 0.27 * rnd()) * (1.1 - 0.35 * d), y = Math.min(r * (0.8 + 0.65 * big) + 20, H * (1 - 0.6 * d * d) * (0.34 + 0.7 * Math.pow(rnd(), 0.7)) * (t === 0 ? 0.72 : 1));
             // (followed further out than any billow can swell a cloud: cut short, the billow would end in a wall)
-            // (a head narrower than a few cells of this map would be a pyramid)
-            if (r > 62) splat(x + dx * WIND[0] - dz * WIND[1], z + dx * WIND[1] + dz * WIND[0], r, y, r + 420, g);
+            // (A head narrower than a few cells of this map would be a pyramid, and a cloud with room for one or two heads is a crumb in the sky: neither is
+            // drawn. Nor is a small head far out from the rest, which would stand there alone like a thimble.)
+            if (r > (d > 0.5 ? 100 : 62) && R > 130) splat(x + dx * WIND[0] - dz * WIND[1], z + dx * WIND[1] + dz * WIND[0], r, y, r + 420, g);
         }
-        splat(x, z, R * 1.5, 0, R * 1.5 + 1500, g);
+        // (how far off it is, for the rays that come from farther away; kept well under what a billow can swell to, or a ring of shreds would lie round it)
+        if (R > 130) splat(x, z, R * 1.5, 0, R * 1.5 + 1500, g);
         area += Math.PI * R * R * 0.8;
     }
     // (softened by a cell: read between its cells, a sheer wall would show them as flutes)
