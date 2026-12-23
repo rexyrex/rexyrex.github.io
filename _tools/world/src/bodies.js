@@ -3,11 +3,11 @@
 // the other is its mirror image, made here. A file that is missing, slow or undecodable leaves that kind of animal the
 // way fauna.js can build it by itself.
 import * as THREE from 'three/webgpu';
-import { texture, uv, uniform, vec2, vec3, float, normalize, sqrt, max, mix, length, cross, reflect, normalView, normalWorld, normalWorldGeometry, normalViewGeometry, positionWorld, positionView, positionViewDirection, cameraViewMatrix, diffuseColor, tangentView, bitangentView, clamp, dFdx, dFdy, dot, min, pow } from 'three/tsl';
+import { texture, uv, uniform, vec2, vec3, float, normalize, sqrt, max, mix, length, cross, reflect, normalView, normalWorld, normalWorldGeometry, normalViewGeometry, normalGeometry, positionWorld, positionView, positionViewDirection, cameraViewMatrix, diffuseColor, tangentView, bitangentView, clamp, dFdx, dFdy, dot, min, pow } from 'three/tsl';
 import { smoothstep } from './tsl.js';
 import { movesOnBones } from './motion.js';
 
-const VERSION = 6;
+const VERSION = 7;
 const KINDS = ['rex', 'hadro', 'trike', 'sauropod'];
 
 const inTime = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('late')), ms))]);
@@ -76,7 +76,8 @@ function skin(maps, quality, shadowBias, tone = 1) {
     // (out where no shadow map reaches, the land wears the shade of its trees in its own colour. An animal among them has none, and stood
     // out as a pale ghost: it is given as much as it would have on the whole)
     const far = smoothstep(quality.shadowFar * 0.8, quality.shadowFar * 1.3, length(positionView)).mul(-0.52).add(1);
-    mat.colorNode = texture(colour, st).bias(bias).rgb.mul(wet.mul(-0.55).add(1)).mul(lidded.mul(tone)).mul(far);
+    const paint = texture(colour, st).bias(bias).rgb;
+    mat.colorNode = paint.mul(wet.mul(-0.55).add(1)).mul(lidded.mul(tone)).mul(far);
     mat.metalnessNode = float(0);
     // the one thing on the animal that is as smooth as this is the ball of the eye
     const eye = smoothstep(0.115, 0.065, rough).toVar();
@@ -85,12 +86,15 @@ function skin(maps, quality, shadowBias, tone = 1) {
     const a = sx.mul(2).sub(1), b = sy.mul(2).sub(1);
     const n = normalize(tangentView.mul(a).add(bitangentView.mul(b)).add(normalView.mul(sqrt(max(a.mul(a).add(b.mul(b)).oneMinus(), 0.04))))).toVar();
     mat.normalNode = n;
-    // An eye is wet, and somewhere in it there is always the brightest piece of the sky, in the shade as well: a small hard
-    // light over the pupil, on the side the viewer stands. That is what one finds an animal's eye by. Far off it is kept
-    // as large as a pixel and a half, or it would come and go.
-    const up = vec3(0, 1, 0).transformDirection(cameraViewMatrix), V = positionViewDirection, lamp = normalize(V.add(up.mul(0.72)).add(normalize(cross(up, V)).mul(-0.34)));
-    const R = reflect(V.negate(), normalViewGeometry), off = length(R.sub(lamp)), px = length(dFdx(normalViewGeometry)).add(length(dFdy(normalViewGeometry))), size = clamp(px.mul(1.0), 0.15, 0.40);
-    mat.emissiveNode = air.sky.mul(eye.mul(smoothstep(size, size.mul(0.80), off)).mul(3.4)).add(air.sky.mul(eye.mul(smoothstep(-0.2, 0.7, dot(R, up)).mul(0.11))));
+    // An eye is wet, and somewhere in it there is always the brightest piece of the sky, in the shade as well: one small hard light.
+    // That is what one finds an animal's eye by. It sits on the ball itself, at the upper hind edge of the pupil: held to where the
+    // viewer stands, it hides under the lid as soon as the eye is seen from behind. Far off it is kept as large as a pixel and a
+    // half, or it would come and go. And it is the only one: what else the ball mirrors is held down, here and below, or it lies
+    // over the pupil like milk and bleaches the iris. (Light that comes in through the clear front is spread behind the iris: its
+    // colour is there in the shade too.)
+    const up = vec3(0, 1, 0).transformDirection(cameraViewMatrix), V = positionViewDirection, R = reflect(V.negate(), normalViewGeometry);
+    const ball = normalize(normalGeometry), off = length(vec3(ball.x, ball.y, ball.z.abs()).sub(vec3(0.317, 0.157, 0.935))), px = length(dFdx(normalViewGeometry)).add(length(dFdy(normalViewGeometry))), size = clamp(px.mul(0.55), 0.09, 0.30);
+    mat.emissiveNode = air.sky.mul(eye.pow(4).mul(smoothstep(size, size.mul(0.80), off).mul(3.4).add(smoothstep(0.0, 0.7, dot(R, up)).mul(0.02)))).add(paint.mul(air.sky).mul(eye.mul(0.07)));
     // Scales smaller than a pixel each catch the sun by chance, and sparkle. What the pixel would see of them all together
     // is a rougher surface, by as much as the slope changes from this pixel to the next. (Not the eye: it is wet and
     // smooth, and its one highlight is what makes it alive. And further off the picture of the scales has itself been evened out,
@@ -114,7 +118,9 @@ function skin(maps, quality, shadowBias, tone = 1) {
     // Dry hide is dusty and scuffed, and most of it throws back no sheen at all. With the full mirror of clean horn on every
     // scale the black bars went the grey of the sky wherever the sun or the open sky stood before them. What is smooth or
     // wet (eye, teeth, gums, a leg out of the water) keeps its shine.
-    const sheen = mix(0.46, 1, max(smoothstep(0.30, 0.20, rough), wet)).toVar();
+    // (Close by the sun on single scales is what shows their shape. Further off all those lights run together into one pale film
+    // that hides the colours: a clay model. So the sun's share goes as the scales do, the sky's stays: in the shade there is little else)
+    const smooth = max(smoothstep(0.30, 0.20, rough), wet), sheen = mix(0.46, 1, smooth).toVar(), glint = mix(mix(0.40, 0.12, smoothstep(4, 13, length(positionView))), 1, smooth);
     // (skimmed at a flat angle any hide mirrors the sun, dust or no dust: that is the bright edge along the back of an animal
     // that stands against the light)
     const graze = pow(clamp(dot(normalViewGeometry, V), 0, 1).oneMinus(), 2.5);
@@ -124,19 +130,19 @@ function skin(maps, quality, shadowBias, tone = 1) {
         // (and against the light the dust along the outline passes the sun on toward the viewer: scale by scale, those that stand up
         // and are turned to it, with the folds between them dark. The same all along, it is a line drawn round the animal)
         const stands = open.mul(open), passed = graze.mul(graze).mul(eye.oneMinus()).mul(stands).mul(0.42);
-        lm.direct = (input, b) => { input.reflectedLight.directDiffuse.addAssign(input.lightColor.mul(vec3(1, 0.86, 0.68)).mul(passed.mul(smoothstep(0.05, 0.75, dot(n, input.lightDirection))).mul(smoothstep(-0.15, 0.45, dot(normalViewGeometry, input.lightDirection)).mul(smoothstep(0.5, -0.5, dot(V, input.lightDirection)))))); return direct({ ...input, lightColor: input.lightColor.mul(clamp(dot(n, input.lightDirection).add(open.mul(open).mul(2.2)).sub(0.62), 0, 1)).mul(smoothstep(-0.04, 0.2, dot(normalViewGeometry, input.lightDirection))) }, b); };
+        lm.direct = (input, b) => { input.reflectedLight.directDiffuse.addAssign(input.lightColor.mul(vec3(1, 0.86, 0.68)).mul(passed.mul(smoothstep(0.05, 0.75, dot(n, input.lightDirection))).mul(smoothstep(-0.15, 0.45, dot(normalViewGeometry, input.lightDirection)).mul(smoothstep(0.25, -0.55, dot(V, input.lightDirection)))))); return direct({ ...input, lightColor: input.lightColor.mul(clamp(dot(n, input.lightDirection).add(open.mul(open).mul(2.2)).sub(0.62), 0, 1)).mul(smoothstep(-0.04, 0.2, dot(normalViewGeometry, input.lightDirection))) }, b); };
         const indirect = lm.indirect.bind(lm);
         lm.indirect = (b) => {
             indirect(b); const r = b.context.reflectedLight, down = normalWorld.y.mul(-0.5).add(0.5);
             r.indirectDiffuse.addAssign(diffuseColor.rgb.mul(ground.sub(air.land)).mul(down.mul(open).mul(ground.r.greaterThanEqual(0).select(1, 0)).mul(1 / Math.PI)));
             // (whatever stands about it in the sun lights its shaded side as well, bushes, grass and water, and the scene's sky light knows
             // nothing of what is that near)
-            r.indirectDiffuse.mulAssign(1.28);
+            r.indirectDiffuse.mulAssign(2.0);
             // Straight under the animal the ground lies in its own shadow: the belly is darkest along its middle.
             const star = ground.r.greaterThanEqual(0).select(1, 0).toVar(), above = down.oneMinus().mul(walls).mul(star).toVar();
             r.indirectDiffuse.mulAssign(smoothstep(0.62, 1.0, down).mul(star).mul(-0.32).add(1).mul(above.mul(-0.7).add(1))); r.indirectDiffuse.addAssign(diffuseColor.rgb.mul(ground).mul(above.mul(open).mul(1 / Math.PI)));
             // (what looks down or into a groove mirrors the ground and the next scale, not the sky: without this a pale film lies over the shaded side)
-            r.indirectSpecular.mulAssign(open.mul(smoothstep(-0.9, 0.35, normalWorld.y)).mul(0.85).add(0.15).mul(mix(max(sheen, graze.mul(0.8)), 0.30, eye))); r.directSpecular.mulAssign(mix(sheen, 1.0, graze.mul(stands)));
+            r.indirectSpecular.mulAssign(open.mul(smoothstep(-0.9, 0.35, normalWorld.y)).mul(0.85).add(0.15).mul(mix(max(sheen, graze.mul(0.8)), 0.12, eye))); r.directSpecular.mulAssign(mix(mix(glint, 0.7, graze.mul(stands)), 0.10, eye));
         };
         return lm;
     };

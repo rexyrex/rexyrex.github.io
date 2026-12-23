@@ -227,10 +227,12 @@ static void rexFolds(Sculpt& S) {
     // folds down the neck, deepest at the throat, no two alike: some long, some short, some running into the next
     for (int i = 0; i < 12; i++) { const float u = (i + 1.1f + 0.7f * (h01(i, 5, 4) - 0.5f)) / 12.f, j = h01(i, 5, 2), l = 0.30f + 0.32f * h01(i, 5, 3); const V a = mix(V{3.44f, 3.98f}, V{2.62f, 3.08f}, u) + V{-0.10f, 0.12f} * (h01(i, 5, 6) - 0.2f), d = unit(V{0.60f + 0.35f * u + 0.16f * (j - 0.5f), -0.80f, 0});
         const V n{d.y, -d.x, 0}; line({a, a + d * (l * 0.35f) + n * (0.03f + 0.02f * j), a + d * (l * 0.7f) + n * (0.035f + 0.02f * j), a + d * l}, {0.030f, 0.046f + 0.022f * j, 0.055f + 0.02f * j, 0.035f}, {0.f, -0.005f - 0.004f * j, -0.0075f - 0.0045f * j, 0.f}); }
-    // and from the corner of the jaw back into the neck, long and shallow: they gather under the jaw muscle, fan out over the
-    // side of the throat and end between the others, and so there is no line where the head stops
-    line({{3.70f, 3.86f, 0}, {3.52f, 3.80f, 0}, {3.32f, 3.64f, 0}, {3.14f, 3.42f, 0}}, {0.040f, 0.060f, 0.065f, 0.045f}, {0.f, -0.011f, -0.009f, 0.f}, 0, 3.2f);
-    line({{3.62f, 3.99f, 0}, {3.46f, 3.94f, 0}, {3.26f, 3.80f, 0}, {3.06f, 3.58f, 0}}, {0.036f, 0.055f, 0.060f, 0.045f}, {0.f, -0.012f, -0.009f, 0.f}, 0, 3.2f);
+    // and from behind the jaw muscle four short ones, one behind the other, that turn down and run out on the throat.
+    // (None goes along the neck: when it bends, what lies between two such grooves is pinched into one long edge, like a hood's)
+    line({{3.63f, 3.95f, 0}, {3.55f, 3.82f, 0}, {3.53f, 3.66f, 0}}, {0.040f, 0.058f, 0.050f}, {0.f, -0.0165f, -0.003f}, 0, 3.2f);
+    line({{3.46f, 3.93f, 0}, {3.36f, 3.77f, 0}, {3.34f, 3.58f, 0}}, {0.042f, 0.062f, 0.050f}, {0.f, -0.0175f, -0.004f}, 0, 3.2f);
+    line({{3.26f, 3.78f, 0}, {3.13f, 3.60f, 0}, {3.13f, 3.40f, 0}}, {0.042f, 0.066f, 0.050f}, {0.f, -0.0155f, -0.003f}, 0, 3.2f);
+    line({{3.02f, 3.66f, 0}, {2.86f, 3.50f, 0}, {2.88f, 3.28f, 0}}, {0.042f, 0.070f, 0.050f}, {0.f, -0.0130f, 0.f}, 0, 3.2f);
     line({{3.56f, 4.28f, 0}, {3.48f, 4.16f, 0}, {3.44f, 4.02f, 0}}, {0.040f, 0.060f, 0.045f}, {0.f, -0.009f, 0.f}, 0, 3.2f);
     // in front of the shoulder, along the blade, and round the root of the arm
     line({{2.72f, 3.16f, 0}, {2.70f, 2.94f, 0}, {2.72f, 2.70f, 0}}, {0.045f, 0.06f, 0.045f}, {0.f, -0.020f, 0.f});
@@ -273,6 +275,7 @@ static Sculpt rex() {
     S.tube({{2.15f, 3.22f, 0.42f}, {2.62f, 3.54f, 0.400f}, {3.00f, 3.85f, 0.300f}, {3.32f, 4.08f, 0.218f}, {3.58f, 4.20f, 0.205f}}, {0.12f, 0.168f, 0.140f, 0.104f, 0.072f}, O{.k = 0.08f});
     S.tube({{2.46f, 2.80f, 0.34f}, {2.84f, 3.16f, 0.285f}, {3.14f, 3.48f, 0.215f}, {3.40f, 3.73f, 0.195f}, {3.62f, 3.87f, 0.225f}}, {0.18f, 0.205f, 0.185f, 0.155f, 0.110f}, O{.k = 0.22f});
     S.tube({{3.50f, 4.02f, 0.195f}, {3.22f, 3.75f, 0.230f}, {2.94f, 3.46f, 0.280f}, {2.66f, 3.16f, 0.340f}}, {0.095f, 0.135f, 0.165f, 0.170f}, O{.k = 0.16f});          // (what fills the hollow between them, so that throat and neck are one mass)
+    S.tube({{3.52f, 4.08f, 0.190f}, {3.30f, 3.90f, 0.225f}, {3.04f, 3.66f, 0.290f}, {2.76f, 3.36f, 0.370f}}, {0.090f, 0.130f, 0.150f, 0.150f}, O{.k = 0.20f});          // (and behind that one: with a trough there its front edge stands up as a rim)
     S.stroke({{1.9f, 3.93f, 0.f}, {2.35f, 4.02f, 0.f}, {2.80f, 4.24f, 0.f}, {3.14f, 4.42f, 0.f}, {3.42f, 4.50f, 0.f}}, {0.10f, 0.13f, 0.13f, 0.12f, 0.08f}, {0.f, -0.022f, -0.040f, -0.036f, -0.010f});
     // loose skin under the throat
     S.on("neck,neck2,neck3,head");
