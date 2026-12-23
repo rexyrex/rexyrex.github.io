@@ -18,7 +18,7 @@ import {
 import { smoothstep, grain } from './tsl.js';
 import { VOLCANO, STACKS } from './island.js';
 import { SEDIMENT, bedAt } from './beds.js';
-import { mulberry32, clamp as cl, lerp, fbm2, smoothstep as sstep } from './noise.js';
+import { mulberry32, clamp as cl, lerp, fbm2, perlin2, smoothstep as sstep } from './noise.js';
 import { LAYER, fetchImage, arrayTexture, matte } from './ground.js';
 
 const VERSION = 1, WIDTH = 1024;
@@ -265,9 +265,9 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         let z = 0, low = 1e9; for (let q = p.cam[2] - 110; q < p.cam[2] + 110; q += 5) { const h = island.heightAt(x, q); if (h < low) { low = h; z = q; } }
         let k = 0; while (k < 80 && island.heightAt(x, z + way * 7) - island.heightAt(x, z) < 8) { z += way * 1.5; k++; }
         // (and in the bed of the wash, what floods have rolled there, along its two sides)
-        for (let i = 0; i < 2 * many; i++) { const u = x + (rnd() - 0.5) * 12, v = z - way * k * 1.5 * lerp(0.35, 1, rnd()); if (island.heightAt(u, v) < 6.5 && Math.hypot(u - p.cam[0], v - p.cam[2]) > 60) cluster(u, v, broken(0.4, 1.7), 5, WORN, { sink: 0.4, tumble: 0.3 }); }
+        for (let i = 0; i < (many < 1 ? 1 : 2); i++) { const u = x + (rnd() - 0.5) * 12, v = z - way * k * 1.5 * lerp(0.35, 1, rnd()); if (island.heightAt(u, v) < 6.5 && Math.hypot(u - p.cam[0], v - p.cam[2]) > 60) cluster(u, v, broken(0.4, 1.7), 5, WORN, { sink: 0.4, tumble: 0.3 }); }
         next = x + lerp(9, 30, rnd() ** 1.5); if (k >= 80 || island.strataAt(x, z) < 0.5 || Math.hypot(x - p.cam[0], z - p.cam[2]) < 45) continue;
-        const heap = lerp(1.9, 4.4, rnd() ** 1.5), n = Math.round(lerp(12, 26, rnd()) * many);
+        const heap = lerp(1.9, 4.4, rnd() ** 1.5), n = Math.round(lerp(12, 26, rnd()) * many * many);
         for (let i = 0; i < n; i++) {
             const f = i / n, s = heap * lerp(1, 0.12, f ** 0.55) * lerp(0.75, 1.2, rnd()), out = -way * (heap * (0.35 + 2.4 * f * rnd()) + 1.2), a = (rnd() - 0.5) * heap * (1.4 + 3.6 * f);
             put(x + a, z + out, s, [SHAPE.block, SHAPE.slab, SHAPE.split, SHAPE.block], { anywhere: true, sink: 0.2, tumble: 0.6 });
@@ -364,8 +364,9 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         const box = scans.crags.box, K = island.skin, A = new THREE.Vector3();
         // `where(x, y, z)`: how large they may be there, against the largest (nought: none); `eye`: only what faces it is dressed; `level`: flat ground is
         // left alone, but for corners sharper than this; `edge`: nothing is dressed but such corners; `lying`: how
-        // far they lie level, as the beds do, whichever way the wall looks
-        const dress = (key, { eye, level = 0, edge = -1, lying = 0, sizes, grid, gap, proud, where, look }) => {
+        // far they lie level, as the beds do, whichever way the wall looks; `keep`: how much of a large one the smaller ones leave bare; `form(p, tier, s)`: what the wall is on the large (which
+        // way it faces there, how deep it lies, or null where such a piece has no place)
+        const dress = (key, { eye, level = 0, edge = -1, lying = 0, sizes, grid, gap, proud, where, look, form = null, even = 0.2, keep = 0 }) => {
             deal(3000 + key);
             const seen = new Set(), P = [], cells = new Map(), cell = sizes[0] * 0.8, at = (x, y, z) => Math.floor(x / cell) + ',' + Math.floor(y / cell) + ',' + Math.floor(z / cell);
             for (let i = 0; i < K.length; i += 6) {
@@ -376,6 +377,10 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
             }
             const round = (p, r, f) => { const n = Math.ceil(r / cell), a = Math.floor(p.x / cell), b = Math.floor(p.y / cell), c = Math.floor(p.z / cell); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) for (let k = -n; k <= n; k++) for (const q of cells.get((a + i) + ',' + (b + j) + ',' + (c + k)) || []) if (Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) < r) f(q); };
             const done = [];
+            // (Behind the brink of a wall a spot may lie within its plane and still hang over the shelf: `air` is how far the carving may have raised the ground. A phone's stack is cut too coarsely to tell.)
+            const air = grid < 0.8 ? 0.2 : FULL ? 3 : 1e9;
+            // How far a spot stands out of the rock (less than nothing: it is inside), by the bit of skin nearest to it, or by the ground where no skin is near
+            const outside = (b) => { let n = null, m = 1e9; round(b, sizes[0] * 0.8, (q) => { const l = (q.x - b.x) ** 2 + (q.y - b.y) ** 2 + (q.z - b.z) ** 2; if (l < m) { m = l; n = q; } }); const up = b.y - island.heightAt(b.x, b.z); return m > (grid * (FULL && grid < 0.8 ? 1.6 : 2.7)) ** 2 ? up : Math.max((b.x - n.x) * n.n[0] + (b.y - n.y) * n.n[1] + (b.z - n.z) * n.n[2], up - air); };
             sizes.forEach((size, tier) => {
                 // (how the skin lies round a spot, as far as the piece will reach, and whether the spot is a corner of it)
                 for (const p of P) {
@@ -385,41 +390,70 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
                 for (const p of [...P].sort((u, v) => v.corner * 2.4 + v.luck - u.corner * 2.4 - u.luck)) {
                     const s = size * p.k * lerp(0.78, 1.22, rnd()), dx = eye[0] - p.x, dy = eye[1] - p.y, dz = eye[2] - p.z, d = Math.hypot(dx, dy, dz);
                     if (dx * p.f[0] + dy * p.f[1] + dz * p.f[2] < -0.3 * d || d < s * 1.6 + 0.5 || p.corner < edge || (level && p.f[1] > 0.72 && p.corner < level)) continue;
-                    if (done.some((q) => Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) < gap * (q.s + s) * 0.5)) continue;
-                    done.push({ x: p.x, y: p.y, z: p.z, s });
+                    if (done.some((q) => Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) < Math.max(gap * (q.s + s) * 0.5, keep * q.s))) continue;
+                    const large = form && form(p, tier, s); if (form && !large) continue;
                     const { set, color, moss, dry, foot, wet } = look(p, s);
                     // (The wide one was scanned where it lay and is open underneath: it goes flat against a wall, deep enough to hide that, and never on an edge.)
                     let shape = set[Math.floor(rnd() * set.length)]; if (shape === CRAG.bluff && p.corner > 0.05) shape = CRAG.crag;
                     const h = box[shape].half[1];
-                    A.set(p.f[0] + (rnd() - 0.5) * 0.7, p.f[1] + (rnd() - 0.5) * 0.7, p.f[2] + (rnd() - 0.5) * 0.7).normalize(); if (lying) A.lerp(UP, lying).normalize();
+                    const way = large ? large.n : p.f, loose = large ? large.loose : 0.7;
+                    A.set(way[0] + (rnd() - 0.5) * loose, way[1] + (rnd() - 0.5) * loose, way[2] + (rnd() - 0.5) * loose).normalize(); if (lying) A.lerp(UP, lying).normalize();
                     Q.setFromUnitVectors(UP, A).multiply(Q2.setFromAxisAngle(UP, rnd() * 6.283));
-                    const out = s * h * (2 * Math.min(lerp(proud[0], proud[1], rnd()), shape === CRAG.bluff ? 0.44 : 1) - 1), bright = lerp(0.8, 1.2, rnd());
+                    let out = s * h * (2 * Math.min(lerp(proud[0], proud[1], rnd()), shape === CRAG.bluff ? 0.44 : 1) - 1) - (large ? large.deep : 0); const bright = lerp(1 - even, 1 + even, rnd());
+                    // Every one was cut off flat where it stood on the ground, and nothing looks less like rock than that cut: on a corner
+                    // of the wall it has to go in until the whole rim of it is inside. Where too little would be left to see there is no place for it.
+                    if (!lying) {
+                        const was = out, [hx, , hz] = box[shape].half; let bare = 0;
+                        for (let k = 0; k < 4; k++) {
+                            bare = -1e9;
+                            for (let i = 0; i < 8; i++) { V.set(Math.cos(i * 0.785) * hx * 0.8, -h, Math.sin(i * 0.785) * hz * 0.8).applyQuaternion(Q).multiplyScalar(s); bare = Math.max(bare, outside({ x: p.x + A.x * out + V.x, y: p.y + A.y * out + V.y, z: p.z + A.z * out + V.z })); }
+                            if (bare < 0) break; out -= bare + 0.06 * s;
+                        }
+                        if (bare > 0.1 * s || out < -0.72 * s * h || was - out > 1.1 * s * h) continue;
+                    }
+                    done.push({ x: p.x, y: p.y, z: p.z, s });
                     crags.push(p.x + A.x * out, p.y + A.y * out, p.z + A.z * out, s, Q.x, Q.y, Q.z, Q.w, shape, color[0] * bright, color[1] * bright, color[2] * bright, moss, dry, foot, wet);
                     if (footprints && p.f[1] > 0.45) footprints.add(p.x, p.z, s * 0.7, false, true);
                 }
             });
         };
-        const angular = [CRAG.crag, CRAG.bluff, CRAG.buttress, CRAG.crag, CRAG.prow], sharp = [CRAG.crag, CRAG.bluff, CRAG.crag, CRAG.buttress];
+        const angular = [CRAG.crag, CRAG.bluff, CRAG.buttress, CRAG.crag, CRAG.prow], sharp = [CRAG.crag, CRAG.bluff, CRAG.crag, CRAG.buttress], crisp = [CRAG.crag, CRAG.bluff, CRAG.crag];
         // (the picture of the one is a small part of a large one, and close to the lens it is soft)
-        const near = (p, q, s) => (Math.hypot(q.x - p.cam[0], q.y - p.cam[1], q.z - p.cam[2]) < 9 * s ? sharp : angular);
-        // (what stands beside or behind somebody is never seen from there. A visitor may look about a little, hence so wide.)
-        const before = (p, x, z, d) => { const lx = p.look[0] - p.cam[0], lz = p.look[2] - p.cam[2]; return d < 3 || ((x - p.cam[0]) * lx + (z - p.cam[2]) * lz) / (Math.hypot(lx, lz) * Math.hypot(x - p.cam[0], z - p.cam[2]) + 1e-6) > 0.35; };
+        const near = (p, q, s) => (s > 0.75 || Math.hypot(q.x - p.cam[0], q.y - p.cam[1], q.z - p.cam[2]) < 16 * s ? crisp : sharp);
+        // (what stands beside or behind somebody is never seen from there. A visitor may look about a little, hence so wide; a phone
+        // held upright sees less than half as much to either side.)
+        const before = (p, x, z, d) => { const lx = p.look[0] - p.cam[0], lz = p.look[2] - p.cam[2]; return d < 3 || ((x - p.cam[0]) * lx + (z - p.cam[2]) * lz) / (Math.hypot(lx, lz) * Math.hypot(x - p.cam[0], z - p.cam[2]) + 1e-6) > (FULL ? 0.35 : 0.74); };
         const basalt = () => (rnd() < 0.8 ? [0.088, 0.079, 0.073] : [0.112, 0.076, 0.06]);
         deal(3100);
         for (const [x, y, z, size] of edge) for (let k = 0; k < 2; k++) {
             // (each with a smaller one leaning on it)
             const shape = sharp[Math.floor(rnd() * sharp.length)], s = size * (k ? 0.45 : 0.9), a = rnd() * 6.283, h = box[shape].half[1], c = basalt(), b = lerp(0.85, 1.25, rnd()), px = x + (k ? Math.cos(a) * size * 0.8 : 0), pz = z + (k ? Math.sin(a) * size * 0.8 : 0);
-            A.set((rnd() - 0.5) * 0.8, 1, (rnd() - 0.5) * 0.8).normalize(); Q.setFromUnitVectors(UP, A).multiply(Q2.setFromAxisAngle(UP, rnd() * 6.283));
-            crags.push(px, lerp(y, island.heightAt(px, pz), 0.5) - s * h * 0.5, pz, s, Q.x, Q.y, Q.z, Q.w, shape, c[0] * b, c[1] * b, c[2] * b, 0, 0.3, 0.5, 0.28);
+            A.set((rnd() - 0.5) * 0.45, 1, (rnd() - 0.5) * 0.45).normalize(); Q.setFromUnitVectors(UP, A).multiply(Q2.setFromAxisAngle(UP, rnd() * 6.283));
+            // (deep enough that on the side of whoever stands there none of the flat cut under it is left above the ground)
+            const [hx, , hz] = box[shape].half; let py = lerp(y, island.heightAt(px, pz), 0.5) - s * h * 0.5, bare = 0;
+            for (let i = 0; i < 12; i++) { V.set(Math.cos(i * 0.524) * hx * 0.9, -h, Math.sin(i * 0.524) * hz * 0.9).applyQuaternion(Q).multiplyScalar(s); if (V.x * (px - VOLCANO.x) + V.z * (pz - VOLCANO.z) > 0) bare = Math.max(bare, py + V.y + 0.08 - island.heightAt(px + V.x, pz + V.z)); }
+            py -= Math.min(bare, s * h * 0.9);
+            crags.push(px, py, pz, s, Q.x, Q.y, Q.z, Q.w, shape, c[0] * b, c[1] * b, c[2] * b, 0, 0.3, 0.5, 0.28);
         }
         for (const p of stops) {
+            // The stack is two walls that meet in a cleft, and not a heap: the largest pieces lie flush in the one or the other, those beside
+            // the cleft go into it, and only what fills up between them lies as it will.
+            const [sx, sz] = STACKS[0], vx = p.cam[0] - sx, vz = p.cam[2] - sz, vl = Math.hypot(vx, vz), rx = -vz / vl, rz = vx / vl;
+            const cleft = (y) => 1.6 + 3.4 * perlin2(y / 19, 3.7) - 0.06 * (y - 30);
             if (p.id === 'balloons') dress(1, {                      // (the second stack is out of a phone's sight)
-                eye: p.cam, sizes: FULL ? [4.2, 2.6, 1.6] : [4.4, 3.1], grid: 0.9, gap: FULL ? 0.95 : 1.05, proud: [0.42, 0.62],
+                eye: p.cam, sizes: FULL ? [6.6, 4, 2.5, 1.5] : [4.4, 3.1, 2.1], grid: 0.9, gap: FULL ? 0.92 : 1, proud: [0.42, 0.6], even: 0.07, keep: FULL ? 0.74 : 0,
+                form: (q, tier, s) => {
+                    if (!FULL && tier === 2 && q.y < 36) return null;                        // (a phone's go where they stand against the sky)
+                    const own = Math.hypot(q.x - sx, q.z - sz) < 46, t = own ? (q.x - sx) * rx + (q.z - sz) * rz - cleft(q.y) : 30, by = Math.abs(t);
+                    if (tier < (FULL ? 2 : 1) && by < s * 0.75) return null;
+                    const side = t < 0 ? -0.55 : 0.5, c = Math.cos(side), d = Math.sin(side), n = [vx / vl * c + rx * d, 0.16, vz / vl * c + rz * d], k = !own ? 0 : tier === 0 ? 0.75 : tier === 1 ? 0.45 : 0;
+                    return { n: q.f.map((v, i) => v * (1 - k) + n[i] * k), loose: tier === 0 ? 0.24 : 0.6, deep: 1.5 * sstep(2.2, 0.4, by) };
+                },
                 where: (x, y, z) => (y > 0.5 && (Math.hypot(x - STACKS[0][0], z - STACKS[0][1]) < 46 || (FULL && Math.hypot(x - STACKS[1][0], z - STACKS[1][1]) < 40)) ? lerp(0.75, 1, sstep(60, 20, y)) : 0),
-                look: (q) => { const v = rnd(); return { set: angular, color: [lerp(0.17, 0.25, v), lerp(0.155, 0.215, v), lerp(0.135, 0.175, v)], moss: q.y > 9 ? 0.55 : 0, dry: 0.1, foot: 0, wet: 3.2 }; },
+                look: (q, s) => { const v = rnd(); return { set: s > 4.6 ? crisp : angular, color: [lerp(0.2, 0.225, v), lerp(0.179, 0.197, v), lerp(0.15, 0.163, v)], moss: q.y > 9 ? 0.55 : 0, dry: 0.1, foot: 0, wet: 3.2 }; },
             });
             if (p.id === 'games') dress(2, {
-                eye: p.cam, level: FULL ? 0.02 : 0.15, sizes: FULL ? [1.5, 0.9, 0.5] : [1.15, 0.7], grid: 0.35, gap: FULL ? 0.76 : 0.98, proud: [0.38, 0.58],
+                eye: p.cam, level: FULL ? 0.02 : 0.15, sizes: FULL ? [1.5, 0.9, 0.5] : [1.15, 0.7], grid: 0.35, gap: FULL ? 0.76 : 1.04, proud: [0.38, 0.58],
                 where: (x, y, z) => { const d = Math.hypot(x - p.cam[0], y - p.cam[1], z - p.cam[2]); return d < 36 && y > p.cam[1] - 22 && before(p, x, z, d) ? lerp(0.5, 1.9, sstep(4, 30, d)) : 0; },
                 look: () => ({ set: sharp, color: basalt(), moss: 0, dry: 0.12, foot: 0.3, wet: 0.28 }),
             });
@@ -442,7 +476,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     // a level is used up to so many times a rock's own size away
     const reach = quality.post >= 3 ? 0.88 : quality.post >= 2 ? 0.8 : 0.5;
     const stones = lay(scans, rocks, [20 * reach, 70 * reach, 460 * reach], [900, 2600, 9000], false);
-    const walls = crags.length ? lay(scans.crags, crags, FULL ? [5.5, 15, 180] : [4.5, 8.5, 110], [160, 1200, 1500], true) : null;
+    const walls = crags.length ? lay(scans.crags, crags, FULL ? [5.5, 15, 180] : [8.4, 10.5, 110], [160, 1200, 1500], true) : null;
     return { group, update: (camera) => { stones.update(camera); if (walls) walls.update(camera); }, clear, data: stones.data, crags, stats: { count: stones.count, levels: stones.levels, crags: crags.length / 16 } };
 
     // `list`: sixteen numbers a rock. `crag`: these are set into a cliff, and are part of it.
@@ -508,8 +542,16 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
                 // and what birds leave. (Along the face, so told by the way the whole piece looks.)
                 const face = turn(vec3(0, 1, 0), q).toConst(), along = P.x.mul(face.z).sub(P.z.mul(face.x)).div(max(length(face.xz), 0.3)).toConst(), steep = smoothstep(0.75, 0.35, n.y).toConst();
                 const run = texture(noiseTex, vec2(along, P.y.mul(0.07)).add(spot.mul(0.25)).div(5.3)).toConst(), sea = step(1.0, state.w).toConst();
-                col.mulAssign(mix(1.0, mix(0.58, 1.12, smoothstep(0.34, 0.6, run.r)), steep.mul(0.8)));
-                col.assign(mix(col, vec3(0.42, 0.4, 0.345).mul(c.g.mul(1.4).add(0.5)), smoothstep(0.55, 0.68, run.g).mul(steep).mul(sea).mul(smoothstep(6.0, 14.0, P.y)).mul(0.5)));
+                col.mulAssign(mix(1.0, mix(0.58, 1.12, smoothstep(0.34, 0.6, run.r)), steep.mul(mix(0.8, 0.5, sea))));
+                // The lime comes down from where birds sit, and birds have their places: under some ledges it starts, thick, and runs out
+                // further down, one streak long and the next short; most of the rock has none.
+                const roost = texture(noiseTex, P.xz.mul(0.7).add(P.y.mul(vec2(0.9, 0.4))).div(37)).toConst(), high = P.y.sub(varying(iA.y)).div(size).toConst();
+                const wide = texture(noiseTex, vec2(along.div(3.7), 0.37).add(spot.mul(0.02))).toConst(), top = mix(0.15, 0.95, wide.b).toConst(), long = mix(0.25, 1.5, wide.r.mul(wide.r)).toConst();
+                const lime = smoothstep(0.5, 0.64, wide.g.mul(0.7).add(run.g.mul(0.35))).mul(smoothstep(top, top.sub(0.07), high)).mul(smoothstep(top.sub(long), top.sub(long.mul(0.2)), high)).mul(smoothstep(0.52, 0.64, roost.g));
+                col.assign(mix(col, vec3(0.42, 0.4, 0.345).mul(c.g.mul(1.4).add(0.5)), lime.mul(steep).mul(sea).mul(smoothstep(6.0, 14.0, P.y)).mul(0.75)));
+                // (the spray keeps the foot of it dark, and wind and sun bleach the head)
+                const spray = smoothstep(17.0, 3.0, P.y.add(roost.r.sub(0.5).mul(16))).mul(sea).toConst();
+                col.mulAssign(mix(1.0, 0.46, spray).mul(mix(1.0, 1.34, smoothstep(22.0, 50.0, P.y).mul(sea)))); rough.assign(mix(rough, 0.5, spray));
                 // where it goes into the wall there is a crack, with little light in it
                 ao.mulAssign(mix(0.4, 1.0, smoothstep(-0.12, 0.3, vOut.add(spot.sub(0.5).mul(0.2)))));
             }
