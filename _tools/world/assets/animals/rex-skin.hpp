@@ -76,7 +76,7 @@ static void rexPaint(Dab& d) {
     if (head < 0.9f) { const float x = s.x + 0.20f * w1 + 0.07f * w2 + 0.22f * (s.y - mid) * (s.x > -0.6f ? 1 : 0.4f), f = 2.35f + 0.5f * ss(-1.f, -6.f, s.x), b = 0.5f + 0.5f * std::sin(x * f * 6.2831853f * 0.62f + 1.3f * vnoise({s.x * 0.9f, 3, 1}, 31)); const float bar = ss(0.56f, 0.70f, b + 0.42f * w2 + 0.30f * w3 + 0.22f * one) * ss(-0.55f, 0.15f, up) * (1 - head) * (1 - 0.85f * low) * (1 - arm); c = mix(c, V{0.0150f, 0.0135f, 0.0115f}, 0.84f * bar); 
         const float edge = ss(0.30f, 0.5f, b + 0.32f * w2) * ss(0.62f, 0.46f, b + 0.32f * w2) * ss(-0.6f, 0.f, up) * (1 - head); c = mix(c, V{0.168f, 0.122f, 0.074f}, 0.34f * edge); }
     // blotches and single odd scales
-    c = c * (1 + 0.26f * w2 + 0.22f * w3); c = mix(c, V{0.034f, 0.028f, 0.020f}, 0.55f * ss(0.38f, 0.62f, w3 + 0.25f * w2) * ss(-0.5f, 0.2f, up)); c = c * (1 + 0.62f * one * (1 - 0.65f * low)); if (d.sr > 0.0185f) c = mix(c, d.srnd > 0.62f ? c * 1.55f : c * 0.50f, 0.7f * ss(-0.5f, 0.0f, up));
+    c = c * (1 + 0.26f * w2 + 0.22f * w3); c = mix(c, V{0.034f, 0.028f, 0.020f}, 0.55f * ss(0.38f, 0.62f, w3 + 0.25f * w2) * ss(-0.5f, 0.2f, up)); c = c * (1 + 0.44f * one * (1 - 0.65f * low)); if (d.sr > 0.0185f) c = mix(c, d.srnd > 0.62f ? c * 1.16f : c * 0.55f, 0.7f * ss(-0.5f, 0.0f, up));
     // ---- the head
     float lipw = 0, eyew = 0, browk = 0;
     if (head > 0.01f) {
@@ -91,7 +91,7 @@ static void rexPaint(Dab& d) {
         // The eye is to be found at a glance: the brow over it nearly black, paler hide behind and below it, then a thin dark rim that the iris burns in
         f = mix(f, V{0.0190f, 0.0165f, 0.0140f}, 0.80f * browk); const float pale = ss(0.215f, 0.115f, de + 0.035f * w2) * (1 - browk) * ss(0.60f, 0.40f, k.y); f = mix(f, V{0.225f, 0.150f, 0.082f}, 0.62f * pale);
         const float bar = ss(0.075f, 0.02f, segDist(k, {0.42f, 0.33f, 0.29f}, {0.20f, 0.08f, 0.33f}) - 0.012f + 0.05f * w2); f = mix(f, V{0.030f, 0.024f, 0.018f}, 0.70f * bar);       // a dark stripe from behind the eye down the cheek
-        f = f * (1 + 0.30f * w2 + 0.24f * w3) * (1 + 0.36f * one); f = mix(f, V{0.0125f, 0.0105f, 0.0090f}, 0.92f * eyew); f = mix(f, V{0.052f, 0.038f, 0.027f} * (1 + 0.5f * one), 0.60f * lipw); f = mix(f, V{0.0150f, 0.0130f, 0.0115f}, 0.85f * nostril); f = f * (1 + 0.16f * roof * w3); c = mix(c, f, head);
+        f = f * (1 + 0.30f * w2 + 0.24f * w3) * (1 + 0.36f * one); f = mix(f, V{0.0125f, 0.0105f, 0.0090f}, 0.92f * eyew); f = mix(f, V{0.052f, 0.038f, 0.027f} * (1 + 0.5f * one), 0.60f * lipw); f = mix(f, V{0.0150f, 0.0130f, 0.0115f}, 0.85f * nostril); f = f * (1 - 0.62f * ss(1.42f, 1.62f, lowj ? j.x + 0.06f : k0.x) * (lowj ? 0.55f : 1.f)); f = f * (1 + 0.16f * roof * w3); c = mix(c, f, head);       // (both tips are worn dark)
     }
     // ---- legs: darker toward the ground, then the dust and mud of it
     c = mix(c, V{0.060f, 0.046f, 0.032f} * (1 + 0.45f * w2 + 0.35f * w3 + 0.30f * one), 0.80f * low); if (arm > 0) c = mix(c, V{0.088f, 0.063f, 0.039f} * (1 + 0.25f * w3 + 0.3f * one), 0.7f * arm);
