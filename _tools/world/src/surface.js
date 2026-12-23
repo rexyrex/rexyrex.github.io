@@ -91,7 +91,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
 
         // The mountain's sides are streaked from the top down: what it threw out fell in one colour one time and another
         // the next, and everything that has moved since has moved downhill. (red: rusted cinder, buff: fine ash)
-        const veins = vec2(0).toVar(), tongue = vec3(0).toVar();
+        const veins = vec2(0).toVar(), tongue = vec3(0).toVar(), rim = float(0).toVar();
         If(volcanic.greaterThan(0.2).and(vDist.greaterThan(60.0)).and(vDist.lessThan(400.0)), () => {
             const way = atan(vOff.y, vOff.x).div(6.2831853).toConst(), lod = clamp(log2(dist.mul(0.0032)), 0.0, 6.0);
             const wide = texture(noiseTex, vec2(way.mul(7.0), vDist.div(330.0))).level(lod).toConst(), fine = texture(noiseTex, vec2(way.mul(19.0), vDist.div(170.0).add(0.3))).level(lod).toConst();
@@ -99,8 +99,8 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             tongue.assign(tongueN(vOff, vDist)); tongue.x.mulAssign(smoothstep(0.42, 0.7, volcanic));
             // (Down where lava or scree stopped, soil has gathered in it first and the wood has come back: its end is not an edge but islands of
             // green that close up. Cut off clean it would be a grey tongue put out into the trees.)
-            const lost = smoothstep(-0.07, 0.07, mix(smoothstep(225.0, 330.0, vDist), smoothstep(0.58, 0.98, tongue.z), step(0.01, tongue.x)).mul(0.95).sub(ns.r.mul(0.4).add(nm.b.mul(0.35)).add(nf.g.mul(0.25))).add(0.06)).toConst();
-            volcanic.mulAssign(float(1).sub(lost.mul(0.9))); veg.assign(mix(veg, max(veg, 0.5), lost)); tongue.x.mulAssign(float(1).sub(lost));
+            const lost = smoothstep(-0.05, 0.05, mix(smoothstep(225.0, 330.0, vDist), smoothstep(0.58, 0.98, tongue.z), step(0.01, tongue.x)).mul(0.95).sub(ns.r.mul(0.4).add(nm.b.mul(0.35)).add(nf.g.mul(0.25))).add(0.06)).toConst();
+            volcanic.mulAssign(float(1).sub(lost.mul(0.9))); veg.assign(mix(veg, max(veg, 0.5), lost)); tongue.x.mulAssign(float(1).sub(lost)); rim.assign(lost.mul(float(1).sub(lost)).mul(4.0));
         });
 
         // ---- the loose ground: how much of each material -------------------------------------------------
@@ -227,6 +227,8 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         const cinder = mix(mix(vec3(0.42, 0.385, 0.38), vec3(0.8, 0.47, 0.34), max(veins.x, smoothstep(76.0, 60.0, vDist).mul(smoothstep(0.35, 0.7, nm.r)))), vec3(1.02, 0.88, 0.72), veins.y.mul(0.8)).mul(mix(vec3(1.0), vec3(0.62, 0.66, 0.68), spent)).toConst();
         tint.assign(mix(tint, mix(cinder, mix(vec3(0.17, 0.162, 0.165), vec3(0.32, 0.24, 0.2), smoothstep(0.6, 1.0, abs(tongue.y)).mul(0.6)), tongue.x), ashen));
         tint.assign(mix(tint, vec3(0.92, 0.74, 0.54), trail.mul(float(1).sub(strata))));
+        // (half scree and half soil is damp earth between stones. Left as pale as dry gravel it would draw a line round every island.)
+        tint.mulAssign(mix(vec3(1.0), vec3(0.5, 0.47, 0.38), rim));
         // drier and damper, greener and browner, in patches wide enough to see from the air
         tint.mulAssign(mix(0.78, 1.2, nb.r.mul(0.6).add(nm.r.mul(0.4))));
         tint.mulAssign(mix(vec3(1.06, 1.0, 0.9), vec3(0.94, 1.02, 0.96), nm.r));
@@ -640,7 +642,8 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
                 const above = smoothstep(0.08, 0.34, dot(P.sub(cameraPosition), lie).negate().div(dist)).toConst();
                 const moss = smoothstep(0.32, 0.54, ns.b.mul(0.5).add(nf.r.mul(0.3)).add(nm.b.mul(0.2))).toConst(), grain = clamp(lum.div(0.045), 0.45, 1.9).toConst();
                 paint.assign(mix(vec3(0.046, 0.039, 0.017), vec3(0.036, 0.054, 0.012), moss).mul(grain).mul(lit)); roof.assign(wood.mul(0.8));
-                if (sunDir) {
+                face.assign(n);
+                if (sunDir && FULL) If(wood.greaterThan(0.04), () => {
                     const T = standing({ at: xz, way: P.sub(cameraPosition).div(dist).toConst(), lean: vec2(n0.x, n0.z).div(max(n0.y, 0.35)).negate().toConst(), sun: sunDir, px: across, rag: nf.rg.sub(0.5).mul(2.6).toConst(), layers: [
                         { side: 3.7, r: [0.13, 0.4], tall: 0.85, turned: 0.5, many: wood.mul(smoothstep(0.4, 0.6, thick).mul(0.7).add(0.25)), ragged: 0.8, blades: 13 },
                         { side: 1.6, r: [0.16, 0.42], tall: 0.75, turned: 2.0, many: wood.mul(smoothstep(0.34, 0.56, thick).mul(0.7).add(0.4)), ragged: 0.9, blades: 9 },
@@ -649,7 +652,13 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
                     paint.assign(mix(paint, leaf.mul(mix(vec3(0.85, 0.8, 1.6), vec3(1.15, 1.02, 2.2), own)).mul(mix(0.5, 1.15, smoothstep(0.0, 0.75, T.top))).mul(T.blade.mul(0.6).add(0.7)).mul(lit), k));
                     roof.assign(max(roof, k)); open.assign(mix(1.0, mix(0.6, 1.0, T.top), k)); face.assign(normalize(mix(n, T.n, k.mul(0.6))));
                     shade0.mulAssign(mix(1.0, T.shade, wood.mul(0.8)));
-                } else face.assign(n);
+                });
+                // (a phone has no time to look for them one by one: there they are clumps in the litter, green where a noise is high and dark on the side
+                // away from the light, small enough that they are not drawn out)
+                else if (sunDir) {
+                    const at = (o) => texture(noiseTex, xz.add(o).div(8.7)).level(clamp(log2(span.div(8.7)), 0.0, 3.0)).a, c = at(vec2(0.0)).toConst(), k = smoothstep(0.47, 0.56, c.add(thick.sub(0.5).mul(0.5)));
+                    paint.assign(mix(paint, leaf.mul(vec3(1.0, 0.94, 1.8)).mul(clamp(c.sub(at(vec2(sunDir.x, sunDir.z).mul(0.45))).mul(5.0).add(0.95), 0.45, 1.45)).mul(nf.g.mul(0.7).add(0.65)).mul(lit), k.mul(0.72)));
+                }
             });
             col.assign(mix(col, paint, roof)); ao.assign(mix(ao, open, roof)); rough.assign(mix(rough, 0.95, roof)); hgt.assign(mix(hgt, 0.5, roof));
             n.assign(normalize(mix(n, face, roof.mul(0.8))));
