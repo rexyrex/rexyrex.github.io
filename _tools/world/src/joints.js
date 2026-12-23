@@ -21,6 +21,15 @@ export function blockAt(x, z, seed) {
     return _b;
 }
 
+// No joint in the canyon's walls is plumb from top to foot: it wanders as it goes up. (a place and a height -> the place
+// its block is looked up at)
+const _w = [0, 0];
+export function wander(x, z, y) {
+    _w[0] = x + 0.62 * Math.sin(0.43 * y + 0.11 * z) + 0.24 * Math.sin(1.37 * y + 0.4 * x); _w[1] = z + 0.62 * Math.sin(0.39 * y - 0.12 * x + 2) + 0.24 * Math.sin(1.21 * y + 0.37 * z + 1);
+    return _w;
+}
+export const wanderN = (p, y) => p.add(vec2(sin(y.mul(0.43).add(p.y.mul(0.11))), sin(y.mul(0.39).sub(p.x.mul(0.12)).add(2.0))).mul(0.62)).add(vec2(sin(y.mul(1.37).add(p.x.mul(0.4))), sin(y.mul(1.21).add(p.y.mul(0.37)).add(1.0))).mul(0.24));
+
 const hashed = (x, y, s) => {
     let h = uint(x.toInt()).mul(uint(374761393)).add(uint(y.toInt()).mul(uint(668265263))).add(uint(s.toInt()).mul(uint(2147483647))).toVar();
     h.assign(h.bitXor(h.shiftRight(uint(13))).mul(uint(1274126177)));

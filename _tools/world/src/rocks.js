@@ -53,7 +53,7 @@ const RIM = [[-6.6, 0.1, 1.1], [-4.9, 0.1, 1.3], [-3.7, 0.6, 0.45], [-2.9, 0, 0.
 const LEDGE = [[306.4, 499, 0.9], [307.4, 495.8, 1.2], [306.6, 493.6, 0.7], [307.6, 491.2, 1.0], [306.8, 488.6, 1.3], [308, 486, 0.8]];
 
 // in the hollow below the canyon's stop, what has rolled down into it and stayed
-const HOLLOW = [[317.6, 489.2, 1.15], [313.4, 485.4, 0.7], [322.0, 485.4, 0.6], [311.2, 480.6, 0.55], [319.0, 479.0, 0.5]];
+const HOLLOW = [[317.6, 489.2, 1.0, true], [313.4, 485.4, 0.7], [322.0, 485.4, 0.6], [311.2, 480.6, 0.55], [319.0, 479.0, 0.5]];
 
 export async function loadRocks({ base = '/assets/island/ground/', size = 512 } = {}) {
     if (!size || typeof document === 'undefined') return null;
@@ -234,8 +234,9 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     // has broken up where it lies
     deal(2002);
     for (const [x, z, s] of LEDGE) { put(x, z, s, [SHAPE.block, SHAPE.slab, SHAPE.split], { anywhere: true, sink: 0.34, tumble: 0.25 }); for (let k = 0; k < 9; k++) put(x + 0.4 + rnd() * 2.6, z + (rnd() - 0.5) * 3.4, broken(0.12, 0.6), FRESH, { anywhere: true, sink: 0.3, tumble: 0.7 }); }
-    for (const [x, z, s] of HOLLOW) {
-        put(x, z, s, [SHAPE.block, SHAPE.slab, SHAPE.split], { anywhere: true, sink: 0.3, tumble: 0.4 });
+    for (const [x, z, s, old] of HOLLOW) {
+        // (the one nearest the lens has lain there longest: worn round, and half buried in what has washed up against it)
+        put(x, z, s, old ? [SHAPE.hump] : [SHAPE.block, SHAPE.slab, SHAPE.split], { anywhere: true, sink: old ? 0.52 : 0.4, tumble: old ? 0.15 : 0.4 });
         for (let k = 0; k < 14; k++) { const a = rnd() * 6.283, r = s * (0.8 + 2.6 * rnd() * rnd()); put(x + Math.cos(a) * r, z + Math.sin(a) * r, broken(0.07, 0.34), FRESH, { anywhere: true, sink: 0.35, tumble: 0.8 }); }
     }
     // The crater's rim, to both sides of whoever stands on it: the edge is always breaking off
@@ -287,6 +288,16 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         const t = 34 + 110 * rnd(), a = (rnd() - 0.35) * 1.3, c = Math.cos(a), q = Math.sin(a), x = p.cam[0] + (p.fwd[0] * c - p.fwd[1] * q) * t, z = p.cam[2] + (p.fwd[1] * c + p.fwd[0] * q) * t;
         if (island.strataAt(x, z) < 0.4 || island.heightAt(x, z) < 6 || island.slopeAt(x, z) < 0.04 || fbm2(x / 19 + 3, z / 19, 2) < -0.1) continue;
         cluster(x, z, broken(0.55, 2.6), 2, FRESH, { seen: true, sink: 0.34, tumble: 0.6 });
+    }
+    // and at the foot of every wall there what has come down it: great blocks where they stopped, and rubble of every size banked
+    // up against the rock behind them
+    for (const p of stops) if (p.id === 'log') for (let k = 0; k < 2600 * many; k++) {
+        deal(2008, k);
+        const t = 38 + 105 * rnd(), a = (rnd() - 0.42) * 1.25, c = Math.cos(a), q = Math.sin(a), x = p.cam[0] + (p.fwd[0] * c - p.fwd[1] * q) * t, z = p.cam[2] + (p.fwd[1] * c + p.fwd[0] * q) * t, h = island.heightAt(x, z);
+        if (island.strataAt(x, z) < 0.4 || h < 2.5 || island.slopeAt(x, z) > 0.32) continue;
+        let up = 0; for (let i = 0; i < 6; i++) up = Math.max(up, island.heightAt(x + Math.cos(i * 1.047) * 6, z + Math.sin(i * 1.047) * 6) - h);
+        if (up < 3.6 || fbm2(x / 13 + 8, z / 13, 2) < -0.12) continue;
+        if (rnd() < 0.3) cluster(x, z, broken(0.7, 3.2), 5, FRESH, { seen: true, sink: 0.36, tumble: 0.7 }); else put(x, z, broken(0.25, 1.1), FRESH, { seen: true, sink: 0.35, tumble: 0.8 });
     }
     // (and where the brow of the shelf breaks off, a piece of it)
     deal(2006);
