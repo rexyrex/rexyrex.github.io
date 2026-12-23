@@ -21,11 +21,16 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
     // nor may anything taller than the grass stand between a stop's camera and its animal
     const lines = stops.filter((p) => p.rex).map((p) => { const dx = p.rex.x - p.cam[0], dz = p.rex.z - p.cam[2], l = Math.hypot(dx, dz) || 1; return [p.cam[0], p.cam[2], dx / l, dz / l, l]; });
     const inWay = (x, z) => { for (const [cx, cz, dx, dz, l] of lines) { const px = x - cx, pz = z - cz, t = px * dx + pz * dz; if (t > -1 && t < l + 4 && Math.abs(px * dz - pz * dx) < 3.5 + t * 0.07) return true; } return false; };
-    const nearStop = (x, z) => { let d = 1e9; for (const p of stops) { const f = p.focus || p.site, q = Math.hypot(x - f.x, z - f.z); if (q < d) d = q; } return d; };
     const TALL = ['fir0', 'fir1', 'fir2'], LEAFY = ['ash', 'laurel', 'gnarl'], PALM = ['palm0', 'palm1', 'palm2'], FERN = ['fern0', 'fern1', 'fern2'], SHAPE = { fir0: 'conifer', fir1: 'conifer', fir2: 'conifer', ash: 'broadleaf', laurel: 'broadleaf', gnarl: 'broadleaf', palm0: 'palm', palm1: 'palm', palm2: 'palm', fern0: 'treeFern', fern1: 'treeFern', fern2: 'treeFern' };
     const stand = (x, z) => 0.5 + 0.5 * fbm2(x / 75 + 11, z / 75 - 4, 3);       // stands and glades
     const beachy = (x, z, h) => h < 9 && Math.hypot(x * 0.93, z * 1.04) > 640;
     const trees = [];
+
+    // The first picture anyone sees is framed by a few firs. They stand where they stand however densely the rest is
+    // planted, and the rest keeps its distance from them.
+    const FRAME = [['fir0', -511.5, 273.3, 1.24, 6.05], ['fir0', -530.4, 281.8, 1.09, 4.21], ['fir1', -519.8, 271.4, 1.2, 2.15], ['fir1', -521.8, 278.7, 0.76, 1.33], ['fir2', -461.4, 322.6, 0.62, 2.97], ['fir0', -466.1, 313.5, 0.57, 0.7], ['young0', -459.5, 328.7, 1.14, 3.55]];
+    const framed = (x, z) => FRAME.some((f) => Math.hypot(f[1] - x, f[2] - z) < 4.5);
+    for (const [name, x, z, s, yaw] of FRAME) { if (!grove.plants[name]) continue; const h = island.heightAt(x, z); add(name, x, h - 0.12, z, s, yaw, 0.45, 1, 0.37); if (SHAPE[name]) { if (sunlight) sunlight.addTree(x, z, SHAPE[name], H(name) * s, Rad(name) * s * 1.05); trees.push([x, h, z, Rad(name) * s, H(name) * s]); } }
 
     // ---- trees, over the whole island
     {
@@ -36,7 +41,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
             const veg = island.vegAt(x, z), patch = stand(x, z);
             if (veg < 0.12 || r1 > veg * (0.3 + 1.7 * sstep(0.25, 0.75, patch))) continue;
             const h = island.heightAt(x, z);
-            if (h < 1.5 || blocked(x, z, 2.5) || inVista(x, z) || nearCam(x, z, 24) || nearRex(x, z, 11) || behindRex(x, z) || island.strataAt(x, z) > 0.45) continue;
+            if (h < 1.5 || framed(x, z) || blocked(x, z, 2.5) || inVista(x, z) || nearCam(x, z, 24) || nearRex(x, z, 11) || behindRex(x, z) || island.strataAt(x, z) > 0.45) continue;
             const wet = island.wetAt(x, z); let pick;
             if (beachy(x, z, h)) pick = r2 < 0.7 ? PALM : LEAFY;
             else if (wet > 0.3) pick = r2 < 0.4 ? FERN : r2 < 0.62 ? PALM : LEAFY;
@@ -49,7 +54,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
             if (!dapple && H(name) * s > limit) { const low = [...FERN, 'young0', 'young1', 'bush0', 'gnarl'].filter((q) => H(q) * 0.7 < limit); if (!low.length) continue; name = low[Math.floor(r3 * 0.999 * low.length)]; s = Math.min(s0, limit / H(name)); if (s < 0.45) continue; }
             const tall = H(name) * s;
             if (sunlight && SHAPE[name]) sunlight.addTree(x, z, SHAPE[name], tall, Rad(name) * s * 1.05);
-            add(name, x, h - 0.12, z, s, r1 * 6.283 * 17 % 6.283, cl(0.5 + 0.9 * (r2 - 0.5) + 0.25 * (wet - 0.3), 0, 1), lerp(0.82, 1.14, r3 * 7 % 1), r4);
+            add(name, x, h - 0.12, z, s, r1 * 6.283 * 17 % 6.283, pick === PALM ? 0.75 + 0.25 * r2 : cl(0.5 + 0.9 * (r2 - 0.5) + 0.25 * (wet - 0.3), 0, 1), lerp(0.82, 1.14, r3 * 7 % 1) * (pick === PALM ? 0.8 : 1), r4);
             trees.push([x, h, z, Rad(name) * s, tall]);
         }
     }
@@ -61,7 +66,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
             const x = (i + rnd()) * step, z = (j + rnd()) * step, r1 = rnd(), r2 = rnd(), r3 = rnd(); if (Math.abs(x) > half - 20 || Math.abs(z) > half - 20) continue;
             const veg = island.vegAt(x, z); if (veg < 0.1) continue;
             const patch = stand(x, z), edge = sstep(0.1, 0.3, veg) * (1 - sstep(0.45, 0.85, veg)) + sstep(0.28, 0.42, patch) * (1 - sstep(0.5, 0.66, patch)), wood = veg * sstep(0.3, 0.7, patch);
-            if (r1 > 0.62 * edge + 0.22 * wood) continue;
+            if (r1 > 0.78 * edge + 0.34 * wood || framed(x, z)) continue;
             const h = island.heightAt(x, z); if (h < 1.0 || island.slopeAt(x, z) > 0.5 || island.strataAt(x, z) > 0.5 || island.volcanicAt(x, z) > 0.6 || island.trailAt(x, z) > 0.4) continue;
             if (blocked(x, z, 1.4) || nearCam(x, z, 11) || nearRex(x, z, 7) || behindRex(x, z)) continue;
             const wet = island.wetAt(x, z), dry = !beachy(x, z, h); let name = r2 < 0.2 && dry && wet < 0.4 ? 'young0' : r2 < 0.34 && dry && wet < 0.4 ? 'young1' : r2 < 0.56 ? 'bush0' : r2 < 0.78 ? 'bush1' : r2 < 0.9 ? 'bush2' : wet > 0.25 ? 'fern2' : 'cycad1';
