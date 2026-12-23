@@ -272,7 +272,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             // (and between them the wood keeps the wind off: there it is a mirror)
             blow.assign(blow.mul(high.mul(-0.7).add(1)).add(paw.mul(0.7)));
         });
-        const kA = open.mul(smoothstep(0.6, 9.0, depth).mul(0.9).add(0.1)).toConst(), kB = mix(blow.mul(0.26).add(paw.mul(0.3)), blow.mul(0.35).add(0.68), open).mul(smoothstep(0.05, 2.0, depth).mul(0.65).add(0.35)).toConst(), kC = blow.mul(mix(0.8, 1.0, open)).toConst();
+        const kA = open.mul(smoothstep(0.6, 9.0, depth).mul(0.9).add(0.1)).toConst(), kB = mix(blow.mul(0.26).add(paw.mul(0.3)), blow.mul(0.35).add(0.68), open).mul(smoothstep(0.05, 2.0, depth).mul(0.65).add(0.35)).toConst(), kC = blow.mul(mix(0.8, 1.0, open)).add(open.oneMinus().mul(0.09)).toConst();
         // From high up the long waves are still wider than a pixel, but the light they send back is that of the thousands of
         // small ones riding on them: they hardly show as slopes of their own, and what they were counts as roughness instead.
         // (Not low across the water: there one sees their flanks, one behind the other, as far as the eye can tell them apart.)
@@ -435,7 +435,10 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             // (what is left of the roughness is dealt out one facet a frame: over a few frames the image is drawn out
             // toward the eye, as reflections in ruffled water are)
             const g = quality.taa ? grain().toConst() : float(0.5), g2 = fract(g.mul(17.31).add(0.27));
-            const one = normalize(vec3(slope.negate().add(toward.mul(lean.add(g.add(g2).sub(1).mul(rough).mul(1.35)))), 1).xzy);
+            // Low over a lake the rings come straight at the eye and only draw an image out in height: its sides would stay as straight as
+            // the thing's own. It is the small ripples crossing them that shake those to and fro, the more the farther from its foot.
+            const beside = vec2(toward.y.negate(), toward.x).toConst(), shaken = dot(D.xy.add(B.xy), beside).mul(0.62).add(quality.taa ? g2.sub(0.5).mul(rough).mul(1.2) : 0).mul(open.oneMinus());
+            const one = normalize(vec3(slope.negate().add(toward.mul(lean.add(g.add(g2).sub(1).mul(rough).mul(1.35)))).add(beside.mul(shaken)), 1).xzy);
             const found = mirror(one, fract(g.mul(7.7))), m = found.at.toConst();
             const low = smoothstep(fine ? 420.0 : 120.0, fine ? 260.0 : 60.0, cameraPosition.y).toConst();
             // Ripples draw a mirrored thing out toward the eye, the farther it stands from the water that mirrors it the more:
