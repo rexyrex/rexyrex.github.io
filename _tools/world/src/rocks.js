@@ -442,7 +442,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     // a level is used up to so many times a rock's own size away
     const reach = quality.post >= 3 ? 0.88 : quality.post >= 2 ? 0.8 : 0.5;
     const stones = lay(scans, rocks, [20 * reach, 70 * reach, 460 * reach], [900, 2600, 9000], false);
-    const walls = crags.length ? lay(scans.crags, crags, FULL ? [9, 40, 420] : [4.5, 8.5, 110], [160, 1200, 1500], true) : null;
+    const walls = crags.length ? lay(scans.crags, crags, FULL ? [5.5, 15, 180] : [4.5, 8.5, 110], [160, 1200, 1500], true) : null;
     return { group, update: (camera) => { stones.update(camera); if (walls) walls.update(camera); }, clear, data: stones.data, crags, stats: { count: stones.count, levels: stones.levels, crags: crags.length / 16 } };
 
     // `list`: sixteen numbers a rock. `crag`: these are set into a cliff, and are part of it.
