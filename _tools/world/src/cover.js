@@ -11,6 +11,9 @@
 // The way of making a plant from nothing but its index (a ribbon bent along an
 // arc, its outline cut analytically, no texture) and of thinning a field with
 // distance by drawing fewer, wider plants is Noniv's Abyssal Garden kelp (MIT).
+//
+// Where the scanned plants have been loaded (plants.js) the same cloth is laid with real clumps instead: two
+// cloths, a small one of whole clumps round the lens and a wide one of light ones beyond it.
 import * as THREE from 'three/webgpu';
 import {
     Fn, attribute, uniform, texture, vec2, vec3, vec4, float, int, mix, max, min, abs, clamp, normalize, dot, pow, sin, cos, length, fract, step, saturate,
@@ -18,11 +21,13 @@ import {
 } from 'three/tsl';
 import { smoothstep, time, grain } from './tsl.js';
 import { mulberry32 } from './noise.js';
+import { LeafMaterial, qrot } from './grove.js';
 
-export function createCover({ island, quality, atmosphere, terrain, noiseTex, footprints }) {
+export function createCover({ grove = null, island, quality, atmosphere, terrain, noiseTex, footprints }) {
     const group = new THREE.Group(); group.name = 'cover';
     const amount = quality.blades;
     if (!amount) return { group, update() {}, stats: { blades: 0 } };
+    if (grove) return clumps({ grove, group, amount, island, quality, terrain, noiseTex, footprints });
 
     const B = amount >= 0.6 ? 46 : 36;               // side of the square that follows the camera
     const COUNT = Math.round(250000 * amount * (B * B) / (46 * 46));
@@ -171,4 +176,75 @@ export function createCover({ island, quality, atmosphere, terrain, noiseTex, fo
     };
 
     return { group, update, material: mat, stats: { blades: COUNT, tris: COUNT * ROWS * 2 } };
+}
+
+// ---- the scanned cover -----------------------------------------------------------
+function clumps({ grove, group, amount, island, quality, terrain, noiseTex, footprints }) {
+    const uEye = uniform(new THREE.Vector3()), windDir = vec2(0.92, 0.39), many = Math.sqrt(amount);
+    const s = attribute('seed', 'vec4'), aux = attribute('aux', 'vec4'), frame = attribute('frame', 'vec4');
+    const stats = { blades: 0, tris: 0 }, cloths = [];
+
+    // what grows: how many to the square metre, smallest and largest, how much it wants shade, how flat it lies
+    const NEAR = [['grass1', 1, 3.2, 0.7, 1.6, 0], ['grass2', 1, 2.6, 0.65, 1.4, 0], ['grass3', 1, 9, 0.45, 1.1, 0], ['grass4', 1, 12, 0.6, 1.5, 0], ['sedge1', 1, 0.5, 0.5, 0.9, 0.2], ['dock1', 1, 1.0, 0.6, 1.3, 0.35], ['dock2', 1, 1.0, 0.7, 1.4, 0.3], ['sword0', 1, 0.9, 0.5, 1.1, 0.8], ['herb1', 1, 0.7, 0.35, 0.8, 0.5], ['moss', 1, 2.6, 0.25, 1.2, 0.75], ['litter0', 0, 1.6, 0.5, 1.5, 0.9], ['litter1', 0, 1.6, 0.5, 1.5, 0.9]];
+    const FAR = [['grass3', 2, 8, 0.7, 1.5, 0], ['grass4', 2, 10, 0.9, 2.0, 0], ['sedge1', 2, 0.4, 0.55, 1.0, 0.2], ['dock1', 2, 0.8, 0.8, 1.6, 0.35], ['sword0', 2, 0.8, 0.6, 1.3, 0.8], ['litter0', 1, 0.7, 0.9, 1.9, 0.9]];
+
+    const material = (B, uMid, inner, uKind) => {
+        const m = new LeafMaterial({ side: THREE.DoubleSide });
+        const lo = uKind.x, hi = uKind.y, shade = uKind.z, flat = uKind.w;
+        const w = uMid.add(fract(s.xy.sub(uMid.div(B)).add(0.5)).sub(0.5).mul(B));
+        const h = terrain.groundHeight(w), A = texture(terrain.infoA, terrain.infoUV(w)).level(0), Bi = texture(terrain.infoB, terrain.infoUV(w)).level(0);
+        const nx = A.r.mul(2).sub(1), nz = A.g.mul(2).sub(1), ny = max(float(1).sub(nx.mul(nx)).sub(nz.mul(nz)), 0.05).sqrt(), slope = float(1).sub(ny);
+        const veg = A.b, volcanic = Bi.r, strata = Bi.g, trail = Bi.b, wet = Bi.a;
+        const patch = texture(noiseTex, w.mul(1 / 9.5)).level(0).r, fine = texture(noiseTex, w.mul(1 / 2.3)).level(0).g, other = texture(noiseTex, w.mul(1 / 5.3).add(0.37)).level(0).b;
+        // (the same ground as the painted cover's: soil grows it; sand, ash, bare rock, a beaten path and a steep bank do not)
+        const coast = smoothstep(540.0, 700.0, length(w.mul(vec2(0.93, 1.04))));
+        const sand = float(1).sub(smoothstep(2.6, 5.8, h.add(texture(noiseTex, w.mul(1 / 190)).level(0).r.sub(0.5).mul(2.2)))).mul(float(1).sub(strata.mul(0.6))).mul(coast);
+        const soil = smoothstep(0.0, 0.32, veg.add(patch.sub(0.5).mul(0.3))).mul(0.62).add(0.38)
+            .mul(float(1).sub(trail.mul(0.97))).mul(float(1).sub(strata.mul(0.62))).mul(float(1).sub(smoothstep(0.25, 0.7, volcanic)))
+            .mul(smoothstep(0.42, 0.2, slope)).mul(smoothstep(0.25, 0.9, h)).mul(float(1).sub(sand.mul(0.985)));
+        // Grass in drifts, shade plants where the wood is and between the drifts, so that the one thins where the other thickens
+        const drift = smoothstep(0.4, 0.6, patch.mul(0.55).add(fine.mul(0.45)).add(veg.mul(0.1))), under = smoothstep(0.36, 0.62, other.mul(0.7).add(fine.mul(0.3))).mul(veg.mul(0.8).add(0.25));
+        const want = mix(drift.mul(0.97).add(0.03), under, shade), taken = footprints.at(w, true).r;
+        const grow = soil.mul(want).mul(float(1).sub(smoothstep(0.15, 0.4, taken)));
+        const d = length(vec3(w.x, h, w.y).sub(uEye)), r = length(w.sub(uMid)), high = smoothstep(B * 0.6, B * 0.4, uEye.y.sub(h));
+        let on = smoothstep(B * 0.5, B * 0.4, r).mul(smoothstep(0.55, 1.5, d)).mul(high);
+        if (inner) { const [im, ib] = inner; on = on.mul(smoothstep(ib * 0.36, ib * 0.46, length(w.sub(im)))).mul(saturate(s.w.sub(smoothstep(B * 0.2, B * 0.85, d).mul(0.72)).mul(10))); }
+        const alive = step(s.z, grow).mul(step(0.004, on)), vOn = varying(on);
+        // a clump at the edge of its drift is a small one
+        const size = mix(lo, hi, fract(s.w.mul(17.3)).mul(0.6).add(saturate(grow.sub(s.z).mul(2.2)).mul(0.4))).mul(wet.mul(0.5).mul(float(1).sub(flat)).add(1));
+        const yaw = s.w.mul(61.7).add(s.z.mul(23)), c = cos(yaw), n = sin(yaw), rot = (v) => vec3(v.x.mul(c).add(v.z.mul(n)), v.y, v.z.mul(c).sub(v.x.mul(n)));
+        m.positionNode = Fn(() => {
+            const p = rot(positionGeometry.mul(size)), gust = texture(noiseTex, w.mul(1 / 120).add(windDir.mul(time.mul(0.025)))).level(0).r;
+            const wave = sin(dot(w, windDir).mul(0.42).sub(time.mul(1.5)).add(s.y.mul(2.4))).mul(0.5).add(0.5), blow = gust.mul(1.3).add(0.1).mul(wave.mul(0.75).add(0.25)).mul(p.y.max(0)).mul(p.y.max(0)).mul(0.55).mul(float(1).sub(flat));
+            // (it stands upright, on ground that slopes)
+            const lift = nx.mul(p.x).add(nz.mul(p.z)).div(ny).negate();
+            return vec3(w.x.add(p.x).add(windDir.x.mul(blow)), h.add(p.y).add(lift).sub(mix(0.025, -0.012, flat)), w.y.add(p.z).add(windDir.y.mul(blow))).mul(alive).add(vec3(w.x, h, w.y).mul(float(1).sub(alive)));
+        })();
+        const hue = fract(s.y.mul(37).add(s.z.mul(3))), tint = varying(mix(mix(vec3(0.82, 0.96, 0.92), vec3(1.22, 1.05, 0.72), saturate(hue.mul(0.6).add(patch.mul(0.6)).sub(wet.mul(0.5)))), vec3(2.6, 1.75, 0.95), strata.mul(0.8)).mul(fract(s.x.mul(91)).mul(0.3).add(0.85)));
+        // Lit as a field and not as a hundred thousand facets: mostly the sky above it, a little its own lean
+        const seen = grove.dress(m, { N: varying(rot(qrot(frame, vec3(0, 0, 1)))), T: varying(rot(qrot(frame, vec3(1, 0, 0)))), C: varying(vec3(nx, ny, nz).add(rot(attribute('crown', 'vec4').xyz).mul(0.35))), a: varying(vec4(aux.x.mul(0.62).add(0.38), aux.yzw)), tint, round: 0.55, gloss: 0.5 });
+        m.maskNode = seen.and(vOn.greaterThan(grain()));
+        return m;
+    };
+
+    const rnd = mulberry32(60606);
+    const cloth = (B, kinds, inner) => {
+        const uMid = uniform(new THREE.Vector2()), meshes = [];
+        for (const [name, lod, per, lo, hi, shade] of kinds) {
+            const plant = grove.plants[name]; if (!plant) continue; const src = plant.lods[lod].leaf || plant.lods[0].leaf; if (!src) continue;
+            const n = Math.round(per * B * B * amount), g = new THREE.InstancedBufferGeometry(), seed = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) seed[i] = rnd();
+            g.index = src.index; for (const k of Object.keys(src.attributes)) g.setAttribute(k, src.attributes[k]); g.setAttribute('seed', new THREE.InstancedBufferAttribute(seed, 4)); g.instanceCount = n;
+            const mesh = new THREE.Mesh(g, material(B, uMid, inner, uniform(new THREE.Vector4(lo, hi, shade, /moss|litter/.test(name) ? 1 : 0)))); mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.name = 'cover ' + name; group.add(mesh); meshes.push(mesh);
+            stats.blades += n; stats.tris += n * src.index.count / 3;
+        }
+        cloths.push({ B, uMid, meshes }); return [uMid, B];
+    };
+    const near = cloth(quality.name === 'medium' ? 12 : 18, NEAR, null); cloth(amount >= 0.6 ? 50 : 38, FAR, near);
+
+    const fwd = new THREE.Vector3();
+    const update = (camera) => {
+        const e = camera.position, up = e.y - Math.max(0, island.heightAt(e.x, e.z)); uEye.value.copy(e); camera.getWorldDirection(fwd); const fl = Math.hypot(fwd.x, fwd.z) || 1;
+        for (const c of cloths) { c.uMid.value.set(e.x + (fwd.x / fl) * c.B * 0.34, e.z + (fwd.z / fl) * c.B * 0.34); const on = up < c.B * 0.6; for (const m of c.meshes) m.visible = on; }
+    };
+    return { group, update, stats };
 }

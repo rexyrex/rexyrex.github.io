@@ -141,7 +141,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     await scenes.ready;
     // the low green over everything; it grows round whatever has been stood on the ground, so it comes last
     footprints.mask([props.group, scenes.group], [[SITES.contact.x, SITES.contact.z, 1.3]]);
-    const cover = createCover({ island, quality: flags.nocover ? { ...q, blades: 0 } : q, atmosphere, terrain, noiseTex, footprints });
+    const cover = createCover({ grove: flora.grove, island, quality: flags.nocover ? { ...q, blades: 0 } : q, atmosphere, terrain, noiseTex, footprints });
     scene.add(cover.group);
     // and what drifts in the air over it
     const motes = createMotes({ quality: q, atmosphere, sunlight, island });

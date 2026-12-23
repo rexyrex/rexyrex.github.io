@@ -15,19 +15,20 @@ import { smoothstep, time, grain } from './tsl.js';
 // A leaf is lit from both sides: what falls on the side one sees is scattered back, what falls on the other comes
 // through, greener and yellower than it went in. The second half is most of what makes a tree against the sun a tree.
 class LeafLight extends THREE.PhysicalLightingModel {
-    constructor(through, open) { super(); this.through = through; this.open = open; }
+    constructor(through, open, gloss) { super(); this.through = through; this.open = open; this.gloss = gloss; }
     direct(data, builder) {
-        const lightColor = data.lightColor.mul(this.open);
-        super.direct({ ...data, lightColor }, builder);
+        const lightColor = data.lightColor.mul(this.open), shine = vec3(0).toVar();
+        super.direct({ ...data, lightColor, reflectedLight: { ...data.reflectedLight, directSpecular: shine } }, builder);
+        data.reflectedLight.directSpecular.addAssign(shine.mul(this.gloss));
         data.reflectedLight.directDiffuse.addAssign(lightColor.mul(this.through).mul(saturate(normalView.dot(data.lightDirection).negate())).mul(1 / Math.PI));
     }
 }
-class LeafMaterial extends THREE.MeshStandardNodeMaterial {
-    constructor(p) { super(p); this.through = vec3(0); this.open = float(1); }
-    setupLightingModel() { return new LeafLight(this.through, this.open); }
+export class LeafMaterial extends THREE.MeshStandardNodeMaterial {
+    constructor(p) { super(p); this.through = vec3(0); this.open = float(1); this.gloss = float(1); }
+    setupLightingModel() { return new LeafLight(this.through, this.open, this.gloss); }
 }
 
-const qrot = (q, v) => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2));
+export const qrot = (q, v) => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2));
 const LEAFTINT = vec3(1.2, 1.42, 0.5);
 
 export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, windDir, group }) {
@@ -62,12 +63,10 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     const tint = varying(mix(vec3(0.86, 1.0, 0.98), vec3(1.2, 1.04, 0.74), saturate(iB.y.mul(0.65).add(patch.mul(0.5)).sub(0.08))).mul(iB.z));
 
     // ---- leaves
-    const leafMaterial = ({ from = null, to = null, last = false, lens = false, round = 0.35 }) => {
-        const m = new LeafMaterial({ side: THREE.DoubleSide }), fade = from || to ? fadeOf(from, to, last) : null, a = varying(aux);
-        const p = moved(aux.y, aux.z, aux.w);
-        m.positionNode = fade ? p.mul(step(0.0005, fade.on)).add(iA.xyz) : p.add(iA.xyz);
-        const tx = texture(tex.leaves, uv()).bias(bias), rl = texture(tex.relief, uv()).bias(bias);
-        const N = varying(rotY(qrot(frame, vec3(0, 0, 1)))), T = varying(rotY(qrot(frame, vec3(1, 0, 0)))), B = cross(N, T), C = varying(rotY(attribute('crown', 'vec4').xyz));
+    // How a scanned leaf takes the light, whoever draws it: N, T and C are its own normal, the direction along its
+    // picture and the way out of the crown; returns whether this pixel is leaf at all.
+    const dress = (m, { N, T, C, a, tint, round, gloss = 1 }) => {
+        const tx = texture(tex.leaves, uv()).bias(bias), rl = texture(tex.relief, uv()).bias(bias), B = cross(N, T);
         const nx = rl.r.mul(2).sub(1), ny = rl.g.mul(2).sub(1), nz = sqrt(max(float(1).sub(nx.mul(nx)).sub(ny.mul(ny)), 0.05));
         const Nw = normalize(normalize(T.mul(nx).add(B.mul(ny)).add(N.mul(nz))).mul(faceDirection).mul(1 - round).add(normalize(C).mul(round)));
         m.normalNode = Nw.transformDirection(cameraViewMatrix);
@@ -77,12 +76,18 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         const open = a.x.mul(mix(0.45, 1.0, rl.b));
         m.aoNode = open; m.open = mix(0.55, 1.0, smoothstep(0.02, 0.5, a.x)).mul(mix(0.75, 1.0, rl.b));
         m.through = col.mul(LEAFTINT).mul(rl.a);
-        m.roughnessNode = mix(float(0.72), float(0.52), rl.a); m.metalnessNode = float(0); m.envMapIntensity = 0.9;
+        m.roughnessNode = mix(float(0.75), float(0.56), rl.a); m.gloss = float(gloss); m.metalnessNode = float(0); m.envMapIntensity = 0.9;
         // Near by, an outline as sharp as the picture allows; far off, where a texel holds many leaves and the gaps
         // between them, as many of its samples as it has leaf in it. That is what keeps a crown from thinning out.
         const al = tx.a, sharp = saturate(al.sub(0.42).div(max(fwidth(al), 0.02)).add(0.5));
         const px = length(uv().mul(vec2(tex.leaves.image.width, tex.leaves.image.height)).fwidth()), far = saturate(px.sub(1).mul(0.6));
-        const seen = quality.taa ? mix(sharp, saturate(al.mul(1.25)), far).greaterThan(grain()) : al.mul(px.max(1).log2().mul(0.3).add(1)).greaterThan(0.4);
+        return quality.taa ? mix(sharp, saturate(al.mul(1.25)), far).greaterThan(grain()) : al.mul(px.max(1).log2().mul(0.3).add(1)).greaterThan(0.4);
+    };
+    const leafMaterial = ({ from = null, to = null, last = false, lens = false, round = 0.35, gloss = 1 }) => {
+        const m = new LeafMaterial({ side: THREE.DoubleSide }), fade = from || to ? fadeOf(from, to, last) : null, a = varying(aux);
+        const p = moved(aux.y, aux.z, aux.w);
+        m.positionNode = fade ? p.mul(step(0.0005, fade.on)).add(iA.xyz) : p.add(iA.xyz);
+        const seen = dress(m, { N: varying(rotY(qrot(frame, vec3(0, 0, 1)))), T: varying(rotY(qrot(frame, vec3(1, 0, 0)))), C: varying(rotY(attribute('crown', 'vec4').xyz)), a, tint, round, gloss });
         let mask = fade && fade.show ? seen.and(fade.show) : seen;
         if (lens) mask = mask.and(smoothstep(1.6, 7.0, length(positionWorld.sub(uEye))).greaterThan(grain()));
         m.maskNode = mask;
@@ -132,7 +137,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     };
     for (const c of Object.values(CLASS)) {
         c.to = c.to.map((d) => d * K); c.u = c.to.map((d) => uniform(d));
-        c.mats = c.to.map((_, l) => { const o = { from: l ? c.u[l - 1] : null, to: c.u[l], last: !c.far && l === c.to.length - 1, lens: c.lens && l === 0, round: c.round[l] }; return { leaf: leafMaterial(o), wood: woodMaterial(o) }; });
+        c.mats = c.to.map((_, l) => { const o = { from: l ? c.u[l - 1] : null, to: c.u[l], last: !c.far && l === c.to.length - 1, lens: c.lens && l === 0, round: c.round[l], gloss: [0.7, 0.45, 0.25][l] }; return { leaf: leafMaterial(o), wood: woodMaterial(o) }; });
     }
     const KINDS = {};
     const kind = (cls, ...names) => { for (const n of names) if (plants[n]) KINDS[n] = { name: n, cls: CLASS[cls], plant: plants[n], list: [], lods: [], shade: [] }; };
@@ -185,26 +190,29 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     const RINGS = [0.1, 0.6, 1.1], SIDES = 8;
     const bake = (renderer) => {
         const px = K >= 0.8 ? 8.6 : 4.6, W = K >= 0.8 ? 2048 : 1024, list = all.filter((k) => k.cls.far), frames = [];
-        // how much room each needs
-        let x = 0, y = 0, row = 0;
-        const sorted = list.slice().sort((a, b) => b.plant.h - a.plant.h);
-        for (const k of sorted) {
-            const g = k.plant.lods[0]; let R = 0, H = 0; for (const q of [g.leaf, g.wood]) if (q) { const p = q.attributes.position.array; for (let i = 0; i < p.length; i += 3) { R = Math.max(R, Math.hypot(p[i], p[i + 2])); H = Math.max(H, p[i + 1]); } }
-            R *= 1.02; H *= 1.01; k.far = { R, H, rings: [] };
+        // how much room each needs; the strips of eight go on shelves, the tallest first, each on the first with room left
+        const strips = [], shelves = []; let H = 0;
+        for (const k of list) {
+            const g = k.plant.lods[0]; let R = 0, T = 0; for (const q of [g.leaf, g.wood]) if (q) { const p = q.attributes.position.array; for (let i = 0; i < p.length; i += 3) { R = Math.max(R, Math.hypot(p[i], p[i + 2])); T = Math.max(T, p[i + 1]); } }
+            R *= 1.02; T *= 1.01; k.far = { R, H: T, rings: [] };
             RINGS.forEach((e, r) => {
-                const lo = -R * Math.sin(e) - 0.3, hi = H * Math.cos(e) + R * Math.sin(e), w = Math.max(24, Math.ceil(2 * R * px / 4) * 4), h = Math.max(24, Math.ceil((hi - lo) * px / 4) * 4);
-                if (x + w * SIDES > W) { x = 0; y += row; row = 0; }
-                k.far.rings.push([x, y, w, h, lo, hi]); for (let s = 0; s < SIDES; s++) frames.push([k, s, e, x + s * w, y, w, h, lo, hi]); x += w * SIDES; row = Math.max(row, h);
+                const lo = -R * Math.sin(e) - 0.3, hi = T * Math.cos(e) + R * Math.sin(e), q = Math.min(px, 250 / (hi - lo)), w = Math.max(24, Math.ceil(2 * R * q / 4) * 4), h = Math.max(24, Math.ceil((hi - lo) * q / 4) * 4);
+                strips.push({ k, r, e, w, h, lo, hi });
             });
         }
-        let H = 256; while (H < y + row) H += 256;
+        strips.sort((a, b) => b.h - a.h || b.w - a.w);
+        for (const s of strips) {
+            let f = shelves.find((f) => f.x + s.w * SIDES <= W); if (!f) { shelves.push(f = { x: 0, y: H }); H += s.h; }
+            s.k.far.rings[s.r] = [f.x, f.y, s.w, s.h, s.lo, s.hi]; for (let i = 0; i < SIDES; i++) frames.push([s.k, i, s.e, f.x + i * s.w, f.y, s.w, s.h, s.lo, s.hi]); f.x += s.w * SIDES;
+        }
+        H = Math.ceil(H / 256) * 256;
         const opt = { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.NoColorSpace };
         const color = new THREE.RenderTarget(W, H, opt), relief = new THREE.RenderTarget(W, H, opt), S = 4, big = 1024;
         const shot = new THREE.RenderTarget(big, big, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
         // the sitter, lit by nothing: its colours first, then which way it faces and how deep it lies
         const stage = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 400), flat = (o) => Object.assign(new THREE.MeshBasicNodeMaterial(o), { toneMapped: false, fog: false });
         const right = uniform(new THREE.Vector3()), up = uniform(new THREE.Vector3()), dirF = uniform(new THREE.Vector3());
-        const lx = texture(tex.leaves, uv()), rl = texture(tex.relief, uv()), cut = lx.a.greaterThan(0.36), a = varying(aux);
+        const lx = texture(tex.leaves, uv()), rl = texture(tex.relief, uv()), cut = lx.a.mul(1.2).greaterThan(interleavedGradientNoise(screenCoordinate.xy)), a = varying(aux);          // (as many of a pixel's sixteen samples as there is leaf in it)
         const lc = flat({ side: THREE.DoubleSide }); lc.positionNode = positionLocal; lc.maskNode = cut; lc.fragmentNode = vec4(lx.rgb, 1);
         const N = varying(qrot(frame, vec3(0, 0, 1))), T = varying(qrot(frame, vec3(1, 0, 0))), B = varying(qrot(frame, vec3(0, 1, 0))), C = varying(attribute('crown', 'vec4').xyz), nx = rl.r.mul(2).sub(1), ny = rl.g.mul(2).sub(1);
         const face = (n) => vec4(dot(n, right).mul(0.5).add(0.5), dot(n, up).mul(0.5).add(0.5), a.x.mul(mix(0.45, 1, rl.b)), 1);
@@ -216,7 +224,8 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         const leaf = new THREE.Mesh(new THREE.BufferGeometry(), lc), wood = new THREE.Mesh(new THREE.BufferGeometry(), wc); leaf.frustumCulled = wood.frustumCulled = false; stage.add(leaf, wood);
         // the print: sixteen samples of the shot to every pixel of it
         const wall = new THREE.Scene(), eye = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1), uUV = uniform(new THREE.Vector2()), uRoot = uniform(1), ink = flat({ depthTest: false, depthWrite: false });
-        const s0 = texture(shot.texture, uv().mul(uUV)).level(2), rgb = s0.rgb.div(max(s0.a, 0.02)); ink.fragmentNode = vec4(mix(rgb, sqrt(max(rgb, 0)), uRoot), s0.a); ink.blending = THREE.NoBlending;
+        // (a picture that was rendered is read from its top edge downwards)
+        const s0 = texture(shot.texture, vec2(uv().x.mul(uUV.x), float(1).sub(uv().y.mul(uUV.y)))).level(2), rgb = s0.rgb.div(max(s0.a, 0.02)); ink.fragmentNode = vec4(mix(rgb, sqrt(max(rgb, 0)), uRoot), s0.a); ink.blending = THREE.NoBlending;
         const print = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0), ink); print.frustumCulled = false; wall.add(print);
         const old = { rt: renderer.getRenderTarget(), auto: renderer.autoClear, color: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha() };
         renderer.autoClear = true; renderer.setClearColor(0x000000, 0);
@@ -253,7 +262,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
             const s = side.sub(floor(side.div(SIDES)).mul(SIDES)), az = s.mul(Math.PI * 2 / SIDES), e = select(ring.lessThan(0.5), float(RINGS[0]), select(ring.lessThan(1.5), float(RINGS[1]), float(RINGS[2])));
             const F = select(ring.lessThan(0.5), S1, select(ring.lessThan(1.5), S2, S3)), lo = S0.x.mul(sin(e)).negate().sub(0.3), hi = S0.y.mul(cos(e)).add(S0.x.mul(sin(e)));
             const w = az.sub(iB.x), r = vec3(sin(w), 0, cos(w).negate()), u = cross(vec3(cos(w).mul(cos(e)), sin(e), sin(w).mul(cos(e))), r), sx = dot(rel, r).div(S0.x).mul(0.5).add(0.5), sy = dot(rel, u).sub(lo).div(hi.sub(lo));
-            return varying(vec4(sx, sy, F.x.add(F.z.mul(s.add(sx))), F.y.add(F.w.mul(sy))));          // (where on the picture, and where in the atlas)
+            return varying(vec4(sx, sy, F.x.add(F.z.mul(s.add(sx))), F.y.add(F.w.mul(float(1).sub(sy)))));          // (where on the picture, and where in the atlas)
         };
         const a0 = spot(i0, e0), a1 = spot(i0.add(1), e0), b0 = spot(i0, e0.add(1)), b1 = spot(i0.add(1), e0.add(1));
         const g1 = grain(), g2 = fract(g1.mul(7.13).add(0.37)), g3 = fract(g1.mul(13.7).add(0.71));
@@ -267,12 +276,12 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         const col = tc.rgb.mul(tc.rgb).mul(tint); m.colorNode = vec4(col, 1); m.through = col.mul(LEAFTINT).mul(0.55); m.aoNode = tr.b;
         // out here no shadow map darkens the side turned from the sun, so the crown's own depth has to
         m.open = mix(0.3, 1.0, smoothstep(-0.35, 0.55, dot(nw, sunDir))).mul(mix(0.35, 1.0, smoothstep(0.1, 0.7, tr.b)));
-        m.roughnessNode = float(0.75); m.metalnessNode = float(0); m.envMapIntensity = 0.9;
+        m.roughnessNode = float(0.8); m.gloss = float(0.2); m.metalnessNode = float(0); m.envMapIntensity = 0.9;
         const cov = quality.taa ? saturate(tc.a.mul(1.12)).greaterThan(g1) : tc.a.greaterThan(0.4); m.maskNode = inside.and(cov).and(kIn.greaterThan(float(1).sub(fract(g1.mul(3.7).add(0.19)))));
         far.material = m;
         for (const k of list) {
             const g = new THREE.InstancedBufferGeometry(), f = k.far, c4 = (v) => new THREE.BufferAttribute(new Float32Array([...v, ...v, ...v, ...v]), 4); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
-            g.setAttribute('s0', c4([f.R, f.H, k.cls.to[2], 0])); f.rings.forEach((r, i) => g.setAttribute('s' + (i + 1), c4([r[0] / W, 1 - (r[1] + r[3]) / H, r[2] / W, r[3] / H])));
+            g.setAttribute('s0', c4([f.R, f.H, k.cls.to[2], 0])); f.rings.forEach((r, i) => g.setAttribute('s' + (i + 1), c4([r[0] / W, r[1] / H, r[2] / W, r[3] / H])));
             const A = new Float32Array(k.n * 4), Bq = new Float32Array(k.n * 4); for (let i = 0; i < k.n; i++) for (let j = 0; j < 4; j++) { A[i * 4 + j] = k.data[i * 8 + j]; Bq[i * 4 + j] = k.data[i * 8 + 4 + j]; }
             g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(Bq, 4)); g.instanceCount = k.n;
             const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.castShadow = false; mesh.receiveShadow = true; group.add(mesh); far.meshes.push(mesh); far.count += k.n;
@@ -322,7 +331,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     // one of everything in a row, for looking at the plants themselves
     const row = (x0, z0, dx, dz, ground) => { const out = []; let t = 0; for (const k of all) { const r = Math.max(0.6, k.plant.r); t += r * 1.1; const x = x0 + dx * t, z = z0 + dz * t; t += r * 1.1; out.push({ name: k.name, x, z, y: ground(x, z), h: k.plant.h, tris: k.plant.lods.map((l) => l.tris) }); } return out; };
     return {
-        row, KINDS, plants, add, build, update, stats, tex, leafMaterial, woodMaterial, get total() { return total; }, far,
+        row, KINDS, plants, dress, add, build, update, stats, tex, leafMaterial, woodMaterial, get total() { return total; }, far,
         start(renderer, shadowNode) { renderSystem = renderer.coordinateSystem; csm = shadowNode; if (built) bake(renderer); },
     };
 }

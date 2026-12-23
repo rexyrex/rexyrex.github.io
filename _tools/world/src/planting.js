@@ -18,6 +18,9 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
         for (const [cx, cz, R] of lit) { const dx = cx - x, dz = cz - z, along = dx * sx + dz * sz, off = Math.abs(dx * sz - dz * sx); if (along < -R || along > 75 || off > R + r) continue; const h = Math.max(0, along - R) / RUN + (off > R ? (off - R) * 0.5 : 0); if (h < best) best = h; }
         return best;
     };
+    // nor may anything taller than the grass stand between a stop's camera and its animal
+    const lines = stops.filter((p) => p.rex).map((p) => { const dx = p.rex.x - p.cam[0], dz = p.rex.z - p.cam[2], l = Math.hypot(dx, dz) || 1; return [p.cam[0], p.cam[2], dx / l, dz / l, l]; });
+    const inWay = (x, z) => { for (const [cx, cz, dx, dz, l] of lines) { const px = x - cx, pz = z - cz, t = px * dx + pz * dz; if (t > -1 && t < l + 4 && Math.abs(px * dz - pz * dx) < 3.5 + t * 0.07) return true; } return false; };
     const nearStop = (x, z) => { let d = 1e9; for (const p of stops) { const f = p.focus || p.site, q = Math.hypot(x - f.x, z - f.z); if (q < d) d = q; } return d; };
     const TALL = ['fir0', 'fir1', 'fir2'], LEAFY = ['ash', 'laurel', 'gnarl'], PALM = ['palm0', 'palm1', 'palm2'], FERN = ['fern0', 'fern1', 'fern2'], SHAPE = { fir0: 'conifer', fir1: 'conifer', fir2: 'conifer', ash: 'broadleaf', laurel: 'broadleaf', gnarl: 'broadleaf', palm0: 'palm', palm1: 'palm', palm2: 'palm', fern0: 'treeFern', fern1: 'treeFern', fern2: 'treeFern' };
     const stand = (x, z) => 0.5 + 0.5 * fbm2(x / 75 + 11, z / 75 - 4, 3);       // stands and glades
@@ -62,7 +65,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
             const h = island.heightAt(x, z); if (h < 1.0 || island.slopeAt(x, z) > 0.5 || island.strataAt(x, z) > 0.5 || island.volcanicAt(x, z) > 0.6 || island.trailAt(x, z) > 0.4) continue;
             if (blocked(x, z, 1.4) || nearCam(x, z, 11) || nearRex(x, z, 7) || behindRex(x, z)) continue;
             const wet = island.wetAt(x, z), dry = !beachy(x, z, h); let name = r2 < 0.2 && dry && wet < 0.4 ? 'young0' : r2 < 0.34 && dry && wet < 0.4 ? 'young1' : r2 < 0.56 ? 'bush0' : r2 < 0.78 ? 'bush1' : r2 < 0.9 ? 'bush2' : wet > 0.25 ? 'fern2' : 'cycad1';
-            let s = lerp(0.65, 1.4, r3); const limit = Math.min(tallest(x, z, 1.5) + 1.2, inVista(x, z) ? 1.3 : 99); if (H(name) * s > limit) { name = 'bush2'; s = Math.min(s, limit / H(name)); if (s < 0.4) continue; }
+            let s = lerp(0.65, 1.4, r3); const limit = Math.min(tallest(x, z, 1.5) + 1.2, inVista(x, z) ? 1.3 : 99, inWay(x, z) ? 0.7 : 99); if (H(name) * s > limit) { name = 'bush2'; s = Math.min(s, limit / H(name)); if (s < 0.45) continue; }
             add(name, x, h - 0.08, z, s, r1 * 313 % 6.283, cl(0.2 + 0.8 * r3, 0, 1), lerp(0.8, 1.1, r2 * 13 % 1), r3);
         }
     }
@@ -93,6 +96,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
         // what stands knee- to head-high: willow, money trees, cycads
         ring(3.1 / many, ZR + 15, (x, z) => {
             const veg = island.vegAt(x, z), wet = island.wetAt(x, z); if (rnd() > (0.07 + veg) * sstep(0.46, 0.7, patchy(x, z, 19)) * 0.85 * bare(x, z) || !ok(x, z, 0.5, 0.6) || nearCam(x, z, 8) || nearRex(x, z, 6.5) || behindRex(x, z)) return;
+            if (inWay(x, z)) return;
             const r = rnd(), low = tallest(x, z, 1) < 0.8 || inVista(x, z); if (r < 0.3) put(low ? 'cycad0' : pick(['cycad0', 'cycad0', 'cycad1'], rnd()), x, z, 0.65, 1.2, 0.05); else if (r < 0.62) put('willow' + Math.floor(rnd() * 3), x, z, 0.6, low ? 0.8 : 1.15); else if (r < 0.85) put(low ? 'money0' : 'money' + Math.floor(rnd() * 3), x, z, 0.7, 1.2); else put('bush2', x, z, 0.6, low ? 0.9 : 1.3, 0.05);
         });
         // weeds, sedges and single clumps between them
