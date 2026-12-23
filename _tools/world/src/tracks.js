@@ -2,7 +2,7 @@
 // end along the path. Two-legged hunters with three long toes, broad three-toed browsers, and the round
 // pans of something much heavier, each in its own stride, older ones half worn away under newer.
 import * as THREE from 'three/webgpu';
-import { Fn, texture, uniformArray, vec2, vec3, float, int, dot, clamp, select } from 'three/tsl';
+import { Fn, texture, uniformArray, vec2, vec3, float, int, dot, clamp, select, renderGroup } from 'three/tsl';
 import { mulberry32, perlin2, smoothstep as sstep } from './noise.js';
 import { TRAIL } from './island.js';
 
@@ -44,8 +44,8 @@ function paint() {
 // gives, for a spot on or beside the trail: the slope the prints add to the ground (x, z), and how deep in one it is, 0..1
 export function createTracks() {
     const tex = paint(); let run = 0;
-    const legs = uniformArray(TRAIL.slice(0, -1).map((a, i) => { const b = TRAIL[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); const v = new THREE.Vector4(a[0], a[1], (b[0] - a[0]) / l, (b[1] - a[1]) / l); return v; }));
-    const long = uniformArray(TRAIL.slice(0, -1).map((a, i) => { const b = TRAIL[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); const v = new THREE.Vector2(l, run); run += l; return v; }));
+    const legs = uniformArray(TRAIL.slice(0, -1).map((a, i) => { const b = TRAIL[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); const v = new THREE.Vector4(a[0], a[1], (b[0] - a[0]) / l, (b[1] - a[1]) / l); return v; })).setGroup(renderGroup);
+    const long = uniformArray(TRAIL.slice(0, -1).map((a, i) => { const b = TRAIL[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); const v = new THREE.Vector2(l, run); run += l; return v; })).setGroup(renderGroup);
     return Fn(([xz, dx, dy]) => {
         const best = float(1e9).toVar(), uv = vec2(0).toVar(), dir = vec2(1, 0).toVar();
         for (let i = 0; i < TRAIL.length - 1; i++) {

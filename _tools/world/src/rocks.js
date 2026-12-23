@@ -247,14 +247,14 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         const g = new THREE.InstancedBufferGeometry(), num = new Float32Array(tris * 9);
         for (let i = 0; i < tris * 3; i++) num[i * 3] = i;
         g.setAttribute('position', new THREE.BufferAttribute(num, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(tris * 9).fill(0.577), 3));
-        // (what is near enough for a level is a small part of all there is; the furthest level may have to hold every rock)
-        const room = l === 2 ? COUNT : Math.min(COUNT, l ? 2600 : 900), buf = new THREE.InstancedInterleavedBuffer(new Float32Array(room * 16), 16); buf.setUsage(THREE.DynamicDrawUsage);
+        // (what is near enough for a level is a small part of all there is)
+        const room = Math.min(COUNT, [900, 2600, 9000][l]), buf = new THREE.InstancedInterleavedBuffer(new Float32Array(room * 16), 16); buf.setUsage(THREE.DynamicDrawUsage);
         ['iA', 'iB', 'iC', 'iD'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)));
         g.instanceCount = 0; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
         const m = new THREE.Mesh(g, makeMaterial(l));
         m.frustumCulled = false; m.matrixAutoUpdate = false; m.receiveShadow = true; m.castShadow = l < 2;
         group.add(m);
-        return { m, g, buf, room, tris, from: l ? TO[l - 1] * 0.92 : 0, to: TO[l] * 1.08 };
+        return { m, g, buf, room, tris, range: { start: 0, count: 0 }, from: l ? TO[l - 1] * 0.92 : 0, to: TO[l] * 1.08 };
     });
 
     const last = new THREE.Vector3(1e9, 0, 0), STEPS = 1.5;
@@ -272,7 +272,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
                 const a = v.buf.array, k = v.g.instanceCount++ * 16; for (let j = 0; j < 16; j++) a[k + j] = data[o + j];
             }
         }
-        for (const v of levels) { v.m.visible = v.g.instanceCount > 0; v.buf.needsUpdate = true; }
+        for (const v of levels) { v.m.visible = v.g.instanceCount > 0; v.range.count = v.g.instanceCount * 16; v.buf.updateRanges[0] = v.range; v.buf.needsUpdate = v.m.visible; }
     };
     return { group, update, clear, data, stats: { count: COUNT, levels } };
 }

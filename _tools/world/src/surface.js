@@ -8,7 +8,7 @@
 import * as THREE from 'three/webgpu';
 import {
     Fn, If, uniformArray, texture, vec2, vec3, vec4, mat4, float, int, floor, fract, mix, max, min, abs, clamp, normalize, dot, pow, sqrt, exp, sin, cos, atan, sign,
-    positionWorld, cameraPosition, cameraViewMatrix, saturate, length, log2, step, dFdx, dFdy, select,
+    positionWorld, cameraPosition, cameraViewMatrix, saturate, length, log2, step, dFdx, dFdy, select, renderGroup,
 } from 'three/tsl';
 import { smoothstep } from './tsl.js';
 import { VOLCANO } from './island.js';
@@ -23,10 +23,12 @@ const DEEP = [0.035, 0.03, 0.04, 0.05, 0.022, 0.024, 0.035];
 // average reflectance of the rock layers, as written in assets/ground.py
 const MEAN = { rock: [0.195, 0.168, 0.140], strata: [0.290, 0.205, 0.132], basalt: [0.078, 0.071, 0.067] };
 
+// (tables that never change: one copy for everything drawn, not one for each mesh that wears the material)
+const shared = (list) => uniformArray(list).setGroup(renderGroup);
 // (a: foot, top, hardness; b: colour)
 const bedArray = (list) => ({
-    a: uniformArray(list.map((b, i) => new THREE.Vector4(b[0], list[i + 1] ? list[i + 1][0] : b[0] + 5, b[1], 0))),
-    b: uniformArray(list.map((b) => new THREE.Vector4(b[2], b[3], b[4], 0))),
+    a: shared(list.map((b, i) => new THREE.Vector4(b[0], list[i + 1] ? list[i + 1][0] : b[0] + 5, b[1], 0))),
+    b: shared(list.map((b) => new THREE.Vector4(b[2], b[3], b[4], 0))),
 });
 
 // `cliff`: null for the terrain, which finds its lie in the island's maps; for a carved cliff
@@ -34,7 +36,7 @@ const bedArray = (list) => ({
 export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, quality, footprints, uLava, sunDir = null, cliff = null }) {
     const FULL = quality.post >= 2, BIAS = quality.taa ? 0.62 : 1, tracks = cliff ? null : createTracks();
     // close by, the loose ground has depth: what lies lower is seen past what stands higher, and stones throw shade
-    const RELIEF = quality.post >= 2 && !!sunDir, deep = uniformArray(DEEP);
+    const RELIEF = quality.post >= 2 && !!sunDir, deep = shared(DEEP);
     const sed = bedArray(SEDIMENT), lav = bedArray(LAVA);
     const bedOf = (beds, y) => {
         const i = int(0).toVar();

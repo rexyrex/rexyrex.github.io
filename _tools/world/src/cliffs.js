@@ -16,7 +16,7 @@ import { clamp, lerp, smoothstep, perlin2, fbm2, ridged2, hash2 } from './noise.
 import { SEDIMENT, LAVA, BEND, bedAt } from './beds.js';
 import { sampleWrap } from './textures.js';
 
-const HALF = WORLD / 2, SIDE = 24, TILE = 3;  // metres along the side of a chunk; chunks along the side of a mesh
+const HALF = WORLD / 2, SIDE = 24, TILE = 5;  // metres along the side of a chunk; chunks along the side of a mesh
 const REACH = 3.4;                           // the furthest a carving moves the face, metres
 
 // ---- how each kind of rock is carved ---------------------------------------------------------------------
@@ -137,7 +137,7 @@ export function carveCliffs({ island, noiseTex, places, quality }) {
     const countAt = (x0, z0) => {
         const x = x0 + SIDE / 2, z = z0 + SIDE / 2, y = lin(H, x, z); let d = 1e9;
         for (const e of eyes) if (Math.hypot(x - e.x, z - e.z) < e.reach) d = Math.min(d, Math.hypot(x - e.at[0], y - e.at[1], z - e.at[2]) - SIDE * 0.7);
-        return Math.max(6, Math.round((d < 45 ? 34 : d < 110 ? 24 : d < 230 ? 16 : d < 420 ? 11 : 7) / scale));
+        return Math.max(6, Math.round((d < 45 ? 34 : d < 110 ? 24 : d < 230 ? 15 : d < 420 ? 10 : 6) / scale));
     };
     const tiles = new Map();
     let tris = 0;
