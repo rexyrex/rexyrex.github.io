@@ -8,7 +8,7 @@ import * as THREE from 'three/webgpu';
 import { positionWorld } from 'three/tsl';
 import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import { TIERS, ORDER } from './quality.js';
-import { createIsland, SITES, WORLD } from './island.js';
+import { createIsland, SITES, WORLD, VOLCANO } from './island.js';
 import { makeRockTexture, makeGroundTexture, makeNoiseTexture, makeWaterTexture } from './textures.js';
 import { createAtmosphere } from './atmosphere.js';
 import { createTerrain, layRelief } from './terrain.js';
@@ -165,7 +165,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     scene.add(motes.group);
 
     const director = createDirector({ camera, places, island, onStop: (i, instant) => { fauna.setRex(i); onStop(i, places[i].id, instant); } });
-    const post = usePost ? createPost({ renderer, scene, camera, quality: q, atmosphere, sunlight, director }) : null;
+    const post = usePost ? createPost({ renderer, scene, camera, quality: q, atmosphere, sunlight, director, heat: props.lava ? { x: VOLCANO.x, y: props.lava.y, z: VOLCANO.z } : null }) : null;
 
     // ---- frame
     let width = 0, height = 0, pixelScale = 1, manual = null;

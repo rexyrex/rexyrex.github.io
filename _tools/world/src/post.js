@@ -5,7 +5,8 @@
 //     +  sunbeams                   sunlight scattered by the haze, marched through the same
 //                                   shadows and flecks the ground is lit by (half size, then
 //                                   blurred and enlarged without crossing depth edges)
-//     ~  depth of field             a lens that is focused on what the stop is about
+//     ~  depth of field             a lens that is focused on what the stop is about, and hot air over the lava
+//                                   that bends what is seen through it
 //     +  glare                      a little of the blurred picture laid over itself: no threshold,
 //                                   so the sun, the lava and a glint glow and the rest only softens
 //     grade, film curve, and in display space a vignette, an S-curve and dither
@@ -26,7 +27,7 @@ import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
 
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
 
-export function createPost({ renderer, scene, camera, quality, atmosphere, sunlight, director = null }) {
+export function createPost({ renderer, scene, camera, quality, atmosphere, sunlight, director = null, heat = null }) {
     const pipeline = new THREE.RenderPipeline(renderer);
     // (gathered over time, the scene is drawn once a pixel, or less: `scale` of the finished picture's size)
     let scale = quality.taa ? quality.taa : 1;
@@ -161,6 +162,7 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
     }
 
     // ---- depth of field
+    const uHeat = uniform(new THREE.Vector4(0, 0, 0, 0));       // the middle of the lava, and how hot the air over it is
     const uFocus = uniform(new THREE.Vector2(1 / 400, 0.0));     // 1 / distance in focus, aperture
     let image = lit, dofBlur = null;
     if (quality.dof) {
@@ -187,8 +189,21 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
         })(), null, null, { resolutionScale: 0.5, depthBuffer: false });
         dofBlur = blurred;
         image = Fn(() => {
-            const c = base.sample(screenUV);
-            return mix(c.rgb, blurred.sample(screenUV).rgb, smoothstep(0.0007, 0.0026, c.a));
+            const at = screenUV.toVar();
+            // hot air: how much of it lies between the lens and what is seen, from three looks along the way, and
+            // a slow boil anchored to the place the light crosses it. Away from the crater nothing of this is run.
+            If(uHeat.w.greaterThan(0.001), () => {
+                const dir = rayOf(screenUV).toConst(), far = min(reach(screenUV, dir), 260.0).toConst(), hot = float(0).toVar();
+                for (const k of [0.3, 0.55, 0.8]) {
+                    const p = uEye.add(dir.mul(far.mul(k))).toConst(), d = p.sub(uHeat.xyz).toConst();
+                    hot.addAssign(smoothstep(62.0, 30.0, length(d.xz)).mul(exp(max(d.y, 0).mul(-0.045))));
+                }
+                const p = uEye.add(dir.mul(far.mul(0.6))).toConst(), u = p.y.mul(0.62).sub(time.mul(3.1)).toConst(), v = p.x.add(p.z).mul(0.5).toConst();
+                const bend = vec2(sin(v.mul(1.3).add(sin(u.mul(0.9)).mul(1.7))).mul(sin(u.add(sin(v.mul(0.7)).mul(1.9)))), sin(u.mul(1.6).add(sin(v.mul(1.1)).mul(1.4))).mul(0.6));
+                at.addAssign(bend.mul(hot).mul(uHeat.w).mul(vec2(0.00042, 0.0005)).mul(smoothstep(25.0, 90.0, far)));
+            });
+            const c = base.sample(at);
+            return mix(c.rgb, blurred.sample(at).rgb, smoothstep(0.0007, 0.0026, c.a));
         })();
     }
 
@@ -240,6 +255,7 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
         // (where the light is not the sun's, or the sun is right at the picture's edge, the stop says what the
         // exposure is: the same crater must not turn pale because a phone tips the sun out of the frame)
         const want = (settled && lens(director.stop)[3]) || (1 - 0.5 * Math.min(1, Math.max(0, (facing - 0.35) / 0.55)) * onScreen) * (1 + 1.0 * (1 - shade)) * Math.pow(2, stopEv);
+        if (heat) uHeat.value.set(heat.x, heat.y, heat.z, Math.max(0, 1 - Math.max(0, Math.hypot(camera.position.x - heat.x, camera.position.z - heat.z) - 90) / 60));
         uExposure.value += (want - uExposure.value) * 0.06;
         // the lens pulls focus to the stop it has arrived at, and opens up; in flight it sees everything sharp
         if (quality.dof && director) {
