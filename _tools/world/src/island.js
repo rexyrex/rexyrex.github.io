@@ -407,8 +407,24 @@ export function createIsland(N = 1024) {
         for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const o = j * W + i, q = (j + j0) * N + i + i0; if (k[o] > 0) height[q] = lerp(height[q], benched(H[o]), k[o]); }
     };
 
+    // Off the coast sand lies against whatever stands on the sea's bed, and falls away from the brow of a reef or a bar no steeper
+    // than moving water leaves it. (Whoever looks down on the sea at a low angle does not see behind a steeper brow, and
+    // the colour of the water would change along a line there.) The stacks go down as steep as they come up.
+    const silt = () => {
+        const falls = new Float32Array(N * N), side = cell * Math.SQRT2;
+        for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
+            const o = j * N + i, x = i * cell - half, z = j * cell - half; if (height[o] > -1 || x * x + z * z < 560 * 560) continue;
+            let near = 1e9; for (const [sx, sz, r] of STACKS) near = Math.min(near, Math.hypot(x - sx, z - sz) - r);
+            falls[o] = lerp(1.1, 0.17 + 0.07 * perlin2(x / 23, z / 23), smoothstep(8, 40, near));
+        }
+        const from = (o, q, d) => { const v = Math.min(height[q], -1) - falls[o] * d; if (v > height[o]) height[o] = v; };
+        for (let pass = 0; pass < 2; pass++) {
+            for (let o = N; o < N * N - N; o++) if (falls[o]) { from(o, o - 1, cell); from(o, o - N, cell); from(o, o - N - 1, side); from(o, o - N + 1, side); }
+            for (let o = N * N - N - 1; o > N; o--) if (falls[o]) { from(o, o + 1, cell); from(o, o + N, cell); from(o, o + N + 1, side); from(o, o + N - 1, side); }
+        }
+    };
     island.finish = () => {
-        drain(); rain();
+        drain(); rain(); silt();
         const A = new Uint8Array(N * N * 4), B = new Uint8Array(N * N * 4);
         // blurred height for large-scale occlusion (two box blurs)
         const blur = boxBlur(boxBlur(height, N, 7), N, 7);
