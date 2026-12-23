@@ -37,8 +37,9 @@ export function createStump({ x, z, top, machine, mug, radius = 2.25, island, te
         // the bark's own plates and furrows, standing out of the trunk
         const u = i / NA * Math.round((2 * Math.PI * radius) / TILE), t = (top - y0) / TILE, h = surf.kit ? surf.kit.height(BARK, u, t) : 0.5 + 0.5 * perlin3(a * 14, y0 * 1.3, 2);
         r += (h - 0.55) * 0.13 * ss(0, 0.05, v) * ss(1, 0.86, v) + 0.05 * fbm3(c * 2.4, y0 * 0.9, s * 2.4, 3);
-        const lip = j === 0 ? -0.02 - 0.05 * Math.max(0, perlin3(a * 9, 0.3, 4)) : 0;
-        side.p.push(x + c * (r - (j === 0 ? 0.03 : 0)), y0 + lip, z + s * (r - (j === 0 ? 0.03 : 0))); side.uv.push(u, t); side.w.push(v, h, 0, y0 - gr);
+        // (the saw tore the bark where it came out of it: there it is broken off below the cut, a hand deep in places)
+        const bit = j === 0 ? ss(0.0, 0.42, perlin3(c * 4.1, 0.3, s * 4.1) * 0.7 + perlin3(c * 13, 4.4, s * 13) * 0.55) : 0, lip = j === 0 ? -0.012 - 0.022 * Math.max(0, perlin3(a * 31, 0.3, 4)) - 0.07 * bit : 0, bite = j === 0 ? 0.02 + 0.075 * bit : 0;
+        side.p.push(x + c * (r - bite), y0 + lip, z + s * (r - bite)); side.uv.push(u, t); side.w.push(v, h, 0, y0 - gr);
     }
     for (let j = 0; j < NV; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + NA + 1; side.idx.push(a, a + 1, b, b, a + 1, b + 1); }
     side.n = normals(side.p, side.idx);
@@ -46,7 +47,7 @@ export function createStump({ x, z, top, machine, mug, radius = 2.25, island, te
     for (let j = 0; j <= NV; j++) { const a = j * (NA + 1) * 3, b = a + NA * 3; for (let k = 0; k < 3; k++) side.n[a + k] = side.n[b + k] = (side.n[a + k] + side.n[b + k]) / 2; }
     // the sawn face: hollowed a hair toward the middle, where it has dried more
     for (let j = 0; j <= NR; j++) for (let i = 0; i <= NA; i++) {
-        const a = (i / NA) * Math.PI * 2, f = j / NR, r0 = Math.hypot(side.p[i * 3] - x, side.p[i * 3 + 2] - z), r = f * r0;
+        const a = (i / NA) * Math.PI * 2, f = j === NR ? 1 : (j / (NR - 1)) * 0.965, r0 = Math.hypot(side.p[i * 3] - x, side.p[i * 3 + 2] - z), r = f * r0;
         face.p.push(x + Math.cos(a) * r, j === NR ? side.p[i * 3 + 1] : top - 0.012 * (1 - f * f) - 0.02 * ss(0.955, 1, f), z + Math.sin(a) * r); face.uv.push(0.5 + 0.485 * f * Math.cos(a), 0.5 + 0.485 * f * Math.sin(a)); face.w.push(0, 0.5, 1, 9);
     }
     for (let j = 0; j < NR; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + NA + 1; face.idx.push(a, a + 1, b, b, a + 1, b + 1); }
@@ -59,9 +60,11 @@ export function createStump({ x, z, top, machine, mug, radius = 2.25, island, te
     // bark, greyer and paler where it has weathered, green on the side away from the sun and on the roots
     const b = surf.along(BARK, at, U, V);
     const shade = dot(n0, atmosphere.uSunDir).mul(-0.5).add(0.5);
-    const barkRgb = mix(b.rgb.mul(1.15), pattern(b.rgb, BARK).mul(vec3(0.115, 0.1, 0.078)), smoothstep(0.35, 0.75, big.r)).mul(mix(0.45, 1.15, b.h)).mul(mix(1.0, 0.7, smoothstep(0.72, 1.0, sw.x)));
+    // (how light it is and not each colour by itself: what is grey in the picture would come out blue)
+    const worn = dot(b.rgb, vec3(0.3, 0.59, 0.11)).div(0.0755);
+    const barkRgb = mix(b.rgb.mul(1.15), vec3(0.128, 0.097, 0.064).mul(worn), smoothstep(0.35, 0.75, big.r)).mul(mix(0.45, 1.15, b.h)).mul(mix(1.0, 0.7, smoothstep(0.72, 1.0, sw.x)));
     const lich = surf.around(LICHEN, P, n0, 0.7), ms = surf.around(MOSS, P, n0, 1.7);
-    let bark = over({ rgb: barkRgb, h: b.h, bend: b.bend }, { ...lich, rgb: lich.rgb.mul(vec3(0.95, 1.0, 1.0)) }, smoothstep(0.62, 0.95, big.g.mul(0.6).add(mid.r.mul(0.5))).mul(0.6));
+    let bark = over({ rgb: barkRgb, h: b.h, bend: b.bend }, { ...lich, rgb: lich.rgb.mul(vec3(0.92, 0.94, 0.86)) }, smoothstep(0.62, 0.95, big.g.mul(0.6).add(mid.r.mul(0.5))).mul(0.6));
     // moss: in cushions, first in the furrows and along the backs of the roots, most of it on the side away from the sun
     const cush = texture(noiseTex, at.mul(vec2(0.9, 0.7))), tuft = texture(noiseTex, P.xz.mul(2.3).add(P.yy.mul(vec2(1.7, 1.3)))).g, off = sw.w;
     const damp = shade.mul(0.34).add(max(n0.y, 0).mul(0.2)).add(smoothstep(0.55, 0.95, sw.x).mul(0.12)).add(big.g.sub(0.5).mul(0.5)).add(b.h.sub(0.5).mul(-0.42));
@@ -70,6 +73,9 @@ export function createStump({ x, z, top, machine, mug, radius = 2.25, island, te
     // where it goes into the ground: earth splashed and crept up it unevenly, and the last of the light lost in the crease
     const er = surf.around(EARTH, P, n0, 0.8), soil = smoothstep(0.1, -0.02, off.add(mid.r.sub(0.5).mul(0.3)).add(b.h.sub(0.5).mul(0.2)).add(tuft.sub(0.5).mul(0.12)));
     bark = over(bark, { ...er, rgb: er.rgb.mul(vec3(0.17, 0.165, 0.15)) }, soil.mul(0.9)); bark.rgb = bark.rgb.mul(smoothstep(-0.05, 0.3, off.add(mid.g.sub(0.5).mul(0.16))).mul(0.66).add(0.34));
+    // at the cut it is broken: red-brown and fibrous in the break, and no moss on it yet
+    const torn = smoothstep(0.1, 0.02, float(top).sub(P.y).add(mid.r.sub(0.5).mul(0.07)).add(b.h.sub(0.5).mul(0.05)));
+    bark.rgb = mix(bark.rgb, vec3(0.08, 0.048, 0.029).mul(b.h.mul(1.1).add(0.35)), torn.mul(0.85));
     // the sawn face
     let cut;
     if (surf.kit) { const c = texture(surf.kit.sawn.c, at).bias(-0.6), l = texture(surf.kit.sawn.n, at).bias(-0.6).rg.mul(2).sub(1); cut = { rgb: c.rgb, bend: vec3(l.x, 0, l.y).mul(0.9) }; }
@@ -81,7 +87,11 @@ export function createStump({ x, z, top, machine, mug, radius = 2.25, island, te
     const ring = smoothstep(0.02, 0.004, abs(length(cup.sub(vec2(mug.ring[0], mug.ring[1]))).sub(0.272).add(mid.b.sub(0.5).mul(0.02)))).mul(smoothstep(0.35, 0.6, texture(noiseTex, cup.mul(0.9)).r));
     const cutRgb = cut.rgb.mul(mix(vec3(1.0), vec3(0.66, 0.7, 0.74), stale)).mul(mix(0.82, 1.08, mid.g)).mul(press).mul(mix(vec3(1), vec3(0.5, 0.4, 0.33), ring));
     const topMoss = smoothstep(0.78, 0.97, rr.add(mid.r.sub(0.5).mul(0.5))).mul(smoothstep(0.45, 0.62, big.r)), top2 = over({ rgb: cutRgb, h: float(0.5), bend: cut.bend }, { ...ms, rgb: ms.rgb.mul(0.8) }, topMoss);
-    m.colorNode = mix(bark.rgb, top2.rgb, isTop); m.roughnessNode = mix(float(0.93), float(0.74), isTop);
+    // Round the wood runs the bark's own thickness, sawn through: dark, crumbling, two fingers wide here and four there, parted
+    // from the wood by a crack where it has dried and shrunk
+    const thick = float(0.93).sub(mid.g.sub(0.5).mul(0.03)).sub(tuft.sub(0.5).mul(0.03)), band = smoothstep(-0.004, 0.004, rr.sub(thick)).mul(isTop), parted = smoothstep(0.012, 0.0, abs(rr.sub(thick))).mul(isTop);
+    const sawn = mix(top2.rgb, vec3(0.07, 0.045, 0.029).mul(tuft.mul(1.3).add(0.25)), band.mul(0.92)).mul(parted.mul(0.75).oneMinus());
+    m.colorNode = mix(bark.rgb, sawn, isTop); m.roughnessNode = mix(float(0.93), float(0.74), isTop);
     m.normalNode = toView(bent(n0, mix(bark.bend, top2.bend, isTop), 1.0));
     const mesh = new THREE.Mesh(o.geometry(), m); mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'stump'; mesh.userData.footprint = false;
     // (its end in the ground is ragged: crumbs of soil lie over the last of it)
@@ -132,9 +142,9 @@ export function createLaptop({ surf, noiseTex, quality, atmosphere, beast, apps,
     const glass = slab(Wd, LH, R, [[-0.007, 0, 0, 1]], { steps: st }); all.add(glass, tilt, { pt: 3, uv: glass.uv });
 
     // the picture: four screens in one sheet, cross-faded
-    const scv = document.createElement('canvas'); paintScreens(scv, apps, icons);
+    const scv = document.createElement('canvas'); paintScreens(scv, apps, icons, quality.post < 2);
     const screenTex = new THREE.CanvasTexture(scv); screenTex.flipY = false; screenTex.colorSpace = THREE.SRGBColorSpace; screenTex.generateMipmaps = true; screenTex.minFilter = THREE.LinearMipmapLinearFilter; screenTex.anisotropy = 8;
-    let repaint = 0; onIcon.push(() => { clearTimeout(repaint); repaint = setTimeout(() => { paintScreens(scv, apps, icons); screenTex.needsUpdate = true; }, 60); });
+    let repaint = 0; onIcon.push(() => { clearTimeout(repaint); repaint = setTimeout(() => { paintScreens(scv, apps, icons, quality.post < 2); screenTex.needsUpdate = true; }, 60); });
     const uScreen = uniform(new THREE.Vector3(0, 1, 0));                    // showing, coming, how far along
 
     const m = new THREE.MeshStandardNodeMaterial(), pt = attribute('pt', 'float'), at = attribute('uv', 'vec2');
