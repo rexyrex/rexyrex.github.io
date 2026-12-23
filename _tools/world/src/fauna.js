@@ -10,7 +10,7 @@
 // Model space: +x is forward (nose), +y up, +z the animal's left. Metres.
 import * as THREE from 'three/webgpu';
 import {
-    Fn, texture, vec2, vec3, float, mix, max, abs, normalize, dot, cross, sin, cos, sqrt, atan, step, length, dFdx, dFdy,
+    Fn, texture, uniform, vec2, vec3, float, mix, max, abs, normalize, dot, cross, sin, cos, sqrt, atan, step, length, dFdx, dFdy,
     positionGeometry, normalGeometry, positionView, normalView, positionWorld, normalWorld, normalWorldGeometry, attribute, uv,
 } from 'three/tsl';
 import { smoothstep } from './tsl.js';
@@ -18,7 +18,7 @@ import { movesOnBones } from './motion.js';
 import { mulberry32, clamp as cl, lerp, smoothstep as sstep } from './noise.js';
 import { createFlock, wingStroke } from './pterosaur.js';
 import { air, buildBody, geometryOf, setFineness } from './bodies.js';
-import { createPrints } from './prints.js';
+import { createPrints, drawnLand } from './prints.js';
 import { rexSetup, rexMove, herdSetup, herdMove, MOOD, rexStance } from './gait.js';
 
 const norm3 = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
@@ -865,7 +865,7 @@ class Animal {
         const d = species.def;
         const bm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
         const r = length(uv().sub(0.5).mul(2.0));
-        bm.colorNode = vec3(0.0); bm.opacityNode = smoothstep(1.0, 0.1, r).mul(0.2);
+        bm.colorNode = vec3(0.0); this.deep = uniform(0.2); bm.opacityNode = smoothstep(1.0, 0.1, r).mul(this.deep);
         const bg = new THREE.PlaneGeometry(d.len * 0.5 * scale, d.len * 0.17 * scale); bg.rotateX(-Math.PI / 2);
         this.blob = new THREE.Mesh(bg, bm); this.blob.renderOrder = 5;
     }
@@ -1040,12 +1040,23 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
     let rexPlace = -1;
     // the share of the light that the ground at each stop throws back, by colour
     const GROUND = { top: [0.105, 0.105, 0.045], typing: [0.115, 0.11, 0.05], balloons: [0.12, 0.115, 0.06], apps: [0.115, 0.11, 0.05], mac: [0.13, 0.12, 0.06], tesla: [0.13, 0.12, 0.06], music: [0.17, 0.19, 0.18], log: [0.40, 0.28, 0.17], contact: [0.42, 0.33, 0.21] };
-    const prints = rex.feet ? createPrints(rex, island, noiseTex, quality.clipCell) : null; let toSun = null; if (prints) group.add(prints.group);
-    let sunned = null; const lightRex = () => { const g = rex.species.material.ground, c = GROUND[places[rexPlace] && places[rexPlace].id]; if (g && sunned && c) g.value.setRGB(c[0] * sunned[0], c[1] * sunned[1], c[2] * sunned[2]); if (prints && g && sunned && c) { prints.land.value.copy(g.value); prints.ground(places[rexPlace].id === 'contact' ? 1 : 0.35); } };        // (sand and gravel heap up round a foot, turf hardly)
+    // (The simple one, that the smallest machines get, has no feet that are put down and stay. It presses the ground all the
+    // same, wherever the joints of its toes happen to be: `soles` says so in the words of gait.js. And its toes tip with the slope, or uphill
+    // they would be buried in it.)
+    const soles = rex.feet ? null : ['L', 'R'].map((s, i) => ({ bone: rex.bone['toe' + s], sd: i ? 1 : -1, x: 1e6, z: 1e6, y: 0, turn: 0, t0: -1, up: 0, tip: 0 }));
+    const prints = createPrints(rex.feet ? rex : { feet: { f: soles }, mesh: rex.mesh, get scale() { return rex.scale; }, get heading() { return rex.heading; }, get stop() { return rex.stop; }, get x() { return rex.x; }, get z() { return rex.z; } }, island, noiseTex, quality.clipCell); let toSun = null; group.add(prints.group); if (rex.feet) rex.feet.o.land = drawnLand(island, quality.clipCell);
+    const tread = () => {
+        if (soles && rex.mesh.visible && soles.at !== rex.stop) {              // (and on a slope it is seated by its middle, which can leave both feet in the ground)
+            soles.at = rex.stop; rex.mesh.updateMatrixWorld(true); let high = 0; for (const f of soles) { _nv.setFromMatrixPosition(f.bone.matrixWorld); high += (_nv.y - island.heightAt(_nv.x, _nv.z)) / 2; } rex.mesh.position.y += cl(0.16 - high, 0, 0.5); rex.mesh.updateMatrixWorld(true);
+        }
+        if (soles && rex.mesh.visible) for (const f of soles) { f.bone.rotation.z += f.tip; _nv.setFromMatrixPosition(f.bone.matrixWorld); if (Math.hypot(_nv.x - f.x, _nv.z - f.z) > 0.05 || f.turn !== rex.heading) { f.x = _nv.x; f.z = _nv.z; f.turn = rex.heading; f.y = island.heightAt(f.x, f.z); f.tip = cl(Math.atan2(island.heightAt(f.x + Math.sin(f.turn) * 0.9, f.z - Math.cos(f.turn) * 0.9) - f.y, 0.9), -0.5, 0.5); } }
+        prints.update(toSun);
+    };
+    let sunned = null; const lightRex = () => { const g = rex.species.material.ground, c = GROUND[places[rexPlace] && places[rexPlace].id]; if (!sunned || !c) return; prints.land.value.setRGB(c[0] * sunned[0], c[1] * sunned[1], c[2] * sunned[2]); if (g) { g.value.copy(prints.land.value); rex.species.material.walls.value = places[rexPlace].id === 'log' ? 0.38 : 0; } prints.ground(places[rexPlace].id === 'contact' ? 1 : 0.35); };        // (sand and gravel heap up round a foot, turf hardly)
     const setRex = (i) => {
         const p = places[i];
         if (!p || !p.rex) { rex.mesh.visible = false; rex.blob.visible = false; rexPlace = i; return; }
-        rex.mesh.visible = true; rex.blob.visible = true; rex.drop = 0; rex.act = { typing: p.pose === 'typing' ? 1 : 0, lunge: 0, step: 0, beat: p.id === 'music' ? 1 : 0, mood: p.id }; rex.stop = i; if (rex.feet) { rex.feet.o.sink = p.id === 'music' ? 0 : (GROUND[p.id] || [0])[0] > 0.3 ? 0.055 : 0.035; rexStance(rex, 0); } rex.place(island, p.rex.x, p.rex.z, p.rex.heading); rexPlace = i; lightRex();
+        rex.mesh.visible = true; rex.blob.visible = true; rex.drop = 0; rex.act = { typing: p.pose === 'typing' ? 1 : 0, lunge: 0, step: 0, beat: p.id === 'music' ? 1 : 0, mood: p.id }; rex.stop = i; if (soles) soles.at = -1; if (rex.feet) { rex.feet.o.sink = p.id === 'music' ? 0 : (GROUND[p.id] || [0])[0] > 0.3 ? 0.075 : 0.050; rexStance(rex, 0); } rex.place(island, p.rex.x, p.rex.z, p.rex.heading); rexPlace = i; lightRex();
     };
 
     // herds that walk a loop
@@ -1118,18 +1129,20 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
         const cx = camera.position.x, cz = camera.position.z;
         // (the sky light's lower half is the sun on land that throws back 0.20, 0.19, 0.12 of it: see main.js)
         if (!sunned && group.parent) group.parent.traverse((l) => { if (sunned || !l.isHemisphereLight) return; air.sky.value.copy(l.color).multiplyScalar(l.intensity); const g = air.land.value.copy(l.groundColor).multiplyScalar(l.intensity); sunned = [g.r / 0.20, g.g / 0.19, g.b / 0.12]; lightRex(); });
-        if (prints && !toSun && group.parent) group.parent.traverse((l) => { if (toSun || !l.isDirectionalLight || !l.castShadow) return; const d = l.position.clone().sub(l.target.position); if (d.x || d.z) toSun = [d.x, d.z]; });         // (the sun is hung in its place only after the first frame's animals: until then it has no direction)
+        if (!toSun && group.parent) group.parent.traverse((l) => { if (toSun || !l.isDirectionalLight || !l.castShadow) return; const d = l.position.clone().sub(l.target.position); if (d.x || d.z) toSun = [d.x, d.z]; });         // (the sun is hung in its place only after the first frame's animals: until then it has no direction)
         for (const h of herds) {
             const vis = Math.hypot(h.cx - cx, h.cz - cz) < h.range;
             for (const m of h.members) {
                 m.a.mesh.visible = vis; m.a.blob.visible = vis; if (!vis) continue;
                 const d = m.off + t * m.sp;
                 m.a.gone = d; way(h, m.lat, d, W3); m.a.place(island, W3[0], W3[1], W3[2]); m.a.animate(t, dt); m.a.fineness(camera);
+                // (out where no shadow map reaches, the pool of shade is all the shadow it has: darker there, and on the side away from the sun)
+                const off = sstep(quality.shadowFar * 0.8, quality.shadowFar * 1.1, Math.hypot(cx - W3[0], camera.position.y - m.a.mesh.position.y, cz - W3[1])), b = m.a.blob.position; m.a.deep.value = 0.2 + 0.45 * off; if (off > 0 && toSun) { const k = off * m.a.species.def.hip * m.a.scale / Math.hypot(toSun[0], toSun[1]); b.x -= toSun[0] * k; b.z -= toSun[1] * k; b.y += 1.2 * off; }
             }
         }
         for (const a of waders) { a.reach = 0.5 + 0.5 * Math.sin(t * 0.21 + a.seed * 20); a.animate(t, dt); a.fineness(camera); }
         for (const a of browsers) { a.reach = 0.25 + 0.25 * Math.sin(t * 0.13 + a.seed * 20); a.animate(t, dt); a.fineness(camera); }
-        if (rex.mesh.visible) { rex.animate(t, dt); if (!rex.grounded) { rex.settle(); rex.animate(t, 0); } rex.fineness(camera); } if (prints) prints.update(toSun);
+        if (rex.mesh.visible) { rex.eye = camera.position; rex.animate(t, dt); if (!rex.grounded) { rex.settle(); rex.animate(t, 0); } rex.fineness(camera); } tread();
         for (let i = 0; i < flock.length; i++) {
             const f = flock[i], a = f.ph + t * f.w * (60 / f.r) * 0.6;
             const x = f.cx + Math.cos(a) * f.r, z = f.cz + Math.sin(a) * f.r * 0.8;

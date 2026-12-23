@@ -1,7 +1,7 @@
-// What stands on the ground, further off than anything that grows there is drawn: tussocks, cushions of fern and
-// moss, loose stones. A picture of turf read from two hundred metres is one flat colour, and read larger than life it
-// is a cloth with giant straws on it; what one sees of a meadow from there is that it is made of tufts, each with a
-// bright side, a dark side and a shadow.
+// What stands on the ground, further off than anything that grows there is drawn: bushes, cushions of fern, loose
+// stones; and bits of shell on a beach. Each has a bright side, a dark side and a shadow, and without them a hillside
+// is a cloth. (The turf between is not made of these: a meadow of domes is a meadow of things to count. surface.js lays
+// it as one coat.)
 //
 // So each is a small dome, found where the line of sight meets it before it meets the ground: it stands up, hides
 // what lies behind it and throws its shade away from the sun, and it costs a few sums and not one triangle. The plane

@@ -89,7 +89,8 @@ export function createMegaliths({ count: n, surf, noiseTex, iconTex, cols, rows,
     look = over(look, { ...mossS, rgb: mossS.rgb.mul(mix(vec3(0.5, 0.42, 0.6), vec3(0.95, 0.9, 1.0), mid.g)) }, mossy);
     const earth = surf.around(EARTH, at, n0, 0.8);
     // (rain splashes it with soil a hand high; further down it is stained by the earth it stood in, which clings in the hollows)
-    const splash = off.sub(mid.g.mul(0.34)).sub(big.g.mul(0.3)).sub(0.14);
+    const fineSoil = texture(noiseTex, vec2(at.x.add(at.z).mul(0.9), at.y.mul(0.5))).g;
+    const splash = off.sub(mid.g.mul(0.5)).sub(big.g.mul(0.42)).sub(fineSoil.mul(0.16)).sub(0.12);
     look = over(look, { ...earth, rgb: earth.rgb.mul(0.36) }, max(smoothstep(0.12, -0.05, splash).mul(0.7), smoothstep(0.02, -0.1, off).mul(smoothstep(0.42, 0.6, A.h.oneMinus().mul(0.5).add(mid.r.mul(0.5)).add(wear.y.mul(0.4)))).mul(0.75)));
     look = { ...look, rgb: look.rgb.mul(mix(vec3(0.62, 0.55, 0.48), vec3(1), smoothstep(-0.06, 0.16, splash))).mul(smoothstep(0.0, 0.22, abs(off.sub(0.02))).mul(0.45).add(0.55)) };
     const near = smoothstep(0.085, 0.05, dist).mul(face);                                       // dirt and shade in the joint against the rim
@@ -106,11 +107,12 @@ export function createMegaliths({ count: n, surf, noiseTex, iconTex, cols, rows,
     const scratch = max(hair(0.5, 16.0, 11), hair(-0.9, 21.0, 5)).mul(0.5), bleach = smoothstep(-0.16, 0.0, dist.add(age.r.sub(0.5).mul(0.16)).add(fineN.r.sub(0.5).mul(0.05)));
     // It has hung in the weather for years: the colours have gone flat, dirt lies along the rim and has run down from it,
     // and mud has splashed the lower edge. It shines, and it is lit by nothing but the day
-    const runs = texture(noiseTex, vec2(q.x.mul(2.6).add(seed.mul(5)), q.y.mul(0.22))).g, rimShade = smoothstep(-0.075, -0.004, dist);
-    const dust = saturate(smoothstep(-0.13, 0.0, dist).mul(age.g.add(0.1)).mul(0.75).add(smoothstep(0.42, 0.72, runs).mul(smoothstep(0.5, -0.4, q.y)).mul(0.42)).add(smoothstep(0.24, 0.5, q.y).mul(age.g.add(0.15)).mul(0.5)).add(age.r.sub(0.45).max(0).mul(0.6)).add(0.07));
-    const flat = dot(icon, vec3(0.3, 0.59, 0.11)), glaze = mix(mix(mix(vec3(flat), icon, 0.86).mul(0.5).add(0.006), vec3(0.2, 0.19, 0.165), bleach.mul(0.5)), vec3(0.26, 0.25, 0.225), scratch);
+    const runs = texture(noiseTex, vec2(q.x.mul(2.6).add(seed.mul(5)), q.y.mul(0.22))).g, rimShade = smoothstep(-0.075, -0.004, dist), nook = smoothstep(0.56, 0.9, abs(q.x).add(abs(q.y)).add(age.g.sub(0.5).mul(0.3)));     // (nook: the corners, that no rain washes)
+    const dust = saturate(smoothstep(-0.13, 0.0, dist).mul(age.g.add(0.1)).mul(0.75).add(smoothstep(0.42, 0.72, runs).mul(smoothstep(0.5, -0.4, q.y)).mul(0.42)).add(smoothstep(0.24, 0.5, q.y).mul(age.g.add(0.15)).mul(0.5)).add(age.r.sub(0.45).max(0).mul(0.6)).add(nook.mul(0.75)).add(0.12));
+    const flat = dot(icon, vec3(0.3, 0.59, 0.11)), glaze = mix(mix(mix(vec3(flat), icon, 0.62).mul(0.29).add(0.006), vec3(0.2, 0.19, 0.165), bleach.mul(0.5)), vec3(0.26, 0.25, 0.225), scratch);
     const enamel = mix(mix(glaze.mul(mix(1.0, 0.6, craze)), vec3(0.105, 0.085, 0.058), dust), vec3(0.075, 0.05, 0.034), chip).mul(rimShade.mul(-0.35).add(1));
-    const patina = smoothstep(0.45, 0.7, mid.r.add(fineN.g.sub(0.5).mul(0.5))), bronze = mix(vec3(0.33, 0.2, 0.09), vec3(0.09, 0.15, 0.115), patina);
+    // (verdigris creeps: faint at first, thickest where the wet stands, along the lower rail and in the corners)
+    const patina = smoothstep(0.3, 0.95, mid.r.mul(0.55).add(fineN.g.mul(0.3)).add(age.g.mul(0.2)).add(smoothstep(-0.2, 0.55, q.y).mul(0.16)).add(nook.mul(0.12))), bronze = mix(vec3(0.33, 0.2, 0.09), vec3(0.09, 0.15, 0.115), patina);
     m.colorNode = mix(stone, mix(bronze.mul(mix(0.55, 1.15, fineN.g)), enamel, isEnamel), isPlate);
     m.roughnessNode = mix(float(0.92), mix(mix(0.38, 0.75, patina), mix(mix(0.14, 0.6, dust.mul(1.5).saturate()), 0.8, chip), isEnamel), isPlate);
     m.metalnessNode = isPlate.mul(isEnamel.oneMinus()).mul(patina.oneMinus()).mul(0.9);

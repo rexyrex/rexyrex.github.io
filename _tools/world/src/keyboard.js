@@ -125,13 +125,15 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
     look = { ...look, rgb: look.rgb.mul(smoothstep(-0.02, 0.2, off.add(mid.r.sub(0.5).mul(0.1))).mul(0.68).add(0.32)) };
     // in the cut: raw stone, darker toward the bottom where dirt has settled and little of the sky is seen
     const raw = pattern(rockA.rgb, ROCK).mul(vec3(0.2, 0.17, 0.135)).mul(tone);
-    const skyIn = mix(1.0, 0.5, smoothstep(0.0, DEEP * 0.8, dep));
+    // (seen as low as this, the stroke that runs across shows only the top of its far wall, and that one the sun may be on: so all of
+    // a cut is stained, from the mouth down, as old lettering is, and reads as a dark stroke whichever way it runs)
+    const skyIn = mix(0.8, 0.3, smoothstep(0.0, DEEP * 0.6, dep));
     // (wind has blown dust into it, and here and there moss has found the damp at the bottom)
-    const settled = smoothstep(0.02, 0.07, dep), grown = settled.mul(smoothstep(0.5, 0.62, cushion.mul(0.55).add(tuft.mul(0.35)).add(damp.mul(0.16))));
-    const floorRgb = mix(mix(raw.mul(0.32), earth.rgb.mul(mix(0.22, 0.46, tuft)), 0.6), mossS.rgb.mul(vec3(0.5, 0.52, 0.7)), grown);
+    const settled = smoothstep(0.02, 0.06, dep), grown = settled.mul(smoothstep(0.5, 0.62, cushion.mul(0.55).add(tuft.mul(0.35)).add(damp.mul(0.16))));
+    const floorRgb = mix(mix(raw.mul(0.22), earth.rgb.mul(mix(0.12, 0.3, tuft)), 0.6), mossS.rgb.mul(vec3(0.5, 0.52, 0.7)), grown);
     // and round its mouth a lip, where the chisel broke the skin of the stone: pale, clean, and catching the light
     const lip = smoothstep(-0.05, -0.012, inside(kp.xz).add(crumble)).mul(inCut.oneMinus()).mul(top);
-    m.colorNode = mix(look.rgb.mul(lip.mul(0.55).add(1)), mix(raw.mul(mix(1.25, 0.5, smoothstep(0.006, 0.05, dep))), floorRgb, settled), inCut).mul(skyIn);
+    m.colorNode = mix(look.rgb.mul(lip.mul(0.55).add(1)), mix(raw.mul(mix(vec3(0.62, 0.58, 0.52), vec3(0.3, 0.27, 0.23), smoothstep(0.004, 0.04, dep))), floorRgb, settled), inCut).mul(skyIn);
     m.roughnessNode = float(0.9);
     const nCut = normalize(n0.add(T.mul(lean.x).add(B.mul(lean.y)).mul(1.0)));
     m.normalNode = toView(bent(nCut, look.bend, mix(0.9, 0.35, inCut)));
@@ -141,7 +143,7 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
     // the wall, and what reaches the top of the stone falls off with the distance and takes on the stone's own grain
     const G = vec3(0.16, 0.86, 0.1), out = max(inside(kp.xz).negate(), 0), rawTone = pattern(rockA.rgb, ROCK).mul(0.3).add(0.06);
     const line = smoothstep(0.03, 0.066, dep), breath = lit.mul(lit.mul(0.35).add(0.65));
-    m.emissiveNode = mix(vec3(0.2, 0.95, 0.12), vec3(0.75, 1.0, 0.55), line.mul(line)).mul(line.pow(3).mul(15.0)).add(G.mul(rawTone).mul(smoothstep(0.0, 0.05, dep).mul(13.0).add(6.0)).mul(inCut)).add(G.mul(look.rgb).mul(exp(out.mul(-13.0)).mul(9.0).add(exp(out.mul(-3.4)).mul(2.4))).mul(top).mul(inCut.oneMinus())).mul(breath);
+    m.emissiveNode = mix(vec3(0.2, 0.95, 0.12), vec3(0.75, 1.0, 0.55), line.mul(line)).mul(line.pow(3).mul(15.0)).add(G.mul(rawTone).mul(smoothstep(0.0, 0.05, dep).mul(13.0).add(6.0)).mul(inCut)).add(G.mul(look.rgb).mul(exp(out.mul(-17.0)).mul(5.0).add(exp(out.mul(-4.5)).mul(0.7))).mul(top).mul(inCut.oneMinus())).mul(breath);
     // (the board is the size of a house: it is still a board from over the woods, and does not go before the clearing is small)
     thins(m, GONE * 0.88, GONE);
     const mesh = new THREE.Mesh(stones.geometry(), m); mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'keys'; mesh.userData.footprint = false; group.add(mesh);

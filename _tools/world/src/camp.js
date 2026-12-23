@@ -49,8 +49,9 @@ function createFire({ origin, radius: R, height: H, noiseTex, flame, amount, ton
             Discard(v.lessThan(0.012));
             // the thin edges and the torn-off tips are orange, the folds one behind another pale yellow, and down among the logs,
             // where it is fed, it is hottest
-            const core = smoothstep(0.42, 0.04, y.add(abs(x).mul(0.5))), deep = smoothstep(0.1, 0.62, v.sub(y.mul(0.28)).add(core.mul(0.25))), c = mix(vec3(1.0, 0.17, 0.008), vec3(1.0, 0.5, 0.07), deep), thick = v.mul(smoothstep(0.03, 0.4, v).mul(0.8).add(0.2));
-            return vec4(c.mul(thick.mul(deep.mul(1.0).add(0.9))).mul(core.mul(1.4).add(1.75)).mul(alight), min(thick.mul(1.15), 0.86).mul(alight));
+            // (in the sun it is pale and thin: light laid over what is behind it, and hardly a body of its own; only the heart of it is dense)
+            const core = smoothstep(0.4, 0.03, y.add(abs(x).mul(0.6))), deep = smoothstep(0.1, 0.62, v.sub(y.mul(0.28)).add(core.mul(0.3))), c = mix(mix(vec3(1.0, 0.24, 0.02), vec3(1.0, 0.58, 0.13), deep), vec3(1.0, 0.82, 0.42), core.mul(deep)), thick = v.mul(smoothstep(0.03, 0.4, v).mul(0.8).add(0.2)).mul(mix(1.0, 0.5, smoothstep(0.1, 0.85, y)));
+            return vec4(c.mul(thick.mul(deep.mul(1.0).add(0.9))).mul(core.mul(3.4).add(1.95)).mul(alight), min(thick.mul(core.mul(0.45).add(0.5)), 0.86).mul(alight));
         })();
     } else m.fragmentNode = Fn(() => {
         const dir = normalize(positionWorld.sub(cameraPosition)), here = positionWorld.sub(o), sum = vec3(0).toVar(), veil = float(0).toVar(), t = time;
@@ -74,17 +75,17 @@ function createFire({ origin, radius: R, height: H, noiseTex, flame, amount, ton
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 22; mesh.name = 'fire'; return mesh;
 }
 
-// ---- its smoke: thin and pale, one ribbon that the wind leans over, widening as it climbs and torn into strands. Among the
-// flames there is none to see: what leaves their tips is hot and clear, and whitens as it cools
+// ---- its smoke: one ribbon that the wind leans over, widening as it climbs and torn into strands. It leaves the very tips of the
+// flames, narrow as they are, thin and blue-grey, and whitens and spreads as it cools: from there on it is never broken off
 function createSmoke({ origin, height: H, wind, noiseTex, atmosphere, amount }) {
     const g = new THREE.PlaneGeometry(1, 1, 1, 10).translate(0, 0.5, 0), m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), o = vec3(...origin);
-    const to = cameraPosition.sub(o), right = normalize(vec3(to.z, 0, to.x.negate())), h = positionGeometry.y, lean = vec3(wind[0], 0, wind[1]).mul(pow(h, 1.35));
-    m.positionNode = o.add(lean).add(right.mul(positionGeometry.x.mul(h.mul(4.2).add(1.1)))).add(vec3(0, h.mul(H), 0));
+    const to = cameraPosition.sub(o), right = normalize(vec3(to.z, 0, to.x.negate())), h = positionGeometry.y, lean = vec3(wind[0], 0, wind[1]).mul(pow(h, 1.25));
+    m.positionNode = o.add(lean).add(right.mul(positionGeometry.x.mul(h.mul(4.6).add(0.75)))).add(vec3(0, h.mul(H), 0));
     const x = uv().x.sub(0.5).mul(2), y = uv().y, up = pow(y, 0.7), t = time;
     const w = texture(noiseTex, vec2(up.mul(0.9).sub(t.mul(0.055)), 0.37)).rg.sub(0.5), at = x.add(w.x.mul(y.mul(0.9).add(0.35))), n = texture(noiseTex, vec2(at.mul(0.2).add(w.y.mul(0.2)), up.mul(0.95).sub(t.mul(0.085)))).g, f = texture(noiseTex, vec2(at.mul(0.52), up.mul(2.3).sub(t.mul(0.17)))).r;
-    const strand = smoothstep(0.36, 0.78, n.mul(0.62).add(f.mul(0.38)).add(smoothstep(0.7, 0.0, abs(at)).mul(0.16))), body = smoothstep(0.85, 0.1, abs(at)).mul(smoothstep(1.0, 0.8, abs(x)));
-    m.opacityNode = strand.mul(body).mul(smoothstep(0.02, 0.5, y).mul(0.9).add(smoothstep(0.02, 0.12, y).mul(0.1))).mul(pow(y.oneMinus(), 1.1)).mul(amount).mul(0.72);
-    m.colorNode = vec3(0.66, 0.65, 0.63).mul(atmosphere.uSunColor.mul(f.mul(0.18).add(smoothstep(0.0, 0.4, y).mul(0.07)).add(0.1)).add(atmosphere.skyLookup(vec3(0, 1, 0)).mul(0.75)));
+    const strand = smoothstep(0.36, 0.78, n.mul(0.62).add(f.mul(0.38)).add(smoothstep(0.7, 0.0, abs(at)).mul(mix(0.42, 0.14, smoothstep(0.0, 0.3, y))))), body = smoothstep(0.85, 0.1, abs(at)).mul(smoothstep(1.0, 0.8, abs(x)));
+    m.opacityNode = strand.mul(body).mul(smoothstep(0.0, 0.04, y).mul(0.9).add(smoothstep(0.04, 0.34, y).mul(0.1))).mul(pow(y.oneMinus(), 1.1)).mul(amount).mul(0.72);
+    m.colorNode = mix(vec3(0.11, 0.115, 0.13), vec3(0.66, 0.65, 0.63), smoothstep(0.03, 0.34, y)).mul(atmosphere.uSunColor.mul(f.mul(0.18).add(smoothstep(0.0, 0.4, y).mul(0.07)).add(0.1)).add(atmosphere.skyLookup(vec3(0, 1, 0)).mul(0.75)));
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 21; mesh.name = 'smoke'; return mesh;
 }
 
@@ -191,7 +192,7 @@ export function createCamp({ x: X, z: Z, look, atmosphere, ground, surf, kit, fl
         m.colorNode = mix(mix(k.rgb, pattern(k.rgb, ROCK).mul(0.15), 0.5).mul(wear.x.mul(0.5).add(0.85)).mul(wear.y.mul(0.5).oneMinus()), vec3(0.016, 0.015, 0.014), black.mul(0.88)); m.roughnessNode = mix(float(0.9), float(0.7), black); m.normalNode = toView(bent(normalWorld, k.bend, 0.8));
         // (what the fire gives the sides that face it: beside the sun it is little, in their own shade it shows)
         const to = vec3(X, y + 0.6, Z).sub(positionWorld), far = to.dot(to), warm = saturate(normalize(normalWorld.add(k.bend.mul(0.6))).dot(to.div(far.sqrt())).mul(0.8).add(0.2)).div(far.add(0.25));
-        m.emissiveNode = max(m.colorNode, vec3(0.045)).mul(vec3(1.0, 0.36, 0.08)).mul(warm).mul(sin(time.mul(9.1)).mul(0.06).add(sin(time.mul(5.3)).mul(0.1)).add(1)).mul(amount).mul(2.6);
+        m.emissiveNode = max(m.colorNode, vec3(0.045)).mul(vec3(1.0, 0.36, 0.08)).mul(warm).mul(sin(time.mul(9.1)).mul(0.06).add(sin(time.mul(5.3)).mul(0.1)).add(1)).mul(amount).mul(4.6);
         const f = new THREE.Mesh(stones.geometry(), m); f.name = 'hearth'; f.castShadow = f.receiveShadow = true; group.add(f);
     }
     banks.ring(X, Z, () => 0.72, { wide: 1.0, high: 0.1, n: 34, rnd, inner: 0.3 });
@@ -211,7 +212,7 @@ export function createCamp({ x: X, z: Z, look, atmosphere, ground, surf, kit, fl
         T.pole([[X + c * out, y + yo, Z + s * out], [X + c * lerp(out, in_, 0.5) + s * k, y + lerp(yo, yi, 0.55), Z + s * lerp(out, in_, 0.5) - c * k], [X + c * in_, y + yi, Z + s * in_]], (t) => r * (1 - 0.35 * ss(0.6, 1, t)) * (1 + 0.1 * Math.sin(t * 17 + i)), '#4b3b2a', null, { round: 10, steps: 9, bark: i % 2 === 0, char: (t) => ss(0.08, 0.55, t) * 1.05 });
     }
     group.add(createFire({ origin: [X, y + 0.12, Z], radius: 0.72, height: 2.75, noiseTex, flame, amount, tongues: MID ? 9 : 5, gathered: MID }));
-    group.add(createSmoke({ origin: [X, y + 1.0, Z], height: 11.4, wind: [6.5, 2.6], noiseTex, atmosphere, amount }));
+    group.add(createSmoke({ origin: [X, y + 1.05, Z], height: 11.4, wind: [6.5, 2.6], noiseTex, atmosphere, amount }));
     group.add(createSparks({ count: 80, origin: [X, y + 0.5, Z], radius: 0.26, height: 5.2, life: 2.4, size: 0.016, spread: 0.55, drift: [1.1, 0.4], gain: 16, amount, seed: 23 }));
     // (by day it hardly shows beside the sun: a little warmth on the stones and the logs)
     const light = new THREE.PointLight(0xff9040, 0, 11, 1.8); light.position.set(X, y + 1.7, Z); group.add(light);
@@ -268,5 +269,5 @@ export function createCamp({ x: X, z: Z, look, atmosphere, ground, surf, kit, fl
     for (const [f, r, q] of [[1.1, -3.35, 0.5], [1.75, -4.35, 0.5], [-0.9, -3.2, 0.55], [-2.1, -2.35, 0.3], [-0.55, -1.32, 0.32]]) stands.push([...Q(f, r), q]);
     // (`hot`: the air over it, which the lens sees the beach through: see post.js)
     const hot = { at: new THREE.Vector3(X, y + 0.9, Z), along: new THREE.Vector3(0.5, 3.4, 0.2), wide: 0.55 };
-    return { group, clear, stands, hot, update(t) { light.intensity = 0.3 * (11 + 2.6 * Math.sin(t * 9.1) * Math.sin(t * 13.7) + 1.6 * Math.sin(t * 5.3 + 1) * Math.sin(t * 3.1) + 0.8 * Math.sin(t * 27)) * amount.value; } };
+    return { group, clear, stands, hot, update(t) { light.intensity = 0.9 * (11 + 2.6 * Math.sin(t * 9.1) * Math.sin(t * 13.7) + 1.6 * Math.sin(t * 5.3 + 1) * Math.sin(t * 3.1) + 0.8 * Math.sin(t * 27)) * amount.value; } };
 }
