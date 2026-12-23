@@ -365,7 +365,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
                             const burst = sin(r.mul(1.9).sub(t.mul(1.9 * WADE.w / WADE.k)).add(own.mul(1.7))).mul(0.45).add(0.55);
                             sum.addAssign(v.div(r).mul(sin(r.add(uneven.mul(0.22)).mul(WADE.k).sub(t.mul(WADE.w)).add(own)).mul(q.z).mul(burst).mul(smoothstep(q.w.mul(0.7), q.w.mul(1.5), r)).mul(exp(r.mul(-0.75)))));
                             // (and close about the leg it stands up in a collar, a hand's breadth wide, that catches another part of the sky)
-                            sum.addAssign(v.div(r).mul(q.z).mul(exp(r.sub(q.w).max(0).mul(-7))).mul(2.6));
+                            sum.addAssign(v.div(r).mul(q.z).mul(exp(r.sub(q.w).max(0).mul(-5))).mul(6));
                         });
                     });
                 });
