@@ -886,8 +886,9 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
     {
         const pl = P('music'), sp = pl.speaker;
         const g = new THREE.Group(); group.add(g);
-        // toward the lens
-        const yaw = Math.atan2(pl.cam[0] - sp.x, pl.cam[2] - sp.z) + 0.18;
+        // It plays to the rex, half turned from the lens; and so the sun, which stands behind it and to the left, comes round
+        // the corner and rakes across its front
+        const yaw = Math.atan2(pl.cam[0] - sp.x, pl.cam[2] - sp.z) - 0.74;
         const HI = quality.post >= 2, MID = quality.post === 1;          // ultra and high; medium; otherwise low
         const TAU = Math.PI * 2, DEG = Math.PI / 180;
         const TOP = 0.72, SC = 1.45;                      // how far the rock stands out of the water; how large the stack is built
@@ -984,13 +985,17 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const RHO = 0.09, LIP = 0.14, BEV = 0.035, REC = 0.1, RIN = 0.12, FOOT = 0.07;
         // fin of what stands still: roughness, metalness, what it is (0 plain, 1 tolex, 2 the baffle's board, 3 plain and set
         // into the front, where the sun never comes), how much sky reaches it
-        const TOLEX = { c: lin('#1b1b1e'), f: [0.56, 0, 1, 1] }, BOARD = { c: lin('#18181b'), f: [0.82, 0, 2, 1] };
+        const TOLEX = { c: lin('#1b1b1e'), f: [0.56, 0, 1, 1] }, BOARD = { c: lin('#26262a'), f: [0.82, 0, 2, 1] };
         const CHROME = { c: lin('#cfd2d6'), f: [0.27, 1, 0, 1] }, ALU = { c: lin('#9fa3aa'), f: [0.36, 1, 3, 1] }, TRIM = { c: lin('#74777d'), f: [0.3, 1, 3, 1] };
         const CAST = { c: lin('#2b2d31'), f: [0.5, 0.6, 0, 1] }, RUBBER = { c: lin('#0c0c0d'), f: [0.85, 0, 0, 1] }, BLACK = { c: lin('#08080a'), f: [0.36, 0, 3, 1] }, BOLT = { c: lin('#18191c'), f: [0.42, 0.8, 3, 1] };
         const PAPER = lin('#3a3936'), DOME = lin('#9a9da2');
         const shaded = (fin, ao) => ({ c: fin.c, f: [fin.f[0], fin.f[1], fin.f[2], ao] });
         const SUB = { w: 2.5, h: 2.3, d: 1.9, y: FOOT, z: 0, grip: 0.42 }, TOPC = { w: 2.3, h: 2.5, d: 1.6, y: FOOT + 2.3 + 0.05, z: 0.15, grip: 0.5 };       // (its feet sit in cups in the top of the sub)
         for (const c of [SUB, TOPC]) { c.yc = c.y + c.h / 2; c.zb = c.z + c.d / 2 - REC; }
+        // The sun comes in over the edge of the box at a slant: what of the baffle and of the cones it reaches is worked
+        // out, since a shadow map knows nothing of a lip a hand deep. (in the stack's own space, per metre of depth)
+        const S0 = atmosphere.uSunDir.value, sz = S0.x * Math.sin(yaw) + S0.z * Math.cos(yaw), slant = [(S0.x * Math.cos(yaw) - S0.z * Math.sin(yaw)) / Math.max(sz, 0.05), S0.y / Math.max(sz, 0.05)];
+        const reached = (p, c, w, h, r) => { const q = abs(p.xy.add(vec2(...slant).mul(c.z.sub(p.z))).sub(c.xy)).sub(vec2(w, h)).add(r); return smoothstep(0.012, -0.012, length(max(q, 0)).add(min(max(q.x, q.y), 0)).sub(r)).mul(sz > 0.05 ? 1 : 0); };
 
         // a corner protector: a steel cap pressed to fit the corner, three rounded legs with a boss at the point, its
         // edge rolled under, a screw through each leg
@@ -1114,6 +1119,8 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             for (const sx of [-1, 1]) for (const sy of [-1, 1]) holes.push(port(SUB, 0.115, sx * 0.89, sy * 0.79));
             cabinet(SUB, holes);
             cabinet(TOPC, [driver(TOPC, 0.51, -0.5, 0.04, 0.085, 6), horn(TOPC, 0.42), meter(TOPC, 0.89)]);
+            // (a rubber mat between the two: without it the bright water shows through the crack)
+            put(body, raw(new THREE.BoxGeometry(SUB.w - 0.42, 0.07, TOPC.d - 0.3), RUBBER), T(0, SUB.y + SUB.h + 0.024, TOPC.z));
         }
         // (the whole shell is in the shadow map, the faces toward the sun too: with only the far ones in it the sun
         // would come in through the back and out at every hole in the baffle)
@@ -1162,7 +1169,8 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             const gap = mix(float(1), smoothstep(-0.3, 0.06, fp).mul(0.8).add(0.2), band);
             bodyM.aoNode = fA.w.mul(recess).mul(gap).mul(base);
             // (and the sun: the shadow map is too coarse for a gap a hand deep, and would let it in)
-            const sunny = step(fA.z, 1.5).mul(mix(float(1), smoothstep(0.06, 0.2, fp), band));
+            const open = reached(pg, vec3(0, mix(float(SUB.yc), float(TOPC.yc), up), mix(float(SUB.zb), float(TOPC.zb), up).add(REC)), mix(float(SUB.w), float(TOPC.w), up).div(2).sub(LIP), mix(float(SUB.h), float(TOPC.h), up).div(2).sub(LIP), RIN);
+            const sunny = mix(float(1), open, step(1.5, fA.z)).mul(mix(float(1), smoothstep(0.06, 0.2, fp), band));
             bodyM.receivedShadowNode = TSL.Fn(([shadow]) => shadow.mul(sunny));
             // where a handle is let in, the shell is not drawn
             const hole = (K) => { const d = abs(vec2(pg.z.sub(K.z), pg.y.sub(K.yc + K.grip))).sub(vec2(0.325 - 0.09, 0.195 - 0.09)); return length(max(d, 0.0)).add(min(max(d.x, d.y), 0.0)).sub(0.09); };
@@ -1182,7 +1190,9 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             liveM.roughnessNode = max(fA.x, paper.mul(0.82)).add(step(xA.y, -0.5).mul(fibre.g.mul(0.3))); liveM.metalnessNode = step(xA.y, -0.5);
             liveM.normalNode = reliefNormal(sin(ph).mul(0.0015).mul(ringed).add(fibre.g.mul(paper).mul(0.004)));
             liveM.aoNode = xA.x;
-            liveM.receivedShadowNode = TSL.Fn(([shadow]) => shadow.mul(0.0));           // set into the front: the sun never comes here
+            const pg = positionGeometry, deep = (a, b) => mix(float(a), float(b), upper);
+            const sunIn = reached(pg, vec3(0, deep(SUB.yc, TOPC.yc), deep(SUB.zb, TOPC.zb).add(REC)), deep(SUB.w, TOPC.w).div(2).sub(LIP), deep(SUB.h, TOPC.h).div(2).sub(LIP), RIN).mul(reached(pg, vec3(cen, deep(SUB.zb, TOPC.zb).add(0.02)), deep(0.86, 0.51), deep(0.86, 0.51), deep(0.86, 0.51)));
+            liveM.receivedShadowNode = TSL.Fn(() => sunIn);
             // a strip of light in the channel behind the surround: seen directly only down the channel, and everywhere
             // else as what it throws on the rubber and the cone
             const led = mix(col('#2fc8ff'), col('#66dcf6'), uGlow);
@@ -1196,7 +1206,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         // ---- the rock under it (skerry.js)
         const cyw = Math.cos(yaw), syw = Math.sin(yaw);
         // (it stands in open water: nothing grows there to be kept off it)
-        add(createSkerry({ kit, surf, rockTex, noiseTex, top: TOP, seat: [(SUB.w / 2) * SC, (SUB.d / 2) * SC], bed: (x, z) => ground(sp.x + x * cyw + z * syw, sp.z - x * syw + z * cyw), fine: quality.post }), g).userData.footprint = false;
+        add(createSkerry({ kit, surf, rockTex, noiseTex, swing: 0.92, top: TOP, seat: [(SUB.w / 2) * SC, (SUB.d / 2) * SC], bed: (x, z) => ground(sp.x + x * cyw + z * syw, sp.z - x * syw + z * cyw), fine: quality.post }), g).userData.footprint = false;
 
         // ---- drops: every bar the bass slaps the water against the rock in a handful of places and throws a fan of
         // drops from each, and the snare a few more. Where a drop is, is worked out from the count alone: thrown, it

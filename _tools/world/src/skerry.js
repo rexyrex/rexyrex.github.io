@@ -14,8 +14,9 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const TAU = Math.PI * 2;
 
-// top: how high the seat is; seat: half its width and depth; bed(x, z): the lagoon's floor; fine: 2, 1, 0
-export function createSkerry({ kit, surf, rockTex, noiseTex, top: TOP, seat: [SW, SD], bed, fine }) {
+// swing: how far the stack is turned out of the way its two or three small stones were laid out for (they lie where they
+// look best from the shore, whichever way the music plays); top: how high the seat is; seat: half its width and depth; bed(x, z): the lagoon's floor; fine: 2, 1, 0
+export function createSkerry({ kit, surf, rockTex, noiseTex, swing = 0, top: TOP, seat: [SW, SD], bed, fine }) {
     const p = [], n = [], u = [], plain = [], turn = [], idx = [];
     const vert = (x, y, z, a = 0, b = 0, q = [0, 0, 0, 1]) => { p.push(x, y, z); n.push(0, 1, 0); u.push(a, b); turn.push(...q); return p.length / 3 - 1; };
     if (kit) {
@@ -32,10 +33,10 @@ export function createSkerry({ kit, surf, rockTex, noiseTex, top: TOP, seat: [SW
         // [x, z, how high its seat stands, its size across and up, turned by]: the small ones lie tipped over, so that
         // nobody takes them for the same rock
         for (const [x, z, y, k, ky, ex, ey, ez] of [[0.3, -0.2, TOP, 3.1, 2.4, 0, 0.12, 0], [-7.0, 1.6, 0.45, 1.6, 1.5, 0.2, 2.2, 0.16], [7.0, -2.4, 0.4, 1.35, 1.3, -0.2, 4.4, 0.16], [-5.6, 4.6, 0.1, 0.8, 0.9, 0.24, 0.9, -0.2]]) {
-            const at = p.length / 3; Q.setFromEuler(E.set(ex, ey, ez));
+            const at = p.length / 3, W = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), k > 3 ? 0 : swing), C0 = new THREE.Vector3(x, 0, z).applyQuaternion(W); Q.setFromEuler(E.set(ex, ey, ez)).premultiply(W);
             for (let i = 0; i < gp.count; i++) {
                 P.set(gp.getX(i) * k, (gp.getY(i) - SEAT) * ky, gp.getZ(i) * k).applyQuaternion(Q); N.set(gn.getX(i) / k, gn.getY(i) / ky, gn.getZ(i) / k).normalize().applyQuaternion(Q);
-                n[vert(P.x + x, P.y + y, P.z + z, gu.getX(i), gu.getY(i), Q.toArray()) * 3] = N.x; n[p.length - 2] = N.y; n[p.length - 1] = N.z; plain.push(wall[i]);
+                n[vert(P.x + C0.x, P.y + y, P.z + C0.z, gu.getX(i), gu.getY(i), Q.toArray()) * 3] = N.x; n[p.length - 2] = N.y; n[p.length - 1] = N.z; plain.push(wall[i]);
             }
             for (let i = 0; i < g.index.count; i++) idx.push(at + g.index.getX(i));
         }
@@ -100,9 +101,11 @@ export function createSkerry({ kit, surf, rockTex, noiseTex, top: TOP, seat: [SW
     const salt = smoothstep(line.add(0.05), line.add(0.11), y).mul(smoothstep(line.add(0.34), line.add(0.14), y)).mul(fleck.b.mul(0.6).add(0.4));
     const crust = surf.above(LICHEN, pg.xz, 0.9), weed = surf.around(MOSS, pg, normalGeometry, 1.1);
     const dry = smoothstep(0.35, 0.62, y).mul(smoothstep(0.4, 0.75, N.y)).mul(smoothstep(0.44, 0.62, slow.g.mul(0.55).add(fleck.g.mul(0.45))));
-    let s = over(bare, crust, dry.mul(0.75)); s = over(s, weed, under.mul(smoothstep(0.3, 0.55, fleck.g.mul(0.6).add(slow.r.mul(0.5)))).mul(0.85));
+    let s = over(bare, crust, dry.mul(0.75)); s = over(s, weed, under.mul(smoothstep(0.42, 0.62, fleck.g.mul(0.6).add(slow.r.mul(0.5)))).mul(0.7).mul(smoothstep(-0.75, -0.3, y)));
     const d = abs(pg.xz).sub(vec2(SW, SD)), sd = length(max(d, 0)).add(min(max(d.x, d.y), 0));       // (the stack keeps the sky, and the sun, off the rock under it)
-    m.colorNode = s.rgb.mul(salt.mul(0.5).add(1)).mul(mix(1, 0.42, wet)).mul(smoothstep(-0.12, 0.3, sd).mul(0.6).add(0.4)).mul(smoothstep(-1.1, 0, y).mul(0.6).add(0.4));
+    m.colorNode = s.rgb.mul(salt.mul(0.5).add(1)).mul(mix(1, 0.42, wet.mul(under.mul(-0.75).add(1)))).mul(smoothstep(-0.12, 0.3, sd).mul(0.6).add(0.4))
+        // (under water it is silted over, as pale as the bed it runs out into: seen from the air it has no black outline)
+        .mul(mix(vec3(1), vec3(1.25, 1.2, 1.0), under));
     // (it gleams only where it is wet and in the air: under water the water does the shining)
     m.roughnessNode = mix(mix(float(0.92), s.h.mul(-0.18).add(0.42), wet), 0.95, under);
     m.aoNode = smoothstep(-0.3, 1, sd).mul(0.8).add(0.2);
