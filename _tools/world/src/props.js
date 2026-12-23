@@ -13,6 +13,7 @@ import { mulberry32, lerp } from './noise.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { SITES, VOLCANO } from './island.js';
 import { createSparks, createFlame, ember, reliefNormal } from './fx.js';
+import { createPlume } from './plume.js';
 
 const col = (h) => { const c = new THREE.Color(h); return vec3(c.r, c.g, c.b); };
 
@@ -85,7 +86,8 @@ export function createProps({ island, places, quality, atmosphere, terrain, nois
         const a = smoothstep(1.0, 0.25, r.add(body.sub(0.5).mul(0.7))).mul(smoothstep(0.98, 0.7, r)).mul(smoothstep(0.0, 0.12, age)).mul(smoothstep(1.0, 0.55, age));
         const lit = mix(col(colorA), col(colorB), smoothstep(0.0, 0.55, age).mul(uv().y.mul(0.6).add(0.4)));
         // sunlit on the side facing the sun (the sprite's own left-to-right stands in for depth), sky-lit elsewhere
-        const side = dot(normalize(uCamRight.mul(uv().x.sub(0.5)).add(uCamUp.mul(uv().y.sub(0.5)))), atmosphere.uSunDir).mul(0.5).add(0.5);
+        // (the exact middle has no side: a hair is added, or it would be a division by nothing)
+        const side = dot(normalize(uCamRight.mul(uv().x.sub(0.4999)).add(uCamUp.mul(uv().y.sub(0.4999)))), atmosphere.uSunDir).mul(0.5).add(0.5);
         let c = lit.mul(atmosphere.uSunColor.mul(mix(0.02, 0.34, side.mul(side))).add(atmosphere.skyLookup(vec3(0, 1, 0)).mul(1.1))).add(col(colorA).mul(glow).mul(smoothstep(0.5, 0.0, age)));
         if (underglow) c = c.add(col(underglow).mul(smoothstep(0.16, 0.0, age)).mul(float(1).sub(uv().y)).mul(amount).mul(3.2));
         m.colorNode = c;
@@ -281,9 +283,7 @@ export function createProps({ island, places, quality, atmosphere, terrain, nois
         }
         // and sparks are thrown up from the seams
         if (quality.post > 0) group.add(createSparks({ count: quality.post >= 2 ? 700 : 260, origin: [VOLCANO.x, y + 0.4, VOLCANO.z], radius: 44, height: 58, life: 8, size: 0.13, spread: 5.5, drift: [9, 3.5], gain: 7, amount: uActivity.mul(0.8).add(0.2), seed: 11 }));
-        puffs({ count: 70, origin: [VOLCANO.x - 6, y + 1, VOLCANO.z + 4], height: 120, spread: 13, drift: [26, 10], size0: 5, size1: 30, life: 15, colorA: '#4f4743', colorB: '#8f8983', glow: 0, underglow: '#ff5a1a', opacity: 0.42, amount: uActivity.mul(0.7).add(0.3) });
-        const top = ground(VOLCANO.x, VOLCANO.z) + 8;
-        puffs({ count: quality.post > 0 ? 110 : 40, origin: [VOLCANO.x, top, VOLCANO.z], height: 430, spread: 30, drift: [430, 170], size0: 34, size1: 210, life: 58, colorA: '#6d635c', colorB: '#a8a39c', glow: 0, underglow: '#ff6a2a', opacity: 0.62, amount: uActivity.mul(0.85).add(0.15) });
+        group.add(createPlume({ atmosphere, quality, at: { x: VOLCANO.x, y, z: VOLCANO.z }, rim: VOLCANO.top - y, activity: uActivity }));
     }
 
     // ==== ranger outpost ===========================================================
