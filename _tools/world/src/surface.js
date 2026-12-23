@@ -87,16 +87,20 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             const at = infoUV(xz.add(ns.rg.sub(0.5).mul(24.0)).add(nf.rg.sub(0.5).mul(9.0)).add(nm.rg.sub(0.5).mul(16.0))).toConst(), k = smoothstep(105.0, 135.0, vDist).toConst();
             life.assign(mix(life, vec2(texture(infoA, at).level(0).b, texture(infoB, at).level(0).r), k));
         });
-        const veg = life.x.toConst(), volcanic = life.y.toConst();
+        const veg = life.x.toVar(), volcanic = life.y.toVar();
 
         // The mountain's sides are streaked from the top down: what it threw out fell in one colour one time and another
         // the next, and everything that has moved since has moved downhill. (red: rusted cinder, buff: fine ash)
-        const veins = vec2(0).toVar(), tongue = vec2(0).toVar();
+        const veins = vec2(0).toVar(), tongue = vec3(0).toVar();
         If(volcanic.greaterThan(0.2).and(vDist.greaterThan(60.0)).and(vDist.lessThan(400.0)), () => {
             const way = atan(vOff.y, vOff.x).div(6.2831853).toConst(), lod = clamp(log2(dist.mul(0.0032)), 0.0, 6.0);
             const wide = texture(noiseTex, vec2(way.mul(7.0), vDist.div(330.0))).level(lod).toConst(), fine = texture(noiseTex, vec2(way.mul(19.0), vDist.div(170.0).add(0.3))).level(lod).toConst();
             veins.assign(vec2(smoothstep(0.47, 0.62, wide.r.mul(0.55).add(fine.g.mul(0.3)).add(ns.r.mul(0.15))).mul(smoothstep(260.0, 90.0, vDist).mul(0.75).add(0.25)), smoothstep(0.5, 0.64, wide.b.mul(0.5).add(fine.r.mul(0.35)).add(ns.g.mul(0.15)))));
             tongue.assign(tongueN(vOff, vDist)); tongue.x.mulAssign(smoothstep(0.42, 0.7, volcanic));
+            // (Down where lava or scree stopped, soil has gathered in it first and the wood has come back: its end is not an edge but islands of
+            // green that close up. Cut off clean it would be a grey tongue put out into the trees.)
+            const lost = smoothstep(-0.07, 0.07, mix(smoothstep(225.0, 330.0, vDist), smoothstep(0.58, 0.98, tongue.z), step(0.01, tongue.x)).mul(0.95).sub(ns.r.mul(0.4).add(nm.b.mul(0.35)).add(nf.g.mul(0.25))).add(0.06)).toConst();
+            volcanic.mulAssign(float(1).sub(lost.mul(0.9))); veg.assign(mix(veg, max(veg, 0.5), lost)); tongue.x.mulAssign(float(1).sub(lost));
         });
 
         // ---- the loose ground: how much of each material -------------------------------------------------
