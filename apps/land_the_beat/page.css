@@ -1,0 +1,367 @@
+/* ============================================================
+   Land the Beat — /apps/land_the_beat/
+   The app is a dark stage with one lamp per section (lib/ui/theme.dart):
+   magenta for rhythm, cyan for pitch, mint for memory, orange for reflex,
+   gold for the beat you have to land. The light theme is the same room with
+   the lights up. The playable stage and the phones stay dark in both,
+   because they are the app.
+   Its marks carry through: a filled dot is a sound you heard, a hollow dot
+   is a silent beat, a gold star is the target, a white ring is your tap.
+   Type: Space Grotesk (display), Manrope (reading), Barlow Condensed
+   (numbers), the app's own three.
+   ============================================================ */
+
+:root {
+  color-scheme: dark;
+
+  --lb-bg: #0a0a10;
+  --lb-card: #15151f;
+  --lb-line: #2a2a3a;
+  --lb-ink: #f4f4f8;
+  --lb-dim: #a6a6ba;
+  --lb-rhythm: #ff4d8d;
+  --lb-pitch: #45d9f5;
+  --lb-memory: #4de8b0;
+  --lb-reflex: #ff8a4d;
+  --lb-gold: #ffd45c;
+
+  /* site chrome (top bar + status bar) */
+  --bg: #0a0a10;
+  --bg-raised: #15151f;
+  --bg-inset: #07070c;
+  --bg-hover: #1c1c29;
+  --line: #20202e;
+  --line-strong: #2f2f42;
+  --fg: #f4f4f8;
+  --fg-muted: #a6a6ba;
+  --fg-faint: #7f7f96;
+  --accent: #ff4d8d;
+  --accent-strong: #ff7dac;
+  --accent-ink: #14060c;
+  --accent-soft: rgba(255, 77, 141, 0.14);
+
+  --lb-display: "Space Grotesk", system-ui, sans-serif;
+  --lb-text: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --lb-num: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --lb-gutter: clamp(18px, 4vw, 40px);
+  --app-measure: 1160px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --lb-bg: #f6f3f7;
+    --lb-card: #ffffff;
+    --lb-line: #dcd6e0;
+    --lb-ink: #17131c;
+    --lb-dim: #5a5364;
+    --lb-rhythm: #c01257;
+    --lb-pitch: #00718a;
+    --lb-memory: #0a7350;
+    --lb-reflex: #ad4700;
+    --lb-gold: #8a6100;
+    --bg: #f6f3f7;
+    --bg-raised: #ffffff;
+    --bg-inset: #ece7ee;
+    --bg-hover: #ece7ee;
+    --line: #e2dce6;
+    --line-strong: #cbc3d1;
+    --fg: #17131c;
+    --fg-muted: #5a5364;
+    --fg-faint: #7a7284;
+    --accent: #c01257;
+    --accent-strong: #97093f;
+    --accent-ink: #ffffff;
+    --accent-soft: rgba(192, 18, 87, 0.1);
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --lb-bg: #f6f3f7;
+  --lb-card: #ffffff;
+  --lb-line: #dcd6e0;
+  --lb-ink: #17131c;
+  --lb-dim: #5a5364;
+  --lb-rhythm: #c01257;
+  --lb-pitch: #00718a;
+  --lb-memory: #0a7350;
+  --lb-reflex: #ad4700;
+  --lb-gold: #8a6100;
+  --bg: #f6f3f7;
+  --bg-raised: #ffffff;
+  --bg-inset: #ece7ee;
+  --bg-hover: #ece7ee;
+  --line: #e2dce6;
+  --line-strong: #cbc3d1;
+  --fg: #17131c;
+  --fg-muted: #5a5364;
+  --fg-faint: #7a7284;
+  --accent: #c01257;
+  --accent-strong: #97093f;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(192, 18, 87, 0.1);
+}
+
+body.app-land_the_beat {
+  background: var(--lb-bg);
+  color: var(--lb-ink);
+  font-family: var(--lb-text);
+  font-weight: 500;
+  font-size: 1.04rem;
+  line-height: 1.6;
+}
+
+.app-land_the_beat main { overflow-x: clip; }
+.app-land_the_beat main :is(h1, h2, h3, p, dl, dd, ol) { margin: 0; }
+.app-land_the_beat main :is(h1, h2, h3) { font-family: var(--lb-display); letter-spacing: -0.025em; line-height: 1.08; color: var(--lb-ink); text-wrap: balance; }
+.app-land_the_beat main p { max-width: 62ch; }
+
+.lb-wrap { max-width: var(--app-measure); margin: 0 auto; padding-inline: var(--lb-gutter); }
+.lb-sec { padding-block: clamp(4rem, 9vw, 7rem); }
+.app-land_the_beat main .lb-sec h2 { font-size: clamp(2rem, 4.6vw, 3.1rem); }
+
+.lb-device { --device-w: 264px; --device-radius: 46px; --device-bezel: 9px; --device-frame: #1b1b26; }
+
+/* ---------- Hero ---------------------------------------------- */
+
+.lb-hero { padding-block: clamp(2rem, 5vw, 3.75rem) clamp(3rem, 6vw, 5rem); }
+
+.lb-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(2rem, 6vw, 5.5rem);
+}
+
+.lb-crumb { display: flex; font: 500 0.82rem/1.4 var(--font-mono); color: var(--lb-dim); }
+.lb-crumb a { color: inherit; text-decoration: none; }
+.lb-crumb a:hover { color: var(--accent); text-decoration: underline; }
+
+.app-land_the_beat main .lb-name { display: flex; align-items: center; gap: 0.9rem; margin-top: 1.5rem; font-size: 1.28rem; letter-spacing: -0.01em; }
+.lb-name img { width: 58px; height: 58px; border-radius: 14px; flex: none; }
+.lb-name small { display: block; margin-top: 0.2rem; font: 600 0.92rem/1.3 var(--lb-text); letter-spacing: 0; color: var(--lb-dim); }
+
+.app-land_the_beat main .lb-claim {
+  margin-top: 1.6rem;
+  font: 700 clamp(2.7rem, 7.2vw, 5rem)/0.98 var(--lb-display);
+  letter-spacing: -0.045em;
+  max-width: 11ch;
+  text-wrap: balance;
+}
+.lb-claim em { font-style: normal; color: var(--lb-rhythm); }
+
+.app-land_the_beat main .lb-lede { margin-top: 1.4rem; font-size: 1.14rem; color: var(--lb-dim); max-width: 48ch; }
+.lb-hero .store-badges { margin-top: 1.9rem; }
+.app-land_the_beat main .lb-facts { margin-top: 1.1rem; font-size: 0.92rem; color: var(--lb-dim); }
+
+.lb-hero-phone .lb-device { --device-w: 292px; }
+
+/* ---------- The playable round -------------------------------- */
+
+.lb-stage {
+  --lit: #ff4d8d;
+  --star: #ffd45c;
+  --mark: #f4f4f8;
+  padding: clamp(1.4rem, 4vw, 3rem);
+  border-radius: 28px;
+  background: #111119;
+  border: 1px solid #2a2a3a;
+  color: #f4f4f8;
+}
+
+.app-land_the_beat main .lb-stage h2 { font-size: clamp(1.6rem, 3.4vw, 2.3rem); color: #f4f4f8; }
+.lb-stage-head p { margin-top: 0.6rem !important; color: #a6a6ba; }
+
+.app-land_the_beat main .lb-lane {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  margin: clamp(1.8rem, 4vw, 2.8rem) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lb-lane li { display: grid; justify-items: center; gap: 0.7rem; margin: 0; }
+
+.lb-lane i {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #2d2d40;
+  transition: background-color 0.25s, transform 0.25s;
+}
+
+.lb-lane .is-silent i { background: transparent; box-shadow: inset 0 0 0 2px #494961; }
+
+.lb-lane .is-target i {
+  width: 34px;
+  height: 34px;
+  margin: -5px 0;
+  border-radius: 0;
+  background: var(--star);
+  clip-path: polygon(50% 3%, 63% 35%, 97% 38%, 71% 60%, 79% 94%, 50% 76%, 21% 94%, 29% 60%, 3% 38%, 37% 35%);
+}
+
+.lb-lane .is-lit:not(.is-target) i { background: var(--lit); }
+.lb-lane .is-now i { transform: scale(1.35); transition-duration: 0s, 0s; }
+.lb-lane .is-target.is-lit i { transform: scale(1.3); }
+
+.lb-lane span { font: 600 1.02rem/1 var(--lb-num); color: #8e8ea6; }
+.lb-lane .is-target span { color: var(--star); }
+
+.lb-tap {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  border: 3px solid var(--mark);
+  pointer-events: none;
+  animation: lb-land 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+}
+.lb-tap[hidden] { display: none; }
+
+@keyframes lb-land { from { transform: scale(2.1); opacity: 0; } }
+
+.lb-play { display: flex; align-items: center; gap: clamp(1.2rem, 4vw, 2.6rem); margin-top: clamp(1.8rem, 4vw, 2.6rem); }
+
+/* a key you press, like the app's: a flat face on a darker edge */
+.lb-pad {
+  --pulse: 0;
+  position: relative;
+  flex: none;
+  width: 156px;
+  height: 156px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, #ff4d8d, #ffffff calc(var(--pulse) * 38%));
+  color: #1c0610;
+  font: 700 1.5rem/1 var(--lb-display);
+  letter-spacing: -0.02em;
+  box-shadow: 0 9px 0 #a11f51;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.lb-pad:active { transform: translateY(7px); box-shadow: 0 2px 0 #a11f51; }
+.lb-pad:focus-visible { outline: 3px solid #f4f4f8; outline-offset: 6px; }
+.lb-pad:disabled { background: #494961; box-shadow: 0 9px 0 #2d2d40; cursor: default; }
+.lb-stage[data-state="silent"] .lb-pad { background: #1b1b28; color: #f4f4f8; box-shadow: 0 9px 0 #07070c, inset 0 0 0 2px #494961; }
+.lb-stage[data-state="silent"] .lb-pad:active { box-shadow: 0 2px 0 #07070c, inset 0 0 0 2px #494961; }
+
+.app-land_the_beat main .lb-word { font: 700 clamp(1.7rem, 4.6vw, 2.9rem)/1.05 var(--lb-display); letter-spacing: -0.035em; }
+.app-land_the_beat main .lb-note { margin-top: 0.55rem; color: #a6a6ba; min-height: 3.2em; max-width: 44ch; }
+.lb-stage[data-grade="perfect"] .lb-word { color: #ffd45c; }
+.lb-stage[data-grade="good"] .lb-word { color: #4de8b0; }
+
+.app-land_the_beat main .lb-key { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; margin-top: 1.2rem; font-size: 0.9rem; color: #a6a6ba; }
+.lb-key span { display: inline-flex; align-items: center; gap: 0.5rem; }
+.lb-key i { width: 12px; height: 12px; border-radius: 50%; }
+.k-heard { background: #ff4d8d; }
+.k-silent { box-shadow: inset 0 0 0 2px #6a6a84; }
+.lb-key .k-target { width: 15px; height: 15px; border-radius: 0; background: #ffd45c; clip-path: polygon(50% 3%, 63% 35%, 97% 38%, 71% 60%, 79% 94%, 50% 76%, 21% 94%, 29% 60%, 3% 38%, 37% 35%); }
+.k-tap { box-shadow: inset 0 0 0 2px #f4f4f8; }
+
+@media (hover: none) { .lb-keys { display: none; } }
+
+/* ---------- Games --------------------------------------------- */
+
+.app-land_the_beat main .lb-intro { margin-top: 1rem; font-size: 1.12rem; color: var(--lb-dim); }
+
+.lb-room {
+  --c: var(--lb-rhythm);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(2rem, 7vw, 6rem);
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
+}
+.lb-room + .lb-room { border-top: 1px solid var(--lb-line); }
+.lb-pitch { --c: var(--lb-pitch); }
+.lb-memory { --c: var(--lb-memory); }
+.lb-reflex { --c: var(--lb-reflex); }
+.lb-room:nth-of-type(even) .app-device { order: -1; }
+
+.app-land_the_beat main .lb-room h3 { font-size: clamp(2.1rem, 5vw, 3.2rem); color: var(--c); }
+.app-land_the_beat main .lb-room-sub { margin-top: 0.4rem; font-size: 1.08rem; color: var(--lb-dim); }
+
+.app-land_the_beat main .lb-games { margin-top: 1.7rem; display: grid; gap: 1.05rem; }
+.lb-games div { display: grid; grid-template-columns: 10.5rem minmax(0, 1fr); gap: 0.2rem 1.5rem; }
+.lb-games dt { font: 700 1.06rem/1.5 var(--lb-display); letter-spacing: -0.01em; }
+.lb-games dd { color: var(--lb-dim); max-width: 46ch; }
+
+/* ---------- Results ------------------------------------------- */
+
+.lb-after { background: var(--lb-card); border-block: 1px solid var(--lb-line); }
+.lb-after-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(2.5rem, 6vw, 5rem); }
+.lb-pair { display: flex; align-items: center; }
+.lb-pair .lb-device { --device-w: 236px; --device-radius: 42px; z-index: 1; }
+.lb-pair .lb-back { margin-left: -58px; margin-top: 74px; z-index: 0; }
+
+.app-land_the_beat main .lb-points { margin-top: 2rem; display: grid; gap: 1.35rem; }
+.lb-points dt { font: 700 1.14rem/1.35 var(--lb-display); letter-spacing: -0.015em; }
+.lb-points dd { margin-top: 0.25rem !important; color: var(--lb-dim); max-width: 50ch; }
+
+/* ---------- FAQ and closing ----------------------------------- */
+
+.lb-faq { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); gap: 2rem clamp(2rem, 6vw, 5rem); align-items: start; }
+.lb-faq details { border-bottom: 1px solid var(--lb-line); }
+.lb-faq details:first-child { border-top: 1px solid var(--lb-line); }
+.lb-faq summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.05rem 0;
+  font: 700 1.08rem/1.4 var(--lb-display);
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  list-style: none;
+}
+.lb-faq summary::-webkit-details-marker { display: none; }
+/* open and closed are the page's own marks: a heard beat, a silent one */
+.lb-faq summary::after { content: ""; flex: none; width: 13px; height: 13px; margin-top: 0.36rem; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--lb-dim); }
+.lb-faq details[open] summary::after { background: var(--lb-rhythm); box-shadow: none; }
+.lb-faq summary:hover { color: var(--accent); }
+.lb-faq summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+.app-land_the_beat main .lb-faq details p { padding: 0 2.2rem 1.25rem 0; color: var(--lb-dim); }
+
+.app-land_the_beat main .lb-cta { padding-top: 0; text-align: center; }
+.app-land_the_beat main .lb-cta h2 { font-size: clamp(2.3rem, 7vw, 4.6rem); letter-spacing: -0.045em; }
+.app-land_the_beat main .lb-cta p { margin: 1rem auto 1.8rem; color: var(--lb-dim); }
+.lb-cta .store-badges { justify-content: center; }
+
+/* ---------- Smaller screens ----------------------------------- */
+
+@media (max-width: 1020px) {
+  .lb-after-grid { grid-template-columns: minmax(0, 1fr); }
+  .lb-pair { justify-content: center; order: 2; }
+}
+
+@media (max-width: 860px) {
+  .lb-hero-grid, .lb-room { grid-template-columns: minmax(0, 1fr); }
+  .lb-hero-phone, .lb-room .app-device { justify-self: center; }
+  .lb-room:nth-of-type(even) .app-device { order: 0; }
+  .lb-faq { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 620px) {
+  .lb-hero .store-badge, .lb-cta .store-badge { padding-right: 0.95rem; }
+  .app-land_the_beat main .lb-lane { grid-template-columns: repeat(8, minmax(0, 1fr)); row-gap: 1.5rem; }
+  .lb-play { align-items: flex-start; }
+  .lb-pad { width: 118px; height: 118px; font-size: 1.25rem; }
+  .lb-games div { grid-template-columns: minmax(0, 1fr); }
+  .lb-pair .lb-device { --device-w: 190px; --device-radius: 34px; --device-bezel: 7px; }
+  .lb-pair .lb-back { margin-left: -44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-lane i { transition: none; }
+  .lb-lane .is-now i { transform: none; }
+  .lb-tap { animation: none; }
+  .lb-pad { background: #ff4d8d; }
+}
