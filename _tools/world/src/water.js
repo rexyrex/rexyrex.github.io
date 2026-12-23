@@ -430,7 +430,8 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         // (a ruffled patch turns half of its facets away from the eye, and those mirror several times as much)
         fres.assign(fres.mul(paw.mul(-0.7).add(1).mul(open.oneMinus()).mul(smoothstep(14.0, 70.0, cameraPosition.y)).mul(1.5).add(1)).add(paw.mul(0.13)));
         const R = reflect(V.negate(), face).toConst(), up = normalize(vec3(R.x, abs(R.y).add(0.01), R.z)).toConst();
-        const heaven = skyMirror(up, log2(rough.mul(quality.clouds.mapW / 5).add(1))).toConst(), sky = vec3(heaven).toVar();
+        // (a swell mirrors no single cloud: its facets look at half the sky at once, and what they send back is the middle of the grey and the blue)
+        const heaven = skyMirror(up, log2(rough.mul(open.mul(2).add(1)).mul(quality.clouds.mapW / 5).add(1))).toConst(), sky = vec3(heaven).toVar();
         // (round the lake the horizon is trees, on screen or off it)
         const banks = vec3(0.030, 0.042, 0.018).mul(irrSky.add(uSunColor.mul(0.25))).mul(0.32);
         If(open.lessThan(0.997), () => {
@@ -593,13 +594,17 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
                 wash.assign(smoothstep(more.mul(0.7), 0.03, brim).mul(0.34).add(smoothstep(more.mul(2.4), 0.2, brim).mul(0.17).mul(far.mul(0.7).add(1))).mul(mix(1.0, alive, far)).mul(open).mul(smoothstep(18.0, 3.0, s.off).mul(0.2).add(1)).mul(sin(t.mul(0.92).add(s.lag.mul(6.3))).mul(0.16).add(0.84)).mul(level.mul(0.5).add(0.5)).mul(wall.mul(0.5).add(1)));
             });
             // Every swell that meets a sea stack is thrown back white, and the foam drifts off in rags: a skirt round the rock some ten
-            // metres wide, torn, with green water showing through, wider down the wind.
+            // metres wide, torn, with green water showing through, wider down the wind. It is thick and white at the foot of the rock and thins
+            // outward till it is only a milky place in the water, and nowhere has it an edge like cut paper.
+            const skirt = float(0).toVar(), milky = float(0).toVar();
             If(length(xz.sub(vec2(-750, -395))).lessThan(210), () => {
                 const near = float(1e3).toVar();
                 for (const [sx, sz, r] of STACKS) { const v = xz.sub(vec2(sx, sz)).toConst(), l = length(v).toConst(); near.assign(min(near, l.sub(r).sub(max(dot(v, wind).div(max(l, 1)), 0).mul(5)))); }
                 const rag = wide.b.sub(0.42).mul(34).add(web.b.sub(0.5).mul(9)).toConst(), pulse = sin(t.mul(0.75).add(wide.b.mul(9))).mul(2.5);
                 const out_ = near.add(rag).sub(pulse).toConst();
-                wash.assign(max(wash, smoothstep(13.0, -4.0, out_).mul(0.42).add(smoothstep(2.0, -8.0, out_).mul(0.12)).mul(whole.mul(-0.3).add(1))));
+                const much = smoothstep(14.0, -5.0, out_).mul(0.62).mul(whole.mul(-0.3).add(1)).toConst(), body = mix(lace.mul(0.6).add(web.a.mul(0.18)).add(wide.g.mul(0.22)), 0.5, whole.mul(0.55));
+                skirt.assign(smoothstep(much.oneMinus().sub(0.2), much.oneMinus().add(0.24), body).mul(smoothstep(12.0, -5.0, out_).mul(0.62).add(0.3)).mul(web.b.mul(0.5).add(0.72)));
+                milky.assign(smoothstep(19.0, -2.0, out_).mul(wide.b.mul(0.6).add(0.55)).mul(0.5));
             });
             // the front of the sheet that runs up the sand pushes a thin line of froth before it, and leaves it there as it slides back
             // (seen from close by only: farther off it would draw an outline round every reef that comes near the surface)
@@ -620,7 +625,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
                 const ragged = web.r.sub(0.5).mul(0.9).mul(saturate(float(1).sub(max(soft.x, soft.y))));
                 flecks.assign(smoothstep(1.0, 0.35, r.add(ragged)).mul(alive).mul(select(h.x.add(h.z).mul(0.5).lessThan(smoothstep(0.5, 0.7, gustB.mul(0.6).add(gustA.mul(0.4))).mul(0.3)), 1, 0)).div(soft.x.add(1).mul(soft.y.add(1))).mul(smoothstep(90.0, 220.0, dist)).mul(smoothstep(0.5, 0.2, across)).mul(smoothstep(0.62, 0.36, V.y)).mul(smoothstep(9.0, 14.0, depth)).mul(open));
             });
-            const white = max(saturate(fill(saturate(max(max(breakers, wash), cap)))), max(hem.mul(web.g.mul(0.5).add(0.5)), flecks.mul(0.9))).toConst();
+            const white = max(saturate(fill(saturate(max(max(breakers, wash), cap)))), max(max(hem.mul(web.g.mul(0.5).add(0.5)), flecks.mul(0.9)), skirt)).toConst();
             // Foam is a white thing with a shape: the side of a wave that is turned from the sun is grey, and so is the hollow
             // between two heaps of it.
             const lit = clamp(dot(normalize(vec3(slope.x.negate(), 1, slope.y.negate()).add(vec3(web.r.sub(0.5), 0, web.g.sub(0.5)).mul(surf.mul(0.7)))), uSunDir).div(uSunDir.y), 0.3, 1.25);
@@ -637,7 +642,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
                 milk.assign(milk.mul(mix(vec3(1.04), vec3(0.46, 0.54, 0.6), deepIn)));
             });
             // (foam a moment old lies under a skin of water: a pale cloud round the white)
-            col.assign(mix(col, milk.mul(vec3(0.42, 0.62, 0.62)), saturate(breakers).mul(0.2)));
+            col.assign(mix(col, milk.mul(vec3(0.42, 0.62, 0.62)), max(saturate(breakers).mul(0.2), milky)));
             col.assign(mix(col, milk, white.mul(0.94)));
         });
 
