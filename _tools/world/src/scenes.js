@@ -37,6 +37,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
     const group = new THREE.Group(); group.name = 'scenes';
     const rnd = mulberry32(90210), surf = surfaces(kit, rockTex);
     const clear = [];            // [x, z, r] kept free of plants
+    const stands = [];           // [x, z, r] what stands on the ground, for a mesh whose own box says too much
     const sets = [];             // { x, z, range, show(near), run(t, dt, camera) }
     const systems = [];
     const uT = uniform(0), uCamRight = uniform(new THREE.Vector3(1, 0, 0)), uCamUp = uniform(new THREE.Vector3(0, 1, 0));
@@ -240,8 +241,11 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             const lx = hx + F[0] * 0.2, lz = hz + F[1] * 0.2;
             laptop.position.set(lx, top, lz); laptop.rotation.y = Math.atan2(-F[0], -F[1]) - 0.4;      // turned a little toward the lens
             const sx = lx + F[0] * 1.35, sz2 = lz + F[1] * 1.35;
-            desk.add(createStump({ x: sx, z: sz2, top, island, terrain, surf, noiseTex, quality, atmosphere }));
-            mug.position.set(sx + F[0] * 0.9 + F[1] * 1.3, top, sz2 + F[1] * 0.9 - F[0] * 1.3); mug.rotation.y = 2.2;
+            // (the mug with its handle to the side, as the stop's camera sees it)
+            const mx = sx + F[0] * 0.9 + F[1] * 1.3, mz = sz2 + F[1] * 0.9 - F[0] * 1.3, vx = mx - pl.cam[0], vz = mz - pl.cam[2];
+            mug.position.set(mx, top, mz); mug.rotation.y = Math.atan2(-vx, -vz) - 0.3;
+            const stump = createStump({ x: sx, z: sz2, top, machine: { x: lx, z: lz, yaw: laptop.rotation.y }, mug: { x: mx, z: mz, ring: [F[0] * -0.52 + F[1] * 0.12, F[1] * -0.52 - F[0] * 0.12] }, island, terrain, surf, noiseTex, quality, atmosphere });
+            desk.add(stump); stands.push(...stump.stands);
             desk.updateMatrixWorld(true); laptop.updateMatrixWorld(true);
         };
         sets.push({
@@ -1269,7 +1273,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
     };
 
     return {
-        group, update, clear, ready, stones, car, get kettle() { return kettle; },
+        group, update, clear, stands, ready, stones, car, get kettle() { return kettle; },
         attach(f) { fauna = f; laptopReady(); },
         hoverApp(id) { henge.hover(id); },
     };
