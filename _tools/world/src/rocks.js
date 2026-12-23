@@ -318,6 +318,18 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     }
 
     // On the slopes of the canyon across from its stop, what the walls above have let go of
+    // (The brow the animal stands on hides the foot of the valley, and by itself it is one clean line drawn across the picture:
+    // so the stones that lie along it are looked for from where the visitor stands, where the ground is highest against what is behind it.)
+    for (const p of stops) if (p.id === 'log') {
+        const ahead = Math.atan2(p.look[2] - p.cam[2], p.look[0] - p.cam[0]), N = many < 1 ? 16 : 74;
+        for (let k = 0; k < N; k++) {
+            deal(2500, k);
+            const a = ahead + (rnd() - 0.5) * (many < 1 ? 0.8 : 1.7), c = Math.cos(a), d = Math.sin(a); let best = -9, far = 0;
+            for (let l = 9; l < 60; l += 0.5) { const t = (island.heightAt(p.cam[0] + c * l, p.cam[2] + d * l) - p.cam[1]) / l; if (t > best + 1e-4) { best = t; far = l; } else if (t < best - 0.12) break; }
+            if (far < 10 || far > 56) continue;
+            const l = far - 0.2 + (rnd() - 0.7) * 1.8, near = p.rex ? Math.hypot(p.cam[0] + c * l - p.rex.x, p.cam[2] + d * l - p.rex.z) : 99; if (near > 5 && fbm2(a * 5.1, 2.7, 2) > -0.22) put(p.cam[0] + c * l, p.cam[2] + d * l, lerp(0.26, 0.95, rnd() ** 1.7), FRESH, { sink: 0.22, tumble: 0.5, seen: true });
+        }
+    }
     for (const p of stops) if (p.id === 'log') for (let k = 0; k < 420 * many; k++) {
         deal(2005, k);
         const t = 34 + 110 * rnd(), a = (rnd() - 0.35) * 1.3, c = Math.cos(a), q = Math.sin(a), x = p.cam[0] + (p.fwd[0] * c - p.fwd[1] * q) * t, z = p.cam[2] + (p.fwd[1] * c + p.fwd[0] * q) * t;
