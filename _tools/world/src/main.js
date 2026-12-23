@@ -132,7 +132,8 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     const scenes = createScenes({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, water, apps, skyLights: [sun, hemi], lava: props.lava, footprints });
     scene.add(scenes.group);
     await say('Planting the forest', 0.78);
-    const flora = createFlora({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, keepClear: props.clear.concat(scenes.clear), bare: !!flags.bare, photo: photos.flora, scans: await plantsP, sunDir, sunlight, footprints });
+    const scans = await plantsP;
+    const flora = createFlora({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, keepClear: props.clear.concat(scenes.clear), bare: !!flags.bare, photo: photos.flora, scans, sunDir, sunlight, footprints });
     scene.add(flora.group);
     flora.start(renderer, csm);
     sunlight.bakeCanopy(places.filter((p) => !p.aerial).map((p) => [p.site.x, p.site.z, 16, 38]));
@@ -294,6 +295,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     const world = {
         renderer, scene, camera, island, atmosphere, terrain, water, sun, sunlight, cover, quality: q, SITES, places, flora, fauna, props, scenes, director, perf, photos: { flora: !!photos.flora, ground: !!photos.ground, skin: !!photos.skin },
         backend: renderer.backend && renderer.backend.isWebGPUBackend ? 'webgpu' : 'webgl2',
+        plants: scans ? 'scanned' : 'painted',
         frame,
         start() { if (running || perf.failed) return; running = true; last = performance.now(); renderer.setAnimationLoop(() => { try { frame(); } catch (e) { fail(e); } }); },
         stop() { running = false; renderer.setAnimationLoop(null); },

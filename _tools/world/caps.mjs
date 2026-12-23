@@ -61,6 +61,7 @@ async function worker(k) {
         await send('Page.navigate', { url });
         const t1 = Date.now(); let st = ''; while (!st && Date.now() - t1 < 120000) { await sleep(150); st = await ev(`window.__error || window.rexWorldError ? "E" + (window.__error || window.rexWorldError) : window.${G} ? "ok" : ""`); }
         if (st !== 'ok') { bad.push('load: ' + (st || 'timed out')); return; }
+        if (!sub && await ev(`${G}.plants === 'painted' && ${G}.quality.plants > 0`)) console.log(`browser ${k}: the scanned plants did not load, these pictures show the painted ones`);
         if (!k) console.log(`${await ev(`${G}.backend+" "+${G}.quality.name`)}, up in ${((Date.now() - t1) / 1000).toFixed(1)} s`);
         if (!page) await ev('__world.stop()'); else await sleep(1500);
         for (let job; (job = queue.shift());) for (const [name, js] of job) {

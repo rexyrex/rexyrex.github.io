@@ -113,7 +113,9 @@ function shapes(raw) {
 // size: 1 the full atlas, 0.5 the phones', 0 nothing at all
 export async function loadPlants({ base = '/assets/island/plants/', size = 1, aniso = 4 } = {}) {
     if (!size || typeof document === 'undefined' || typeof DecompressionStream === 'undefined') return null;
-    const file = fetch(`${base}plants.bin?v=${VERSION}`).then((r) => { if (!r.ok) throw new Error('no plants'); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); });
-    const [raw, tex] = await late(Promise.all([file, textures(base, size < 1 ? '-s' : '', aniso)]), 25000);
+    // one dropped connection should not cost the visitor the whole forest: whatever fails is asked for once more
+    const again = (get) => get().catch(() => new Promise((r) => { setTimeout(r, 400); }).then(get));
+    const file = () => fetch(`${base}plants.bin?v=${VERSION}`).then((r) => { if (!r.ok) throw new Error('no plants'); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); });
+    const [raw, tex] = await late(Promise.all([again(file), again(() => textures(base, size < 1 ? '-s' : '', aniso))]), 25000);
     return { tex, plants: shapes(raw) };
 }

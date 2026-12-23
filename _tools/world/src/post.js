@@ -61,7 +61,9 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
         const l = dot(color.rgb, LUMA), sunlit = smoothstep(1.2, 6.0, l);
         const away = smoothstep(70.0, 260.0, perspectiveDepthToViewZ(texture(depth, screenUV).r, uNear, uFar).negate());
         const own = color.rgb.div(max(max(color.r, max(color.g, color.b)), 1e-3)).mul(0.3);
-        lit = lit.mul(mix(occ, 1.0, max(sunlit.mul(0.6), away))).add(min(bounce, vec3(30)).mul(own).mul(float(quality.giGain || 5)).mul(float(1).sub(away)));
+        // (the search looks nine metres out and so finds something above every blade of grass: its shade is
+        // taken lightly, the plants already carry the dark of their own leaves)
+        lit = lit.mul(mix(occ.pow(float(quality.giShade || 0.4)), 1.0, max(sunlit.mul(0.6), away))).add(min(bounce, vec3(30)).mul(own).mul(float(quality.giGain || 9)).mul(float(1).sub(away)));
     } else if (quality.ao) {
         const aoPass = ao(depth, null, camera);
         aoPass.resolutionScale = quality.aoRes || 0.5; aoPass.samples.value = quality.ao; if (quality.taa) aoPass.useTemporalFiltering = true;
