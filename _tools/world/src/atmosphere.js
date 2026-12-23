@@ -196,9 +196,11 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
     // tell that they belong to no cloud. They keep away from the eye: where one stands the sun shines.
     const shadeAt = (P) => {
         const q = P.xz.add(clouds.run.mul(float(BASE).sub(P.y))).toConst(), at = q.add(clouds.uDrift).toConst(), cast = (at) => texture(table.tex, at.div(TILE)).level(0).a.oneMinus();
-        const here = quality.post ? smoothstep(1500.0, 750.0, length(P.xz)).toConst() : float(0), sea = cast(at).mul(clouds.roomFor(q)).mul(here.oneMinus());
-        const land = quality.post ? cast(at.add(vec2(10700, 10500))).mul(here).mul(smoothstep(170.0, 560.0, length(P.sub(cameraPosition)))).mul(1.32) : float(0);
-        return float(1).sub(sea.add(land).mul(uCloudShade).mul(step(P.y, BASE)));
+        if (!quality.post) return float(1).sub(cast(at).mul(clouds.roomFor(q)).mul(uCloudShade).mul(step(P.y, BASE)));
+        // (which of the two it is turns out on the water off the beach, where neither has any strength: so one look does for both)
+        const here = smoothstep(1500.0, 750.0, length(P.xz)).mul(2).sub(1).toConst(), land = here.greaterThan(0).toConst();
+        const much = select(land, smoothstep(170.0, 560.0, length(P.sub(cameraPosition))).mul(1.32), clouds.roomFor(q)).mul(abs(here));
+        return float(1).sub(cast(select(land, at.add(vec2(10700, 10500)), at)).mul(much).mul(uCloudShade).mul(step(P.y, BASE)));
     };
     // (the smallest machines do without the shadow of the smoke: it would be worked out for everything that is lit)
     const smoke = quality.post ? plumeShade(sunDir) : null, cloudShadow = Fn(([P]) => smoke ? shadeAt(P).mul(smoke(P)) : shadeAt(P));

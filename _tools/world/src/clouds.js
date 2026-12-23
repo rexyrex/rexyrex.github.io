@@ -143,7 +143,7 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
     // only the tall ones stand on the horizon, with the haze between them.)
     // x: how far a cloud reaches above its base here, or how far off the nearest is (below zero); y: how big it is; z: how high the shade
     // of the clouds up-sun stands
-    const column = (xz, drift) => { const f = texture(field.tex, xz.add(drift).div(TILE)).level(0).rgb, less = float(1).sub(roomFor(xz)).mul(850).add(smoothstep(7000.0, 34000.0, length(xz)).mul(210)); return vec3(f.x.sub(less), f.y, f.z.sub(less)); };
+    const column = (xz, drift) => { const f = texture(field.tex, xz.add(drift).div(TILE)).level(0).rgb, away = length(xz.sub(vec2(-40, 60))).toConst(), less = smoothstep(2100.0, 700.0, away).mul(850).add(smoothstep(7000.0, 34000.0, away).mul(210)); return vec3(f.x.sub(less), f.y, f.z.sub(less)); };
 
     // metres inside the cloud (below zero outside). p.y is counted from the clouds' base.
     // (whole numbers of them to a square of sky, so the pattern still meets itself when the drift comes round)
