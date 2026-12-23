@@ -87,16 +87,20 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             const at = infoUV(xz.add(ns.rg.sub(0.5).mul(24.0)).add(nf.rg.sub(0.5).mul(9.0)).add(nm.rg.sub(0.5).mul(16.0))).toConst(), k = smoothstep(105.0, 135.0, vDist).toConst();
             life.assign(mix(life, vec2(texture(infoA, at).level(0).b, texture(infoB, at).level(0).r), k));
         });
-        const veg = life.x.toConst(), volcanic = life.y.toConst();
+        const veg = life.x.toVar(), volcanic = life.y.toVar();
 
         // The mountain's sides are streaked from the top down: what it threw out fell in one colour one time and another
         // the next, and everything that has moved since has moved downhill. (red: rusted cinder, buff: fine ash)
-        const veins = vec2(0).toVar(), tongue = vec2(0).toVar();
+        const veins = vec2(0).toVar(), tongue = vec3(0).toVar(), rim = float(0).toVar();
         If(volcanic.greaterThan(0.2).and(vDist.greaterThan(60.0)).and(vDist.lessThan(400.0)), () => {
             const way = atan(vOff.y, vOff.x).div(6.2831853).toConst(), lod = clamp(log2(dist.mul(0.0032)), 0.0, 6.0);
             const wide = texture(noiseTex, vec2(way.mul(7.0), vDist.div(330.0))).level(lod).toConst(), fine = texture(noiseTex, vec2(way.mul(19.0), vDist.div(170.0).add(0.3))).level(lod).toConst();
             veins.assign(vec2(smoothstep(0.47, 0.62, wide.r.mul(0.55).add(fine.g.mul(0.3)).add(ns.r.mul(0.15))).mul(smoothstep(260.0, 90.0, vDist).mul(0.75).add(0.25)), smoothstep(0.5, 0.64, wide.b.mul(0.5).add(fine.r.mul(0.35)).add(ns.g.mul(0.15)))));
             tongue.assign(tongueN(vOff, vDist)); tongue.x.mulAssign(smoothstep(0.42, 0.7, volcanic));
+            // (Down where lava or scree stopped, soil has gathered in it first and the wood has come back: its end is not an edge but islands of
+            // green that close up. Cut off clean it would be a grey tongue put out into the trees.)
+            const lost = smoothstep(-0.05, 0.05, mix(smoothstep(225.0, 330.0, vDist), smoothstep(0.58, 0.98, tongue.z), step(0.01, tongue.x)).mul(0.95).sub(ns.r.mul(0.4).add(nm.b.mul(0.35)).add(nf.g.mul(0.25))).add(0.06)).toConst();
+            volcanic.mulAssign(float(1).sub(lost.mul(0.9))); veg.assign(mix(veg, max(veg, 0.5), lost)); tongue.x.mulAssign(float(1).sub(lost)); rim.assign(lost.mul(float(1).sub(lost)).mul(4.0));
         });
 
         // ---- the loose ground: how much of each material -------------------------------------------------
@@ -127,7 +131,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         over(beach.mul(smoothstep(0.58, 0.72, nm.r.mul(0.6).add(ns.a.mul(0.4)))).mul(smoothstep(1.7, 0.7, h)).mul(0.6), LAYER.pebbles);
         // sand lies on the floor of the gorge, all of it, for it is the bed of a river that seldom runs; and it drifts over the mesas
         // (where the water last ran it left bars of gravel, with an edge: the sand lies between them)
-        const gorge = strata.mul(smoothstep(6.4, 4.6, h.add(ns.g.sub(0.5).mul(1.6)).add(slope.mul(12.0)))).mul(smoothstep(0.56, 0.5, nm.b.mul(0.55).add(ns.b.mul(0.45))).mul(0.85).add(0.15)).toConst();
+        const gorge = strata.mul(smoothstep(6.6, 4.4, h.add(ns.g.sub(0.5).mul(1.6)).add(nf.g.sub(0.5).mul(2.2)).add(slope.mul(12.0)))).mul(smoothstep(0.6, 0.47, nm.b.mul(0.48).add(ns.b.mul(0.32)).add(nf.r.mul(0.2))).mul(0.85).add(0.15)).toConst();
         over(strata.mul(smoothstep(0.55, 0.85, nm.g.mul(0.5).add(nb.a.mul(0.25)).add(smoothstep(8.0, 4.0, h).mul(0.41)).add(ns.g.sub(0.5).mul(0.12)))).mul(0.8).max(gorge), LAYER.sand);
         // (down the middle of it the flood has carried the sand away, and what was too heavy for it lies there)
         const swept = gorge.mul(smoothstep(3.0, 2.3, h.add(ns.g.sub(0.5).mul(0.5)))).toConst(); over(swept.mul(0.85), LAYER.gravel);
@@ -210,7 +214,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
 
         // the same gravel is ochre in the gorge and black on the volcano (and on a green hill as brown as the earth it lies in)
         const ashen = smoothstep(0.25, 0.65, volcanic).mul(float(1).sub(cover)).toConst();
-        const tint = mix(vec3(1.0), mix(vec3(1.26, 1.0, 0.74), vec3(0.98, 0.82, 0.62), w[LAYER.sand]), strata).toVar();
+        const tint = mix(vec3(1.0), mix(vec3(1.26, 1.0, 0.74), vec3(0.94, 0.755, 0.595), w[LAYER.sand]), strata).toVar();
         // (the pebbles come from a river of dark slate; on a beach they are paler and warmer)
         tint.mulAssign(mix(vec3(1.0), vec3(1.5, 1.32, 1.08), w[LAYER.pebbles].mul(coast)));
         // (mud that never quite dries is grey and green with slime)
@@ -223,6 +227,8 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         const cinder = mix(mix(vec3(0.42, 0.385, 0.38), vec3(0.8, 0.47, 0.34), max(veins.x, smoothstep(76.0, 60.0, vDist).mul(smoothstep(0.35, 0.7, nm.r)))), vec3(1.02, 0.88, 0.72), veins.y.mul(0.8)).mul(mix(vec3(1.0), vec3(0.62, 0.66, 0.68), spent)).toConst();
         tint.assign(mix(tint, mix(cinder, mix(vec3(0.17, 0.162, 0.165), vec3(0.32, 0.24, 0.2), smoothstep(0.6, 1.0, abs(tongue.y)).mul(0.6)), tongue.x), ashen));
         tint.assign(mix(tint, vec3(0.92, 0.74, 0.54), trail.mul(float(1).sub(strata))));
+        // (half scree and half soil is damp earth between stones. Left as pale as dry gravel it would draw a line round every island.)
+        tint.mulAssign(mix(vec3(1.0), vec3(0.5, 0.47, 0.38), rim));
         // drier and damper, greener and browner, in patches wide enough to see from the air
         tint.mulAssign(mix(0.78, 1.2, nb.r.mul(0.6).add(nm.r.mul(0.4))));
         tint.mulAssign(mix(vec3(1.06, 1.0, 0.9), vec3(0.94, 1.02, 0.96), nm.r));
@@ -272,7 +278,9 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
                 // half of it and faintly: the coarser alone would be blotches.)
                 const swell = nb.r.mul(0.5).add(nb.g.mul(0.3)).add(nm.r.mul(0.2)).toConst(), line = FULL ? texture(noiseTex, xz.div(190.0).add(vec2(0.37, 0.11))).level(3.0).r.toConst() : null;
                 const walked = FULL ? smoothstep(0.014, 0.005, abs(line.sub(0.5).add(nm.g.sub(0.5).mul(0.006)))).mul(float(1).sub(wood)).mul(open).toConst() : float(0);
-                const covers = max(turf, open.mul(mix(0.5, 0.94, max(g.lush, wood)))).mul(float(1).sub(walked.mul(0.8))).toConst();
+                // (A thin sward is not a pale green one: it is tufts with the soil showing between them, and it thins out by breaking up.)
+                const thin = max(turf, open.mul(mix(0.5, 0.94, max(g.lush, wood)))).mul(float(1).sub(walked.mul(0.8))).toConst();
+                const covers = thin.mul(mix(1.0, smoothstep(0.34, 0.6, thin.mul(0.62).add(ns.a.sub(0.5).mul(0.75)).add(nf.r.sub(0.5).mul(0.7)).add(nm.b.sub(0.5).mul(0.3)).add(0.06)), 0.85)).toConst();
                 // (The grain of it is as fine as can still be seen, from however far: single tufts near by, whole clumps from the air. It is
                 // painted, so it goes where the eye is low; there the tufts themselves stand up.)
                 const tile = exp2(floor(log2(max(long.mul(90.0), 1.9)).add(grainAt(11)))).toConst(), level = clamp(log2(across.mul(330.0).div(tile)), 0.0, 5.0).toConst();
@@ -302,11 +310,12 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
                 // its foot in the shade of the others. So a meadow that runs away from the eye is upright to its far edge.
                 const deepIn = low.mul(begun).mul(covers).toConst();
                 If(deepIn.greaterThan(0.04), () => {
-                    const tall = 0.55, N = FULL ? 7 : 3, back = eye.xz.div(max(dot(tilt, eye.xz).sub(eye.y), 0.035)).toConst(), fine = clamp(log2(across.mul(260.0 / 3.7)), 0.0, 4.0).toConst(), from = grainAt(12).toConst();
+                    // (Further off it is the tussocks one sees and no longer the blades: they are read larger, and stand higher.)
+                    const big = step(smoothstep(45.0, 130.0, dist), grainAt(13)).oneMinus().toConst(), tall = mix(0.5, 1.05, big).mul(smoothstep(0.3, 0.7, nm.b.mul(0.5).add(ns.r.mul(0.5))).mul(0.9).add(0.55)).toConst(), sheet = mix(3.7, 8.3, big).toConst(), N = FULL ? 7 : 3, back = eye.xz.div(max(dot(tilt, eye.xz).sub(eye.y), 0.035)).toConst(), fine = clamp(log2(across.mul(260.0).div(sheet)), 0.0, 4.0).toConst(), from = grainAt(12).toConst();
                     const at = xz.add(nm.rg.sub(0.5).mul(11.0)).add(nb.rg.sub(0.5).mul(17.0)).toConst();   // (pushed about by the slow noises, or the sheet's repeat stands in rows across a level bank)
                     const met = float(0).toVar(), tone = float(0.5).toVar();
                     for (let j = 0; j < N; j++) {
-                        const y = float(1).sub(from.add(j).div(N)).toConst(), c = texture(noiseTex, at.sub(back.mul(y.mul(tall))).div(3.7)).level(fine).toConst();
+                        const y = float(1).sub(from.add(j).div(N)).toConst(), c = texture(noiseTex, at.sub(back.mul(y.mul(tall))).div(sheet)).level(fine).toConst();
                         const hit = step(y, smoothstep(0.34, 0.66, c.g).mul(c.r.mul(1.1).add(0.25))).mul(step(met, 0.0)).toConst();
                         met.assign(mix(met, y, hit)); tone.assign(mix(tone, c.a, hit));
                     }
@@ -321,10 +330,12 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             });
             // (In the gorge it is what has fallen from the walls, thick here and thin there, and now and then a grey bush.)
             if (sunDir) If(dist.greaterThan(18.0).and(slope.lessThan(0.5)).and(strata.greaterThan(0.5)).and(h.greaterThan(1.5)).and(bare.greaterThan(0.3)), () => {
-                const px = min(length(Dx), length(Dy)).toConst(), strewn = smoothstep(0.4, 0.66, nm.g.mul(0.45).add(ns.a.mul(0.35)).add(slope.mul(0.5)).add(nf.r.mul(0.1))).mul(float(1).sub(w[LAYER.sand].mul(0.45))).max(swept.mul(0.8)).mul(float(1).sub(trail)).toConst();
+                const px = min(length(Dx), length(Dy)).toConst(), strewn = smoothstep(0.4, 0.66, nm.g.mul(0.45).add(ns.a.mul(0.35)).add(slope.mul(0.5)).add(nf.r.mul(0.1))).mul(float(1).sub(w[LAYER.sand].mul(0.45))).max(swept.mul(0.8))
+                    // (and along the edge of the sand the stones it has not covered yet look out of it, fewer the further in)
+                    .max(gorge.mul(float(1).sub(gorge)).mul(2.6)).mul(float(1).sub(trail)).toConst();
                 const T = standing({ at: xz, way: P.sub(cameraPosition).div(dist).toConst(), lean: vec2(n0.x, n0.z).div(max(n0.y, 0.2)).negate().toConst(), sun: sunDir, px, rag: nf.rg.sub(0.5).mul(2.6).toConst(), layers: [
                     { side: 1.7, r: [0.05, 0.2], tall: 0.75, turned: 0.7, many: strewn.mul(0.6).add(0.05), ragged: 0.3, blades: 5 },
-                    ...(FULL ? [{ side: 3.9, r: [0.05, 0.22], tall: 0.8, turned: 1.9, many: strewn.mul(0.45).add(gorge.mul(0.08)), ragged: 0.25, blades: 5 }] : []),
+                    ...(FULL ? [{ side: 3.9, r: [0.05, 0.22], tall: 0.8, turned: 1.9, many: strewn.mul(0.45).add(gorge.mul(0.16)), ragged: 0.25, blades: 5 }] : []),
                     { side: 5.3, r: [0.05, 0.13], tall: 0.9, turned: 2.6, many: smoothstep(0.42, 0.6, nb.a.mul(0.5).add(nm.b.mul(0.5))).mul(0.4), ragged: 0.7, blades: 11, as: 2 },
                 ] });
                 const begun = smoothstep(18.0, 40.0, dist).mul(bare).toConst(), bush = step(1.5, T.kind).toConst(), k = T.on.mul(begun).toConst(), shift = fract(T.id.mul(7.13)).toConst();
@@ -349,7 +360,8 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         If((cliff ? slope.greaterThan(0.1).or(hill.greaterThan(0.33)) : slope.greaterThan(0.3)).or(sheer.greaterThan(0.0)), () => {
             // What it is, and how it is built: the beds and the blocks the cliffs were carved from (joints.js, beds.js).
             const isLava = step(grainAt(5).mul(0.24).add(0.3), volcanic).toConst(), isSed = step(grainAt(5).mul(0.2).add(0.3), strata).mul(float(1).sub(isLava)).toConst();
-            const flows = isLava.mul(step(vDist, 78.0)).toConst(), slab = float(1).sub(isSed).sub(flows).toConst();
+            // (where the crater's flows end and the mountain's own rock begins is as uneven as everything else: at one distance all the way up it is a seam)
+            const flows = isLava.mul(step(vDist.add(texture(noiseTex, vec2(xz.x.add(xz.y).div(37.0), h.div(29.0))).level(1.5).g.sub(0.5).mul(16.0)), 78.0)).toConst(), slab = float(1).sub(isSed).sub(flows).toConst();
             const bent = h.add(nb.r.sub(0.5).mul(BEND)).toConst(), heaved = dot(xz.mul(xz), vec2(0.8649, 1.0816)).lessThan(540 * 540).or(core.greaterThan(0.42)).toConst();
             // (the mountain's beds are thrown up and down along its faults: x: by how much, y: how far off the nearest one is)
             const fault = vec2(0, 99).toVar(); If(heaved.and(slab.greaterThan(0.5)), () => { fault.assign(thrownN(vOff)); });
@@ -381,8 +393,8 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             // (which way that is, the triangle itself says and not its rounded lie: a picture laid on it any other way is drawn out)
             const g = cliff ? triangle.mul(sign(dot(triangle, n0))).div(max(length(triangle), 1e-9)).toConst() : n0, nl = length(g.xz).toConst();
             // (Turned to the nearest of eight ways. On the mountain, whose blocks are larger than a triangle many times over, it is
-            // the way the whole face looks, and the cheek of a block is read along it.)
-            const vast = (cliff ? step(0.42, core).mul(step(80.0, vDist)) : float(1)).toConst(), eighth = floor(atan(g.z, g.x.add(1e-9)).div(Math.PI / 4).add(grainAt(7).sub(0.5).mul(0.16)).add(0.5)).mul(Math.PI / 4).toConst();
+            // the way the whole face looks, and the cheek of a block is read along it. The walls that look into the crater are not the mountain's.)
+            const vast = (cliff ? step(0.42, core).mul(step(80.0, vDist)).mul(float(1).sub(step(vDist, 130.0).mul(step(dot(g.xz, vOff), 0.0)))) : float(1)).toConst(), eighth = floor(atan(g.z, g.x.add(1e-9)).div(Math.PI / 4).add(grainAt(7).sub(0.5).mul(0.16)).add(0.5)).mul(Math.PI / 4).toConst();
             const o = mix(vec2(cos(eighth), sin(eighth)), normalize((cliff ? cliff.out : lie.xz).add(1e-5)), vast).toConst();
             const cheek = vast.mul(step(abs(dot(g.xz, o)), nl.mul(0.6))).mul(step(0.45, nl)).toConst(), tread = step(0.8, g.y).mul(step(sheer, 0.5)).toConst();
             const T = mix(vec2(o.y, o.x.negate()), o, cheek).toConst();
@@ -501,7 +513,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             // (stone and earth do not run into one another: the edge is ragged, and it is an edge)
             const torn = brink.add(rh.sub(0.5).mul(0.22)).sub(hgt.sub(0.5).mul(0.16)).add(nf.a.sub(0.5).mul(0.16)).add(ns.a.sub(0.5).mul(smoothstep(60.0, 240.0, dist)).mul(0.3)).toConst(), keen = smoothstep(60.0, 400.0, dist).mul(0.02).add(0.022).toConst();
             stone.assign(smoothstep(keen.negate(), keen, torn));
-            apron.assign(smoothstep(-0.24, -0.1, torn.add(nf.g.sub(0.5).mul(0.2))).mul(isSed));
+            apron.assign(smoothstep(-0.32, -0.04, torn.add(nf.g.sub(0.5).mul(0.2))).mul(isSed));
             rc.mulAssign(mix(vec3(1.0), vec3(0.4, 0.37, 0.31), smoothstep(0.2, 0.04, brink).mul(turfy).mul(0.8)));
             const T3 = mix(vec3(T.x, 0.0, T.y), vec3(1.0, 0.0, 0.0), tread), U3 = mix(vec3(0.0, 1.0, 0.0), vec3(0.0, 0.0, -1.0), tread).sub(n0.mul(n0.y.mul(float(1).sub(tread))));
             const rn = normalize(n0.add(T3.mul(rs.x)).add(U3.mul(rs.y)));
@@ -577,9 +589,10 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             const seat = contact.mul(mix(vec2(1.0), smoothstep(0.55, 1.0, contact.add(hgt.oneMinus().mul(0.3))).mul(vec2(0.45, 0.9)), smoothstep(0.5, 0.8, strata))).toConst();
             col.mulAssign(float(1).sub(seat.x.mul(0.42))); ao.mulAssign(float(1).sub(seat.y.mul(0.5)));
         }
-        // (Along the foot of a desert wall the wind has piled sand, pale and fine, to a crisp uneven edge, and the pebbles it has not covered look out.)
-        const piled = smoothstep(0.0, 0.07, apron.mul(0.95).sub(hgt.mul(0.75)).sub(0.06)).mul(smoothstep(0.55, 0.75, n0.y)).mul(float(1).sub(stone)).toConst();
-        col.assign(mix(col, mix(vec3(0.3, 0.212, 0.13), vec3(0.37, 0.275, 0.175), ns.r).mul(nf.b.mul(0.16).add(0.92)), piled.mul(0.9)));
+        // (Along the foot of a desert wall the wind has laid dust, thickest against the stone. It has no edge: it fills the ground between
+        // the pebbles first, and further out there is less and less of it.)
+        const piled = smoothstep(0.0, 0.42, apron.mul(1.1).sub(hgt.mul(0.75)).add(nf.a.sub(0.5).mul(0.5)).add(ns.r.sub(0.5).mul(0.35)).sub(0.14)).mul(smoothstep(0.55, 0.75, n0.y)).mul(float(1).sub(stone)).mul(0.72).toConst();
+        col.assign(mix(col, mix(vec3(0.255, 0.177, 0.108), vec3(0.32, 0.232, 0.147), ns.r).mul(nf.b.mul(0.16).add(0.92)), piled.mul(0.9)));
         n.assign(normalize(mix(n, n0, piled.mul(0.75)))); ao.assign(mix(ao, 1.0, piled.mul(0.7))); rough.assign(mix(rough, 0.95, piled));
         // Between the blades of a meadow lies what grew there last year: a thatch of dead stalks, in drifts, bleached where
         // the sun gets at it. (Whatever has turned green so far is turf.)
@@ -621,16 +634,31 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
                 const sunny = smoothstep(0.25, 1.0, sunDir ? dot(up, vec3(sunDir.x, sunDir.y, sunDir.z)) : up.y).mul(smoothstep(0.3, 0.75, top)).toConst(), sparse = float(1).sub(under(shaded)).toConst();
                 paint.assign(leaf.mul(mix(mix(0.3, 0.75, sparse), mix(1.9, 1.35, sparse), sunny))); open.assign(mix(0.5, 1.0, smoothstep(0.2, 0.7, top))); face.assign(up); roof.assign(wood);
             }).Else(() => {
-                // Nearer than that one looks across the slope and not down on it, and whatever has an outline or a light side of
-                // its own out here, painted flat, is drawn out into strokes. So what is painted is only a low cover, thick here
-                // and thin there with the litter showing, softly mottled, and less so the more level the eye is with it. What
-                // stands up in it are plants, or pictures of them, and not paint.
-                const down = dot(P.sub(cameraPosition), lie).negate().div(dist).toConst(), clear = smoothstep(0.12, 0.5, down).mul(smoothstep(0.72, 0.88, lie.y)).toConst();
-                const q = noise(pushed, 9.0).toConst(), thick = nm.r.mul(0.5).add(ns.g.mul(0.3)).add(q.g.sub(0.5).mul(clear).add(0.5).mul(0.36)).toConst(), mottle = q.a.sub(0.5).add(q.g.sub(0.5).mul(1.4)).mul(clear).toConst();
-                paint.assign(mix(leaf, vec3(0.034, 0.042, 0.013), 0.4).mul(mottle.mul(0.7).add(1.2)).mul(mix(1.0, 3.0, stand)));
-                roof.assign(wood.mul(smoothstep(0.38, 0.74, thick)).mul(0.85)); open.assign(float(1).sub(mottle.negate().max(0).mul(0.8)));
-                // (and where it is thin the soil lies in the shade of what stands round it)
-                col.mulAssign(float(1).sub(wood.mul(smoothstep(0.5, 0.3, nm.g)).mul(0.3)));
+                // Nearer than that one looks across the slope and not down on it, and whatever is painted flat out here, however softly,
+                // is drawn out into strokes. So the floor keeps the grain of its own litter, only greener where moss and
+                // seedlings have it, and what is on it stands up: shrubs, and ferns between them, each with its light side and its shade.
+                const lum = dot(col, vec3(0.3, 0.59, 0.11)).toConst(), thick = nm.r.mul(0.45).add(nb.a.mul(0.25)).add(ns.g.mul(0.3)).toConst(), lit = mix(1.0, 1.75, stand).toConst();
+                // (the more level the eye is with them, the less of a bush a dome of paint can be: there they sink back into the floor)
+                const above = smoothstep(0.08, 0.34, dot(P.sub(cameraPosition), lie).negate().div(dist)).toConst();
+                const moss = smoothstep(0.32, 0.54, ns.b.mul(0.5).add(nf.r.mul(0.3)).add(nm.b.mul(0.2))).toConst(), grain = clamp(lum.div(0.045), 0.45, 1.9).toConst();
+                paint.assign(mix(vec3(0.046, 0.039, 0.017), vec3(0.036, 0.054, 0.012), moss).mul(grain).mul(lit)); roof.assign(wood.mul(0.8));
+                face.assign(n);
+                if (sunDir && FULL) If(wood.greaterThan(0.04), () => {
+                    const T = standing({ at: xz, way: P.sub(cameraPosition).div(dist).toConst(), lean: vec2(n0.x, n0.z).div(max(n0.y, 0.35)).negate().toConst(), sun: sunDir, px: across, rag: nf.rg.sub(0.5).mul(2.6).toConst(), layers: [
+                        { side: 3.7, r: [0.13, 0.4], tall: 0.85, turned: 0.5, many: wood.mul(smoothstep(0.4, 0.6, thick).mul(0.7).add(0.25)), ragged: 0.8, blades: 13 },
+                        { side: 1.6, r: [0.16, 0.42], tall: 0.75, turned: 2.0, many: wood.mul(smoothstep(0.34, 0.56, thick).mul(0.7).add(0.4)), ragged: 0.9, blades: 9 },
+                    ] });
+                    const own = fract(T.id.mul(7.13)).toConst(), k = T.on.mul(mix(0.45, 1.0, above)).toConst();
+                    paint.assign(mix(paint, leaf.mul(mix(vec3(0.85, 0.8, 1.6), vec3(1.15, 1.02, 2.2), own)).mul(mix(0.5, 1.15, smoothstep(0.0, 0.75, T.top))).mul(T.blade.mul(0.6).add(0.7)).mul(lit), k));
+                    roof.assign(max(roof, k)); open.assign(mix(1.0, mix(0.6, 1.0, T.top), k)); face.assign(normalize(mix(n, T.n, k.mul(0.6))));
+                    shade0.mulAssign(mix(1.0, T.shade, wood.mul(0.8)));
+                });
+                // (a phone has no time to look for them one by one: there they are clumps in the litter, green where a noise is high and dark on the side
+                // away from the light, small enough that they are not drawn out)
+                else if (sunDir) {
+                    const at = (o) => texture(noiseTex, xz.add(o).div(8.7)).level(clamp(log2(span.div(8.7)), 0.0, 3.0)).a, c = at(vec2(0.0)).toConst(), k = smoothstep(0.47, 0.56, c.add(thick.sub(0.5).mul(0.5)));
+                    paint.assign(mix(paint, leaf.mul(vec3(1.0, 0.94, 1.8)).mul(clamp(c.sub(at(vec2(sunDir.x, sunDir.z).mul(0.45))).mul(5.0).add(0.95), 0.45, 1.45)).mul(nf.g.mul(0.7).add(0.65)).mul(lit), k.mul(0.72)));
+                }
             });
             col.assign(mix(col, paint, roof)); ao.assign(mix(ao, open, roof)); rough.assign(mix(rough, 0.95, roof)); hgt.assign(mix(hgt, 0.5, roof));
             n.assign(normalize(mix(n, face, roof.mul(0.8))));
