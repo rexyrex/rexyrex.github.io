@@ -6,12 +6,15 @@
 // can enlarge: the scene may be drawn at half the pixels and put together at full size.
 //
 //   where was it     from the depth buffer and the two cameras; nothing in the world hands over a motion
-//                    of its own, so what moves by itself is caught by the next step
+//                    of its own, so what moves by itself is caught by the next step. One thing moves too fast
+//                    for that, the car that flies past the lens: it is a rigid body, so what lies inside its box
+//                    is looked up where the body was, and the pixels it covers are marked, so that what it
+//                    uncovers starts afresh instead of keeping a trace of it
 //   is it still so   the old colour has to lie within the spread of the new colours round the pixel
 //   how much of each the longer a pixel has been known, the less one frame counts
 import * as THREE from 'three/webgpu';
 import {
-    Fn, If, vec2, vec3, vec4, float, uniform, texture, passTexture, screenUV, floor, max, min, mix, exp, dot, sqrt, abs, clamp, saturate, length, perspectiveDepthToViewZ, context,
+    Fn, If, select, vec2, vec3, vec4, float, uniform, texture, passTexture, screenUV, floor, max, min, mix, exp, dot, sqrt, abs, clamp, saturate, length, perspectiveDepthToViewZ, context,
 } from 'three/tsl';
 import { smoothstep } from './tsl.js';
 
@@ -42,7 +45,12 @@ export class Temporal extends THREE.Node {
         this.now = { r: v3(), u: v3(), f: v3(), t: v2() }; this.was = { r: v3(), u: v3(), f: v3(), t: v2() };
         this.eye = new THREE.Vector3(); this.moved = v3(); this.jitter = v2(); this.inSize = v2(); this.outSize = v2(); this.near = uniform(0.5); this.far = uniform(1000);
         this.keep = uniform(0.045); this.fresh = uniform(1); this.phase = 0; this.proj = new THREE.Matrix4(); this.inv = new THREE.Matrix4(); this.started = false; this.state = undefined; this.cut = false;
+        // the body: an object, and the middle and half size of its box in its own space
+        this.body = null; this.mid = new THREE.Vector3(); this.half = new THREE.Vector3(1, 1, 1);
+        this.inBox = uniform(new THREE.Matrix4()); this.carry = uniform(new THREE.Matrix4()); this.bodyWas = new THREE.Matrix4(); this.bodySeen = false;
     }
+
+    follow(body, mid, half) { this.body = body; this.mid.copy(mid); this.half.copy(half); }
 
     getTextureNode() { return this.out; }
 
@@ -68,6 +76,16 @@ export class Temporal extends THREE.Node {
         cam.matrixWorld.extractBasis(N.r.value, N.u.value, N.f.value); N.f.value.negate();
         const ty = Math.tan((cam.fov * Math.PI) / 360); N.t.value.set(ty * cam.aspect, ty);
         this.moved.value.copy(cam.position).sub(this.eye); this.eye.copy(cam.position);
+        // (both seen from the eye, so that no large numbers are lost in the shader: where a point is in the body's
+        // box, and where that point of the body was a frame ago)
+        const B = this.body;
+        if (B && B.visible) {
+            B.updateWorldMatrix(true, false);              // (the scene itself is only drawn further down, when the pass asks for it)
+            const E = _m.makeTranslation(cam.position.x, cam.position.y, cam.position.z), toBody = _n.copy(B.matrixWorld).invert().multiply(E);
+            this.carry.value.copy(this.bodySeen ? this.bodyWas : B.matrixWorld).multiply(toBody).premultiply(_o.makeTranslation(this.moved.value.x - cam.position.x, this.moved.value.y - cam.position.y, this.moved.value.z - cam.position.z));
+            this.inBox.value.makeScale(1 / this.half.x, 1 / this.half.y, 1 / this.half.z).multiply(_o.makeTranslation(-this.mid.x, -this.mid.y, -this.mid.z)).multiply(toBody);
+            this.bodyWas.copy(B.matrixWorld); this.bodySeen = true;
+        } else { this.inBox.value.makeScale(0, 0, 0).setPosition(9, 9, 9); this.bodySeen = false; }
         // a cut (a jump to another stop): nothing of the last picture belongs in this one
         if (this.moved.value.length() > 60 || N.f.value.dot(W.f.value) < 0.8) fresh = true;
         this.fresh.value = fresh ? 1 : 0; this.near.value = cam.near; this.far.value = cam.far;
@@ -98,7 +116,8 @@ export class Temporal extends THREE.Node {
             // ---- where it was
             const z = perspectiveDepthToViewZ(dMin, this.near, this.far).negate();
             const ray = now.f.add(now.r.mul(screenUV.x.mul(2).sub(1).mul(now.t.x))).add(now.u.mul(float(1).sub(screenUV.y.mul(2)).mul(now.t.y)));
-            const rel = ray.mul(z).add(this.moved).toConst(), fz = max(dot(rel, was.f), 1e-3);
+            const seen = ray.mul(z).toConst(), box = abs(this.inBox.mul(vec4(seen, 1)).xyz).toConst(), onBody = max(box.x, max(box.y, box.z)).lessThan(1).toConst();
+            const rel = select(onBody, this.carry.mul(vec4(seen, 1)).xyz, seen.add(this.moved)).toConst(), fz = max(dot(rel, was.f), 1e-3);
             const old = vec2(dot(rel, was.r).div(fz.mul(was.t.x)), dot(rel, was.u).div(fz.mul(was.t.y)).negate()).mul(0.5).add(0.5).toConst();
             const speed = length(old.sub(screenUV).mul(this.outSize)).toConst();
             const lost = old.x.lessThan(0).or(old.x.greaterThan(1)).or(old.y.lessThan(0)).or(old.y.greaterThan(1)).or(this.fresh.greaterThan(0.5));
@@ -109,7 +128,9 @@ export class Temporal extends THREE.Node {
             const taps = [[t12.x, t0.y, w12.x.mul(w0.y)], [t0.x, t12.y, w0.x.mul(w12.y)], [t12.x, t12.y, w12.x.mul(w12.y)], [t3.x, t12.y, w3.x.mul(w12.y)], [t12.x, t3.y, w12.x.mul(w3.y)]];
             const h = vec3(0).toVar(), hw = float(0).toVar();
             for (const [x, y, w] of taps) { const k = w.toConst(); h.addAssign(past.sample(vec2(x, y)).rgb.mul(k)); hw.addAssign(k); }
-            const hist = clamp(h.div(hw), vec3(-1), vec3(1)).toVar(), known = past.sample(old).a.mul(64).toVar();
+            const hist = clamp(h.div(hw), vec3(-1), vec3(1)).toVar(), mark = past.sample(old).a.toConst(), known = mark.greaterThan(1).select(mark.sub(1), mark).mul(64).toVar();
+            // (a mark is a whole one added to the count: half of one, at the body's rim, still tells that it was there)
+            const swapped = onBody.select(mark.lessThan(0.97), mark.greaterThan(0.97));
             // ---- the old colour has to be a colour that could be here now
             const spread = dev.mul(mix(1.7, 0.95, saturate(speed.mul(0.5)))).add(0.0015);
             const off = hist.sub(mean).toConst(), r3 = abs(off).div(spread).toConst(), over = max(r3.x, max(r3.y, r3.z)).toConst();
@@ -117,11 +138,11 @@ export class Temporal extends THREE.Node {
             // (an animal says in the fourth channel how fast it moves by itself: there only the last few frames count)
             known.assign(min(known, mix(2.5, 64.0, saturate(calm).pow(2))));
             // ---- together
-            const n = lost.select(float(0), known).toConst();
+            const gone = lost.or(swapped).toConst(), n = gone.select(float(0), known).toConst();
             const floorA = mix(this.keep, this.keep.mul(2.2), saturate(speed.mul(0.25)));
             const a = max(float(1).div(n.add(1)), floorA).mul(mix(1.0, saturate(top.mul(1.6)), saturate(n.sub(0.5)))).toConst();
-            const got = mix(hist, fresh, lost.select(float(1), a));
-            return vec4(max(got.x, 0), got.yz, min(n.add(1), 60).div(64));
+            const got = mix(hist, fresh, gone.select(float(1), a));
+            return vec4(max(got.x, 0), got.yz, min(n.add(1), 60).div(64).add(onBody.select(float(1), float(0))));
         })();
         this.quad.material.needsUpdate = true;
         const props = builder.getNodeProperties(this); props.textureNode = this.out;
@@ -133,7 +154,7 @@ export class Temporal extends THREE.Node {
     // edge still shows the steps of the few pixels it was drawn in: there it is smoothed along itself instead.
     resolved(sharp = 0.35) {
         const t = this.out, px = vec2(1).div(this.outSize), e = this.exposure;
-        const c4 = t.sample(screenUV).toConst(), c = c4.rgb.toVar(), young = smoothstep(10.0, 3.0, c4.a.mul(64)).toConst();
+        const c4 = t.sample(screenUV).toConst(), c = c4.rgb.toVar(), young = smoothstep(10.0, 3.0, c4.a.greaterThan(1).select(c4.a.sub(1), c4.a).mul(64)).toConst();
         const l = (x, y) => t.sample(screenUV.add(vec2(x, y).mul(px))).x;
         const a = l(1, 0).toConst(), b = l(-1, 0).toConst(), d = l(0, 1).toConst(), g = l(0, -1).toConst();
         const lo = min(c.x, min(min(a, b), min(d, g))), hi = max(c.x, max(max(a, b), max(d, g)));
@@ -158,4 +179,4 @@ export class Temporal extends THREE.Node {
 
     dispose() { this.rtA.dispose(); this.rtB.dispose(); this.quad.material.dispose(); }
 }
-const _size = new THREE.Vector2(), _m = new THREE.Matrix4();
+const _size = new THREE.Vector2(), _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _o = new THREE.Matrix4();

@@ -160,7 +160,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     await say('Carving the stones', 0.89);
     await scenes.ready;
     // the low green over everything; it grows round whatever has been stood on the ground, so it comes last
-    footprints.mask([props.group, scenes.group], [[SITES.contact.x, SITES.contact.z, 1.3]].concat(fauna.standing));
+    footprints.mask([props.group, scenes.group], [[SITES.contact.x, SITES.contact.z, 1.3]].concat(props.stands, scenes.stands, fauna.standing));
     const cover = createCover({ grove: flora.grove, island, quality: flags.nocover ? { ...q, blades: 0 } : q, atmosphere, terrain, noiseTex, footprints });
     scene.add(cover.group);
     // and what drifts in the air over it
@@ -198,6 +198,8 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     // must not leave a broken picture over the page: flag it, stop, and let the page fall back.
     const fail = (e) => { if (perf.failed) return; perf.failed = String((e && (e.message || e.reason)) || e); perf.struggling = true; try { renderer.setAnimationLoop(null); } catch (x) { /* already stopped */ } };
     if (renderer.backend && renderer.backend.device && renderer.backend.device.addEventListener) renderer.backend.device.addEventListener('uncapturederror', (ev) => fail(ev.error));
+    // (the car crosses the picture faster than it can be told from its surroundings by colour alone: see temporal.js)
+    if (post && post.temporal && scenes.car.group) post.temporal.follow(scenes.car.group, scenes.car.mid, scenes.car.half);
     const gathers = !!(post && post.temporal), LEAST = gathers ? Math.min(0.5, 0.3 / q.taa) : 0.5;
     let accT = 0, accN = 0, slow = 0, room = 1, aim = 60, before = 0, vain = 0;
     const tune = (dt) => {
@@ -241,7 +243,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
         motes.update(camera); setPixel(camera, renderer);
         scenes.update(clockT, frozen ? 0 : dt, camera);
         footprints.refresh();
-        if (props.lava) terrain.uLava.value.set(props.lava.y, 2.4 * (0.45 + 0.55 * props.uActivity.value));
+        if (props.lava) terrain.uLava.value.set(props.lava.y, 1.4 * (0.6 + 0.4 * props.uActivity.value));
         fauna.update(clockT, frozen ? 0 : dt, camera);
         props.update(clockT, frozen ? 0 : dt, camera);
         sun.target.position.copy(camera.position);

@@ -1,85 +1,104 @@
 // The camp behind the beach: two tents of waxed canvas on their poles and pegs, a fire in a ring of stones, and
 // what people leave standing round one: logs to sit on, crates, split wood, an axe in its block, a kettle.
 import * as THREE from 'three/webgpu';
-import { Fn, Loop, attribute, texture, uv, vec2, vec3, vec4, float, mix, max, abs, sin, fract, exp, pow, cross, length, normalize, saturate, fwidth, positionGeometry, positionWorld, normalWorld, cameraPosition, transformNormalToView } from 'three/tsl';
-import { smoothstep, time, grain } from './tsl.js';
+import { Fn, Discard, attribute, atan, floor, frontFacing, select, texture, uv, vec2, vec3, vec4, float, mix, max, abs, sin, fract, exp, pow, cross, length, normalize, saturate, fwidth, positionGeometry, positionWorld, normalWorld, cameraPosition, transformNormalToView } from 'three/tsl';
+import { smoothstep, time } from './tsl.js';
 import { mulberry32, lerp } from './noise.js';
 import { ember, reliefNormal, createSparks } from './fx.js';
 import { bundle, block, part, perlin3 } from './stone.js';
 import { turned, rod } from './shapes.js';
 import { createTimber, place } from './timber.js';
-import { createBanks } from './soil.js';
+import { createBanks, boxEdge } from './soil.js';
 import { ROCK, over, bent, toView, pattern, LICHEN } from './kit.js';
 
 const at = place, P = Math.PI, ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-// ---- a fire with a body: the lens looks through a column of burning gas a slice at a time, so its tongues stand
-// before and behind one another and it is still a fire from the side
-function createFire({ origin, radius: R, height: H, noiseTex, amount, steps }) {
-    const g = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), m = new THREE.NodeMaterial(), o = vec3(...origin);
-    m.transparent = true; m.depthWrite = false; m.fog = false; m.side = THREE.DoubleSide;
+// ---- a fire with a body: a handful of tongues one behind another, each with its own place in the hearth, its own
+// height and its own way of leaping. Seen by day a flame is thin, sharp at its edge and nearly solid: what is behind it
+// does not show through, or the light of the beach would turn it pink.
+function createFire({ origin, radius: R, height: H, noiseTex, amount, tongues }) {
+    const g = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), m = new THREE.NodeMaterial(), o = vec3(...origin), rnd = mulberry32(77);
+    // (it leaves its depth: the shade that is worked out from depth afterwards would else be that of the grass behind it,
+    // and lie on the flames as dark specks)
+    m.transparent = true; m.depthWrite = true; m.fog = false; m.side = THREE.DoubleSide;
     m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor;
-    const tall = amount.mul(0.6).add(0.4).mul(H), to = cameraPosition.sub(o), right = normalize(vec3(to.z, 0, to.x.negate()));
-    m.positionNode = o.add(right.mul(positionGeometry.x.mul(R * 3.2))).add(vec3(0, positionGeometry.y.mul(tall).mul(1.12), 0));
+    const tall = amount.mul(0.6).add(0.4).mul(H), to = cameraPosition.sub(o), right = normalize(vec3(to.z, 0, to.x.negate())), back = normalize(vec3(to.x, 0, to.z)).negate();
+    m.positionNode = o.add(right.mul(positionGeometry.x.mul(R * 3.4))).add(vec3(0, positionGeometry.y.mul(tall).mul(1.05), 0));
     m.fragmentNode = Fn(() => {
-        const dir = normalize(positionWorld.sub(cameraPosition)), here = positionWorld.sub(o), N = (at) => texture(noiseTex, at).level(1);
-        const sum = vec3(0).toVar(), veil = float(0).toVar(), dt = (R * 2.6) / steps, jit = grain();
-        Loop(steps, ({ i }) => {
-            const p = here.add(dir.mul(float(i).add(jit).mul(dt).sub(R * 1.3))), h = p.y.div(tall).clamp(0, 1), t = time;
-            // the hot air drags it about, the more the higher
-            const w = N(vec2(p.xz.dot(right.xz).mul(0.2), p.y.mul(0.17).sub(t.mul(0.42)))).rg.sub(0.5), s = p.xz.add(w.mul(h.mul(1.15).add(0.06)));
-            // (its pattern is laid across the view: there is no picture with a depth to read, and from the side of a flat one the tongues would run into bands)
-            const q = vec2(s.dot(right.xz), s.dot(vec2(right.z, right.x.negate())));
-            const n1 = N(vec2(q.x.mul(0.95).add(q.y.mul(0.22)), p.y.mul(0.17).sub(t.mul(0.42)))).g, n2 = N(vec2(q.x.mul(2.1).sub(q.y.mul(0.6)).add(0.4), p.y.mul(0.34).sub(t.mul(0.92)))).g;
-            const wide = pow(h.oneMinus(), 0.75).mul(R).mul(smoothstep(-0.12, 0.14, h).mul(0.35).add(0.65)).add(0.02);
-            const body = length(q).div(wide).oneMinus().mul(0.9).add(n1.sub(0.5).mul(h.mul(4.2).add(1.3))).add(n2.sub(0.5).mul(h.mul(2.0).add(0.9))).sub(h.mul(0.35));
-            const d = smoothstep(0.05, 0.27, body).mul(smoothstep(0, 0.045, h)).mul(smoothstep(1, 0.6, h));
-            const heat = saturate(body.mul(h.mul(-0.75).add(1.02)));
-            sum.addAssign(ember(heat).mul(heat.mul(heat).mul(3.4).add(0.32)).mul(d)); veil.addAssign(d);
-        });
-        const edge = smoothstep(0.5, 0.42, abs(uv().x.sub(0.5))), k = smoothstep(0, 0.2, amount);
-        return vec4(sum.mul(dt * 5.2).mul(edge).mul(k), exp(veil.mul(dt * -0.8)).oneMinus().mul(edge).mul(k));
+        const dir = normalize(positionWorld.sub(cameraPosition)), here = positionWorld.sub(o), sum = vec3(0).toVar(), veil = float(0).toVar(), t = time;
+        for (let k = 0; k < tongues; k++) {
+            // from the nearest to the farthest; the tall ones stand in the middle
+            const deep = lerp(-0.55, 0.55, k / (tongues - 1)) * R, side = (k % 2 ? 1 : -1) * lerp(0.08, 0.7, rnd()) * R * (k === (tongues >> 1) ? 0.1 : 1), mid = 1 - Math.abs(side) / R, wide = R * lerp(0.27, 0.42, rnd()) * (0.8 + 0.5 * mid), high = lerp(0.34, 1, Math.pow(mid, 1.4)) * lerp(0.8, 1, rnd()), ph = rnd() * 9, sp = lerp(0.85, 1.2, rnd());
+            const p = here.add(dir.mul(float(deep).div(dir.dot(back).max(0.2)))), leap = sin(t.mul(5.1 * sp).add(ph * 7)).mul(0.07).add(sin(t.mul(8.3 * sp).add(ph * 3)).mul(0.05)).add(0.88);
+            const y = p.y.div(tall.mul(high).mul(leap)), x = p.dot(right).sub(side), up = p.y.div(R);
+            const n = texture(noiseTex, vec2(x.mul(0.42).add(ph), up.mul(0.16).sub(t.mul(0.6 * sp)))).level(1).rgb.sub(0.5), f = texture(noiseTex, vec2(x.mul(1.9).sub(ph), up.mul(0.4).sub(t.mul(1.3 * sp)))).level(1).rgb.sub(0.5);
+            // the hot air drags it about, the more the higher; it narrows to a tip, and licks break out of its sides
+            const h = y.clamp(0, 1), at = x.add(n.x.mul(h).mul(R * 1.9)).add(f.x.mul(h.mul(0.7).add(0.12)).mul(R * 0.62)).div(wide), shape = pow(h.oneMinus(), 0.72).mul(smoothstep(-0.18, 0.2, h)).add(0.001);
+            const body = shape.sub(abs(at)).add(f.y.mul(h.mul(0.95).add(0.22))).add(n.y.mul(h.mul(0.8))).toVar(), foot = smoothstep(-0.03, 0.2, y.add(f.y.mul(0.22))), cut = smoothstep(0.0, 0.11, body).mul(foot).mul(smoothstep(1.0, 0.86, y));
+            const heat = saturate(body.mul(1.05).sub(h.mul(0.3)).add(f.z.mul(1.9)).add(n.z.mul(0.7)).add(0.1)), c = mix(mix(vec3(0.62, 0.075, 0.002), vec3(1.2, 0.42, 0.014), smoothstep(0.04, 0.32, heat)), vec3(2.7, 1.62, 0.24), smoothstep(0.3, 0.8, heat));
+            const a = cut.mul(mix(0.42, 0.92, smoothstep(0.0, 0.45, heat))).toVar(); sum.addAssign(c.mul(a).mul(veil.oneMinus())); veil.addAssign(a.mul(veil.oneMinus()));
+        }
+        const k = smoothstep(0.5, 0.44, abs(uv().x.sub(0.5))).mul(smoothstep(0, 0.2, amount));
+        Discard(veil.mul(k).lessThan(0.06));
+        return vec4(sum.mul(k), veil.mul(k));
     })();
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 22; mesh.name = 'fire'; return mesh;
 }
 
-export function createCamp({ x: X, z: Z, look, ground, surf, kit, noiseTex, terrain, amount, quality }) {
+// ---- its smoke: thin and pale, one ribbon that the wind leans over, widening as it climbs and torn into strands
+function createSmoke({ origin, height: H, wind, noiseTex, atmosphere, amount }) {
+    const g = new THREE.PlaneGeometry(1, 1, 1, 10).translate(0, 0.5, 0), m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), o = vec3(...origin);
+    const to = cameraPosition.sub(o), right = normalize(vec3(to.z, 0, to.x.negate())), h = positionGeometry.y, lean = vec3(wind[0], 0, wind[1]).mul(pow(h, 1.35));
+    m.positionNode = o.add(lean).add(right.mul(positionGeometry.x.mul(h.mul(3.6).add(0.9)))).add(vec3(0, h.mul(H), 0));
+    const x = uv().x.sub(0.5).mul(2), y = uv().y, up = pow(y, 0.7), t = time;
+    const w = texture(noiseTex, vec2(up.mul(0.9).sub(t.mul(0.055)), 0.37)).rg.sub(0.5), at = x.add(w.x.mul(y.mul(0.9).add(0.35))), n = texture(noiseTex, vec2(at.mul(0.2).add(w.y.mul(0.2)), up.mul(0.95).sub(t.mul(0.085)))).g, f = texture(noiseTex, vec2(at.mul(0.52), up.mul(2.3).sub(t.mul(0.17)))).r;
+    const strand = smoothstep(0.36, 0.78, n.mul(0.62).add(f.mul(0.38)).add(smoothstep(0.7, 0.0, abs(at)).mul(0.16))), body = smoothstep(0.85, 0.1, abs(at)).mul(smoothstep(1.0, 0.8, abs(x)));
+    m.opacityNode = strand.mul(body).mul(smoothstep(0.0, 0.05, y)).mul(pow(y.oneMinus(), 1.2)).mul(amount).mul(0.8);
+    m.colorNode = vec3(0.62, 0.61, 0.6).mul(atmosphere.uSunColor.mul(f.mul(0.16).add(0.1)).add(atmosphere.skyLookup(vec3(0, 1, 0)).mul(1.1)));
+    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 21; mesh.name = 'smoke'; return mesh;
+}
+
+export function createCamp({ x: X, z: Z, look, atmosphere, ground, surf, kit, noiseTex, terrain, amount, quality }) {
     const group = new THREE.Group(); group.name = 'camp';
-    const rnd = mulberry32(1931), HI = quality.post >= 2, MID = quality.post >= 1, clear = [], y = ground(X, Z);
+    const rnd = mulberry32(1931), HI = quality.post >= 2, MID = quality.post >= 1, clear = [], stands = [], drift = mulberry32(406), y = ground(X, Z);
     // places are given as so far beyond the fire and so far to its right, seen from the stop
     const Q = (f, r) => [X + look[0] * f - look[1] * r, Z + look[1] * f + look[0] * r], face = Math.atan2(-look[1], look[0]);      // (turned by this, a thing's x runs away from the lens)
-    const T = createTimber({ surf, noiseTex, rnd, heat: amount, moss: 0.12 }), CLOTH = bundle({ cl: 2, edge: 1, home: 2 });
+    const T = createTimber({ surf, noiseTex, rnd, heat: amount, moss: 0.12 }), CLOTH = bundle({ cl: 2, edge: 1, home: 2 }), banks = createBanks({ terrain, surf, noiseTex, tone: 0.16, moss: -0.6 });
 
     // ---- canvas ----------------------------------------------------------------------------------------
-    // The roof is one cloth over a ridge pole, pulled out by pegs: it dips between the poles, hollows between ridge and
-    // hem, lifts between the pegs and is drawn into folds that run out of every one of them
+    // The roof is one cloth over a ridge pole, pegged down tight: it dips a little between the poles and hollows between
+    // ridge and hem; the hem lies on the ground, drawn in between the pegs, and folds run out of every one of them
     const tent = (x, z, ry, sc, id) => {
         const w = 1.4 * sc, l = 2.05 * sc, h = 1.62 * sc, c = Math.cos(ry), s = Math.sin(ry), W = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c], G = (lx, lz) => ground(...W(lx, lz)), y0 = G(0, 0);
-        const M = at(x, 0, z, 0, ry, 0), sheet = (NU, NV, f, home) => {
+        const M = at(x, 0, z, 0, ry, 0), sheet = (NU, NV, f, home, out) => {
             const p = [], cl = [], edge = [], idx = [];
             for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const r = f(i / NU, j / NV); p.push(r[0], r[1], r[2]); cl.push(r[3], r[4]); edge.push(r[5]); }
             for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = j * (NU + 1) + i, b = a + 1, d = a + NU + 1; idx.push(a, d, b, b, d, d + 1); }
+            // (its front is the side the weather is on: the other one is lit by what comes through)
+            { const v = (k) => new THREE.Vector3(p[k * 3], p[k * 3 + 1], p[k * 3 + 2]), q = ((NV >> 1) * (NU + 1) + (NU >> 1)), A = v(q), n = v(q + NU + 1).sub(A).cross(v(q + 1).sub(A)); if (n.dot(new THREE.Vector3(...out)) < 0) for (let i = 0; i < idx.length; i += 3) { const k = idx[i]; idx[i] = idx[i + 1]; idx[i + 1] = k; } }
             const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(idx); g.computeVertexNormals();
             CLOTH.add({ p, n: g.attributes.normal.array, idx }, M, { cl, edge, home });
         };
-        const PEGS = [-1, -0.5, 0, 0.5, 1], ridge = (u) => y0 + h - 0.13 * sc * (1 - u * u), LEN = Math.hypot(w, h);
+        const PEGS = [-1, -0.6, -0.2, 0.2, 0.6, 1], ridge = (u) => y0 + h - 0.09 * sc * (1 - u * u), LEN = Math.hypot(w, h);
         const roof = (sd, u, t) => {
             let near = 9, fold = 0;
-            for (const k of PEGS) { const dx = (u - k) * l, dy = (1 - t) * LEN, r = Math.hypot(dx, dy); near = Math.min(near, Math.abs(u - k)); fold += 0.034 * Math.sin(Math.atan2(dx, dy + 0.02) * 9 + k * 5 + id) * Math.exp(-r * 1.5) * ss(0, 0.25, r); }
-            const lift = 0.09 * sc * Math.pow(Math.sin(P * Math.min(near * 2, 0.5) * 2 / 2), 0.8) * Math.min(1, near * 6), lx = sd * w * (0.02 + 0.98 * t) , lz = u * l * (1 + 0.03 * t), hem = G(lx, lz) + 0.035 + lift;
-            const hang = 0.17 * sc * Math.sin(P * Math.pow(t, 0.85)) * (0.55 + 0.45 * Math.cos(P * u / 2)), wr = 0.034 * perlin3(u * 3.1 + id * 3, t * 3 + sd * 5, id) + 0.014 * perlin3(u * 9, t * 3 + sd * 3, id + 4);
+            for (const k of PEGS) { const dx = (u - k) * l, dy = (1 - t) * LEN, r = Math.hypot(dx, dy); near = Math.min(near, Math.abs(u - k)); fold += 0.026 * Math.sin(Math.atan2(dx, dy + 0.02) * 9 + k * 5 + id) * Math.exp(-r * 1.6) * ss(0, 0.25, r) * ss(0, 0.08, dy); }
+            const drawn = 1 - (1 - Math.min(1, near / 0.2)) ** 2, lx = sd * w * (0.02 + 0.98 * t) * (1 - 0.055 * drawn * t ** 5), lz = u * l * (1 + 0.03 * t), hem = G(lx, lz) - 0.03;
+            const hang = 0.1 * sc * Math.sin(P * Math.pow(t, 0.85)) * (0.55 + 0.45 * Math.cos(P * u / 2)), wr = (0.026 * perlin3(u * 3.1 + id * 3, t * 3 + sd * 5, id) + 0.013 * perlin3(u * 9, t * 3 + sd * 3, id + 4)) * ss(0, 0.12, 1 - t);
             const q = hang - fold - wr, nx = sd * h / LEN, ny = w / LEN;                                          // in along the cloth's own normal
             return [lx - nx * q, lerp(ridge(u), hem, t) - ny * q, lz, lz, t * LEN * sd, Math.min(1 - t, 1) * LEN];
         };
-        const NU = HI ? 56 : 26, NV = HI ? 26 : 12;
-        for (const sd of [1, -1]) sheet(NU, NV, (a, b) => { const u = (sd > 0 ? a : 1 - a) * 2 - 1, q = roof(sd, u, b); q[5] = Math.min(q[5], (1 - Math.abs(u)) * l); return q; }, [0, id]);
-        // the back wall, and at the front two flaps tied back to the roof's edge
-        const end = (sd, t) => roof(sd, -1, t);
-        sheet(HI ? 24 : 12, HI ? 16 : 8, (a, b) => { const A = end(1, b), B = end(-1, b), k = a, q = 0.07 * Math.sin(P * a) * Math.sin(P * b * 0.8) + 0.015 * perlin3(a * 5, b * 4, id + 9); const x0 = lerp(A[0], B[0], k); return [x0, lerp(A[1], B[1], k) - (b > 0.98 ? 0.03 : 0), -l * 1.0 - q + 0.02, x0, b * h + 7, (1 - b) * h]; }, [1, id]);
-        for (const sd of [1, -1]) sheet(HI ? 18 : 9, HI ? 22 : 11, (a, b) => {
+        const NU = HI ? 50 : 26, NV = HI ? 24 : 12;
+        for (const sd of [1, -1]) sheet(NU, NV, (a, b) => { const u = (sd > 0 ? a : 1 - a) * 2 - 1, q = roof(sd, u, b); q[5] = Math.min(q[5], (1 - Math.abs(u)) * l); return q; }, [0, id], [sd, 1, 0]);
+        // the back wall, and at the front two flaps tied back to the roof's edge: sewn to it, so they share its very points,
+        // and let down to the ground wherever that is under them
+        const low = (A, x, z, b) => A[1] + ss(0.45, 1, b) * (G(x, z) - 0.03 - G(A[0], A[2]) + 0.03);
+        sheet(HI ? 20 : 12, NV, (a, b) => { const A = roof(1, -1, b), B = roof(-1, -1, b), k = a, q = 0.06 * Math.sin(P * a) * Math.sin(P * b * 0.8) + 0.02 * perlin3(a * 5, b * 4, id + 9) * Math.sin(P * a); const x0 = lerp(A[0], B[0], k), z0 = lerp(A[2], B[2], k) - q; return [x0, lerp(low(A, x0, z0, b), low(B, x0, z0, b), k), z0, x0, b * h + 7, (1 - b) * h]; }, [1, id], [0, 0, -1]);
+        for (const sd of [1, -1]) sheet(HI ? 16 : 9, NV, (a, b) => {
             const A = roof(sd, 1, b), tie = 0.62, pin = Math.exp(-(((b - tie) / 0.1) ** 2)), wide = (0.08 + 0.34 * ss(0, 0.5, b) * (1 - 0.72 * pin)) * sc * (b < tie ? 1 : 0.85), k = sd > 0 ? a : 1 - a;
-            return [A[0] - sd * k * wide * Math.min(1, b * 3), A[1] - 0.01, l * (1 + 0.03 * b) + 0.012 + 0.045 * Math.sin(k * 15 + b * 2) * (1 - 0.6 * pin) * ss(0, 0.2, b) + 0.03 * k, k * wide * 2 + 3 * sd, b * LEN, Math.min(k * wide, (1 - b) * LEN)];
-        }, [1, id]);
+            const x0 = A[0] - sd * k * wide * Math.min(1, b * 3), z0 = A[2] + (0.045 * Math.sin(k * 15 + b * 2) * (1 - 0.6 * pin) * ss(0, 0.2, b) + 0.03) * ss(0, 0.3, k);
+            return [x0, low(A, x0, z0, b), z0, k * wide * 2 + 3 * sd, b * LEN, Math.min(k * wide, (1 - b) * LEN)];
+        }, [1, id], [0, 0, 1]);
         // poles, ridge, the ground sheet, a bedroll and a blanket inside
         T.pole([[0, ridge(1) - 0.05, l * 1.07], [0, ridge(0.5) - 0.085, l * 0.5], [0, ridge(0) - 0.085, 0], [0, ridge(0.5) - 0.085, -l * 0.5], [0, ridge(-1) - 0.05, -l * 1.07]], 0.028, '#6b5a43', M, { steps: 6 });
         for (const e of [1, -1]) T.pole([[0.02, G(0, e * l) - 0.1, e * l * 1.02], [0, ridge(e) + 0.16, e * l * 1.02]], (t) => lerp(0.036, 0.028, t), '#67563f', M, { straight: true, round: 9 });
@@ -91,6 +110,10 @@ export function createCamp({ x: X, z: Z, look, ground, surf, kit, noiseTex, terr
         for (const e of [1, -1]) { const top = [0, ridge(e) + 0.1, e * l * 1.02]; guy(top, peg(0.2 * e, e * (l + (e > 0 && id === 0 ? 1.05 : 1.7) * sc), 0.35 * e, 0)); }
         for (const sd of [1, -1]) for (const k of PEGS) { const q = roof(sd, k, 1), far = Math.abs(k) === 1 ? 0.55 : 0.16; guy([q[0], q[1], q[2]], peg(q[0] + sd * far, q[2] + k * far * 0.7, 0.35, -sd * P / 2), 0.006); }
         clear.push([x, z, 3.5 * sc]);
+        // earth kicked up against the hem, and nothing growing inside
+        banks.ring(x, z, boxEdge(2 * w, 2 * l * 1.03, ry), { wide: 0.42, high: 0.05, n: 44, rnd: drift, inner: 0.1 });
+        for (let i = 0; i < 3; i++) for (let j = 0; j < 6; j++) stands.push([...W((i - 1) * w * 0.68, (j / 2.5 - 1) * l * 0.84), 0.36]);
+        for (const [d, k] of [[0.5, 0.75], [1.3, 0.6], [2.1, 0.5]]) stands.push([...W(0, l + d), k, false]);
     };
     tent(X - 5.2, Z - 2.6, 0.95, 1.1, 0); tent(X - 10.4, Z - 0.4, 0.55, 1.02, 1);
     {
@@ -102,17 +125,25 @@ export function createCamp({ x: X, z: Z, look, ground, surf, kit, noiseTex, terr
         const sx = abs(fract(cl.x.div(0.92).add(0.5)).sub(0.5)).mul(0.92), lap = smoothstep(0.017, 0.013, sx), hem = smoothstep(0.05, 0.046, edge), step = max(lap, hem);
         const stitch = (d, run) => smoothstep(0.0024, 0.0012, abs(d)).mul(smoothstep(0.36, 0.3, abs(fract(run.mul(110)).sub(0.5)))).mul(smoothstep(0.004, 0.0015, fwidth(run))), thread = max(stitch(sx.sub(0.0105), cl.y), stitch(edge.sub(0.04), cl.x.add(cl.y)));
         const pucker = sin(cl.y.mul(75)).mul(exp(sx.mul(-28))).mul(0.5), foot = smoothstep(0.42, 0.0, edge.add(stain.r.sub(0.5).mul(0.35))), bleached = smoothstep(0.5, 0.0, abs(cl.y).add(stain.g.sub(0.5).mul(0.5))).mul(home.x.oneMinus());
-        let c = mix(vec3(0.255, 0.215, 0.135), vec3(0.33, 0.29, 0.2), stain.r).mul(slub.mul(0.4).add(0.8)).mul(weave.mul(0.12).add(1));
-        c = mix(c, vec3(0.42, 0.385, 0.3), bleached.mul(0.55)); c = mix(c, vec3(0.105, 0.083, 0.055), foot.mul(0.72)); c = c.mul(smoothstep(0.35, 0.75, mould.r.mul(0.6).add(stain.b.mul(0.4))).mul(0.16).oneMinus());
-        c = mix(c.mul(step.mul(0.14).oneMinus()), vec3(0.5, 0.45, 0.33), thread.mul(0.7));
+        // creases: they run out of each peg and out of the two ends of the ridge, where the cloth is pulled hardest
+        const big = mix(1.1, 1.02, home.y), gap = big.mul(0.4 * 2.05 * 1.015), peg = cl.x.div(gap), dx = fract(peg).sub(0.5).mul(gap), dy = big.mul(2.141).sub(abs(cl.y)).max(0), ex = big.mul(2.05).sub(abs(cl.x)).max(0), ey = abs(cl.y);
+        const fan = (u, v, n, ph, long) => { const d = length(vec2(u, v)); return pow(abs(sin(atan(u, v.add(0.02)).mul(n).add(ph).add(stain.g.mul(0.9)))).oneMinus(), 1.35).mul(d).mul(exp(d.mul(-long))).mul(smoothstep(0.02, 0.12, d)); };
+        const pull = max(fan(dx, dy, 4.6, floor(peg).mul(2.4), 1.7).mul(smoothstep(0.5, 0.3, abs(fract(peg).sub(0.5)))), fan(ex, ey, 5.5, cl.y.sign(), 1.25).mul(0.9)).mul(home.x.oneMinus()).toVar();
+        // rain has run down it for years, and left its lines
+        const run = texture(noiseTex, vec2(cl.x.mul(0.83).add(home.y.mul(0.37)), cl.y.mul(0.045))).g, wash = smoothstep(0.5, 0.8, run.mul(0.75).add(mould.g.mul(0.3))).mul(smoothstep(0.1, 0.9, abs(cl.y)));
+        let c = mix(vec3(0.235, 0.195, 0.118), vec3(0.31, 0.27, 0.18), stain.r).mul(slub.mul(0.4).add(0.8)).mul(weave.mul(0.12).add(1));
+        c = mix(c, vec3(0.39, 0.355, 0.27), bleached.mul(0.55)); c = c.mul(wash.mul(vec3(0.3, 0.34, 0.4)).oneMinus()).mul(pull.mul(0.45).oneMinus()); c = mix(c, vec3(0.105, 0.083, 0.055), foot.mul(0.78)); c = c.mul(smoothstep(0.35, 0.75, mould.r.mul(0.6).add(stain.b.mul(0.4))).mul(0.16).oneMinus());
+        c = mix(c.mul(step.mul(0.24).oneMinus()), vec3(0.5, 0.45, 0.33), thread.mul(0.7));
         m.colorNode = c; m.roughnessNode = float(0.86).sub(stain.g.mul(0.12));
-        m.normalNode = reliefNormal(step.mul(0.0014).add(weave.mul(0.00022)).add(thread.mul(0.0008)).add(pucker.mul(0.0022)).add(stain.b.mul(0.012)).add(mould.r.mul(0.006)));
+        m.normalNode = reliefNormal(step.mul(0.0014).add(weave.mul(0.00022)).add(thread.mul(0.0008)).add(pucker.mul(0.0022)).add(stain.b.mul(0.012)).add(mould.r.mul(0.006)).add(pull.mul(0.062)));
         m.thicknessColorNode = c.mul(vec3(1.7, 1.25, 0.72)).mul(step.mul(0.55).oneMinus()); m.thicknessDistortionNode = float(0.2); m.thicknessAmbientNode = float(0); m.thicknessAttenuationNode = float(1); m.thicknessPowerNode = float(2); m.thicknessScaleNode = float(1.5);
+        // inside, the sun on the roof comes through as a warm light on everything, strongest high up
+        m.emissiveNode = c.mul(vec3(1.0, 0.7, 0.36)).mul(select(frontFacing, 0, 1)).mul(step.mul(0.5).oneMinus()).mul(0.55);
         const cloth = new THREE.Mesh(CLOTH.geometry(), m); cloth.name = 'canvas'; cloth.castShadow = cloth.receiveShadow = true; group.add(cloth);
     }
 
     // ---- the fire ---------------------------------------------------------------------------------------
-    const stones = bundle({ wear: 2, soot: 1 }), banks = createBanks({ terrain, surf, noiseTex, tone: 0.16, moss: -0.6 });
+    const stones = bundle({ wear: 2, soot: 1 });
     for (let i = 0; i < 11; i++) {
         const a = (i / 11) * 2 * P + 0.25 * rnd(), k = lerp(0.26, 0.46, rnd()), r = 0.86 + 0.09 * rnd(), b = block({ w: k * 1.25, h: k * lerp(0.62, 0.95, rnd()), d: k, seg: HI ? [8, 6, 8] : [5, 4, 5], bury: 0.09, seed: 60 + i, round: k * 0.3, chips: 6, bite: 0.24, rough: 0.02, grain: 0.18 }), sx = X + Math.cos(a) * r, sz = Z + Math.sin(a) * r;
         const m = at(sx, ground(sx, sz), sz, 0.24 * (rnd() - 0.5), rnd() * 6, 0.24 * (rnd() - 0.5)), soot = [], v = new THREE.Vector3();
@@ -127,7 +158,7 @@ export function createCamp({ x: X, z: Z, look, ground, surf, kit, noiseTex, terr
         m.colorNode = mix(mix(k.rgb, pattern(k.rgb, ROCK).mul(0.15), 0.5).mul(wear.x.mul(0.5).add(0.85)).mul(wear.y.mul(0.5).oneMinus()), vec3(0.016, 0.015, 0.014), black.mul(0.88)); m.roughnessNode = mix(float(0.9), float(0.7), black); m.normalNode = toView(bent(normalWorld, k.bend, 0.8));
         const f = new THREE.Mesh(stones.geometry(), m); f.name = 'hearth'; f.castShadow = f.receiveShadow = true; group.add(f);
     }
-    banks.ring(X, Z, () => 0.72, { wide: 1.0, high: 0.045, n: 34, rnd, inner: 0.3 });
+    banks.ring(X, Z, () => 0.72, { wide: 1.0, high: 0.1, n: 34, rnd, inner: 0.3 });
     // the bed: ash with coals in it, that breathe
     {
         const g = new THREE.CircleGeometry(0.88, 40, 0, P * 2).rotateX(-P / 2), rows = new THREE.RingGeometry(0.001, 0.88, 40, 10).rotateX(-P / 2), p = rows.attributes.position; g.dispose();
@@ -143,8 +174,10 @@ export function createCamp({ x: X, z: Z, look, ground, surf, kit, noiseTex, terr
         const a = i * 1.05 + 0.5 + 0.3 * rnd(), out = lerp(0.72, 1.02, rnd()), c = Math.cos(a), s = Math.sin(a), in_ = -0.12 - 0.12 * rnd(), yo = 0.12 + 0.06 * rnd(), yi = 0.3 + 0.16 * rnd(), r = lerp(0.055, 0.088, rnd()), k = 0.09 * (rnd() - 0.5);
         T.pole([[X + c * out, y + yo, Z + s * out], [X + c * lerp(out, in_, 0.5) + s * k, y + lerp(yo, yi, 0.55), Z + s * lerp(out, in_, 0.5) - c * k], [X + c * in_, y + yi, Z + s * in_]], (t) => r * (1 - 0.35 * ss(0.6, 1, t)) * (1 + 0.1 * Math.sin(t * 17 + i)), '#4b3b2a', null, { round: 10, steps: 9, bark: i % 2 === 0, char: (t) => ss(0.08, 0.55, t) * 1.05 });
     }
-    group.add(createFire({ origin: [X, y + 0.06, Z], radius: 0.62, height: 2.15, noiseTex, amount, steps: HI ? 16 : MID ? 10 : 7 }));
+    group.add(createFire({ origin: [X, y + 0.1, Z], radius: 0.72, height: 2.5, noiseTex, amount, tongues: MID ? 9 : 5 }));
+    group.add(createSmoke({ origin: [X, y + 1.35, Z], height: 11, wind: [6.5, 2.6], noiseTex, atmosphere, amount }));
     group.add(createSparks({ count: 80, origin: [X, y + 0.5, Z], radius: 0.26, height: 5.2, life: 2.4, size: 0.016, spread: 0.55, drift: [1.1, 0.4], gain: 16, amount, seed: 23 }));
+    // (by day it hardly shows beside the sun: a little warmth on the stones and the logs)
     const light = new THREE.PointLight(0xff9040, 0, 26, 1.6); light.position.set(X, y + 0.9, Z); group.add(light);
 
     // ---- what stands round it --------------------------------------------------------------------------
@@ -192,5 +225,10 @@ export function createCamp({ x: X, z: Z, look, ground, surf, kit, noiseTex, terr
     }
     group.add(T.mesh('gear')); group.add(banks.mesh());
     clear.push([X, Z, 3.6]);
-    return { group, clear, update(t) { light.intensity = (11 + 2.6 * Math.sin(t * 9.1) * Math.sin(t * 13.7) + 1.6 * Math.sin(t * 5.3 + 1) * Math.sin(t * 3.1) + 0.8 * Math.sin(t * 27)) * amount.value; } };
+    // (each of these meshes is many things in one: what they stand on is told piece by piece)
+    for (const m of group.children) m.userData.footprint = false;
+    stands.push([X, Z, 2, false]);
+    for (const [f, r, w, k] of seats) { const [x, z] = Q(f, r); for (const e of [-0.95, -0.35, 0.35, 0.95]) stands.push([x + Math.cos(w) * e * k / 1.45, z - Math.sin(w) * e * k / 1.45, 0.26]); }
+    for (const [f, r, q] of [[1.1, -3.35, 0.5], [1.75, -4.35, 0.5], [-0.9, -3.2, 0.55], [-2.1, -2.35, 0.3], [-0.55, -1.32, 0.32]]) stands.push([...Q(f, r), q]);
+    return { group, clear, stands, update(t) { light.intensity = 0.2 * (11 + 2.6 * Math.sin(t * 9.1) * Math.sin(t * 13.7) + 1.6 * Math.sin(t * 5.3 + 1) * Math.sin(t * 3.1) + 0.8 * Math.sin(t * 27)) * amount.value; } };
 }

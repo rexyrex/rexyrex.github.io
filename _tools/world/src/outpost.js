@@ -105,7 +105,9 @@ export function createOutpost({ x: X, z: Z, ground, surf, noiseTex, terrain, atm
     // the cups that turn in the wind
     const V = createTimber({ surf, noiseTex, rnd }); for (let i = 0; i < 3; i++) { const m = new THREE.Matrix4().makeRotationY((i / 3) * P * 2); V.pole([[0, 0, 0], [0.55, 0, 0]], 0.012, '#8b8f92', m, { straight: true, round: 6, wood: false, metal: 0.8, rough: 0.4 }); V.thing(part(new THREE.SphereGeometry(0.085, 12, 8, 0, P)), m.clone().multiply(at(0.6, 0, 0)), '#8b8f92', IRON); V.thing(part(new THREE.SphereGeometry(0.08, 12, 8, 0, P).scale(1, 1, 0.98)), m.clone().multiply(at(0.6, 0, 0, 0, P, 0)).scale(new THREE.Vector3(1, 1, -1)), '#55585a', IRON); }
     const vane = V.mesh('vane'); vane.position.set(VX, VY, VZ); group.add(vane);
-    group.position.set(X, y, Z);
+    group.position.set(X, y, Z); group.traverse((o) => { o.userData.footprint = false; });
+    // the four stones, the foot of the ladder, and the ground under the hut, which people have walked bare
+    const stands = [[X, Z, 1.25, false], [X + 0.1, Z + 2.6, 0.75, false], [X + 0.1, Z + 3.5, 0.5]]; for (const a of [-1, 1]) for (const b of [-1, 1]) stands.push([X + a * (half + 0.24), Z + b * (half + 0.24), 0.62]);
     const bank = banks.mesh();
-    return { group, bank, update(t) { vane.rotation.y = t * 4.1; } };
+    return { group, bank, stands, update(t) { vane.rotation.y = t * 4.1; } };
 }
