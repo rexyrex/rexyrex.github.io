@@ -49,11 +49,11 @@ export function createWater({ terrain, atmosphere, quality, sunlight }) {
 
     // ---- the surf. Every wave that comes ashore slows as the bed rises, so its crest swings round to lie along the
     // beach; how deep the water is stands in for how far off the beach is. A crest is a whole number of `phase`.
-    const surfAt = (xz, bed) => {
+    const surfAt = (xz, bed, torn = null) => {
         const deep = bed.negate(), off = select(deep.lessThan(3), deep.div(0.05), deep.sub(3).div(0.11).add(60)).toConst();         // metres from the waterline
         const slow = texture(foam.tex, xz.div(610)).level(0).b.toConst(), quick = texture(foam.tex, xz.div(171).add(0.37)).level(0).b.toConst();
         const lag = slow.mul(2.7).add(quick.mul(0.55)).toConst(), beat = t.div(SURF.period);
-        const phase = off.div(SURF.length).add(beat).add(lag).toConst(), id = floor(phase).toConst(), f = fract(phase).toConst();
+        const phase = (torn ? off.div(SURF.length).add(beat).add(lag).add(torn) : off.div(SURF.length).add(beat).add(lag)).toConst(), id = floor(phase).toConst(), f = fract(phase).toConst();
         // no breaker runs the whole length of a beach: each is strong here and weak there
         const strong = smoothstep(0.3, 0.62, texture(foam.tex, xz.div(233).add(vec2(id.mul(0.377), id.mul(0.193)))).level(0).b).toConst();
         const where = smoothstep(strong.mul(34).add(26), strong.mul(22).add(12), off).mul(smoothstep(-4.0, 3.0, off)).toConst();
@@ -150,7 +150,9 @@ export function createWater({ terrain, atmosphere, quality, sunlight }) {
         // (a crest is narrower than a trough: where the surface is bunched up it is also steeper)
         const slope = A.xy.mul(kA).add(B.xy.mul(kB)).add(D.xy.mul(kC)).mul(clamp(bunch.mul(0.9), -0.3, 0.5).add(1)).toVar();
 
-        const s = surfAt(xz, bed);
+        const web = texture(foam.tex, xz.div(11.5).add(wind.mul(t.mul(-0.006)))).toConst();
+        // (the front of a breaker is torn, not drawn with a ruler)
+        const s = surfAt(xz, bed, web.b.sub(0.5).mul(0.075).add(texture(foam.tex, xz.div(3.1)).r.sub(0.5).mul(0.05)).add(texture(foam.tex, xz.div(47)).b.sub(0.5).mul(0.2)));
         const surf = s.where.mul(open).toConst(), bore = boreAt(s, s.f).toConst();
         if (fine) If(surf.greaterThan(0.01).and(dist.lessThan(420)), () => {
             const e = float(1.5), up = vec2(terrain.gridHeight(xz.add(vec2(e, 0))).sub(bed), terrain.gridHeight(xz.add(vec2(0, e))).sub(bed)), g = up.div(max(length(up), 1e-4));
@@ -212,7 +214,7 @@ export function createWater({ terrain, atmosphere, quality, sunlight }) {
         const gap = max(positionView.z.sub(viewZ(screenUV.add(bend))), 0.0).mul(dist.div(max(positionView.z.negate(), 0.01))).mul(V.y).toConst(), film = mix(gap, depth, max(smoothstep(250.0, 600.0, dist), smoothstep(14.0, 24.0, depth))).toConst();
         const path = film.mul(float(1).div(sqrt(float(1).sub(V.y.mul(V.y).oneMinus().div(1.77)))).add(1.13)).toConst();
         const daylight = irrSky.add(uSunColor.mul(uSunDir.y).mul(shade)).toConst();
-        const soak = mix(vec3(0.40, 0.33, 0.66), vec3(0.33, 0.066, 0.042), open), scatter = mix(vec3(0.0105, 0.0135, 0.0065), vec3(0.0044, 0.0195, 0.0385), open).toVar();
+        const soak = mix(vec3(0.44, 0.40, 0.70), vec3(0.33, 0.066, 0.042), open), scatter = mix(vec3(0.0105, 0.0135, 0.0065), vec3(0.0044, 0.0195, 0.0385), open).toVar();
         // (the surf keeps sand and air in the water over the shallows: there it is pale)
         const stir = smoothstep(90.0, 6.0, s.off).mul(open).toConst();
         scatter.addAssign(vec3(0.030, 0.040, 0.032).mul(stir));
@@ -226,7 +228,7 @@ export function createWater({ terrain, atmosphere, quality, sunlight }) {
         const col = mix(below, sky, fres).add(glint).toVar();
 
         // ---- foam
-        const web = texture(foam.tex, xz.div(11.5).add(wind.mul(t.mul(-0.006)))).toConst(), wide = texture(foam.tex, xz.div(83).add(vec2(0.21, 0.4))).toConst();
+        const wide = texture(foam.tex, xz.div(83).add(vec2(0.21, 0.4))).toConst();
         const along = vec2(dot(xz, wind), dot(xz, vec2(-WIND[1], WIND[0]))), streak = texture(foam.tex, along.div(vec2(190, 64)).sub(vec2(t.mul(0.0016), 0))).a.toConst();
         const lace = mix(web.r.mul(0.72).add(web.g.mul(0.12)).add(wide.r.mul(0.16)), wide.r.mul(0.6).add(web.r.mul(0.4)), smoothstep(0.25, 1.4, foot)).toConst();
         const fill = (much) => smoothstep(much.oneMinus().sub(0.13), much.oneMinus().add(0.13), lace);
@@ -234,11 +236,11 @@ export function createWater({ terrain, atmosphere, quality, sunlight }) {
         const fresh = exp(s.f.mul(-8.5)).mul(smoothstep(0.0, 0.03, s.f)).mul(1.25), old = exp(s.f.mul(-1.5)).mul(0.56);
         const breakers = surf.mul(s.strong.mul(0.8).add(0.2)).mul(max(fresh, old));
         // the thin edge that runs up the sand, and the wash round anything that stands in the sea
-        const wash = smoothstep(0.6, 0.03, film).mul(open).mul(smoothstep(18.0, 3.0, s.off).mul(0.16).add(0.36)).mul(sin(t.mul(0.92).add(s.lag.mul(6.3))).mul(0.16).add(0.84));
+        const wash = smoothstep(0.7, 0.03, film).mul(0.34).add(smoothstep(2.4, 0.2, film).mul(0.17)).mul(open).mul(smoothstep(18.0, 3.0, s.off).mul(0.2).add(1)).mul(sin(t.mul(0.92).add(s.lag.mul(6.3))).mul(0.16).add(0.84));
         // whitecaps: where a crest bunches up past what water will bear, in the windier patches, and the streaks they leave
         const cap = smoothstep(0.3, 0.62, bunch.add(blow.mul(0.12))).mul(0.95).add(smoothstep(0.62, 0.86, streak).mul(0.2).mul(blow)).mul(open).mul(smoothstep(2.0, 7.0, depth));
         const white = saturate(fill(saturate(max(max(breakers, wash), cap)))).toConst();
-        const milk = daylight.mul(vec3(0.70, 0.72, 0.72)).div(PI).mul(web.g.mul(0.22).add(0.84));
+        const milk = daylight.mul(vec3(0.70, 0.72, 0.72)).div(PI).mul(web.g.mul(0.34).add(web.r.mul(0.2)).add(0.66));
         // (foam a moment old lies under a skin of water: a pale cloud round the white)
         col.assign(mix(col, milk.mul(vec3(0.42, 0.62, 0.62)), saturate(breakers).mul(0.3)));
         col.assign(mix(col, milk, white.mul(0.94)));

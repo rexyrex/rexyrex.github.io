@@ -7,7 +7,7 @@
 import * as THREE from 'three/webgpu';
 import {
     Fn, uniform, texture, vec2, vec3, vec4, float, normalize, max, min, sqrt, exp, pow, dot, mix, clamp, abs, atan, length, acos, output,
-    positionWorld, cameraPosition, modelViewProjection, saturate, select, step, fract, interleavedGradientNoise, screenCoordinate,
+    positionWorld, cameraPosition, modelViewProjection, saturate, select, step, fract, interleavedGradientNoise, screenCoordinate, screenUV, positionView, viewportDepthTexture, perspectiveDepthToViewZ, cameraNear, cameraFar, If,
 } from 'three/tsl';
 import { smoothstep, grain, grainSeed } from './tsl.js';
 import { dataTexture } from './textures.js';
@@ -246,12 +246,14 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
     const fogNode = Fn(() => vec4(throughAir(output.rgb, cameraPosition, positionWorld), output.a))();
 
     // ---- dome
+    // a second number for each pixel, unrelated to its grain
+    const pick = () => fract(interleavedGradientNoise(screenCoordinate.yx.add(vec2(71, 23))).add(grainSeed.mul(0.7548777)));
     const domeMat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });
     domeMat.vertexNode = Fn(() => { const p = modelViewProjection; p.z.assign(p.w); return p; })();
     domeMat.colorNode = Fn(() => {
         const dir = normalize(positionWorld.sub(cameraPosition)).toConst(), mu = dot(dir, uSunDir);
-        if (!(quality.direct ?? quality.clouds.direct)) { const c = mapped(dir); return vec4(c.add(sunGlow(mu).mul(smoothstep(6.0, 2.0, c.g))), 1); }
-        const s = skyAlong(cameraPosition, dir, { from: map.nearest(dir), steps: quality.clouds.steps, sunSteps: quality.clouds.sun, jitter: grain(), pick: fract(interleavedGradientNoise(screenCoordinate.yx.add(vec2(71, 23))).add(grainSeed.mul(0.7548777))), drift: clouds.uDrift, churn: clouds.uChurn });
+        if (!quality.clouds.direct) { const c = mapped(dir); return vec4(c.add(sunGlow(mu).mul(smoothstep(6.0, 2.0, c.g))), 1); }
+        const s = skyAlong(cameraPosition, dir, { from: map.nearest(dir), steps: quality.clouds.steps, sunSteps: quality.clouds.sun, jitter: grain(), pick: pick(), drift: clouds.uDrift, churn: clouds.uChurn });
         return vec4(s.col.add(sunGlow(mu).mul(s.open)), 1);
     })();
     domeMat.toneMapped = true;
@@ -261,7 +263,27 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
     dome.renderOrder = 1000;
     dome.name = 'sky';
 
-    const update = (renderer, camera, seconds) => { clouds.update(renderer, seconds); map.update(renderer, camera.position); };
+    // ---- and from above. Looking down from over their level the clouds lie between the eye and the sea, so they are
+    // laid over the finished picture as far as the first solid thing along each ray. Only the view from high up
+    // needs this: below that level nothing solid stands behind a cloud.
+    const under = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, depthTest: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+    under.vertexNode = Fn(() => { const p = modelViewProjection; p.z.assign(p.w); return p; })();
+    under.outputNode = Fn(() => {
+        const dir = normalize(positionWorld.sub(cameraPosition)).toConst(), out = vec4(0).toVar();
+        If(dir.y.lessThan(0), () => {
+            const z = perspectiveDepthToViewZ(viewportDepthTexture(screenUV).r, cameraNear, cameraFar).negate(), ahead = normalize(positionView).z.negate();
+            // (the sea past the far plane has no depth of its own, but it is certainly behind them)
+            const limit = select(z.greaterThan(cameraFar.mul(0.9)), 1e6, z.div(max(ahead, 0.05)));
+            const c = clouds.march(cameraPosition, dir, { steps: quality.clouds.above, sunSteps: 3, limit, fine: quality.post >= 2, jitter: quality.taa ? grain() : float(0.5), pick: quality.taa ? pick() : float(0.5), drift: clouds.uDrift, churn: clouds.uChurn, sky: airColor(dir).thin });
+            out.assign(vec4(c.rgb, c.a.oneMinus()));
+        });
+        return out;
+    })();
+    const veil = new THREE.Mesh(dome.geometry, under);
+    veil.frustumCulled = false; veil.renderOrder = 12; veil.name = 'clouds below'; veil.visible = false;
+    dome.add(veil);
+
+    const update = (renderer, camera, seconds) => { clouds.update(renderer, seconds); map.update(renderer, camera.position); veil.visible = camera.position.y > BASE - 40; };
 
     return {
         model, table, field, clouds, env, dome, fogNode, skyLookup, skyMirror, hg, cloudShadow, cloudShadowAir, throughAir, airTau, airColor, update,
