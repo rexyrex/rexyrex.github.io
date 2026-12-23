@@ -67,7 +67,8 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         const noise = (at, size) => texture(noiseTex, at.div(size)).level(clamp(log2(dist.mul(0.15 / size)), 0.0, 7.0));
         const nb = noise(xz, 190.0).toConst(), nm = noise(xz, 31.0).toConst();
         // (seen from the air the smallest would show how often it repeats: there it is read larger, and turned)
-        const ns = mix(noise(xz, 7.7), noise(vec2(xz.x.mul(0.8).sub(xz.y.mul(0.6)), xz.x.mul(0.6).add(xz.y.mul(0.8))), 23.0), smoothstep(80.0, 240.0, dist)).toConst();
+        const aloft = step(80.0, dist.sub(grainAt(9).mul(160.0))).toConst(), size = mix(7.7, 23.0, aloft);
+        const ns = texture(noiseTex, mix(xz, vec2(xz.x.mul(0.8).sub(xz.y.mul(0.6)), xz.x.mul(0.6).add(xz.y.mul(0.8))), aloft).div(size)).level(clamp(log2(dist.mul(0.15).div(size)), 0.0, 7.0)).toConst();
 
         const nf = noise(xz, 1.9).toConst();
 
@@ -219,7 +220,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         tint.mulAssign(mix(vec3(1.06, 1.0, 0.9), vec3(0.94, 1.02, 0.96), nm.r));
         tint.mulAssign(mix(vec3(1.0), vec3(0.74, 0.67, 0.55), w[LAYER.gravel].mul(float(1).sub(dry)).mul(1.4).min(1.0)));
         // (what the river last left on its bed lies in long bars, down the way the water went)
-        tint.mulAssign(mix(vec3(1.0), vec3(0.7, 0.68, 0.68), gorge.mul(smoothstep(0.46, 0.66, texture(noiseTex, vec2(xz.x.add(xz.y.mul(0.35)).div(210.0), xz.y.sub(xz.x.mul(0.35)).add(nm.r.mul(9.0)).div(46.0))).level(clamp(log2(dist.mul(0.004)), 0.0, 6.0)).g.mul(0.75).add(ns.b.mul(0.25)))).mul(0.8)));
+        If(gorge.greaterThan(0.01), () => { tint.mulAssign(mix(vec3(1.0), vec3(0.7, 0.68, 0.68), gorge.mul(smoothstep(0.46, 0.66, texture(noiseTex, vec2(xz.x.add(xz.y.mul(0.35)).div(210.0), xz.y.sub(xz.x.mul(0.35)).add(nm.r.mul(9.0)).div(46.0))).level(clamp(log2(dist.mul(0.004)), 0.0, 6.0)).g.mul(0.75).add(ns.b.mul(0.25)))).mul(0.8))); });
         col.mulAssign(tint);
         // Where the low green grows the ground between its stems is green too, with moss and seedlings and their
         // litter, and further off, where the plants themselves are no longer drawn, it stands in for them.
@@ -253,9 +254,9 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
                 const crowd = nf.r.mul(0.4).add(ns.a.mul(0.6)).sub(0.47).mul(2.2).toConst(), sown = turf.add(crowd.mul(smoothstep(0.02, 0.2, turf))).toConst();
                 const T = standing({ at: xz, way: P.sub(cameraPosition).div(dist).toConst(), lean: vec2(n0.x, n0.z).div(max(n0.y, 0.2)).negate().toConst(), sun: sunDir, px, rag: nf.rg.sub(0.5).mul(2.6).toConst(), layers: [
                     { side: 1.45, r: [0.13, 0.38], tall: 0.62, turned: 0.4, many: sown, blades: 23 },
-                    { side: 0.87, r: [0.14, 0.38], tall: 0.7, turned: 1.5, many: sown, blades: 17 },
-                    { side: 4.3, r: [0.06, 0.24], tall: 0.7, turned: 2.3, many: open.mul(smoothstep(0.45, 0.7, nm.b.mul(0.5).add(ns.a.mul(0.5))).mul(0.4).add(wood.mul(0.45))).max(sedge.mul(0.55)), ragged: 0.6, blades: 13 },
-                    { side: 3.1, r: [0.03, 0.12], tall: 0.7, turned: 0.9, many: stony.mul(0.5).add(0.05).add(bank.mul(0.12)).mul(float(1).sub(trail)).mul(float(1).sub(beach)), ragged: 0.25 },
+                    ...(FULL ? [{ side: 0.87, r: [0.14, 0.38], tall: 0.7, turned: 1.5, many: sown, blades: 17, as: 1 }] : []),
+                    { side: 4.3, r: [0.06, 0.24], tall: 0.7, turned: 2.3, many: open.mul(smoothstep(0.45, 0.7, nm.b.mul(0.5).add(ns.a.mul(0.5))).mul(0.4).add(wood.mul(0.45))).max(sedge.mul(0.55)), ragged: 0.6, blades: 13, as: 2 },
+                    ...(FULL ? [{ side: 3.1, r: [0.03, 0.12], tall: 0.7, turned: 0.9, many: stony.mul(0.5).add(0.05).add(bank.mul(0.12)).mul(float(1).sub(trail)).mul(float(1).sub(beach)), ragged: 0.25, as: 3 }] : []),
                 ] });
                 const begun = smoothstep(18.0, 46.0, dist).mul(bare).toConst(), is = (k) => step(abs(T.kind.sub(k)), 0.5), rock = is(3).toConst(), bush = is(2).toConst();
                 const shift = fract(T.id.mul(7.13)).toConst(), dried = saturate(smoothstep(0.3, 0.7, nm.a.mul(0.6).add(ns.b.mul(0.4))).mul(0.5).add(arid.mul(0.6)).add(shift.mul(shift).mul(0.5)).sub(0.12)).mul(float(1).sub(bush)).mul(float(1).sub(wood)).toConst();
@@ -280,8 +281,8 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
                 const px = min(length(Dx), length(Dy)).toConst(), strewn = smoothstep(0.4, 0.66, nm.g.mul(0.45).add(ns.a.mul(0.35)).add(slope.mul(0.5)).add(nf.r.mul(0.1))).mul(float(1).sub(w[LAYER.sand].mul(0.8))).mul(float(1).sub(trail)).toConst();
                 const T = standing({ at: xz, way: P.sub(cameraPosition).div(dist).toConst(), lean: vec2(n0.x, n0.z).div(max(n0.y, 0.2)).negate().toConst(), sun: sunDir, px, rag: nf.rg.sub(0.5).mul(2.6).toConst(), layers: [
                     { side: 1.7, r: [0.05, 0.2], tall: 0.75, turned: 0.7, many: strewn.mul(0.6).add(0.05), ragged: 0.3, blades: 5 },
-                    { side: 3.9, r: [0.05, 0.22], tall: 0.8, turned: 1.9, many: strewn.mul(0.45), ragged: 0.25, blades: 5 },
-                    { side: 5.3, r: [0.05, 0.13], tall: 0.9, turned: 2.6, many: smoothstep(0.42, 0.6, nb.a.mul(0.5).add(nm.b.mul(0.5))).mul(0.4), ragged: 0.7, blades: 11 },
+                    ...(FULL ? [{ side: 3.9, r: [0.05, 0.22], tall: 0.8, turned: 1.9, many: strewn.mul(0.45), ragged: 0.25, blades: 5 }] : []),
+                    { side: 5.3, r: [0.05, 0.13], tall: 0.9, turned: 2.6, many: smoothstep(0.42, 0.6, nb.a.mul(0.5).add(nm.b.mul(0.5))).mul(0.4), ragged: 0.7, blades: 11, as: 2 },
                 ] });
                 const begun = smoothstep(18.0, 40.0, dist).mul(bare).toConst(), bush = step(1.5, T.kind).toConst(), k = T.on.mul(begun).toConst(), shift = fract(T.id.mul(7.13)).toConst();
                 const own = mix(mix(vec3(0.27, 0.185, 0.115), vec3(0.2, 0.115, 0.07), smoothstep(0.55, 0.75, shift)), mix(vec3(0.075, 0.08, 0.035), vec3(0.13, 0.11, 0.055), shift), bush).toConst();
@@ -406,8 +407,10 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             rc.mulAssign(mix(0.84, 1.12, nm.g));
             // (and in the desert what runs down leaves a dark skin behind, brown as rust, that takes a thousand years: in broad
             // bands on the great faces, none where a piece has lately come away)
-            const skin = noise(xz.add(h.mul(0.03)), 15.0).toConst();
-            rc.mulAssign(mix(vec3(1.0), vec3(0.47, 0.36, 0.31), isSed.mul(run).mul(smoothstep(0.46, 0.66, skin.g.mul(0.5).add(skin.r.mul(0.25)).add(wn.r.mul(0.25)))).mul(step(0.3, fract(id.mul(17.3))).mul(0.5).add(0.5)).mul(0.75)));
+            If(isSed.mul(run).greaterThan(0.0), () => {
+                const skin = noise(xz.add(h.mul(0.03)), 15.0).toConst();
+                rc.mulAssign(mix(vec3(1.0), vec3(0.47, 0.36, 0.31), isSed.mul(run).mul(smoothstep(0.46, 0.66, skin.g.mul(0.5).add(skin.r.mul(0.25)).add(wn.r.mul(0.25)))).mul(step(0.3, fract(id.mul(17.3))).mul(0.5).add(0.5)).mul(0.75)));
+            });
             // near the vent the stone has baked red
             rc.assign(mix(rc, rc.mul(vec3(1.7, 0.9, 0.66)), isLava.mul(smoothstep(170.0, 60.0, vDist)).mul(smoothstep(0.52, 0.7, nm.r.mul(0.5).add(ns.r.mul(0.5)))).mul(0.3)));
             // lichen and moss where it is neither desert nor lava; by the sea a crust of grey and orange as well, and
@@ -416,8 +419,11 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             rc.assign(mix(rc, vec3(0.105, 0.11, 0.045).mul(rh.add(0.5)), green.mul(smoothstep(0.56, 0.7, fleck.add(n0.y.mul(0.35)))).mul(smoothstep(4.0, 9.0, h)).mul(0.75)));
             const salt = green.mul(coast).toConst();
             rc.assign(mix(rc, mix(vec3(0.3, 0.3, 0.25), vec3(0.3, 0.19, 0.06), smoothstep(0.6, 0.7, wn.a)).mul(rh.mul(0.5).add(0.75)), salt.mul(smoothstep(0.55, 0.68, wn.g.mul(0.6).add(rh.mul(0.4)))).mul(smoothstep(5.0, 11.0, h)).mul(0.42)));
-            const perch = smoothstep(0.42, 0.6, nm.a.mul(0.5).add(nb.b.mul(0.5))).mul(smoothstep(9.0, 20.0, h)).mul(salt).toConst(), drip = noise(vec2(at.x.div(1.0), h.mul(0.05)).add(cut.mul(11.0)), 6.1).toConst();
-            rc.assign(mix(rc, vec3(0.52, 0.5, 0.45), perch.mul(max(smoothstep(0.44, 0.6, drip.g.mul(0.6).add(drip.r.mul(0.4)).add(exp(above.div(thick).oneMinus().mul(-3.0)).mul(0.3)).sub(0.12)).mul(run).mul(exp(under1.mul(-0.4))), tread.mul(smoothstep(0.35, 0.6, wn.g.mul(0.5).add(nf.r.mul(0.5)))).mul(0.8))).mul(0.85)));
+            const perch = smoothstep(0.42, 0.6, nm.a.mul(0.5).add(nb.b.mul(0.5))).mul(smoothstep(9.0, 20.0, h)).mul(salt).toConst();
+            If(perch.greaterThan(0.01), () => {
+                const drip = noise(vec2(at.x.div(1.0), h.mul(0.05)).add(cut.mul(11.0)), 6.1).toConst();
+                rc.assign(mix(rc, vec3(0.52, 0.5, 0.45), perch.mul(max(smoothstep(0.44, 0.6, drip.g.mul(0.6).add(drip.r.mul(0.4)).add(exp(above.div(thick).oneMinus().mul(-3.0)).mul(0.3)).sub(0.12)).mul(run).mul(exp(under1.mul(-0.4))), tread.mul(smoothstep(0.35, 0.6, wn.g.mul(0.5).add(nf.r.mul(0.5)))).mul(0.8))).mul(0.85)));
+            });
             // where the swell reaches the rock is dark, and darkest where weed grows on it
             const splash = smoothstep(8.5, 2.5, h.add(ns.r.sub(0.5).mul(5.0))).mul(coast).toConst();
             rc.mulAssign(mix(1.0, 0.42, splash)); rr.assign(mix(rr, 0.42, splash.mul(0.8)));
