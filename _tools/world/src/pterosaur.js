@@ -231,7 +231,7 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
     const g = new THREE.InstancedBufferGeometry();
     g.index = pgeo.index; for (const k of Object.keys(pgeo.attributes)) g.setAttribute(k, pgeo.attributes[k]);
     // (one buffer for each animal's twelve numbers, and behind them the same twelve as they were a frame ago)
-    const each = moving ? 24 : 12, all = new THREE.InstancedInterleavedBuffer(new Float32Array(count * each), each); all.setUsage(THREE.DynamicDrawUsage);
+    const each = moving ? 24 : 12, all = new THREE.InstancedInterleavedBuffer(new Float32Array(count * each), each);
     for (const [i, k] of ['iA', 'iB', 'iC', 'wA', 'wB', 'wC'].entries()) if (i * 4 < each) g.setAttribute(k, new THREE.InterleavedBufferAttribute(all, 4, i * 4));
     g.instanceCount = count; let first = true;
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);

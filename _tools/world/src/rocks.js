@@ -294,7 +294,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         for (let i = 0; i < tris * 3; i++) num[i * 3] = i;
         g.setAttribute('position', new THREE.BufferAttribute(num, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(tris * 9).fill(0.577), 3));
         // (what is near enough for a level is a small part of all there is)
-        const room = Math.min(COUNT, [900, 2600, 9000][l]), buf = new THREE.InstancedInterleavedBuffer(new Float32Array(room * 16), 16); buf.setUsage(THREE.DynamicDrawUsage);
+        const room = Math.min(COUNT, [900, 2600, 9000][l]), buf = new THREE.InstancedInterleavedBuffer(new Float32Array(room * 16), 16);
         ['iA', 'iB', 'iC', 'iD'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)));
         g.instanceCount = 0; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
         const m = new THREE.Mesh(g, makeMaterial(l));
