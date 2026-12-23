@@ -154,12 +154,16 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     // Where the crater's edge is cut coarsely it is one smooth line. There a few large ones break it, most of each in the ground:
     // they are what is left standing of the shelf (and looked down on from close by, a stone that only touches it hovers).
     // (First of all, so that chance deals them the same shapes whatever else changes on the island.)
+    const rim = [];
     if (quality.flora < 0.5) for (const p of stops) if (p.id === 'games') {
         const a0 = Math.atan2(p.cam[2] - p.site.z, p.cam[0] - p.site.x), at = (a, r) => island.heightAt(p.site.x + Math.cos(a) * r, p.site.z + Math.sin(a) * r);
         for (const [along, out, s] of RIM) {
             const a = a0 + along / 50; let r = 0, top = -1e9;
             for (let q = 57; q > 44; q -= 0.25) { const e = (at(a, q) - p.cam[1]) / Math.hypot(p.site.x + Math.cos(a) * q - p.cam[0], p.site.z + Math.sin(a) * q - p.cam[2]); if (e > top) { top = e; r = q; } }
-            r += out; put(p.site.x + Math.cos(a) * r, p.site.z + Math.sin(a) * r, s, [SHAPE.block, SHAPE.slab, SHAPE.split], { at: at(a, r) - 0.1 * s, anywhere: true, sink: 0.55, tumble: 0.3 });
+            r += out;
+            // (the triangles cut the edge's corner off: a stone set on the edge itself would hang in the air)
+            put(p.site.x + Math.cos(a) * r, p.site.z + Math.sin(a) * r, s, [SHAPE.block, SHAPE.slab, SHAPE.split], { at: at(a, r) - 0.12 - 0.2 * s, anywhere: true, sink: 0.55, tumble: 0.3 });
+            rim.push([p.site.x, p.site.z, a, r, s]);
         }
     }
 
@@ -217,6 +221,12 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
             if (rnd() > (0.2 + 0.38 * strata + 0.5 * vol + 0.6 * bank + (coast ? 0.2 : 0)) * (0.12 + 1.3 * patch)) continue;
             put(x, z, broken(0.035, 0.36), coast || bank > 0.3 ? WORN : FRESH.concat(WORN), { sink: 0.3, tumble: 1.2 });
         }
+    }
+
+    // (and at the foot of each large one on the crater's near edge, what has crumbled off it)
+    for (const [cx, cz, a, r, s] of rim) for (let k = 0; k < 7; k++) {
+        const b = a + (rnd() - 0.5) * 2.6 * s / r, q = r + s * (0.55 + 0.7 * rnd());
+        put(cx + Math.cos(b) * q, cz + Math.sin(b) * q, broken(0.08, 0.34) * Math.min(1, 0.5 + s * 0.5), FRESH, { anywhere: true, sink: 0.4, tumble: 0.8 });
     }
 
     // ---- how they are drawn ------------------------------------------------------------------------------

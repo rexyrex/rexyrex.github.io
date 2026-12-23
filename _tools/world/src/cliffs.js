@@ -38,7 +38,7 @@ const block = (x, z, size, shift, seed, throwOut, fallen, crack) => {
     return (id - 0.5) * throwOut - (id < fallen ? 1.5 : 0) + (c[3] * (hash2(n, 5, 1) - 0.5) + c[4] * (hash2(n, 6, 1) - 0.5)) * size * 0.5 - crack * (1 - smoothstep(0.02, 0.11, c[1] - c[0]));
 };
 
-function sediment(x, z, bend, back) {
+function sediment(x, z, bend, back, noise) {
     const big = 1.1 * fbm2(x / 31 + 3, z / 31, 2) + master(x, z, 12, 7, 2.6);
     let last = -1, mid = 0, out = 0, sheer = 0;
     return (y) => {
@@ -46,7 +46,7 @@ function sediment(x, z, bend, back) {
         if (i !== last) {
             const bed = SEDIMENT[i], thick = Math.min((SEDIMENT[i + 1] ? SEDIMENT[i + 1][0] : bed[0] + 4) - bed[0], 12), firm = smoothstep(0.35, 0.6, bed[1]);
             last = i; mid = bed[0] + thick * 0.5; sheer = lerp(0.35, 1, firm) * back;
-            out = lerp(-1.35, 0.55 + 0.6 * bed[1], firm) + block(x, z, blockSize(thick, i), i * 5.1, 40 + i, lerp(0.5, 1.6, firm), 0.16 * firm, 0.8 * firm);
+            out = lerp(-1.35, 0.55 + 0.6 * bed[1], firm) + block(x, z, blockSize(thick, i), i * 5.1, 40 + i, lerp(0.5, 1.6, firm), 0.16 * firm, 0.8 * firm) * (1 - 0.85 * smoothstep(MASS[2], MASS[3], noise(x / MASS[0] + i * MASS[1], z / MASS[0])));
         }
         proud = out;
         return out + (yb - mid) * sheer + big;
@@ -226,7 +226,7 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
             coarse = Math.max(v, x < x0 + 2.5 ? beside[0] : 0, x > x0 + SIDE - 2.5 ? beside[1] : 0, z < z0 + 2.5 ? beside[2] : 0, z > z0 + SIDE - 2.5 ? beside[3] : 0);
             if (r) {
                 const st = island.strataAt(x, z), vo = island.volcanicAt(x, z), bend = bendAt(x, z), back = 1 / Math.max(0.7, gl);
-                carve = vo > 0.42 && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 78 ? flow(x, z, bend, back) : st > 0.4 ? sediment(x, z, bend, back) : slabs(x, z, bend * (SWAY / BEND), back, vo > 0.42 ? HUGE : inland(x, z) ? BROAD : 1, massAt);
+                carve = vo > 0.42 && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 78 ? flow(x, z, bend, back) : st > 0.4 ? sediment(x, z, bend, back, massAt) : slabs(x, z, bend * (SWAY / BEND), back, vo > 0.42 ? HUGE : inland(x, z) ? BROAD : 1, massAt);
                 if (vo <= 0.42 && st <= 0.4) { rate = Math.min(back, 0.6) + 0.4; stay[c] = 3; }
             }
             // (a ridge is not eaten away from both its sides at once, or there would be windows in it)
