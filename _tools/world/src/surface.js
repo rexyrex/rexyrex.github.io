@@ -344,7 +344,8 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         const loose = float(1).sub(stone).toConst();
         const tide = h.add(nm.r.sub(0.5).mul(0.5)).add(ns.g.sub(0.5).mul(0.12)).sub(hgt.sub(0.5).mul(0.08)).toConst();
         // sheltered water creeps a hand up its bank; the sea wets as much of the beach as a wave can run up
-        const damp = max(smoothstep(1.75, 0.55, tide).mul(coast), smoothstep(mix(0.3, 0.75, bank), 0.05, tide).mul(float(1).sub(coast))).mul(smoothstep(-1.5, -0.3, h)).mul(loose).toConst();
+        // (as far as the last waves came it is dark, and that ends in a line; above it the sand is still drying)
+        const damp = max(max(smoothstep(1.75, 0.7, tide).mul(0.4), smoothstep(0.66, 0.5, mix(tide, h, 0.5))).mul(coast), smoothstep(mix(0.3, 0.75, bank), 0.05, tide).mul(float(1).sub(coast))).mul(smoothstep(-1.5, -0.3, h)).mul(loose).toConst();
         const film = max(smoothstep(0.62, 0.12, tide).mul(coast), smoothstep(0.24, 0.0, tide).mul(float(1).sub(coast))).mul(loose).toConst();
         // the line the last tide left: shreds of weed and bits of wood, not a stain
         const line = beach.mul(smoothstep(0.13, 0.02, abs(h.sub(1.85).add(nm.r.sub(0.5).mul(0.9)).add(ns.g.sub(0.5).mul(0.35))))).mul(smoothstep(0.42, 0.6, ns.r)).mul(loose).toConst();
