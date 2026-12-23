@@ -103,10 +103,10 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
                     const l = fine ? texture3D(noise, vec3(off.mul(0.42).add(m.a.mul(0.4)), up.mul(1.9).sub(time.mul(0.1)).add(m.r.mul(0.25)), i * 0.47 + 0.3), 0).toConst() : m;
                     const bent = rough.add(l.a.sub(0.5).mul(0.7)).toConst(), folds = saturate(abs(m.a.sub(0.5).add(bent.mul(0.1)).add(l.a.sub(0.5).mul(0.35))).mul(-3.6).add(1)).mul(0.6).add(l.r.mul(0.55)).toConst();
                     // (at the source it is wisps, with clear air between them)
-                    const torn = smoothstep(mix(0.5, 0.2, smoothstep(0.0, 20.0, q.y)), 0.8, folds).toConst();
-                    const veil = max(exp(bent.mul(bent).mul(-1.5)).sub(0.02), 0).mul(torn.mul(1.15).add(smoothstep(4.0, 30.0, q.y).mul(0.1))).mul(smoothstep(3.0, 2.2, abs(off)));
+                    const torn = smoothstep(mix(0.3, 0.05, smoothstep(0.0, 16.0, q.y)), 0.95, folds).toConst();
+                    const veil = max(exp(bent.mul(bent).mul(-1.5)).sub(0.02), 0).mul(torn.mul(0.95).add(smoothstep(2.0, 22.0, q.y).mul(0.16))).mul(smoothstep(3.0, 2.2, abs(off)));
                     crease.addAssign(veil.mul(folds)); all.addAssign(veil);
-                    const tau = veil.mul(smoothstep(0.4, 6.0, q.y)).mul(exp(q.y.mul(-2.7 / rim))).mul(smoothstep(rim * 0.9, rim * 0.4, q.y)).mul(i ? k * 1.15 : 0.7).mul(more)
+                    const tau = veil.mul(smoothstep(0.4, 6.0, q.y)).mul(exp(q.y.mul(-2.7 / rim))).mul(smoothstep(rim * 0.9, rim * 0.4, q.y)).mul(i ? k * 1.0 : 0.5).mul(more)
                         .mul(smoothstep(wide.negate(), wide, t1.sub(t))).mul(smoothstep(0.0, 12.0, t)).toConst();
                     sum.addAssign(vec4(tau, q.mul(tau).yxz));
                 });
@@ -173,9 +173,10 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
             const slant = max(sun.xz.length(), 1e-3), over = y.add(gas.z.mul(sun.x.negate()).sub(gas.w.mul(sun.z)).div(slant).add(VOLCANO.rim).mul(sun.y.div(slant))).sub(rim);
             const mu = dot(dir, uSunDir), lit = uSunColor.mul(hg(mu, float(0.6)).mul(0.6).add(0.05)).mul(smoothstep(-9.0, 9.0, over));
             // (and what has only just left the melt is hot and clear yet: there the sun finds little to whiten)
-            const c = lit.mul(1.1).mul(exp(y.div(-8)).mul(-0.8).add(1)).add(skyLookup(vec3(0, 1, 0)).mul(smoothstep(-4.0, 34.0, y).mul(0.2).add(0.035))).mul(vec3(0.84, 0.83, 0.82)).mul(mix(0.55, 1.15, lap)).add(vec3(1.0, 0.25, 0.04).mul(exp(y.div(-16)).mul(0.3).add(exp(y.div(-4.5)).mul(1.7))).mul(activity.mul(1.6).add(1.5)).mul(mix(1.25, 0.8, lap)));
+            const c = lit.mul(1.1).mul(exp(y.div(-8)).mul(-0.8).add(1)).add(skyLookup(vec3(0, 1, 0)).mul(smoothstep(-4.0, 34.0, y).mul(0.2).add(0.035))).mul(vec3(0.84, 0.83, 0.82)).mul(mix(0.42, 1.35, lap)).add(vec3(1.0, 0.25, 0.04).mul(exp(y.div(-14)).mul(0.07).add(exp(y.div(-3.4)).mul(2.3))).mul(activity.mul(1.6).add(1.5)).mul(mix(1.25, 0.8, lap)));
             // (the smoke above it is nearer or further by turns, and either is thin where both are seen)
-            out.assign(out.add(vec4(c.mul(much), much).mul(out.a.oneMinus())));
+            // (close over the melt it is clear still, and only glows: what lies behind it shows through)
+            out.assign(out.add(vec4(c.mul(much), much.mul(smoothstep(-3.0, 13.0, y).mul(0.8).add(0.2))).mul(out.a.oneMinus())));
         });
         return out;
     })();

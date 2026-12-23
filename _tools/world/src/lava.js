@@ -5,7 +5,7 @@
 // small and throws clots of itself into the air. All of it is worked out from the island's clock.
 import * as THREE from 'three/webgpu';
 import {
-    Fn, If, attribute, texture, vec2, vec3, vec4, float, mix, max, min, abs, normalize, dot, cross, sin, cos, exp, length, floor, fract, select, step, int, dFdx, dFdy, lights, property, normalWorld,
+    Fn, If, attribute, texture, vec2, vec3, vec4, float, mix, max, min, abs, normalize, dot, cross, sin, cos, atan, exp, length, floor, fract, select, step, int, dFdx, dFdy, lights, property, normalWorld,
     positionGeometry, positionWorld, cameraPosition, uv, saturate, varying,
 } from 'three/tsl';
 import { smoothstep, time } from './tsl.js';
@@ -192,65 +192,78 @@ export function createLava({ island, terrain, quality, surf, noiseTex, uActivity
     }
     const mesh = new THREE.Mesh(g, m); mesh.position.set(X, y, Z); mesh.name = 'lake'; mesh.receiveShadow = true; group.add(mesh);
 
-    // ---- The vents. Where the melt comes up it has built itself a rim out of its own spatter, clot frozen on clot, a stride high and
-    // broken down here and there; in it the melt stands in a dome, domed the more the harder it comes. It is all but white where it
-    // comes up and skins over as it spreads: the skin is dark, thin, and rides outward on it in pieces with the melt between them
+    // ---- The vents. Where the melt comes up it has built itself a wall out of its own spatter, clot frozen on clot, a stride high and
+    // broken down on one side; in it stands the melt, a step lower. It has a skin like the lake's, only young: it comes up on one side,
+    // is carried across as dark plates with the melt open between them, and goes under on the other. And no two of them are alike: the
+    // first is large and long, half of it skinned over; the second boils, most of it bare; the third is all but closed
     {
-        const NV = quality.post > 1 ? 56 : fine ? 40 : 24, IN = [0, 0.16, 0.32, 0.48, 0.64, 0.78, 0.9], OUT = [[0.95, -0.1], [1.0, 0.55], [1.08, 1.0], [1.17, 0.8], [1.3, 0.42], [1.48, 0.12], [1.72, -0.3]], NR = IN.length + OUT.length, p = [], at = [], ix = [];
+        const NV = quality.post > 1 ? 88 : fine ? 34 : 22, IN = [0, 0.2, 0.42, 0.62, 0.8, 0.9], OUT = [[0.94, -0.2], [0.975, 0.3], [1.01, 0.72], [1.06, 0.98], [1.13, 1.0], [1.22, 0.78], [1.34, 0.46], [1.5, 0.2], [1.7, 0.02], [1.92, -0.3]], NR = IN.length + OUT.length, p = [], at = [], ix = [];
+        const LONGER = [[1.28, 0.8, 0.5], [0.9, 1.1, 1.9], [1.12, 0.86, 2.6]], GAP = [2.5, 0.6, 4.3];
         WELLS.forEach(([wx, wz, r, k], w) => {
-            const o = p.length / 3, lip = (a) => (0.5 + 0.28 * Math.sin(a * 3 + w * 2.1) + 0.24 * Math.sin(a * 5 + w * 4.7 + 1)) * (0.75 + 0.5 * k) + 0.18;
+            const o = p.length / 3, [lx, lz, tilt] = LONGER[w], lumps = Array.from({ length: 26 }, () => [rnd() * 6.28318, 1.0 + 0.55 * rnd() * rnd() + 0.03, 0.22 + 0.42 * rnd(), 0.25 + 0.5 * rnd()]);
+            const gap = (a) => Math.exp(-((Math.atan2(Math.sin(a - GAP[w]), Math.cos(a - GAP[w])) / 0.34) ** 2)), lip = (a) => (0.62 + 0.2 * Math.sin(a * 3 + w * 2.1) + 0.16 * Math.sin(a * 5 + w * 4.7 + 1)) * [0.95, 1.35, 0.6][w] * (1 - 0.86 * gap(a));
             for (let j = 0; j < NR; j++) for (let i = 0; i < NV; i++) {
-                const a = (i / NV) * 6.28318, side = r * 1.12 * (1 + 0.15 * Math.sin(a * 2 + w * 1.7) + 0.09 * Math.sin(a * 3 + w * 3.1) + 0.05 * Math.sin(a * 7 + w)), inner = j < IN.length, [q, h] = inner ? [IN[j], 0] : OUT[j - IN.length];
-                const rough = inner ? 0 : 0.5 * (rnd() - 0.5) * Math.max(0, Math.min(1, h * 2)), l = q * side + (inner ? 0 : 0.35 * (rnd() - 0.5) * Math.min(1, Math.abs(h) * 3)) + (j === NR - 1 ? 0.3 * r * (rnd() - 0.6) : 0);
-                p.push(wx + Math.cos(a) * l, inner ? 0.12 : 0.1 + h * lip(a) + rough * lip(a), wz + Math.sin(a) * l); at.push(q, side, w, k);
+                const a = (i / NV) * 6.28318, ca = Math.cos(a - tilt), sa = Math.sin(a - tilt), side = r * 1.06 / Math.hypot(ca / lx, sa / lz) * (1 + 0.1 * Math.sin(a * 2 + w * 1.7 + 0.6) + 0.085 * Math.sin(a * 3 + w * 3.1) + 0.05 * Math.sin(a * 5 + w * 2.3) + 0.025 * Math.sin(a * 11 + w));
+                const inner = j < IN.length, [q, h] = inner ? [IN[j], 0] : OUT[j - IN.length]; let up = inner ? 0 : h * lip(a), l = q * side;
+                // (clots as large as a man's chest, stuck on it where they fell, and strewn about its foot)
+                if (!inner) for (const [la, lq, lw, lh] of lumps) { const da = Math.atan2(Math.sin(a - la), Math.cos(a - la)) * side, dq = (q - lq) * side; up += lh * (1 - 0.7 * gap(a)) * Math.exp(-(da * da + dq * dq) / (lw * lw * 2)) * Math.min(1, Math.max(0, h + 0.35) * 2); }
+                p.push(wx + Math.cos(a) * l, inner ? 0.06 : 0.06 + up, wz + Math.sin(a) * l); at.push(q, side, w, gap(a));
             }
             for (let j = 0; j + 1 < NR; j++) for (let i = 0; i < NV; i++) { const n = (i + 1) % NV, A = o + j * NV + i, B = o + j * NV + n, C = A + NV, D = B + NV; ix.push(A, B, C, B, D, C); }
         });
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('vent', new THREE.BufferAttribute(new Float32Array(at), 4)); g.setIndex(ix); g.computeVertexNormals();
-        const v = new THREE.MeshStandardNodeMaterial(), vent = attribute('vent', 'vec4'), rho = vent.x, side = vent.y, who = vent.z, inside = smoothstep(0.95, 0.9, rho);
-        const mids = WELLS.map(([x, z]) => vec2(x, z)), mid = select(who.lessThan(0.5), mids[0], select(who.lessThan(1.5), mids[1], mids[2])), out = positionGeometry.xz.sub(varying(mid)), far = length(out), dir = out.div(far.max(0.01));
-        // how hard it comes: it heaves, each vent in its own time, and never the whole of the dome at once
-        const push = sin(time.mul(1.1).add(vent.z.mul(2.3))).mul(0.2).add(sin(time.mul(2.7).add(vent.z.mul(4.1)).add(positionGeometry.x.mul(0.6))).mul(0.12)).add(0.85);
-        v.positionNode = positionGeometry.add(vec3(0, vent.x.mul(vent.x).oneMinus().max(0).pow(1.3).mul(vent.y.mul(0.27)).mul(push).mul(vent.w.mul(0.6).add(0.4)), 0));
-        // carried outward: the pattern is taken along for a while and then taken up again further in, twice over and half a beat apart
-        const ride = (beat) => { const f = fract(time.mul(0.075).add(beat).add(who.mul(0.31))), P = dir.mul(far.sub(f.mul(1.5))).mul(0.21).add(vec2(who.mul(3.7).add(beat * 5.3), who.mul(1.9))); return [texture(noiseTex, P).level(1).rg, texture(noiseTex, P.mul(2.9)).level(0.5).g]; };
-        const f0 = fract(time.mul(0.075).add(who.mul(0.31))), [n0, d0] = ride(0), [n1, d1] = ride(0.5), turn = abs(f0.mul(2).sub(1)), n = mix(n0, n1, turn), d = mix(d0, d1, turn);
-        const skinned = smoothstep(0.49, 0.58, n.r.mul(0.62).add(d.mul(0.3)).add(rho.mul(rho).mul(0.36)).sub(0.03)).mul(smoothstep(0.2, 0.55, rho)).mul(smoothstep(0.93, 0.86, rho)).toVar();
-        const bare = mix(float(1.02), float(0.66), smoothstep(0.05, 0.95, rho.add(n.g.sub(0.5).mul(0.7)))), lap = exp(abs(rho.sub(0.915)).mul(-34)).mul(0.9);
-        // the rim: hot at its foot and in the joints between its clots, and here and there the melt has run over it and down
-        const s = surf.kit ? surf.above(CRUST, positionWorld.xz, 0.32) : null, lump = texture(noiseTex, positionWorld.xz.mul(0.33).add(vec2(0.41, -0.35).mul(positionWorld.y))).toVar(), clot = smoothstep(0.31, 0.24, lump.a).mul(smoothstep(1.5, 1.0, rho));
-        const run = smoothstep(0.63, 0.7, texture(noiseTex, vec2(dir.x.mul(0.35).add(who.mul(0.4)), dir.y.mul(0.35).add(far.mul(0.02)))).level(1).g).mul(smoothstep(1.9, 1.1, rho.add(lump.g.sub(0.4).mul(1.2))));
-        const hot = max(max(exp(rho.sub(0.94).max(0).mul(-30)).mul(0.76), clot.mul(0.5)), run.mul(smoothstep(0.98, 1.1, rho)).mul(mix(0.74, 0.5, saturate(rho.sub(1).mul(1.6))))).toVar();
-        const heat = mix(hot, max(mix(bare, float(0.5).sub(rho.mul(0.12)).add(d.sub(0.5).mul(0.2)), skinned), lap), inside).clamp(0, 1);
-        // (its inner side stands over the melt and is lit by it, and its crest a little)
-        const N = normalWorld, faces = saturate(dot(N.xz, dir).negate().mul(1.1).add(0.25)).mul(exp(rho.sub(1).max(0).mul(-3.2))).mul(inside.oneMinus());
-        v.colorNode = mix(vec3(0.0075, 0.0045, 0.003), vec3(0.036, 0.021, 0.0135), lump.g); v.roughnessNode = mix(float(0.85), float(0.5), skinned.mul(inside)); v.metalnessNode = float(0.5);
-        v.normalNode = toView(bent(normalWorld, (s ? s.bend : vec3(0)).add(vec3(lump.r.sub(0.5), 0, lump.b.sub(0.5)).mul(1.3)).mul(inside.mul(0.8).oneMinus()), 1.0));
-        v.emissiveNode = glowOf(mix(float(640), float(1420), heat.pow(0.8))).add(vec3(0.2, 0.034, 0.004).mul(faces).mul(smoothstep(0.25, 0.7, lump.g).mul(1.2).add(0.12))).mul(uActivity.mul(0.45).add(0.84));
-        v.receivedShadowNode = Fn(([lit]) => lit.mul(mix(float(0.36), float(0.06), inside))); v.envMapIntensity = 0.6;
+        const v = new THREE.MeshStandardNodeMaterial(), vent = attribute('vent', 'vec4'), rho = vent.x, who = floor(vent.z.add(0.5)), gap = vent.w, inside = smoothstep(0.97, 0.93, rho.sub(gap.mul(0.5))).mul(smoothstep(1.75, 1.35, rho));
+        const of3 = (a, b, c) => select(who.lessThan(0.5), a, select(who.lessThan(1.5), b, c)), mid = varying(of3(...WELLS.map(([x, z]) => vec2(x, z)))), out = positionGeometry.xz.sub(mid), far = length(out), dir = out.div(far.max(0.01));
+        // (it heaves a little, a slow swell from where it comes up)
+        v.positionNode = positionGeometry.add(vec3(0, smoothstep(0.95, 0.5, vent.x).mul(sin(time.mul(0.9).add(vent.z.mul(2.3)).add(positionGeometry.x.mul(0.9))).mul(0.06).add(0.05)), 0));
+        const bend = property('vec3', 'ventBend'), N = normalWorld;
+        // (x: how hot the melt is, y: how old the stone, z: the light on the wall)
+        const pool = Fn(() => {
+            const go = of3(vec2(0.8, -0.6), vec2(-0.3, 0.95), vec2(-0.9, -0.44)), size = of3(1.45, 0.85, 1.25), bias = of3(0.15, 0.38, -0.22), W = of3(4.4, 3.4, 3.0);
+            const roll = texture(noiseTex, out.sub(go.mul(time.mul(0.16))).mul(0.16).add(who.mul(0.37))).level(1.5).rgb.sub(0.5).toVar(), P = out.sub(go.mul(time.mul(0.3))).add(roll.xy.mul(2.1)).add(who.mul(31)).toVar();
+            const A = rafts(P.div(size), 0.22), away = A.edge.mul(size).max(0).toVar(), tone = hash2(A.id).x.toVar();
+            // how open it is: most of all where it comes up, and by patches
+            const spring = smoothstep(W.mul(1.15), 0, length(out.add(go.mul(W.mul(0.5))))), wide = saturate(spring.mul(0.85).add(roll.z.mul(1.5)).add(bias).add(tone.mul(0.2)).add(gap.mul(0.25).mul(smoothstep(0.7, 1.0, rho)))).toVar();
+            const seam = exp(away.div(mix(0.028, 0.5, wide.mul(wide))).negate()).mul(mix(0.66, 1.0, wide)), plateT = mix(0.22, 0.44, wide).add(tone.mul(0.1)).add(roll.x.mul(0.12));
+            // (along the wall it shows here and there, where the plates part from it; and where they go under)
+            const shoreOf = exp(abs(rho.sub(0.925)).mul(W).mul(-6)).mul(smoothstep(0.05, 0.16, texture(noiseTex, dir.mul(0.23).add(who.mul(0.41)).add(time.mul(0.004))).level(1.5).g.sub(0.44))).mul(0.82).mul(gap.oneMinus());
+            // The wall: black, rough, and lit from within on the side that faces the melt, brightest at its foot. (Its grain is laid out
+            // by the way round it and the way up and over it, so that it is nowhere drawn out)
+            const arc = atan(dir.y, dir.x).div(6.2832), climb = far.add(positionGeometry.y.mul(select(rho.greaterThan(1.09), float(-1), float(1)))), lump = texture(noiseTex, vec2(arc.mul(of3(7, 5, 5)), climb.mul(0.24))).level(0.6).toVar(), pit = texture(noiseTex, vec2(arc.mul(of3(23, 17, 16)), climb.mul(0.83))).level(0).toVar();
+            const s = surf.above(CRUST, positionWorld.xz, 0.21), foot = smoothstep(1.12, 1.4, rho).toVar();
+            const bump = vec3(lump.r.sub(0.5).add(pit.r.sub(0.5)), 0, lump.b.sub(0.5).add(pit.b.sub(0.5))).mul(1.7).mul(foot.mul(-0.55).add(1)).add(s.bend.mul(foot)).toVar(), lean = normalize(N.add(bump)), stands = positionGeometry.y.sub(0.06).max(0);
+            const faces = saturate(dot(lean.xz, dir).negate().mul(1.2).add(0.12)).mul(exp(stands.mul(-1.5))).mul(smoothstep(1.16, 0.98, rho)).mul(inside.oneMinus()), old = mix(pit.g.mul(0.6).add(lump.g.mul(0.4)), s.h.mul(0.65).add(lump.g.mul(0.3)), foot).toVar();
+            bend.assign(mix(bump, vec3(A.way.x, 0, A.way.y).mul(-0.5).mul(smoothstep(0.35, 0.02, away)).add(vec3(roll.x, 0, roll.y).mul(0.6)), inside));
+            return vec4(max(max(seam, plateT), shoreOf).clamp(0, 1), old, faces, 1);
+        })().toVar(), old = pool.y;
+        v.colorNode = mix(mix(vec3(0.0066, 0.0037, 0.0022), vec3(0.042, 0.0225, 0.0125), smoothstep(0.35, 0.85, old)), vec3(0.012, 0.0075, 0.005), inside); v.roughnessNode = mix(float(0.8), float(0.5), inside); v.metalnessNode = float(0.66);
+        v.normalNode = toView(bent(normalWorld, bend.add(pool.x.mul(0)), 1.0));
+        v.emissiveNode = glowOf(mix(float(640), float(1420), pool.x.pow(0.8))).mul(inside).add(vec3(1.0, 0.17, 0.014).mul(pool.z.mul(pool.z).mul(old.mul(0.9).add(0.25)).mul(1.1))).mul(uActivity.mul(0.45).add(0.84));
+        v.aoNode = mix(smoothstep(0.2, 0.55, old).mul(0.75).add(0.25), float(0.8), inside);
+        v.receivedShadowNode = Fn(([lit]) => lit.mul(mix(float(0.36), float(0.1), inside))); v.envMapIntensity = 0.6;
         if (skyLights) v.lightsNode = lights(skyLights);
         const vents = new THREE.Mesh(g, v); vents.position.set(X, y, Z); vents.name = 'vents'; vents.receiveShadow = true; group.add(vents);
     }
 
     // ---- What is thrown up where it wells. Melt does not fly in drops: a gout of it is drawn out into a string as it goes, and the
-    // string tears into beads. So a dozen follow each other on one path, close together, each a streak along it; they go from
+    // string tears into beads. So a dozen follow each other on nearly one path, each a little drawn out along it; they go from
     // yellow to a dull red as they fall, the thin ones first
     if (fine) {
         const LINK = 11, N = quality.post > 1 ? 440 : 176, quad = new THREE.PlaneGeometry(2, 2), geo = new THREE.InstancedBufferGeometry(); geo.index = quad.index; geo.setAttribute('position', quad.attributes.position); geo.setAttribute('uv', quad.attributes.uv);
         const sd = new Float32Array(N * 4), wl = new Float32Array(N * 4);
         for (let i = 0; i < N; i++) { const g = Math.floor(i / LINK), k = WELLS[g % 9 < 5 ? 0 : g % 9 < 7 ? 1 : 2]; for (let j = 0; j < 4; j++) sd[i * 4 + j] = rnd(); if (i % LINK) { sd[i * 4] = sd[(i - 1) * 4]; sd[i * 4 + 1] = sd[(i - 1) * 4 + 1]; } sd[i * 4 + 3] = (i % LINK + 0.6 * rnd()) / LINK; wl.set([k[0], k[1], k[2], k[3]], i * 4); if (g % 9 === 8) { const a = (Math.floor(g / 9) % 4) * 1.71 + 0.4, l = shoreAt(a) - 0.4; wl.set([Math.cos(a) * l, Math.sin(a) * l, 1.4, -0.35], i * 4); } }
         geo.setAttribute('sd', new THREE.InstancedBufferAttribute(sd, 4)); geo.setAttribute('wl', new THREE.InstancedBufferAttribute(wl, 4)); geo.instanceCount = N; geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(X, y, Z), 60);
-        const s = attribute('sd', 'vec4'), k = attribute('wl', 'vec4'), burst = floor(s.x.mul(6)), life = burst.mul(0.19).add(1.35), turn = time.div(life).add(burst.mul(0.37)).sub(s.w.mul(mix(0.07, 0.2, s.y))).add(k.x.mul(0.13)), n = floor(turn), t = fract(turn).mul(life);
+        const s = attribute('sd', 'vec4'), k = attribute('wl', 'vec4'), burst = floor(s.x.mul(6)), life = burst.mul(0.19).add(1.35), turn = time.div(life).add(burst.mul(0.37)).sub(s.w.mul(mix(0.12, 0.4, s.y))).add(k.x.mul(0.13)), n = floor(turn), t = fract(turn).mul(life);
         const r = hash2(vec2(n, s.y.mul(91.7))), r2 = hash2(vec2(n.add(0.5), s.y.mul(57.3)));
         // (they come in bursts, half a hundred at a time: one clot alone in the air hangs there like a thing) and each well
         // breathes: now it only spits, now it stands up
         const seldom = select(k.w.lessThan(0), step(0.7, hash2(vec2(n, k.x)).x), 1), strong = abs(k.w), breath = sin(time.mul(0.9).add(k.x)).mul(0.35).add(sin(time.mul(2.3).add(k.y)).mul(0.25)).add(0.6).max(0.12), up = mix(5.2, 13.0, r.x.mul(r.x)).mul(strong.mul(0.45).add(0.6)).mul(breath.mul(0.5).add(0.62));
-        const ang = r.y.mul(6.2831), side = mix(0.3, 3.4, r2.x.mul(r2.x)), v0 = vec3(cos(ang).mul(side), up, sin(ang).mul(side)), from = vec3(k.x.add(X), k.z.mul(0.2).add(y), k.y.add(Z)).add(vec3(cos(ang), 0, sin(ang)).mul(r2.y.mul(k.z).mul(0.3)));
+        const ang = r.y.mul(6.2831), side = mix(0.3, 3.4, r2.x.mul(r2.x)), v0 = vec3(cos(ang).mul(side), up, sin(ang).mul(side)).add(vec3(s.z.sub(0.5), fract(s.z.mul(7.3)).sub(0.5), fract(s.z.mul(3.7)).sub(0.5)).mul(1.5)), from = vec3(k.x.add(X), k.z.mul(0.2).add(y), k.y.add(Z)).add(vec3(cos(ang), 0, sin(ang)).mul(r2.y.mul(k.z).mul(0.3)));
         const vel = v0.sub(vec3(0, 9.8, 0).mul(t)), p = from.add(v0.mul(t)).sub(vec3(0, 4.9, 0).mul(t.mul(t)));
         const toEye = normalize(cameraPosition.sub(p)), alongV = normalize(vel.sub(toEye.mul(dot(vel, toEye))).add(vec3(0, 1e-4, 0))), across = normalize(cross(alongV, toEye));
-        const size = mix(0.07, 0.26, s.z.mul(s.z).mul(s.w.oneMinus().mul(0.6).add(0.4))).mul(smoothstep(0.0, 0.9, t.div(life)).mul(-0.6).add(1)).mul(r.x.mul(-0.6).add(1)).mul(strong.mul(0.5).add(0.5)), alive = step(float(y).sub(0.15), p.y).mul(seldom);
+        const size = mix(0.08, 0.3, s.z.mul(s.z).mul(s.w.oneMinus().mul(0.6).add(0.4))).mul(smoothstep(0.0, 0.9, t.div(life)).mul(-0.6).add(1)).mul(r.x.mul(-0.6).add(1)).mul(strong.mul(0.5).add(0.5)), alive = step(float(y).sub(0.15), p.y).mul(seldom);
         const cm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true }); cm.fog = false;
-        cm.positionNode = p.add(across.mul(positionGeometry.x.mul(size))).add(alongV.mul(positionGeometry.y.mul(size).mul(length(vel).mul(0.42).add(1.0)))).mul(alive);
+        cm.positionNode = p.add(across.mul(positionGeometry.x.mul(size))).add(alongV.mul(positionGeometry.y.mul(size).mul(length(vel).mul(0.16).add(1.0)))).mul(alive);
         const T = varying(float(1400).sub(t.mul(mix(100.0, 210.0, r.x)).mul(mix(1.7, 0.8, s.z))).sub(s.w.mul(60))), ragged = texture(noiseTex, uv().mul(vec2(0.5, 0.8)).add(s.xy.mul(7)).add(t.mul(0.3))).g.sub(0.5), d = length(uv().sub(0.5).mul(vec2(2, 2).mul(mix(1.0, 1.7, uv().y)))).add(ragged.mul(2.1));
         cm.colorNode = glowOf(T).mul(smoothstep(1.0, 0.55, d)).mul(uActivity.mul(0.5).add(0.9)); cm.opacityNode = float(1);
         const clots = new THREE.Mesh(geo, cm); clots.renderOrder = 21; clots.name = 'clots'; group.add(clots);
