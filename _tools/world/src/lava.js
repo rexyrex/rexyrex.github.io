@@ -34,13 +34,14 @@ const rafts = (p, rate) => {
     return { id, edge, way };
 };
 
+// where the melt comes up: x, z from the middle of the lake, how wide, how strong
+export const WELLS = [[15, 9, 4.4, 1], [-14, -11, 3.4, 0.8], [-4, 21, 3.0, 0.68]];
+
 export function createLava({ island, terrain, quality, surf, noiseTex, uActivity, skyLights }) {
     const group = new THREE.Group(); group.name = 'lava';
     const ground = (x, z) => island.heightAt(x, z), rnd = mulberry32(1669), X = VOLCANO.x, Z = VOLCANO.z, fine = quality.post > 0;
     let y = -1e9; for (let a = 0; a < 6.283; a += 0.3) for (const r of [0, 10, 20, 30, 36]) y = Math.max(y, ground(X + Math.cos(a) * r, Z + Math.sin(a) * r));
     y += 1.7;                                            // over the highest point of the floor: the lake covers it all and meets the walls
-    // where the melt comes up: x, z from the middle, how wide, how strong
-    const WELLS = [[15, 9, 4.4, 1], [-14, -11, 3.4, 0.8], [-4, 21, 3.0, 0.68]];
 
     const m = new THREE.MeshStandardNodeMaterial(); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4;
     const q = positionWorld.xz.sub(vec2(X, Z));
