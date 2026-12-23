@@ -93,8 +93,10 @@ function skin(maps, quality, shadowBias, tone = 1) {
     mat.emissiveNode = air.sky.mul(eye.mul(smoothstep(size, size.mul(0.80), off)).mul(3.4)).add(air.sky.mul(eye.mul(smoothstep(0.0, 0.7, dot(R, up)).mul(0.06))));
     // Scales smaller than a pixel each catch the sun by chance, and sparkle. What the pixel would see of them all together
     // is a rougher surface, by as much as the slope changes from this pixel to the next. (Not the eye: it is wet and
-    // smooth, and its one highlight is what makes it alive.)
-    const nx = dFdx(n), ny = dFdy(n), spread = min(dot(nx, nx).add(dot(ny, ny)).mul(0.5), 0.2).mul(smoothstep(0.06, 0.14, rough)), r2 = clamp(rough, 0.04, 1).pow(2);
+    // smooth, and its one highlight is what makes it alive. And further off the picture of the scales has itself been evened out,
+    // so that no slope is left to measure: there the distance says how much was lost. Without it the hide went smooth as it went
+    // away, and wore one pale film of sun over all its colours.)
+    const nx = dFdx(n), ny = dFdy(n), spread = min(dot(nx, nx).add(dot(ny, ny)).mul(0.5), 0.2).add(smoothstep(6, 30, length(positionView)).mul(0.18)).mul(smoothstep(0.06, 0.14, rough)), r2 = clamp(rough, 0.04, 1).pow(2);
     mat.roughnessNode = min(r2.mul(r2).add(spread), 1).pow(0.25).mul(wet.mul(-0.5).add(1));
     // The sun's shadow is looked up a little way out along the normal, and three takes the normal the light sees: the one
     // with every scale on it. Each scale then read the shadow somewhere else, and a shadow's edge came out hatched. Step
@@ -112,7 +114,7 @@ function skin(maps, quality, shadowBias, tone = 1) {
     // Dry hide is dusty and scuffed, and most of it throws back no sheen at all. With the full mirror of clean horn on every
     // scale the black bars went the grey of the sky wherever the sun or the open sky stood before them. What is smooth or
     // wet (eye, teeth, gums, a leg out of the water) keeps its shine.
-    const sheen = mix(0.53, 1, max(smoothstep(0.30, 0.20, rough), wet)).toVar();
+    const sheen = mix(0.46, 1, max(smoothstep(0.30, 0.20, rough), wet)).toVar();
     // (skimmed at a flat angle any hide mirrors the sun, dust or no dust: that is the bright edge along the back of an animal
     // that stands against the light)
     const graze = pow(clamp(dot(normalViewGeometry, V), 0, 1).oneMinus(), 2.5);
@@ -127,6 +129,9 @@ function skin(maps, quality, shadowBias, tone = 1) {
         lm.indirect = (b) => {
             indirect(b); const r = b.context.reflectedLight, down = normalWorld.y.mul(-0.5).add(0.5);
             r.indirectDiffuse.addAssign(diffuseColor.rgb.mul(ground.sub(air.land)).mul(down.mul(open).mul(ground.r.greaterThanEqual(0).select(1, 0)).mul(1 / Math.PI)));
+            // (whatever stands about it in the sun lights its shaded side as well, bushes, grass and water, and the scene's sky light knows
+            // nothing of what is that near)
+            r.indirectDiffuse.mulAssign(1.28);
             // Straight under the animal the ground lies in its own shadow: the belly is darkest along its middle.
             const star = ground.r.greaterThanEqual(0).select(1, 0).toVar(), above = down.oneMinus().mul(walls).mul(star).toVar();
             r.indirectDiffuse.mulAssign(smoothstep(0.62, 1.0, down).mul(star).mul(-0.32).add(1).mul(above.mul(-0.7).add(1))); r.indirectDiffuse.addAssign(diffuseColor.rgb.mul(ground).mul(above.mul(open).mul(1 / Math.PI)));
