@@ -146,7 +146,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         return g;
     })();
     const uMid = uniform(new THREE.Vector2());
-    const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: true });
+    const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: true, ...(quality.taa ? { blending: THREE.NoBlending } : {}) });
     if (Q.grid) mat.positionNode = Fn(() => {
         const p = positionLocal, xz = p.xz.add(uMid).toConst(), bed = terrain.gridHeight(xz).toConst(), cell = max(length(p.xz).mul(Math.max(Q.grid[0] - 1, (2 * PI) / Q.grid[1])), 0.3).toConst();
         // (inland there is nothing to work out)
@@ -304,12 +304,12 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
                 const dx = dFdx(xz).toConst(), dy = dFdy(xz).toConst();
                 // (From a height the same grain is the finer the higher: a sea with waves as long as the beach is wide makes the island a toy.)
                 const fly = smoothstep(75.0, 150.0, cameraPosition.y).mul(1.2).add(1).toConst();
-                turnsA.assign(log2(max(span.div(fly.mul(4.5)), 1)).div(Math.log2(1.7))); turnsB.assign(clamp(log2(max(span.div(fly.mul(1.1)), 1)).div(Math.log2(1.6)), 0, 6));
-                const turnsD = clamp(log2(max(span.div(0.14), 1)).div(Math.log2(1.6)), 0, 5).toConst();
+                turnsA.assign(log2(max(span.div(fly.mul(4.5)), 1)).div(Math.log2(1.7))); turnsB.assign(clamp(log2(max(span.div(fly.mul(1.7)), 1)).div(Math.log2(1.6)), 0, 6));
+                const turnsD = clamp(log2(max(span.div(0.3), 1)).div(Math.log2(1.6)), 0, 5).toConst();
                 const lay = () => { A.assign(farther(0, xz, 37, 1.7, turnsA, dx, dy)); B.assign(farther(1, xz, -51, 1.6, turnsB, dx, dy)); };
                 // (Small machines read each sheet once where one look is enough: close by, where nothing is laid out larger yet, and from high
                 // above, where these waves count as roughness and hardly show.)
-                if (fine) { lay(); D.assign(farther(2, xz, 23, 1.6, turnsD, dx, dy).mul(exp(turnsD.mul(-0.12)))); }
+                if (fine) { lay(); D.assign(farther(2, xz, 23, 1.6, turnsD, dx, dy).mul(exp(turnsD.mul(-0.07)))); }
                 else {
                     If(max(turnsA, turnsB).greaterThan(0).and(V.y.lessThan(0.5)), lay).Else(() => { A.assign(pair(0, xz, 37, 1.7)); B.assign(pair(1, xz, -51, 1.31)); });
                     D.assign(pair(2, xz, 23, 1.6));
@@ -320,9 +320,12 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         // (the longer the waves that stand for it, the flatter they are)
         const leftA = grained ? exp(turnsA.mul(-0.22)).toConst() : blurA.oneMinus(), leftB = grained ? exp(turnsB.mul(-0.14)).mul(smoothstep(14.0, 40.0, span).oneMinus()).toConst() : blurB.oneMinus();
         const asA = aloft.oneMinus().mul(leftA).mul(smoothstep(75.0, 150.0, cameraPosition.y).mul(-0.6).add(1)).toConst(), asB = calm.oneMinus().mul(leftB).toConst();
+        // From a cliff the waves as long as a tree lie flat before the eye, each a soft streak many times wider than high, and the sea looks smeared. What
+        // makes water crisp there are the short ones: so they carry more of the slope, and the long ones less, until one looks along the surface.
+        const crisp = grained ? smoothstep(0.03, 0.12, across).mul(smoothstep(0.06, 0.16, V.y)).mul(open).toConst() : float(0);
         const bunch = A.w.mul(kA).mul(blurA.oneMinus()).add(B.w.mul(kB).mul(blurB.oneMinus())).toConst();
         // (a crest is narrower than a trough: where the surface is bunched up it is also steeper)
-        const slope = A.xy.mul(kA).mul(asA).add(B.xy.mul(kB).mul(asB)).add(D.xy.mul(kC)).mul(clamp(bunch.mul(0.9), -0.3, 0.5).add(1)).toVar();
+        const slope = A.xy.mul(kA).mul(asA).add(B.xy.mul(kB).mul(asB).mul(crisp.mul(-0.45).add(1))).add(D.xy.mul(kC).mul(crisp.mul(0.7).add(1))).mul(clamp(bunch.mul(0.9), -0.3, 0.5).add(1)).toVar();
 
         // how steeply the bed goes down here, off the pixels next door
         const steep = max(abs(dFdx(bed)).div(max(length(dFdx(xz)), 1e-3)), abs(dFdy(bed)).div(max(length(dFdy(xz)), 1e-3))).toConst();
@@ -682,7 +685,9 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             wetted.mulAssign(bare_.oneMinus()); under.assign(mix(under, asSeen, bare_));
             col.assign(mix(col, daylight.mul(0.66).div(PI), bare_)); wetted.assign(max(wetted, bare_.mul(smoothstep(left.oneMinus().sub(0.1), left.oneMinus().add(0.12), lace)).mul(0.8).mul(smoothstep(170.0, 110.0, dist))));
         });
-        return vec4(mix(under, col, wetted), 1.0);
+        // (Its alpha covers nothing, it is a mark: see temporal.js. Water never lies still, and gathered over as many frames as a rock the
+        // short waves would run into one another and leave soft streaks.)
+        return vec4(mix(under, col, wetted), quality.taa ? select(open.greaterThan(0.5), 0.9, 1.0) : 1.0);
     })();
 
     // (it is drawn last and covers what is under it completely, so it can leave its depth behind: the lens
