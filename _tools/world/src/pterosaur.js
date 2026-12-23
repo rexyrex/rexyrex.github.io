@@ -16,12 +16,13 @@
 // Model space: +x forward (beak), +y up, +z the animal's right. Metres; the
 // half span is about 3.9 m at scale 1.
 import * as THREE from 'three/webgpu';
-import { output,
+import {
     attribute, texture, uniform, varying, vec2, vec3, vec4, float, mix, max, min, abs, sign, normalize, pow, sin, cos, length, dot, cross, select, saturate, clamp, floor,
     dFdx, dFdy, fwidth, reflect, faceDirection,
     positionGeometry, normalGeometry, positionWorld, positionView, positionViewDirection, normalView, normalWorld, cameraPosition, cameraViewMatrix, lights,
 } from 'three/tsl';
 import { smoothstep } from './tsl.js';
+import { moves } from './motion.js';
 import { catmull, clamp as cl, lerp } from './noise.js';
 
 // where the wing hinges, and where the hand begins (the fold of the outer wing)
@@ -223,15 +224,16 @@ function pterosaurGeometry(detail = 1) {
 //   glow    { x, y, z, color, strength }: light from a wide bright surface below, such as a lake of lava. A point
 //           light standing in for one burns anything that flies close to it; this falls off the way a broad
 //           source does, and lights only what faces down
-export function createFlock(count, { shadows = false, noiseTex = null, detail = 1, lights: lit = null, glow = null } = {}) {
+export function createFlock(count, { shadows = false, noiseTex = null, detail = 1, lights: lit = null, glow = null, moving = false } = {}) {
     const key = 'geo' + detail, rich = detail >= 1;
     const pgeo = createFlock[key] || (createFlock[key] = pterosaurGeometry(detail));
     const A = new Float32Array(count * 4), B = new Float32Array(count * 4), C = new Float32Array(count * 4);
     const g = new THREE.InstancedBufferGeometry();
     g.index = pgeo.index; for (const k of Object.keys(pgeo.attributes)) g.setAttribute(k, pgeo.attributes[k]);
-    const aA = new THREE.InstancedBufferAttribute(A, 4), aB = new THREE.InstancedBufferAttribute(B, 4), aC = new THREE.InstancedBufferAttribute(C, 4);
-    aA.setUsage(THREE.DynamicDrawUsage); aB.setUsage(THREE.DynamicDrawUsage); aC.setUsage(THREE.DynamicDrawUsage);
-    g.setAttribute('iA', aA); g.setAttribute('iB', aB); g.setAttribute('iC', aC); g.instanceCount = count;
+    // (one buffer for each animal's twelve numbers, and behind them the same twelve as they were a frame ago)
+    const each = moving ? 24 : 12, all = new THREE.InstancedInterleavedBuffer(new Float32Array(count * each), each); all.setUsage(THREE.DynamicDrawUsage);
+    for (const [i, k] of ['iA', 'iB', 'iC', 'wA', 'wB', 'wC'].entries()) if (i * 4 < each) g.setAttribute(k, new THREE.InterleavedBufferAttribute(all, 4, i * 4));
+    g.instanceCount = count; let first = true;
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
     // what the open sky sheds on a level surface (read from the scene's own sky light the first time this is drawn)
     const uSky = uniform(new THREE.Color(0.3, 0.42, 0.62));
@@ -243,7 +245,7 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         // The wing: the skin answers the stroke; then the hand swings back about the wrist, then the whole of it
         // bends along an arc from the shoulder. An arc keeps every bone its own length, which scaling the tip
         // upward does not.
-        const wing = (p, n) => {
+        const wing = (p, n, [flap, curl, fold]) => {
             const sg = sign(p.z), az = abs(p.z);
             // Pressed from below on the downstroke (when the tip lags upward) the membrane fills and its trailing
             // edge is left behind, higher; on the upstroke it empties and hangs
@@ -262,7 +264,7 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
                 vec3(nx, n.y.mul(ct).add(nz.mul(st)), nz.mul(ct).sub(n.y.mul(st)).mul(sg)),
             ];
         };
-        const tf = (p) => {
+        const tf = (p, [yaw, bank, pitch]) => {
             const cp = cos(pitch), sp = sin(pitch);                           // nose up or down
             const p1 = vec3(p.x.mul(cp).sub(p.y.mul(sp)), p.x.mul(sp).add(p.y.mul(cp)), p.z);
             const cb = cos(bank), sb = sin(bank);                             // roll about the body
@@ -272,11 +274,14 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         };
         // (from the geometry's own attributes: by the time the normal is worked out, positionLocal already holds the
         // animal's place in the world)
-        const [wp, wn] = wing(positionGeometry, normalGeometry);
+        const bent = [flap, curl, fold], held = [yaw, bank, pitch], [wp, wn] = wing(positionGeometry, normalGeometry, bent);
         const m = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide });
-        m.positionNode = tf(wp.mul(iA.w)).add(iA.xyz);
-        // (it flies: what the gathering of frames remembers behind it, and of where its wings were, is not to be mixed in)
-        m.outputNode = vec4(output.rgb, 0);
+        m.positionNode = tf(wp.mul(iA.w), held).add(iA.xyz);
+        // where the same point of the wing was a frame ago
+        if (moving) {
+            const wA = attribute('wA', 'vec4'), wB = attribute('wB', 'vec4'), wC = attribute('wC', 'vec4');
+            moves(m, tf(wing(positionGeometry, normalGeometry, [wB.z, wC.x, wC.y])[0].mul(wA.w), [wB.x, wB.y, wB.w]).add(wA.xyz), m.positionNode);
+        }
 
         // ---- skin, all of it in the rest pose so it moves with the animal
         const K = (h) => { const c = new THREE.Color(h); return vec3(c.r, c.g, c.b); };
@@ -413,7 +418,7 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         }
 
         // ---- the normal: the upper one for a membrane, turned to whichever face is seen, and ridged by its fibres
-        let nV = normalize(varying(normalize(tf(wn)))).mul(faceDirection).transformDirection(cameraViewMatrix);
+        let nV = normalize(varying(normalize(tf(wn, held)))).mul(faceDirection).transformDirection(cameraViewMatrix);
         if (rich) {
             // (a height that exists only as a formula of the wing's own coordinates: see reliefNormal in fx.js)
             // (`see` fades the ridges by their size on the screen: it scales the slope, and is kept out of the height)
@@ -468,7 +473,16 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
     const set = (i, x, y, z, scale, yaw, bank, flap, pitch = 0, curl = 0, fold = 0, tint = 0.5) => {
         A[i * 4] = x; A[i * 4 + 1] = y; A[i * 4 + 2] = z; A[i * 4 + 3] = scale; B[i * 4] = yaw; B[i * 4 + 1] = bank; B[i * 4 + 2] = flap; B[i * 4 + 3] = pitch; C[i * 4] = curl; C[i * 4 + 1] = fold; C[i * 4 + 2] = tint;
     };
-    const commit = () => { aA.needsUpdate = true; aB.needsUpdate = true; aC.needsUpdate = true; };
+    const commit = () => {
+        const d = all.array;
+        for (let i = 0; i < count; i++) {
+            const o = i * each, k = i * 4;
+            if (moving && !first) d.copyWithin(o + 12, o, o + 12);
+            for (let j = 0; j < 4; j++) { d[o + j] = A[k + j]; d[o + 4 + j] = B[k + j]; d[o + 8 + j] = C[k + j]; }
+            if (moving && first) d.copyWithin(o + 12, o, o + 12);
+        }
+        first = false; all.needsUpdate = true;
+    };
     return { mesh, set, commit, count, tris: pgeo.userData.tris };
 }
 
