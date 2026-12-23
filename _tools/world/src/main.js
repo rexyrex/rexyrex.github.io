@@ -277,6 +277,9 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
 
     await say('First light', 0.9);
     resize();
+    // What hides the ground is drawn before the ground: its shader is the dearest of all, and most graphics cards (not
+    // Apple's) work out every pixel they are given, also the ones grass or a tree is laid over a moment later.
+    for (const [g, n] of [[flora.group, 1], [cover.group, 2], [terrain.group, 3]]) if (g) g.traverse((o) => { if (o.isMesh && !o.material.transparent && !o.renderOrder) o.renderOrder = n; });
     // Every stop's shaders are compiled before anyone sees the world: first off the main thread where the
     // renderer can do that (so the loading screen stays alive), then by drawing each stop once, unseen,
     // which also warms shadows and the post chain. Then the GPU is given time to finish.

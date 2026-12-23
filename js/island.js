@@ -12,10 +12,12 @@
    localStorage
      rex-island          the visitor's detail choice: auto | ultra | high | medium | low | off
      rex-island-cap      a ceiling set when a tier crashed or could not keep up
+     rex-island-tight    when `ultra` last kept its pace only by drawing less than half its size:
+                         for a week `auto` then starts on `high`, which is sharper there
      rex-island-loading  set while the world is being built; still set on the
                          next visit means that load died, so start a tier lower
      rex-island-gl       "1" once WebGPU failed here: use the WebGL 2 path from then on
-     rex-island-ver      which build the three notes above were made about: a new one gets a clean try
+     rex-island-ver      which build the notes above were made about: a new one gets a clean try
    sessionStorage
      rex-island-live     the tier that is running and on screen; found at the start of a visit it
                          means the tab died with it (a phone out of memory), so start a tier lower */
@@ -265,12 +267,13 @@
     }
 
     function chooseTier() {
-        if (read('rex-island-ver') !== BUILD) { store('rex-island-cap', null); store('rex-island-gl', null); store('rex-island-loading', null); store('rex-island-ver', BUILD); }
+        if (read('rex-island-ver') !== BUILD) { store('rex-island-cap', null); store('rex-island-gl', null); store('rex-island-loading', null); store('rex-island-tight', null); store('rex-island-ver', BUILD); }
         var q = new URLSearchParams(location.search).get('island');
         var pick = q || read('rex-island') || 'auto';
         var known = ORDER.indexOf(pick) >= 0;
         return (known ? Promise.resolve(pick) : autoTier()).then(function (tier) {
             var cap = read('rex-island-cap');
+            if (!known && tier === 'ultra' && Date.now() - (+read('rex-island-tight') || 0) < 6048e5) tier = 'high';
             // the last visit never finished loading: assume it was too much and step down
             var died = read('rex-island-loading');
             try { died = died || sessionStorage.getItem('rex-island-live'); } catch (e) { /* private mode */ }
@@ -289,6 +292,7 @@
         detailSel.addEventListener('change', function () {
             store('rex-island', detailSel.value === 'auto' ? null : detailSel.value);
             store('rex-island-cap', null);
+            store('rex-island-tight', null);
             store('rex-island-gl', null);           // an explicit choice gets a clean try
             location.reload();
         });
@@ -360,10 +364,11 @@
     // the smallest picture cannot keep up, go back to the stills and remember a lower ceiling.
     function renew() { var old = d.getElementById('worldCanvas'); old.parentNode.replaceChild(old.cloneNode(false), old); }   // (a canvas keeps the kind of context it was first given)
     function watchWorld() {
-        var checks = 0, timer = 0;
+        var checks = 0, timer = 0, tight = 0;
         function check() {
             if (!world) return;
             checks++;
+            if (checks > 20 && world.quality.name === 'ultra' && !d.hidden) { tight = world.perf.scale < 0.5 ? tight + 1 : 0; if (tight === 12) store('rex-island-tight', String(Date.now())); }
             if (!world.perf.struggling) { timer = setTimeout(check, checks < 20 ? 500 : 2500); return; }
             var tier = world.quality.name, failed = world.perf.failed, wasGPU = world.backend === 'webgpu';
             try { world.stop(); world.dispose(); } catch (e) { /* already gone */ }
