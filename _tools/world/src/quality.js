@@ -8,7 +8,7 @@ export const TIERS = {
         name: 'ultra', islandN: 1024, clipN: 256, clipLevels: 8, clipCell: 0.5, clipShadowTo: 3,
         skyW: 256, skyH: 128, texSize: 512, maxDpr: 2, maxPixels: 2560 * 1440 * 1.15, msaa: 4, taa: 1,
         shadowSize: 3072, cascades: 3, shadowFar: 320, shadowTaps: 6, shadowEvery: [1, 2, 4], treeShadows: 1, flora: 1, fauna: 1, post: 3, photo: 768,
-        light: { waves: 512, aniso: 8, dapple: 1, caustics: 2 }, shafts: 22, shaftRes: 0.4, ao: 9, dof: 1, blades: 1, motes: 7000,
+        light: { waves: 512, aniso: 8, dapple: 1, caustics: 2 }, shafts: 22, shaftRes: 0.4, ao: 9, gi: 12, dof: 1, blades: 1, motes: 7000,
     },
     high: {
         name: 'high', islandN: 1024, clipN: 192, clipLevels: 8, clipCell: 0.5, clipShadowTo: 3,

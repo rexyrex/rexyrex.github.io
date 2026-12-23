@@ -22,6 +22,7 @@ import { Temporal } from './temporal.js';
 import { film } from './film.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
+import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
 
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
 
@@ -50,7 +51,18 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
     let lit = color.rgb;
 
     // ---- ambient occlusion: creases and contact, at half size
-    if (quality.ao) {
+    if (quality.gi && quality.taa) {
+        // On the largest machines the same search also gathers the light of what it meets: sunlit ground lights
+        // the belly above it, leaves pass their green on, the lava its glow. The scene keeps no picture of its
+        // bare colours, so what a surface does with that light is judged from the colour it already shows.
+        const g = ssgi(color, depth, null, camera);
+        g.sliceCount.value = 1; g.stepCount.value = quality.gi; g.radius.value = 9; g.expFactor.value = 2; g.thickness.value = 1.2; g.aoIntensity.value = 0.8; g.giIntensity.value = 1; g.useScreenSpaceSampling.value = false; g.useTemporalFiltering = true;
+        const occ = g.getAONode().r, bounce = g.getGINode().rgb;
+        const l = dot(color.rgb, LUMA), sunlit = smoothstep(1.2, 6.0, l);
+        const away = smoothstep(70.0, 260.0, perspectiveDepthToViewZ(texture(depth, screenUV).r, uNear, uFar).negate());
+        const own = color.rgb.div(max(max(color.r, max(color.g, color.b)), 1e-3)).mul(0.3);
+        lit = lit.mul(mix(occ, 1.0, max(sunlit.mul(0.6), away))).add(min(bounce, vec3(30)).mul(own).mul(float(quality.giGain || 5)).mul(float(1).sub(away)));
+    } else if (quality.ao) {
         const aoPass = ao(depth, null, camera);
         aoPass.resolutionScale = quality.aoRes || 0.5; aoPass.samples.value = quality.ao; if (quality.taa) aoPass.useTemporalFiltering = true;
         aoPass.radius.value = 1.1; aoPass.thickness.value = 1.4; aoPass.distanceExponent.value = 1.4; aoPass.distanceFallOff.value = 0.6; aoPass.scale.value = 1.15;
