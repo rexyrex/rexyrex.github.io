@@ -84,22 +84,25 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
     const IN = 60;
     // Returns how much hides what is behind it (x), and how high the middle of that is (y), how far down the wind (z) and across (w)
     const threads = (ro, rd, t1) => {
-        const sum = vec4(0).toVar(), flat = max(dot(rd.xz, rd.xz), 0.02).toConst(), more = min(inverseSqrt(flat), 2.2).toConst(), side = vec2(rd.z.negate(), rd.x).mul(inverseSqrt(flat)).toConst();
+        const sum = vec4(0).toVar(), crease = float(0).toVar(), all = float(1e-4).toVar(), flat = max(dot(rd.xz, rd.xz), 0.02).toConst(), more = min(inverseSqrt(flat), 2.2).toConst(), side = vec2(rd.z.negate(), rd.x).mul(inverseSqrt(flat)).toConst();
         THREADS.forEach(([x, z, r0, k], i) => {
             const sway = (y) => vec2(x, z).add(vec2(sin(y.mul(0.15).sub(time.mul(0.5)).add(i * 2.1)).mul(0.12).add(y.mul(0.0022)), sin(y.mul(0.115).sub(time.mul(0.39)).add(i * 3.7 + 1)).mul(0.13)).mul(y));
             const past = (at) => dot(at.sub(ro.xz), rd.xz).div(flat), y0 = clamp(ro.y.add(rd.y.mul(past(vec2(x, z)))), 0, rim).toConst(), at = sway(y0).toConst(), t = past(at).toConst(), q = ro.add(rd.mul(t)).toConst();
             const wide = y0.mul(0.17).add(r0).toConst(), off = dot(q.xz.sub(at), side).div(wide).toConst();
             If(abs(off).lessThan(2.4).and(q.y.greaterThan(0)).and(q.y.lessThan(rim * 0.95)).and(t.greaterThan(0)), () => {
                 // it curls as it goes up: the pattern pushes it to and fro, and tears it
-                const climb = q.y.sub(time.mul(3.4)), n = texture3D(noise, vec3(q.x.div(52), climb.div(44), q.z.div(52)).add(i * 0.37), 0).toConst();
-                const m = fine ? texture3D(noise, vec3(q.x.div(19), climb.div(17), q.z.div(19)).add(i * 0.61), 0).toConst() : n;
-                const bent = off.add(n.a.sub(0.5).mul(2.6)).add(m.a.sub(0.5).mul(1.3)), veil = exp(bent.mul(bent).mul(-1.9)).mul(smoothstep(0.34, 0.72, m.a.mul(0.5).add(n.a.mul(0.25)).add(m.r.mul(0.25))));
+                // (it hangs together: a sheet drawn up and folded, dense along the folds and thin between them, and nowhere torn into puffs)
+                const climb = q.y.sub(time.mul(3.4)), n = texture3D(noise, vec3(q.x.div(58), climb.div(74), q.z.div(58)).add(i * 0.37), 0).toConst();
+                const m = fine ? texture3D(noise, vec3(q.x.div(27), climb.div(39), q.z.div(27)).add(n.a.sub(0.5).mul(0.9)).add(i * 0.61), 0).toConst() : n;
+                const bent = off.add(n.a.sub(0.5).mul(1.7)).add(m.a.sub(0.5).mul(0.8)).toConst(), folds = saturate(abs(m.a.sub(0.5).add(bent.mul(0.13))).mul(-3.4).add(1)).mul(0.65).add(m.r.mul(0.5)).toConst();
+                const veil = exp(bent.mul(bent).mul(-2.3)).mul(mix(0.22, 1.1, smoothstep(0.2, 1.0, folds))).mul(smoothstep(2.4, 1.5, abs(off)));
+                crease.addAssign(veil.mul(folds)); all.addAssign(veil);
                 const tau = veil.mul(smoothstep(0.0, 5.0, q.y)).mul(exp(q.y.mul(-1.9 / rim))).mul(smoothstep(rim * 0.95, rim * 0.55, q.y)).mul(k).mul(more)
                     .mul(smoothstep(wide.negate(), wide, t1.sub(t))).mul(smoothstep(0.0, 12.0, t)).toConst();
                 sum.addAssign(vec4(tau, q.mul(tau).yxz));
             });
         });
-        return vec4(sum.x, sum.yzw.div(max(sum.x, 1e-4)));
+        return { gas: vec4(sum.x, sum.yzw.div(max(sum.x, 1e-4))).toConst(), fold: crease.div(all).toConst() };
     };
 
     const mat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, depthTest: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
@@ -149,11 +152,12 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
         // the gas in the crater, for the rays that go down into it
         const mid = dot(ro.xz, rd.xz).negate().div(max(dot(rd.xz, rd.xz), 0.02)).toConst(), low = ro.add(rd.mul(mid)).toConst();
         If(dot(low.xz, low.xz).lessThan(IN * IN).and(low.y.greaterThan(-50)).and(low.y.lessThan(rim * 1.6)), () => {
-            const gas = threads(ro, rd, solid).toConst(), much = float(1).sub(exp(gas.x.mul(activity.mul(0.5).add(0.5)).mul(-0.62))).toConst(), y = gas.y;
+            const { gas, fold: lap } = threads(ro, rd, solid), much = float(1).sub(exp(gas.x.mul(activity.mul(0.5).add(0.5)).mul(-0.62))).toConst(), y = gas.y;
             // the wall of the crater keeps the sun off it until it is well up; near the lava it is lit from below
             const slant = max(sun.xz.length(), 1e-3), over = y.add(gas.z.mul(sun.x.negate()).sub(gas.w.mul(sun.z)).div(slant).add(VOLCANO.rim).mul(sun.y.div(slant))).sub(rim);
             const mu = dot(dir, uSunDir), lit = uSunColor.mul(hg(mu, float(0.6)).mul(0.6).add(0.05)).mul(smoothstep(-9.0, 9.0, over));
-            const c = lit.add(skyLookup(vec3(0, 1, 0)).mul(0.26)).mul(vec3(0.84, 0.81, 0.77)).add(vec3(1.0, 0.3, 0.075).mul(exp(y.div(-19))).mul(activity.mul(1.1).add(0.75)));
+            // (and what has only just left the melt is hot and clear yet: there the sun finds little to whiten)
+            const c = lit.mul(1.1).mul(exp(y.div(-8)).mul(-0.8).add(1)).add(skyLookup(vec3(0, 1, 0)).mul(smoothstep(-4.0, 34.0, y).mul(0.2).add(0.035))).mul(vec3(0.84, 0.83, 0.82)).mul(mix(0.55, 1.15, lap)).add(vec3(1.0, 0.25, 0.04).mul(exp(y.div(-12)).mul(1.15).add(exp(y.div(-4)).mul(1.6))).mul(activity.mul(1.6).add(1.5)).mul(mix(1.25, 0.8, lap)));
             // (the smoke above it is nearer or further by turns, and either is thin where both are seen)
             out.assign(out.add(vec4(c.mul(much), much).mul(out.a.oneMinus())));
         });
