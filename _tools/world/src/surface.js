@@ -260,7 +260,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
                 const lies = vec2(xz.x.mul(0.829).sub(xz.y.mul(0.559)), xz.x.mul(0.559).add(xz.y.mul(0.829))).toConst(), sx = 0.829 * sunDir.x - 0.559 * sunDir.z, sz = 0.559 * sunDir.x + 0.829 * sunDir.z;
                 const coat = noise(lies, 13.7).toConst(), lit = coat.a.sub(noise(lies.add(vec2(sx, sz).mul(0.7)), 13.7).a).toConst();
                 const walked = smoothstep(0.014, 0.004, abs(nb.a.sub(0.5).add(ns.r.sub(0.5).mul(0.014)))).mul(float(1).sub(wood)).mul(smoothstep(0.4, 0.55, nm.r)).toConst();
-                const covers = smoothstep(0.2, 0.62, turf.add(coat.b.sub(0.5).mul(0.55)).add(nm.b.sub(0.5).mul(0.6)).add(nf.b.sub(0.5).mul(0.45)).add(0.12).sub(walked.mul(0.75))).toConst();
+                const covers = smoothstep(0.2, 0.62, turf.add(coat.b.sub(0.5).mul(0.3)).add(nm.b.sub(0.5).mul(0.75)).add(nf.b.sub(0.5).mul(0.16)).add(0.27).sub(walked.mul(0.85))).toConst();
                 const T = standing({ at: xz, way: P.sub(cameraPosition).div(dist).toConst(), lean: vec2(n0.x, n0.z).div(max(n0.y, 0.2)).negate().toConst(), sun: sunDir, px, rag: nf.rg.sub(0.5).mul(2.6).toConst(), layers: [
                     { side: 4.3, r: [0.06, 0.24], tall: 0.7, turned: 2.3, many: open.mul(smoothstep(0.45, 0.7, nm.b.mul(0.5).add(ns.a.mul(0.5))).mul(0.2).add(wood.mul(0.4))).max(sedge.mul(0.4)), ragged: 0.9, blades: 13, as: 2 },
                     ...(FULL ? [{ side: 3.1, r: [0.03, 0.12], tall: 0.7, turned: 0.9, many: stony.mul(0.5).add(0.05).add(bank.mul(0.12)).mul(float(1).sub(trail)).mul(float(1).sub(beach)), ragged: 0.25, as: 3 }] : []),
@@ -272,10 +272,12 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
                 leaf.assign(mix(leaf, mix(vec3(0.15, 0.14, 0.125), vec3(0.22, 0.2, 0.17), shift), rock));
                 const k = T.on.mul(begun).toConst();
                 {
-                    const tone = coat.r.mul(0.3).add(nf.g.mul(0.45)).add(nm.g.mul(0.25)).toConst(), straw = saturate(smoothstep(0.44, 0.68, nm.a.mul(0.6).add(nb.g.mul(0.2)).add(coat.g.mul(0.2))).add(arid.mul(0.5))).mul(float(1).sub(max(wood, sedge))).toConst();
-                    const blades = mix(mix(vec3(0.03, 0.058, 0.01), vec3(0.082, 0.118, 0.022), smoothstep(0.34, 0.64, tone)), mix(vec3(0.085, 0.078, 0.028), vec3(0.17, 0.142, 0.06), smoothstep(0.34, 0.64, tone)), straw.mul(mix(0.75, 0.4, smoothstep(300.0, 900.0, dist)))).toVar();
+                    const tone = coat.r.mul(0.3).add(nf.g.mul(0.25)).add(nm.g.mul(0.2)).add(ns.g.mul(0.25)).toConst(), straw = saturate(smoothstep(0.42, 0.66, ns.a.mul(0.4).add(nm.a.mul(0.25)).add(nb.g.mul(0.2)).add(coat.g.mul(0.15))).add(arid.mul(0.5))).mul(float(1).sub(max(wood, sedge))).toConst();
+                    const blades = mix(mix(vec3(0.03, 0.058, 0.01), vec3(0.082, 0.118, 0.022), smoothstep(0.34, 0.64, tone)), mix(vec3(0.085, 0.078, 0.028), vec3(0.17, 0.142, 0.06), smoothstep(0.34, 0.64, tone)), straw.mul(mix(0.6, 0.4, smoothstep(300.0, 900.0, dist)))).toVar();
                     blades.assign(mix(blades, mix(vec3(0.03, 0.04, 0.012), vec3(0.066, 0.068, 0.024), smoothstep(0.34, 0.64, tone)), max(wood, sedge)));
-                    const shape = clamp(lit.mul(0.9).add(1.0), 0.7, 1.3).mul(mix(0.6, 1.36, smoothstep(0.38, 0.62, nf.g.mul(0.5).add(nf.a.mul(0.5))))).toConst();
+                    const shape = clamp(lit.mul(0.9).add(1.0), 0.7, 1.3).mul(mix(1.0, mix(0.6, 1.36, smoothstep(0.38, 0.62, nf.g.mul(0.5).add(nf.a.mul(0.5)))), mix(0.8, 0.4, smoothstep(40.0, 140.0, dist)))).toConst();
+                    // (what shows between is as much old straw as earth: bare soil in every gap would be a camouflage of two colours)
+                    col.assign(mix(col, vec3(1.02, 1.0, 0.5).mul(dot(col, vec3(0.3, 0.59, 0.11))).mul(0.86), begun.mul(open).mul(float(1).sub(walked)).mul(0.8)));
                     col.mulAssign(mix(1.0, shape.mul(mix(0.75, 1.2, tone)), begun.mul(0.8)));
                     col.assign(mix(col, blades.mul(shape), covers.mul(begun).mul(0.84))); rough.assign(mix(rough, 0.95, covers.mul(begun)));
                 }
