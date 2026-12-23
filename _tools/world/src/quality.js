@@ -18,7 +18,7 @@ export const TIERS = {
     },
     medium: {
         name: 'medium', islandN: 768, clipN: 128, clipLevels: 8, clipCell: 0.75, clipShadowTo: 3,
-        skyW: 96, skyH: 64, texSize: 256, maxDpr: 1.5, maxPixels: 1280 * 720 * 1.8, msaa: 1, taa: 0.62,
+        skyW: 96, skyH: 64, texSize: 256, maxDpr: 2.2, maxPixels: 1280 * 720 * 2.2, msaa: 1, taa: 0.72, sharp: 0.5,
         shadowSize: 2048, cascades: 2, shadowFar: 200, shadowTaps: 4, shadowEvery: [2, 4], flora: 0.33, fauna: 0.7, post: 1, photo: 384, plants: 0.5, ground: 512, rocks: 256, cliffs: 1.8,
         light: { waves: 256, aniso: 4, dapple: 1, caustics: 1, waveEvery: 2 }, sea: { size: 128, waves: 32, every: 2, twice: false, grid: null, mirror: 0 }, clouds: { direct: 0, above: 24, noise: 96, mapW: 2048, mapH: 512, mapSteps: 48, mapSun: 3, mapFine: true, strips: 64 }, shafts: 8, shaftRes: 0.25, ao: 0, dof: 0, blades: 0.3, motes: 1500,
     },
