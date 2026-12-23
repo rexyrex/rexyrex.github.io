@@ -22,7 +22,8 @@ const HR = 8, HM = 1.2;
 const G = 0.78;
 const ALBEDO = 0.08;                            // open sea
 
-export function createSkyModel({ sunDir, altitude = 120, turbidity = 1.15, strength = 20 }) {
+// (`strength`: the sun outside the air, in the colour a camera set for daylight gives it)
+export function createSkyModel({ sunDir, altitude = 120, turbidity = 1.1, strength = [19, 20, 22.4] }) {
     const sx = sunDir.x, sy = sunDir.y, sz = sunDir.z;
     const cy = RG + altitude / KM;
     const bm = BETA_M * turbidity, bme = BETA_M_EXT * turbidity;
@@ -88,12 +89,12 @@ export function createSkyModel({ sunDir, altitude = 120, turbidity = 1.15, stren
             density(h, _d); sunlight(r, mus, _s); bounced(h, mus, _m);
             for (let q = 0; q < 3; q++) {
                 const sr = BETA_R[q] * _d[0], sm = bm * _d[1], ex = sr + bme * _d[1] + BETA_O[q] * _d[2], T = Math.exp(-(e[q] + ex * ds * 0.5)); e[q] += ex * ds;
-                out[q] += strength * T * ds * ((sr * pR + sm * pM) * _s[q] + (sr + sm) * _m[q]);
+                out[q] += strength[q] * T * ds * ((sr * pR + sm * pM) * _s[q] + (sr + sm) * _m[q]);
             }
         }
         return out;
     };
-    const sun = sunlight(cy, sy, [0, 0, 0]).map((v) => v * strength);          // direct sunlight reaching the ground
+    const sun = sunlight(cy, sy, [0, 0, 0]).map((v, q) => v * strength[q]);          // direct sunlight reaching the ground
     return { radiance, sun, sunDir };
 }
 

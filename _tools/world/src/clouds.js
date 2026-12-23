@@ -24,50 +24,49 @@ const SPEED = 7;                                                   // metres a s
 const TWO_PI = 6.283185307179586;
 
 // ---- where the clouds are (CPU) ------------------------------------------------------------------
-export function bakeCloudField(sunDir, seed = 20, cover = 0.27) {
-    const rnd = mulberry32(seed), cell = TILE / N;
-    const T = new Float32Array(N * N).fill(-1500), G = new Float32Array(N * N).fill(0.4);
-    const splat = (cx, cz, reach, g, f) => {
-        const i0 = Math.floor((cx - reach) / cell), i1 = Math.ceil((cx + reach) / cell), j0 = Math.floor((cz - reach) / cell), j1 = Math.ceil((cz + reach) / cell);
-        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-            const v = f(Math.hypot((i + 0.5) * cell - cx, (j + 0.5) * cell - cz)), o = (((j % N) + N) % N) * N + (((i % N) + N) % N);
-            if (v > T[o]) { T[o] = v; G[o] = g; }
+export function bakeCloudField(sunDir, seed = 20, cover = 0.14) {
+    const rnd = mulberry32(seed), cell = TILE / N, wrap = (i) => ((i % N) + N) % N;
+    let T = new Float32Array(N * N).fill(-1500);
+    const size = new Float32Array(N * N).fill(0.4);
+    // raise the ground of the pattern to a dome (radius r, height y), and outside it to the distance from its edge
+    const splat = (cx, cz, r, y, reach, g) => {
+        const i0 = Math.floor((cx - reach) / cell), i1 = Math.ceil((cx + reach) / cell), j0 = Math.floor((cz - reach) / cell), j1 = Math.ceil((cz + reach) / cell), rr = 1 / (r * r);
+        for (let j = j0; j <= j1; j++) {
+            const dz = (j + 0.5) * cell - cz, row = wrap(j) * N;
+            for (let i = i0; i <= i1; i++) {
+                const dx = (i + 0.5) * cell - cx, qq = dx * dx + dz * dz, k = qq * rr, v = k < 1 ? (y > 0 ? y * Math.pow(1 - Math.pow(k, 1.25), 0.72) : -1500) : r - Math.sqrt(qq), o = row + wrap(i);
+                if (v > T[o]) { T[o] = v; size[o] = g; }
+            }
         }
     };
     let area = 0;
-    for (let k = 0; k < 4000 && area < cover * TILE * TILE; k++) {
+    for (let k = 0; k < 6000 && area < cover * TILE * TILE; k++) {
         const x = rnd() * TILE, z = rnd() * TILE;
         // they gather in loose rows down the wind, with clear lanes between
         const a = (x * WIND[0] + z * WIND[1]) / TILE, b = (-x * WIND[1] + z * WIND[0]) / TILE;
         const want = 0.5 + 0.9 * fbm2((x / TILE) * 3 + 0.3, (z / TILE) * 3 + 0.7, 3, 2, 0.5, 3) + 0.12 * Math.sin(b * TWO_PI * 5 + 1.5 * Math.sin(a * TWO_PI));
-        if (rnd() > ss(0.42, 0.78, want)) continue;
+        if (rnd() > ss(0.44, 0.8, want)) continue;
         // many small ones to every large one
-        const R = 105 / Math.pow(1 - rnd() * 0.962, 0.62), g = cl(R / 430, 0.2, 1);
-        const H = Math.min(TOP * 0.93, R * (0.72 + 0.6 * rnd()) + 40);
-        const n = 4 + Math.round(R / 42);
+        const R = 95 / Math.pow(1 - rnd() * 0.965, 0.6), g = cl(R / 430, 0.26, 1);
+        const big = ss(110, 330, R), H = Math.min(TOP * 0.93, R * ((0.42 + 0.33 * big) + (0.35 + 0.35 * big) * rnd()) + 30), n = 5 + Math.round(R / 38), long = 2.1 - 0.75 * big;
         for (let t = 0; t < n; t++) {
-            const an = rnd() * TWO_PI, d = t === 0 ? 0 : Math.sqrt(rnd()) * 0.85, s = d * R;
-            const dx = Math.cos(an) * s * 1.3, dz = Math.sin(an) * s * 0.82;
-            const cx = x + dx * WIND[0] - dz * WIND[1], cz = z + dx * WIND[1] + dz * WIND[0];
-            const r = R * (0.27 + 0.27 * rnd()) * (1.12 - 0.35 * d), y = H * (1 - 0.72 * Math.pow(d, 1.6)) * (0.68 + 0.36 * rnd());
-            splat(cx, cz, r + 260, g, (q) => (q > r ? r - q : y > r ? y - r + Math.sqrt(r * r - q * q) : y * Math.sqrt(1 - (q / r) * (q / r))));
+            const an = rnd() * TWO_PI, d = t === 0 ? 0 : Math.sqrt(rnd()) * 0.88, s = d * R, dx = Math.cos(an) * s * long, dz = Math.sin(an) * s * 0.8;
+            const r = R * (0.3 + 0.27 * rnd()) * (1.1 - 0.35 * d), y = H * (1 - 0.74 * Math.pow(d, 1.5)) * (0.66 + 0.38 * rnd());
+            splat(x + dx * WIND[0] - dz * WIND[1], z + dx * WIND[1] + dz * WIND[0], r, y, r + 220, g);
         }
-        splat(x, z, R * 1.5 + 1500, g, (q) => (q > R * 1.5 + 200 ? R * 1.5 - q : -1500));
+        splat(x, z, R * 1.5, 0, R * 1.5 + 1500, g);
         area += Math.PI * R * R * 0.8;
     }
+    // (softened by a cell: read between its cells, a sheer wall would show them as flutes)
+    for (const [di, dj] of [[1, 0], [0, 1]]) { const B = new Float32Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) B[j * N + i] = T[j * N + i] * 0.5 + 0.25 * (T[wrap(j + dj) * N + wrap(i + di)] + T[wrap(j - dj) * N + wrap(i - di)]); T = B; }
     const half = THREE.DataUtils.toHalfFloat, data = new Uint16Array(N * N * 4);
     // How much sunlight comes through to each point of the level the clouds stand on, looking up the sunbeam
-    const shade = new Float32Array(N * N), run = Math.hypot(sunDir.x, sunDir.z) / sunDir.y, ax = sunDir.x / sunDir.y, az = sunDir.z / sunDir.y;
-    const K = 15, dh = TOP / K, dl = dh * Math.hypot(1, run);
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-        let l = 0;
-        for (let k = 0; k < K; k++) {
-            const h = (k + 0.5) * dh, u = Math.round(i + (ax * h) / cell), v = Math.round(j + (az * h) / cell), o = (((v % N) + N) % N) * N + (((u % N) + N) % N);
-            l += cl((T[o] - h + 30) / 70, 0, 1) * dl;
-        }
-        shade[j * N + i] = Math.exp(-l / 95);
+    const shade = new Float32Array(N * N), ax = sunDir.x / sunDir.y, az = sunDir.z / sunDir.y, K = 14, dh = TOP / K, dl = dh * Math.sqrt(1 + ax * ax + az * az);
+    for (let k = 0; k < K; k++) {
+        const h = (k + 0.5) * dh, u = Math.round((ax * h) / cell), v = Math.round((az * h) / cell);
+        for (let j = 0; j < N; j++) { const row = wrap(j + v) * N; for (let i = 0; i < N; i++) { const q = T[row + wrap(i + u)] - h + 30; if (q > 0) shade[j * N + i] += (q > 70 ? 1 : q / 70) * dl; } }
     }
-    for (let o = 0; o < N * N; o++) { data[o * 4] = half(T[o]); data[o * 4 + 1] = half(G[o]); data[o * 4 + 2] = half(shade[o]); data[o * 4 + 3] = half(1); }
+    for (let o = 0; o < N * N; o++) { shade[o] = Math.exp(-shade[o] / 95); data[o * 4] = half(T[o]); data[o * 4 + 1] = half(size[o]); data[o * 4 + 3] = half(1); }
     const tex = dataTexture(data, N, N, { type: THREE.HalfFloatType, repeat: true });
     return { tex, shade, N, T };
 }
@@ -142,9 +141,12 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
         const up = p.y.add(n.a.sub(0.5).mul(70)).add(n.b.mul(16));
         return { s: min(col.x.sub(p.y).mul(0.62).add(swell.mul(col.y)), up.mul(0.8)), crease: n.g.mul(0.55).add(n.b.mul(0.45)) };
     };
-    const thick = (s, y) => saturate(s.div(26)).mul(mix(0.35, 1.0, smoothstep(0.0, 260.0, y)));
+    // the smallest billows, laid over that
+    const grit = (p, drift, churn) => texture3D(volume.tex, vec3(p.x.add(drift.x), p.y.sub(churn.mul(1.6)), p.z.add(drift.y)).div(FINE), 0);
+    const curls = (f) => f.r.sub(0.62).mul(30).add(f.g.sub(0.62).mul(17)).add(f.b.sub(0.62).mul(9));
+    const thick = (s, y) => saturate(s.div(13)).mul(mix(0.35, 1.0, smoothstep(0.0, 240.0, y)));
 
-    const SIGMA = 0.05;                                           // how fast a dense cloud puts out light, per metre
+    const SIGMA = 0.07;                                           // how fast a dense cloud puts out light, per metre
     // `steps`, `sunSteps`: how finely; `jitter`: a number from 0 to 1. Returns light (rgb) and what still gets through (a)
     const march = (ro, rd, { steps, sunSteps, jitter, drift, churn, limit = null, fine = true, sky }) => Fn(() => {
         const mu = dot(rd, uSunDir), flat = max(length(rd.xz), 1e-3).toConst();
@@ -156,7 +158,7 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
             .ElseIf(y0.lessThan(high), () => { t1.assign(select(rd.y.greaterThan(0), meet(high), low.sub(y0).div(min(rd.y, -1e-4)))); })
             .Else(() => { If(rd.y.lessThan(-1e-4), () => { t0.assign(high.sub(y0).div(rd.y)); t1.assign(low.sub(y0).div(rd.y)); }); });
         t1.assign(min(t1, limit ? min(limit, FAR) : float(FAR)));
-        const light = vec3(0).toVar(), through = float(1).toVar(), t = float(t0).toVar(), reach = float(0).toVar(), weight = float(1e-5).toVar();
+        const light = vec3(0).toVar(), through = float(1).toVar(), t = float(t0).add(max(t0.mul(0.0028), 14).mul(jitter)).toVar(), stride = mix(0.62, 0.95, jitter).toConst(), reach = float(0).toVar(), weight = float(1e-5).toVar();
         const sigma = float(SIGMA);
         // sunlight inside a cloud has bounced many times: a sharp forward lobe where it is thin, and under
         // it two broad ones that reach much deeper
@@ -165,28 +167,28 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
         If(t1.greaterThan(t0), () => {
             Loop(steps, () => {
                 If(t.greaterThan(t1).or(through.lessThan(0.012)), () => { Break(); });
-                const px = max(t.mul(0.0016), float(10)).toConst();
+                const px = max(t.mul(0.0014), float(7)).toConst();
                 const p = ro.add(rd.mul(t)).toVar(); p.y.addAssign(t.mul(t).mul(0.5 / EARTH).sub(BASE));
                 const col = column(p.xz, drift).toConst();
                 // (nothing here swells a cloud by more than this)
                 const clear = col.x.sub(max(p.y, 0)).add(col.y.mul(130)).toConst();
-                If(clear.lessThan(0), () => { t.addAssign(max(clear.negate().mul(0.85).div(max(flat, 0.35)), px.mul(1.5))); Continue(); });
+                If(clear.lessThan(0), () => { t.addAssign(max(clear.negate().mul(stride).div(max(flat, 0.35)), px.mul(1.5))); Continue(); });
                 const b = body(p, col, drift, churn), s = float(b.s).toVar(), crease = float(b.crease).toVar();
-                if (fine) If(s.greaterThan(-22).and(s.lessThan(60)), () => {
-                    const f = texture3D(volume.tex, vec3(p.x.add(drift.x), p.y.sub(churn.mul(1.6)), p.z.add(drift.y)).div(FINE), 0);
-                    const k = smoothstep(16000.0, 2500.0, t);
-                    s.addAssign(f.r.sub(0.62).mul(26).add(f.g.sub(0.62).mul(13)).add(f.b.sub(0.62).mul(6)).mul(k).mul(mix(0.6, 1.0, col.y)));
-                    crease.assign(mix(crease, crease.mul(0.6).add(f.r.mul(0.25)).add(f.g.mul(0.15)), k));
+                const near = fine ? smoothstep(18000.0, 3000.0, t).mul(mix(0.6, 1.0, col.y)).toConst() : null;
+                if (fine) If(s.greaterThan(-32).and(s.lessThan(70)), () => {
+                    const f = grit(p, drift, churn).toConst();
+                    s.addAssign(curls(f).mul(near)); crease.assign(mix(crease, crease.mul(0.5).add(f.r.mul(0.3)).add(f.g.mul(0.2)), near));
                 });
-                If(s.lessThanEqual(0), () => { t.addAssign(max(s.negate().mul(0.7), px)); Continue(); });
-                const ds = min(px.mul(1.7), t1.sub(t).add(1)).toConst(), rho = thick(s, p.y).mul(sigma).toConst();
+                If(s.lessThanEqual(0), () => { t.addAssign(max(s.negate().mul(stride).mul(0.8), px)); Continue(); });
+                const ds = min(px.mul(mix(2.6, 1.3, through)), t1.sub(t).add(1)).toConst(), rho = thick(s, p.y).mul(sigma).toConst();
                 // toward the sun: a few strides, each longer than the last
                 const tau = float(0).toVar();
                 {
-                    let d = 0, w = 16;
+                    let d = 0, w = 14;
                     for (let k = 0; k < sunSteps; k++) {
                         const q = p.add(uSunDir.mul(d + w * 0.5)).toConst(), c = column(q.xz, drift).toConst();
-                        tau.addAssign(thick(body(q, c, drift, churn).s, q.y).mul(w)); d += w; w *= 2.05;
+                        const b2 = body(q, c, drift, churn).s;
+                        tau.addAssign(thick(fine && k < 2 ? b2.add(curls(grit(q, drift, churn)).mul(near)) : b2, q.y).mul(w)); d += w; w *= 2.05;
                     }
                 }
                 tau.mulAssign(sigma);
@@ -203,21 +205,22 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
         });
         // the air in front of it: it dims what is far off, blue first, and puts the sky's own light in its place
         const d = reach.div(weight), air = exp(vec3(8.2e-6, 1.52e-5, 3.2e-5).mul(d).mul(1.15).negate());
-        const a = float(1).sub(through);
+        through.assign(mix(through, 1.0, smoothstep(24000.0, FAR, d).pow(1.5))); const a = float(1).sub(through);
+        light.mulAssign(a.div(max(weight, 1e-4)).min(1));
         return vec4(light.mul(air).add(sky.mul(vec3(1).sub(air)).mul(a)), through);
     })();
 
     // cirrus: ice, far above. Fibres drawn out along the high wind, in patches; thin enough to see the blue through
     const cirrus = (ro, rd, drift, sky) => Fn(() => {
-        const t = float(8800).div(max(rd.y.add(0.02), 0.03)), p = ro.xz.add(rd.xz.mul(t)).add(drift.mul(1.6)).toConst();
-        const q = vec2(p.x.mul(0.82).add(p.y.mul(0.57)), p.y.mul(0.82).sub(p.x.mul(0.57))).toConst();
-        const w = texture(noiseTex, q.mul(1 / 61000)).level(0).rg.sub(0.5).toConst();
-        const where = smoothstep(0.5, 0.78, texture(noiseTex, q.mul(1 / 97000).add(0.37)).level(0).r.add(w.y.mul(0.3)));
-        const a = texture(noiseTex, vec2(q.x.mul(1 / 52000), q.y.mul(1 / 9000)).add(w.mul(vec2(0.35, 1.1)))).level(0).r;
-        const b = texture(noiseTex, vec2(q.x.mul(1 / 21000), q.y.mul(1 / 2300)).add(w.mul(vec2(0.9, 2.4)))).level(0).g;
-        const f = smoothstep(0.42, 0.95, a.mul(0.62).add(b.mul(0.42))).mul(where).mul(smoothstep(0.02, 0.2, rd.y));
+        const t = float(8800).div(max(rd.y.add(0.015), 0.03)), p = ro.xz.add(rd.xz.mul(t)).add(drift.mul(1.6)).toConst();
+        const u = p.x.mul(0.78).add(p.y.mul(0.625)).toConst(), v = p.y.mul(0.78).sub(p.x.mul(0.625)).toConst();
+        const w = texture3D(volume.tex, vec3(u.div(90000), v.div(52000), 0.13), 0).a.sub(0.5).toConst();
+        const where = smoothstep(0.5, 0.72, texture3D(volume.tex, vec3(u.div(150000).add(0.61), v.div(88000), 0.41), 0).a);
+        const v1 = v.add(w.mul(6500)).toConst();
+        const a = texture3D(volume.tex, vec3(u.div(88000), v1.div(13000), 0.7), 0).a, b = texture3D(volume.tex, vec3(u.div(30000), v1.div(3600), 0.27), 0).a, c = texture3D(volume.tex, vec3(u.div(15000), v1.div(1500), 0.9), 0).a;
+        const f = smoothstep(0.44, 0.92, a.mul(0.5).add(b.mul(0.34)).add(c.mul(0.2))).mul(where).mul(smoothstep(0.03, 0.22, rd.y));
         const mu = dot(rd, uSunDir), lit = uSunColor.mul(hg(mu, float(0.7)).mul(0.9).add(0.105)).add(sky.mul(0.35));
-        return vec4(lit, f.mul(0.5));
+        return vec4(lit, f.mul(0.42));
     })();
 
     // ---- the whole sky as a picture: what the water mirrors, and on small machines what the dome itself shows.
