@@ -136,7 +136,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
 
         const cut = createMegaliths({ count: n, surf, noiseTex, iconTex, cols: COLS, rows: ROWS, quality, atmosphere, site: { x: s.x, y: ground(s.x, s.z), z: s.z } });
         group.add(cut.mesh);
-        const banks = createBanks({ terrain, surf, noiseTex, tone: 0.38, moss: 0.8 }), drift = mulberry32(77);
+        const banks = createBanks({ terrain, surf, noiseTex, tone: 0.3, moss: 0.2, wood: true }), drift = mulberry32(77);
         // a horseshoe that opens toward the lens, so the icons on the far stones face it
         const R = 6.05, gap = 0.72, toCam = Math.atan2(pl.cam[2] - s.z, pl.cam[0] - s.x);
         const mM = new THREE.Matrix4(), mA = new THREE.Matrix4();
@@ -152,7 +152,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             const th = at + Math.sign(off) * cl(Math.abs(off) - 0.72, 0, 0.62), ox = Math.cos(th), oz = Math.sin(th);
             stones.push({ i, id: (apps[i] && apps[i].id) || '', x, z, y: Math.min(ground(x, z), ground(x + ox, z + oz), ground(x - ox, z - oz)) - BURY, ox, oz, phi: Math.PI / 2 - th, hz: cut.stones[i].depth * 0.5, lie: cl(1.6 + Math.atan((ground(x + ox * 0.6, z + oz * 0.6) - ground(x + ox * 3.9, z + oz * 3.9)) / 3.3), 1.35, 1.85), alpha: 0, w: 0, state: 0, t: 0, rest: 0,
                 lean: (rnd() - 0.5) * 0.13, twist: (rnd() - 0.5) * 0.24 + (rnd() < 0.5 ? Math.PI : 0), glow: 0, glowTo: 0 });
-            banks.ring(x, z, boxEdge(cut.stones[i].w * 1.05, cut.stones[i].depth, stones[i].phi + stones[i].twist), { wide: lerp(0.3, 0.6, drift()), high: lerp(0.06, 0.18, drift()), n: 30, rnd });
+            banks.ring(x, z, boxEdge(cut.stones[i].w * 1.05, cut.stones[i].depth, stones[i].phi + stones[i].twist), { wide: lerp(0.3, 0.6, drift()), high: lerp(0.1, 0.2, drift()), n: 60, rnd: drift, rough: 0.6, grass: quality.post > 0 ? 126 : 0 });
             setStone(i);
             clear.push([x, z, 1.5], [x + ox * 2.2, z + oz * 2.2, 2.0]);
             // (its shade goes over with it, and the ground is kept bare where it stands and where it comes down)
@@ -854,6 +854,9 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             const eye = normalize(cameraPosition.sub(mid)), side = normalize(cross(dir, eye).add(vec3(0, 1e-5, 0))), to = normalize(cameraPosition.sub(from)), flat = normalize(cross(vec3(0, 1, 0), to)), lift = cross(to, flat), turned = dot(dir, to);
             const strip = mid.add(side.mul(positionGeometry.x.mul(b.y).mul(SCALE))), round = from.add(dir.mul(0.05)).add(to.mul(0.3)).add(flat.mul(positionGeometry.x).add(lift.mul(s1.sub(0.5).mul(2))).mul(b.y.mul(SCALE)));
             const jm = new THREE.NodeMaterial(); jm.transparent = true; jm.depthWrite = false; jm.side = THREE.DoubleSide; jm.forceSinglePass = true; jm.blending = THREE.AdditiveBlending; jm.fog = false;
+            // (it is light laid over the picture, but the picture under it is gathered over many frames, and a jet is gone from there long
+            // before: so it takes away from the fourth channel, which marks that place as something that moves, see temporal.js)
+            if (quality.taa) { jm.blending = THREE.CustomBlending; jm.blendSrc = jm.blendDst = THREE.OneFactor; jm.blendSrcAlpha = THREE.ZeroFactor; jm.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; }
             jm.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(mix(strip, round, disc), 1));
             const sideOn = mix(smoothstep(0.98, 0.75, abs(turned)), smoothstep(0.75, 0.25, abs(turned)), a.w);
             const gain = varying(b.z.mul(mix(sideOn, smoothstep(0.1, 0.85, turned), disc))), away = varying(smoothstep(370, 230, length(cameraPosition.sub(from)))), sd = varying(b.w), lng = varying(b.x);
@@ -869,10 +872,11 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
                 // (not brighter than it needs to be to read as white: the lens blurs what is behind the car, the jets with it, and what is many
                 // times brighter than its surroundings comes out of that as grit)
                 const core = smoothstep(1.0, 0.0, r.div(pow(saturate(s.mul(1.6).oneMinus()), 0.7).mul(0.5).add(0.001))).mul(smoothstep(0.62, 0.12, s));
-                const c = mix(vec3(0.1, 0.36, 1.0), vec3(0.07, 0.2, 0.9), smoothstep(0.1, 0.8, s)).mul(sheath).mul(1.7).add(vec3(0.6, 0.82, 1.0).mul(core).mul(2.5)).mul(smoothstep(0.0, 0.012, uv().y)).mul(smoothstep(1.0, 0.85, abs(x)));
+                const c = mix(vec3(0.1, 0.36, 1.0), vec3(0.07, 0.2, 0.9), smoothstep(0.1, 0.8, s)).mul(sheath).mul(1.7).add(vec3(0.6, 0.82, 1.0).mul(core).mul(3.2)).mul(smoothstep(0.0, 0.012, uv().y)).mul(smoothstep(1.0, 0.85, abs(x)));
                 // and end on: a hot heart, the ring of the bell's mouth, a glow about it
                 const q = length(uv().sub(0.5).mul(2)), glow = vec3(0.7, 0.86, 1.0).mul(exp(q.mul(q).mul(-46))).mul(6).add(vec3(0.1, 0.3, 1.0).mul(exp(q.mul(q).mul(-9)).mul(1.5).add(exp(q.mul(-3.6)).mul(0.35)))).mul(smoothstep(1.0, 0.6, q));
-                return vec4(mix(c, glow, step(5, sd)).mul(gain).mul(away).mul(sin(t.mul(61).add(sd.mul(20))).mul(0.07).add(pant.mul(0.5)).add(0.42)), 1);
+                const shine = mix(c, glow, step(5, sd)).mul(gain).mul(away).mul(sin(t.mul(61).add(sd.mul(20))).mul(0.07).add(pant.mul(0.5)).add(0.42));
+                return vec4(shine, quality.taa ? saturate(shine.b.mul(40)) : float(1));
             })();
             const jet = new THREE.Mesh(jg, jm); jet.frustumCulled = false; jet.renderOrder = 23; jet.name = 'jets'; g.add(jet);
         }
