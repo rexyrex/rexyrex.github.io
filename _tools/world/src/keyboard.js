@@ -3,7 +3,7 @@
 // throws one wall's shadow on the other, and years of dirt lie at the bottom. A key that is struck lights up from there.
 import * as THREE from 'three/webgpu';
 import {
-    Fn, attribute, uniformArray, texture, vec2, vec3, vec4, float, mix, max, min, abs, normalize, dot, exp, length, saturate, normalGeometry, positionWorld, cameraPosition, varying, int,
+    Fn, attribute, uniformArray, texture, vec2, vec3, vec4, float, mix, max, min, abs, normalize, dot, exp, length, saturate, normalGeometry, positionWorld, cameraPosition, varying, int, instanceIndex, positionGeometry, step,
 } from 'three/tsl';
 import { smoothstep } from './tsl.js';
 import { mulberry32, lerp } from './noise.js';
@@ -65,7 +65,7 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
         // (how far each point is above the ground at its own place: the dark, the damp and the soil follow the ground and not the block)
         const off = new Float32Array(b.p.length / 3), v = new THREE.Vector3(); for (let q = 0; q < off.length; q++) { v.fromArray(b.p, q * 3).applyMatrix4(mt); off[q] = v.y - ground(v.x, v.z); }
         stones.add(b, mt, { kp, ka: [gi % COLS, Math.floor(gi / COLS), i, rnd()], wear: b.wear, off });
-        keys.push({ ch: k.ch, at: -1e6, x, y: low, z });
+        keys.push({ ch: k.ch, at: -1e6, x, y: low, z, top: y + H });
         clear.push([x, z, 1.6]);
         // soil has drifted up against some of them and been washed from others
         banks.ring(x, z, boxEdge(w, d, -yaw), { n: long ? 64 : 26, rnd, wide: lerp(0.16, 0.62, rnd()), high: lerp(0.03, 0.2, rnd() ** 1.5) });
@@ -146,6 +146,21 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
 
     group.add(banks.mesh());
 
+    // What a lit letter throws on the grass round its stone and on the stones next to it. It is laid over them as a level
+    // pool at the height of the key's top, and brightens whatever is seen through it by so much of its own colour, so that
+    // each blade of grass and each stone takes the light as it takes the day's
+    const POOL = 4, pool = Array.from({ length: POOL }, () => new THREE.Vector4()), uPool = uniformArray(pool, 'vec4');
+    if (fine) {
+        const g = new THREE.InstancedBufferGeometry(), sq = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2); g.index = sq.index; g.setAttribute('position', sq.attributes.position); g.instanceCount = POOL; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(s.x, ground(s.x, s.z), s.z), 14);
+        const pm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), lamp = uPool.element(int(instanceIndex)), r = length(varying(positionGeometry.xz)), far = varying(lamp.w);
+        pm.blending = THREE.CustomBlending; pm.blendSrc = THREE.DstColorFactor; pm.blendDst = THREE.OneFactor; pm.blendSrcAlpha = THREE.ZeroFactor; pm.blendDstAlpha = THREE.OneFactor; pm.fog = false;
+        pm.positionNode = lamp.xyz.add(vec3(positionGeometry.x, 0, positionGeometry.z).mul(2.7).mul(step(0.02, lamp.w)));
+        // (its own stone has its share already: see above)
+        const fall = r.mul(r).mul(6).add(1).reciprocal().mul(smoothstep(1.0, 0.4, r)).mul(smoothstep(0.2, 0.36, r).mul(0.9).add(0.1));
+        pm.colorNode = vec3(0.1, 1.0, 0.13).mul(fall).mul(far.mul(far.mul(0.35).add(0.65))).mul(2.6); pm.opacityNode = float(1);
+        const mesh = new THREE.Mesh(g, pm); mesh.renderOrder = 1; mesh.name = 'spill'; mesh.userData.footprint = false; group.add(mesh);
+    }
+
     // types a line by itself; real key presses light their stone too. Which stone glows when is worked out from
     // the island's clock alone, so a still taken at a given moment finds the same letters lit
     const LINE = 'REXYREX TYPES IN KOREAN AND ENGLISH ', order = Array.from(LINE, (ch) => keys.findIndex((k) => k.ch === ch)), BEAT = 0.27;
@@ -157,6 +172,8 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
         group.visible = !camera || Math.hypot(camera.position.x - s.x, camera.position.y - top0, camera.position.z - s.z) < 345;
         now = t; for (let i = 0; i < 27; i++) { const k = (t - keys[i].at) * 2.66; glow[i] = k < 0 ? 0 : 1.4 * Math.exp(-k); }
         for (let j = Math.floor(t / BEAT) + 1, n = 0; n < 12; j--, n++) { const d = t - beat(j); if (d < 0) continue; const i = order[((j % order.length) + order.length) % order.length]; if (i >= 0) glow[i] = Math.max(glow[i], Math.min(1, d / 0.03) * Math.exp(-d * 2.66)); }
+        // (the four brightest have a pool each)
+        for (let n = 0, under = 1e9; n < POOL; n++) { let b = -1; for (let i = 0; i < 26; i++) if (glow[i] < under && (b < 0 || glow[i] > glow[b])) b = i; if (b < 0) { pool[n].w = 0; continue; } under = glow[b]; pool[n].set(keys[b].x, keys[b].top + 0.04, keys[b].z, glow[b]); }
     };
     return { group, keys, stands, update, press(ch) { const k = keys.find((v) => v.ch === String(ch).toUpperCase()); if (k) k.at = now; return !!k; } };
 }
