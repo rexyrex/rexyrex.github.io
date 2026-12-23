@@ -251,7 +251,8 @@
     display: inline-flex;
   }
 
-  .site-nav-palette {
+  /* (stronger than the button's own rule, which comes further down) */
+  .site-navbar .site-nav-palette {
     margin-left: auto;
   }
 
