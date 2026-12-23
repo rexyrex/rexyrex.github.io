@@ -89,20 +89,24 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
             const sway = (y) => vec2(x, z).add(vec2(sin(y.mul(0.19).sub(time.mul(0.5)).add(i * 2.1)).mul(0.17).add(sin(y.mul(0.083).sub(time.mul(0.27)).add(i * 1.3)).mul(0.2)).add(y.mul(0.0042)), sin(y.mul(0.155).sub(time.mul(0.39)).add(i * 3.7 + 1)).mul(0.2).add(sin(y.mul(0.071).sub(time.mul(0.21)).add(i * 0.9)).mul(0.2))).mul(y));
             const past = (at) => dot(at.sub(ro.xz), rd.xz).div(flat), y0 = clamp(ro.y.add(rd.y.mul(past(vec2(x, z)))), 0, rim).toConst(), at = sway(y0).toConst(), t = past(at).toConst(), q = ro.add(rd.mul(t)).toConst();
             const wide = y0.mul(0.26).add(r0 * 0.36).toConst(), off = dot(q.xz.sub(at), side).div(wide).toConst();
-            If(abs(off).lessThan(3.4).and(q.y.greaterThan(0)).and(q.y.lessThan(rim * 0.95)).and(t.greaterThan(0)), () => {
+            If(abs(off).lessThan(3.0).and(q.y.greaterThan(0)).and(q.y.lessThan(rim * 0.95)).and(t.greaterThan(0)), () => {
                 // It curls as it goes up: the pattern pushes it to and fro, and tears it. The eddies are as large as the thread is wide
                 // wherever they are, small and quick at its foot, broad and slow further up: they are laid out by the logarithm of its
                 // width. And it has no sides: what bounds it is only where the pattern has pushed it to
                 const up = log(wide.div(r0 * 0.36)).toConst(), n = texture3D(noise, vec3(off.mul(0.07).add(i * 0.37), up.mul(0.31).sub(time.mul(0.016)), i * 0.23 + 0.1), 0).toConst();
-                const m = texture3D(noise, vec3(off.mul(0.17).add(n.a.mul(0.22)), up.mul(0.74).sub(time.mul(0.045)), time.mul(0.006).add(i * 0.61)), 0).toConst(), l = fine ? texture3D(noise, vec3(off.mul(0.42).add(m.a.mul(0.4)), up.mul(1.9).sub(time.mul(0.1)).add(m.r.mul(0.25)), i * 0.47 + 0.3), 0).toConst() : m;
-                const bent = off.add(n.a.sub(0.5).mul(3.4)).add(m.a.sub(0.5).mul(2.0)).add(l.a.sub(0.5).mul(0.7)).toConst(), folds = saturate(abs(m.a.sub(0.5).add(bent.mul(0.1)).add(l.a.sub(0.5).mul(0.35))).mul(-3.6).add(1)).mul(0.6).add(l.r.mul(0.55)).toConst();
-                // (at the source it is wisps, with clear air between them)
-                const torn = smoothstep(mix(0.5, 0.2, smoothstep(0.0, 20.0, q.y)), 0.8, folds).toConst();
-                const veil = exp(bent.mul(bent).mul(-1.5)).mul(torn.mul(1.15).add(smoothstep(4.0, 30.0, q.y).mul(0.1))).mul(smoothstep(3.4, 2.6, abs(off)));
-                crease.addAssign(veil.mul(folds)); all.addAssign(veil);
-                const tau = veil.mul(smoothstep(0.4, 6.0, q.y)).mul(exp(q.y.mul(-2.7 / rim))).mul(smoothstep(rim * 0.9, rim * 0.4, q.y)).mul(i ? k * 1.15 : 0.85).mul(more)
-                    .mul(smoothstep(wide.negate(), wide, t1.sub(t))).mul(smoothstep(0.0, 12.0, t)).toConst();
-                sum.addAssign(vec4(tau, q.mul(tau).yxz));
+                const m = texture3D(noise, vec3(off.mul(0.17).add(n.a.mul(0.22)), up.mul(0.74).sub(time.mul(0.045)), time.mul(0.006).add(i * 0.61)), 0).toConst(), rough = off.add(n.a.sub(0.5).mul(3.4)).add(m.a.sub(0.5).mul(2.0)).toConst();
+                // (most of what is looked through here is clear air: past the edge of the gas nothing more is asked)
+                If(abs(rough).lessThan(2.1), () => {
+                    const l = fine ? texture3D(noise, vec3(off.mul(0.42).add(m.a.mul(0.4)), up.mul(1.9).sub(time.mul(0.1)).add(m.r.mul(0.25)), i * 0.47 + 0.3), 0).toConst() : m;
+                    const bent = rough.add(l.a.sub(0.5).mul(0.7)).toConst(), folds = saturate(abs(m.a.sub(0.5).add(bent.mul(0.1)).add(l.a.sub(0.5).mul(0.35))).mul(-3.6).add(1)).mul(0.6).add(l.r.mul(0.55)).toConst();
+                    // (at the source it is wisps, with clear air between them)
+                    const torn = smoothstep(mix(0.5, 0.2, smoothstep(0.0, 20.0, q.y)), 0.8, folds).toConst();
+                    const veil = max(exp(bent.mul(bent).mul(-1.5)).sub(0.02), 0).mul(torn.mul(1.15).add(smoothstep(4.0, 30.0, q.y).mul(0.1))).mul(smoothstep(3.0, 2.2, abs(off)));
+                    crease.addAssign(veil.mul(folds)); all.addAssign(veil);
+                    const tau = veil.mul(smoothstep(0.4, 6.0, q.y)).mul(exp(q.y.mul(-2.7 / rim))).mul(smoothstep(rim * 0.9, rim * 0.4, q.y)).mul(i ? k * 1.15 : 0.7).mul(more)
+                        .mul(smoothstep(wide.negate(), wide, t1.sub(t))).mul(smoothstep(0.0, 12.0, t)).toConst();
+                    sum.addAssign(vec4(tau, q.mul(tau).yxz));
+                });
             });
         });
         return { gas: vec4(sum.x, sum.yzw.div(max(sum.x, 1e-4))).toConst(), fold: crease.div(all).toConst() };

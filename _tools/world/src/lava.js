@@ -5,8 +5,8 @@
 // small and throws clots of itself into the air. All of it is worked out from the island's clock.
 import * as THREE from 'three/webgpu';
 import {
-    Fn, attribute, texture, vec2, vec3, vec4, float, mix, max, min, abs, normalize, dot, cross, sin, cos, exp, length, floor, fract, select, step, int, dFdx, dFdy, lights, property, normalWorld,
-    positionGeometry, positionWorld, cameraPosition, cameraViewMatrix, uv, saturate, varying,
+    Fn, If, attribute, texture, vec2, vec3, vec4, float, mix, max, min, abs, normalize, dot, cross, sin, cos, exp, length, floor, fract, select, step, int, dFdx, dFdy, lights, property, normalWorld,
+    positionGeometry, positionWorld, cameraPosition, uv, saturate, varying,
 } from 'three/tsl';
 import { smoothstep, time } from './tsl.js';
 import { mulberry32, lerp } from './noise.js';
@@ -49,9 +49,13 @@ const plates = (at, rate, torn, thin, slack) => {
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
         const g = mine.add(vec2(i, j)).toVar(), o = spot(g).toVar(), a = o.sub(way).toVar(), l = dot(a, a).toVar(), d = select(l.greaterThan(1e-5), dot(o.add(way).mul(0.5), a.div(l.max(1e-5).sqrt())), 9).toVar();
         edge.assign(min(edge, d));
-        const pair = hash2(id.add(c).add(g)).x, open = smoothstep(0, 0.45, pair.sub(mix(0.8, 0.02, torn)).add(slack)).toVar(), m = d.max(0).mul(CELL).toVar();
-        hot.assign(max(hot, exp(m.div(mix(0.05, 0.6, open.mul(open)).mul(thin)).mul(-1.15)).mul(mix(0.47, 1.0, smoothstep(0.0, 0.6, open)))));
-        warm.assign(max(warm, exp(m.mul(-0.95)).mul(open)));
+        const m = d.max(0).mul(CELL).toVar();
+        // (a seam shines a few strides and no further: of the far ones nothing needs to be known)
+        If(m.lessThan(4.5), () => {
+            const pair = hash2(id.add(c).add(g)).x, open = smoothstep(0, 0.45, pair.sub(mix(0.8, 0.02, torn)).add(slack)).toVar();
+            hot.assign(max(hot, exp(m.div(mix(0.05, 0.6, open.mul(open)).mul(thin)).mul(-1.15)).mul(mix(0.47, 1.0, smoothstep(0.0, 0.6, open)))));
+            warm.assign(max(warm, exp(m.mul(-0.95)).sub(0.014).mul(open)));
+        });
     }
     const u = way.x.mul(LONG), v = way.y.mul(BROAD), home = id.add(0.5).mul(vec2(LONG, BROAD));
     const back = (x, y) => vec2(x.mul(FLOW[0]).sub(y.mul(FLOW[1])), x.mul(FLOW[1]).add(y.mul(FLOW[0])));
@@ -267,6 +271,6 @@ export function createLava({ island, terrain, quality, surf, noiseTex, uActivity
     if (fine) group.add(createSparks({ count: quality.post >= 2 ? 560 : 180, origin: [X, y + 0.4, Z], radius: 44, height: 58, life: 8, size: 0.13, spread: 5.5, drift: [9, 3.5], gain: 7, amount: uActivity.mul(0.8).add(0.2), seed: 11 }));
     // it reddens the walls for a good many metres up, less the higher
     const lamp = new THREE.PointLight(0xff6a1e, 0, 78, 2); lamp.position.set(X, y + 3, Z); group.add(lamp);
-    const update = (t) => { lamp.intensity = (12500 + 1200 * Math.sin(t * 0.6)) * (0.6 + 0.4 * uActivity.value); };
+    const update = (t) => { lamp.intensity = (8800 + 900 * Math.sin(t * 0.6)) * (0.6 + 0.4 * uActivity.value); };
     return { group, update, at: { x: X, y, z: Z } };
 }
