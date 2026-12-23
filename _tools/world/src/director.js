@@ -9,12 +9,12 @@ import { clamp, lerp, smootherstep, smoothstep } from './noise.js';
 export function createDirector({ camera, places, island, onStop = () => {} }) {
     const N = places.length;
     const pos = new THREE.Vector3(), look = new THREE.Vector3();
-    const A = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 40 }, B = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 40 };
+    const A = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 40, tall: 86 }, B = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 40, tall: 86 };
     let sTarget = 0, s = 0, flight = null, stop = 0, motion = 1, aspect = 1.6, frameY = 0.5, frameWant = 0.5;
     // (an upright screen sees a narrower slice of each place: some places turn the lens a little for it)
-    const poseOf = (i, out) => { const p = places[clamp(i, 0, N - 1)], k = clamp((1.25 - aspect) / 0.5, 0, 1), a = p.look, b = p.lookTall || a, c = p.cam, e = p.camTall || c; out.pos.set(lerp(c[0], e[0], k), lerp(c[1], e[1], k), lerp(c[2], e[2], k)); out.look.set(lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)); out.fov = p.fov; return out; };
+    const poseOf = (i, out) => { const p = places[clamp(i, 0, N - 1)], k = clamp((1.25 - aspect) / 0.5, 0, 1), a = p.look, b = p.lookTall || a, c = p.cam, e = p.camTall || c; out.pos.set(lerp(c[0], e[0], k), lerp(c[1], e[1], k), lerp(c[2], e[2], k)); out.look.set(lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)); out.fov = p.fov; out.tall = p.tallFov; return out; };
     let pointerX = 0, pointerY = 0, px = 0, py = 0;
-    const out = { fov: 40 };
+    const out = { fov: 40, tall: 86 };
 
     // Between two views: u in 0..1. The camera rises and crosses, and on its way it looks out over the island rather
     // than from one subject straight to the next: turned from the one heading to the other, and level enough that the
@@ -41,6 +41,7 @@ export function createDirector({ camera, places, island, onStop = () => {} }) {
             look.set(pos.x + Math.sin(yaw) * Math.cos(pitch) * far, pos.y + Math.sin(pitch) * far, pos.z + Math.cos(yaw) * Math.cos(pitch) * far);
         }
         out.fov = lerp(a.fov, b.fov, e) + 5 * mid * Math.min(1, d / 300);
+        out.tall = lerp(a.tall, b.tall, e);
     };
 
     const api = {
@@ -51,7 +52,7 @@ export function createDirector({ camera, places, island, onStop = () => {} }) {
         // glide to a stop; the page moves its scroll position there at the same moment
         flyTo(i) {
             i = clamp(i, 0, N - 1);
-            A.pos.copy(camera.position); A.look.copy(look); A.fov = out.fov;
+            A.pos.copy(camera.position); A.look.copy(look); A.fov = out.fov; A.tall = out.tall;
             poseOf(i, B);
             const d = A.pos.distanceTo(B.pos);
             if (d < 1) { api.jumpTo(i); return 0; }
@@ -100,7 +101,7 @@ export function createDirector({ camera, places, island, onStop = () => {} }) {
             camera.position.copy(pos);
             // keep the horizontal view on narrow screens by opening the lens
             const hf = 2 * Math.atan(Math.tan((out.fov * Math.PI) / 360) * 1.6);
-            const vf = aspect >= 1.6 ? out.fov : clamp((2 * Math.atan(Math.tan(hf / 2) / Math.max(aspect, 0.42)) * 180) / Math.PI, out.fov, aspect < 1 ? 86 : 74);
+            const vf = aspect >= 1.6 ? out.fov : clamp((2 * Math.atan(Math.tan(hf / 2) / Math.max(aspect, 0.42)) * 180) / Math.PI, out.fov, aspect < 1 ? out.tall : 74);
             if (Math.abs(camera.fov - vf) > 0.01) { camera.fov = vf; camera.updateProjectionMatrix(); }
             // Tip the lens down until the subject sits where the page has room for it. This is the last thing
             // done and it is kept out of `look`, so it is the same in a flight as at rest: nothing snaps when

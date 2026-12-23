@@ -165,6 +165,8 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const push = (i) => { const st = stones[i]; if (st.state !== 0) return; st.state = 1; st.w = 1.5; };
         const thud = (st) => { for (let k = 0; k < 12; k++) { const d = lerp(1.2, 3.0, rnd()), l = (rnd() - 0.5) * 1.6; dust.spawn(st.x + st.ox * d - st.oz * l, st.y + BURY + 0.2, st.z + st.oz * d + st.ox * l, st.ox * lerp(0.4, 1.6, rnd()) - st.oz * l * 0.5, lerp(0.3, 1.0, rnd()), st.oz * lerp(0.4, 1.6, rnd()) + st.ox * l * 0.5, lerp(0.7, 1.2, rnd())); } };
         const order = stones.map((q) => q.i); for (let i = order.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; const t = order[i]; order[i] = order[j]; order[j] = t; }
+        // (the ones it is seen from the side at come first, the ones it has to turn its back for last)
+        { const side = (i) => { const q = stones[i]; return Math.abs(Math.cos(Math.atan2(q.z - s.z, q.x - s.x) - toCam)) * 3 | 0; }; order.sort((a, b) => side(a) - side(b)); }
         const run = (t, dt) => {
             for (const st of stones) {
                 let moved = false;
