@@ -413,11 +413,13 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
             const up = Math.max(cy - cell.hi - 60, 0) * 0.8, dc = Math.max(0, Math.hypot(cell.x - cx, cell.z - cz) - CELL * 0.75) + up; if (dc > Math.max(CLASS.tree.to[1] * 1.12, casting) + 40) continue;
             for (const [id, o0, n] of cell.has) {
                 const k = all[id]; if (k.cls.still) continue;
-                const T = k.cls.to, end = T[T.length - 1] * 1.09, D = k.data, H = k.plant.h, R = Math.max(k.plant.r, H * 0.5), sh = k.shade.length;
+                const T = k.cls.to, end = T[T.length - 1] * 1.1, D = k.data, H = k.plant.h, R = Math.max(k.plant.r, H * 0.5), sh = k.shade.length;
                 if (dc > (sh && k.cls.far ? Math.max(end, casting) : end)) continue;
                 for (let i = o0; i < o0 + n; i++) {
                     const o = i * 8, x = D[o], y = D[o + 1], z = D[o + 2], s = D[o + 3], d = Math.hypot(x - cx, z - cz) + Math.max(cy - y - 60, 0) * 0.8, h = H * s, r = R * s + 0.6;
-                    if (d < end && inView(x, y + h * 0.5, z, r)) for (let l = 0; l < T.length; l++) if (d < T[l] * 1.09 && (!l || d > T[l - 1] * 0.91)) put(k.lods[l], D, o);
+                    // (at its own distance, as `reach` has it: only the few that are caught between two weights are drawn as both)
+                    const q = D[o + 7] * 13.7, e = d * ((q - Math.floor(q)) * 0.12 + 0.94);
+                    if (d < end && inView(x, y + h * 0.5, z, r)) for (let l = 0; l < T.length; l++) if (e < T[l] * 1.03 && (!l || e > T[l - 1] * 0.97)) put(k.lods[l], D, o);
                     if (!sh) continue;
                     // its shadow lies along the ground, down the sun: is any of that, or any of the plant, in what this map covers?
                     const run = h * RUN;
