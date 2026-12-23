@@ -225,33 +225,44 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
     const uFogBase = uniform(0.000034);      // the air itself, per metre
     const uFogLow = uniform(0.00042);        // the mist, at sea level
     const uFogHeight = uniform(62.0);
-    const TINT = vec3(0.5, 0.95, 1.95);      // how unevenly the air takes the three colours
+    const uFogVeil = uniform(0.23);          // and the sea air a few hundred metres deep, damp and full of salt, that makes a mountain a mountain
+    const TINT = vec3(0.5, 0.95, 1.95), SALT = vec3(0.84, 1.0, 1.2);      // how unevenly the air takes the three colours; salt takes them nearly alike
     const airTau = (from, to) => {
         const v = to.sub(from), d = length(v), dy = v.y, a = from.y.div(uFogHeight).negate(), b = to.y.div(uFogHeight).negate();
         // integral of exp(-y/H) along the ray
         const slab = select(abs(dy).greaterThan(0.01), exp(a).sub(exp(b)).mul(uFogHeight).div(dy), exp(a)).mul(d);
         // `salt` changes nothing visible; a different value makes every shader text new, which is how a
         // cold shader cache is reproduced when measuring load times (?salt=n)
-        return { thin: d.mul(uFogBase).mul(uHaze), mist: max(slab, 0.0).mul(uFogLow).mul(uHaze).add(float(salt * 1e-9).mul(1e-9)) };
+        // The sea air hardly shows across a clearing and plainly shows across the island: near by it grows as the square of
+        // the distance, and past a kilometre no more is added than the two above add. (From the clouds one looks down
+        // through it the short way, and at a picture that should be clear.)
+        const deep = d.mul(exp(from.y.add(to.y).mul(-0.5 / 430))).div(470).toConst();
+        const veil = float(1).sub(exp(deep.mul(deep).negate())).mul(uFogVeil).mul(smoothstep(1500.0, 500.0, from.y).mul(0.75).add(0.25));
+        return { thin: d.mul(uFogBase).mul(uHaze), veil: veil.mul(uHaze), mist: max(slab, 0.0).mul(uFogLow).mul(uHaze).add(float(salt * 1e-9).mul(1e-9)) };
     };
-    const airColor = (dir) => {
+    // `far`: 0 for what is near, 1 for what the air has all but hidden. What it is hidden by at the very last is the sky it
+    // stands against: a horizon is where the two are the same.
+    const airColor = (dir, far = float(0)) => {
         // (straight down there is no bearing to take the colour from, and it must not matter which way it is lost: it turns
         // to the sky square to the sun as the eye turns down)
         const r = max(length(dir.xz), 1e-4), fall = max(dir.y.negate(), 0), h = mix(dir.xz.div(r), vec2(sunAz.y.negate(), sunAz.x), smoothstep(0.5, 0.98, fall)).mul(select(dir.y.greaterThan(0), r, 1)).toConst(), up = max(dir.y, 0), mu = dot(dir, uSunDir);
+        const low = skyLookup(normalize(vec3(h.x, up.add(mix(0.16, 0.012, far)).add(fall.mul(0.2)), h.y))).toConst();
         return {
             thin: skyLookup(normalize(vec3(h.x, up.mul(0.35).add(0.045).add(fall.mul(0.3)), h.y))).mul(0.9),
-            mist: skyLookup(normalize(vec3(h.x, up.add(0.16).add(fall.mul(0.2)), h.y))).mul(0.8).add(uSunColor.mul(hg(mu, float(0.62))).mul(0.075)),
+            // (mist is drops of water: white, whatever sky lights it, and only as blue as the whole of that sky together)
+            mist: mix(vec3(dot(low, vec3(0.3, 0.5, 0.2))).mul(vec3(1.0, 1.02, 1.04)), low, far.mul(0.55).add(0.45)).mul(mix(0.8, 1.0, far)).add(uSunColor.mul(hg(mu, float(0.62))).mul(mix(0.075, 0.02, far))),
         };
     };
+    const farOf = (tau) => smoothstep(0.5, 2.6, tau.mist.add(tau.thin).add(tau.veil));
     // what a colour at `to` looks like from `from`
     const throughAir = (c, from, to) => {
-        const tau = airTau(from, to), air = airColor(normalize(to.sub(from))), T = exp(TINT.mul(tau.thin).negate()), M = exp(tau.mist.negate());
+        const tau = airTau(from, to), air = airColor(normalize(to.sub(from)), farOf(tau).toConst()), T = exp(TINT.mul(tau.thin).add(SALT.mul(tau.veil)).negate()), M = exp(tau.mist.negate());
         return mix(air.mist, mix(air.thin, c, T), M);
     };
     // and back: what a thing looks like without the air in front of it. (For what is seen through the water, or in it: that
     // was drawn with its haze already, and the water's own is still to come.) Returns a function of the colour.
     const airTaken = (from, to) => {
-        const tau = airTau(from, to), air = airColor(normalize(to.sub(from))), T = exp(TINT.mul(tau.thin).negate()).toConst(), M = exp(tau.mist.negate()).toConst();
+        const tau = airTau(from, to), air = airColor(normalize(to.sub(from)), farOf(tau).toConst()), T = exp(TINT.mul(tau.thin).add(SALT.mul(tau.veil)).negate()).toConst(), M = exp(tau.mist.negate()).toConst();
         const own = air.mist.mul(M.oneMinus()).add(air.thin.mul(T.oneMinus()).mul(M)).toConst(), k = max(T.mul(M), 0.06).toConst();
         return (c) => max(c.sub(own), 0).div(k);
     };
@@ -299,7 +310,7 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
 
     return {
         model, table, field, clouds, env, dome, fogNode, skyLookup, skyMirror, hg, cloudShadow, cloudShadowAir, throughAir, airTaken, airTau, airColor, update,
-        uSunDir, uSunColor, uCloudShade, uHaze, uFogBase, uFogLow, uFogHeight,
+        uSunDir, uSunColor, uCloudShade, uHaze, uFogBase, uFogLow, uFogHeight, uFogVeil,
         sunColor: new THREE.Color(model.sun[0], model.sun[1], model.sun[2]),
     };
 }
