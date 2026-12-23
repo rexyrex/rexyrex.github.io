@@ -278,7 +278,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     deal(2004);
     for (const [cx, cz, a, r, s] of rim) for (let k = 0; k < 7; k++) {
         const b = a + (rnd() - 0.5) * 2.6 * s / r, q = r + s * (0.55 + 0.7 * rnd());
-        put(cx + Math.cos(b) * q, cz + Math.sin(b) * q, broken(0.08, 0.34) * Math.min(1, 0.5 + s * 0.5), FRESH, { anywhere: true, sink: 0.4, tumble: 0.8 });
+        put(cx + Math.cos(b) * q, cz + Math.sin(b) * q, broken(0.08, 0.34) * Math.min(1, 0.5 + s * 0.5), FRESH, { anywhere: true, sink: 0.56, tumble: 0.6 });
     }
 
     // On the slopes of the canyon across from its stop, what the walls above have let go of

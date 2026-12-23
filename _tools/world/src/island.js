@@ -407,15 +407,16 @@ export function createIsland(N = 1024) {
         for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const o = j * W + i, q = (j + j0) * N + i + i0; if (k[o] > 0) height[q] = lerp(height[q], benched(H[o]), k[o]); }
     };
 
-    // Off the coast sand lies against whatever stands on the sea's bed, and falls away from the brow of a reef or a bar no steeper
-    // than moving water leaves it. (Whoever looks down on the sea at a low angle does not see behind a steeper brow, and
-    // the colour of the water would change along a line there.) The stacks go down as steep as they come up.
+    // Round the sea stacks sand lies against the reefs and bars, and falls away from their brows no steeper than moving water
+    // leaves it. (From the cliff above one looks down on that sea at a low angle and does not see behind a steeper brow: the
+    // colour of the water would change along a line there.) The stacks themselves go down as steep as they come up.
     const silt = () => {
         const falls = new Float32Array(N * N), side = cell * Math.SQRT2;
         for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
             const o = j * N + i, x = i * cell - half, z = j * cell - half; if (height[o] > -1 || x * x + z * z < 560 * 560) continue;
+            const seen = smoothstep(460, 300, Math.hypot(x - SITES.balloons.x, z - SITES.balloons.z)); if (seen <= 0) continue;
             let near = 1e9; for (const [sx, sz, r] of STACKS) near = Math.min(near, Math.hypot(x - sx, z - sz) - r);
-            falls[o] = lerp(1.1, 0.17 + 0.07 * perlin2(x / 23, z / 23), smoothstep(8, 40, near));
+            falls[o] = lerp(1.1, 0.18 + 0.1 * perlin2(x / 23, z / 23), smoothstep(8, 40, near) * seen);
         }
         const from = (o, q, d) => { const v = Math.min(height[q], -1) - falls[o] * d; if (v > height[o]) height[o] = v; };
         for (let pass = 0; pass < 2; pass++) {
