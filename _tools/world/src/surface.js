@@ -364,7 +364,12 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             // rubble: a picture of rock laid down such a slope is a picture of rock laid down a slope.)
             const outside = isLava.mul(smoothstep(80.0, 100.0, vDist)).toConst();
             const line = (cliff ? mix(0.44, 0.24, smoothstep(0.31, 0.44, hill)).sub(smoothstep(0.36, 0.5, hill).mul(mix(0.16, 0.24, slab))).add(wn.b.sub(0.5).mul(0.3).mul(tread)).mul(out).add(float(1).sub(out).mul(0.44)) : float(0.44)).sub(sheer.mul(0.6)).add(float(1).sub(carved).mul(flows).mul(0.75)).sub(float(1).sub(carved).mul(outside).mul(ns.b.sub(0.5).mul(0.3).add(0.08)));
-            stone.assign(smoothstep(-0.06, 0.06, float(1).sub(calm).sub(line).add(rh.sub(0.5).mul(0.2)).sub(hgt.sub(0.5).mul(0.1)).add(strata.mul(0.03)).add(nm.g.sub(0.5).mul(0.08))));
+            // (Turf does not stop at a line: it hangs over the edge here and has fallen from it there, and the stone under it is
+            // in its shade and stained by what runs out of it.)
+            const turfy = green.mul(float(1).sub(tread.mul(0.5))).mul(smoothstep(6.0, 10.0, h)).toConst();
+            const brink = float(1).sub(calm).sub(line).add(rh.sub(0.5).mul(0.2)).sub(hgt.sub(0.5).mul(0.1)).add(strata.mul(0.03)).add(nm.g.sub(0.5).mul(0.08)).sub(nf.r.mul(0.6).add(nf.g.mul(0.4)).sub(0.42).mul(0.42).mul(turfy)).toConst();
+            stone.assign(smoothstep(-0.06, 0.06, brink));
+            rc.mulAssign(mix(vec3(1.0), vec3(0.4, 0.37, 0.31), smoothstep(0.2, 0.04, brink).mul(turfy).mul(0.8)));
             const T3 = mix(vec3(T.x, 0.0, T.y), vec3(1.0, 0.0, 0.0), tread), U3 = mix(vec3(0.0, 1.0, 0.0), vec3(0.0, 0.0, -1.0), tread).sub(n0.mul(n0.y.mul(float(1).sub(tread))));
             const rn = normalize(n0.add(T3.mul(rs.x)).add(U3.mul(rs.y)));
             col.assign(mix(col, rc, stone)); rough.assign(mix(rough, rr, stone)); ao.assign(mix(ao, ra, stone)); hgt.assign(mix(hgt, rh, stone));
