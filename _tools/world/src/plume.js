@@ -90,7 +90,7 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
         const through = float(1).toVar(), t = t0.add(shake.mul(9)).toVar(), weight = float(0).toVar(), here = vec3(0).toVar(), fold = float(0).toVar(), reach = float(0).toVar();
         Loop(N, () => {
             If(t.greaterThan(t1).or(through.lessThan(0.03)), () => { Break(); });
-            const p = ro.add(rd.mul(t)).toConst(), dense = float(0).toVar(), crease = float(0.7).toVar(), step = max(t.mul(0.0035), quality.post >= 2 ? 8 : 12).toVar();
+            const p = ro.add(rd.mul(t)).toConst(), dense = float(0).toVar(), crease = float(0.7).toVar(), step = max(t.mul(0.0035), quality.post >= 2 ? 11 : 14).toVar();
             If(p.y.lessThan(rim * 0.85), () => {
                 // down in the crater there is only the thin gas, and nothing at all beside it
                 If(dot(p.xz, p.xz).lessThan(IN * IN), () => { dense.assign(wisps(p).mul(thin)); });
@@ -107,7 +107,8 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
         If(weight.greaterThan(1e-4), () => {
             here.divAssign(weight); fold.divAssign(weight); reach.divAssign(weight);
             const tau = float(0).toVar(); let d = 0, w = quality.post >= 2 ? 8 : 11;
-            for (let k = 0; k < TO_SUN; k++) { tau.addAssign(inside(here.add(sun.mul(d + w * 0.5)), fine && k < 2).body.mul(w)); d += w; w *= quality.post >= 2 ? 2.1 : 3; }
+            // (the gas in the crater has nothing but the crater between it and the sun: see below)
+            If(here.y.greaterThan(rim * 0.7), () => { for (let k = 0; k < TO_SUN; k++) { tau.addAssign(inside(here.add(sun.mul(d + w * 0.5)), fine && k < 2).body.mul(w)); d += w; w *= quality.post >= 2 ? 2.1 : 3; } });
             tau.mulAssign(thick);
             const mu = dot(dir, uSunDir), y = here.y.toConst();
             // (the crater's own wall keeps the sun off what is still down in it)

@@ -158,7 +158,7 @@ export function createWater({ terrain, atmosphere, quality }) {
         // small ones riding on them: they hardly show as slopes of their own, and what they were counts as roughness instead.
         const aloft = smoothstep(0.25, 1.3, across).mul(0.62).toConst();
         const A = vec4(0).toVar();
-        If(open.greaterThan(0.003), () => { A.assign(read(0, xz, 0, 1).mul(0.8).add(read(0, xz, 37, 1.7).mul(0.6))); });
+        If(open.greaterThan(0.003), () => { A.assign(pair(0, xz, 37, 1.7)); });
         const B = pair(1, xz, -51, 1.31).toConst(), D = pair(2, xz, 23, 1.6).toConst();
         const bunch = A.w.mul(kA).add(B.w.mul(kB)).toConst();
         // (a crest is narrower than a trough: where the surface is bunched up it is also steeper)
@@ -198,7 +198,7 @@ export function createWater({ terrain, atmosphere, quality }) {
             };
             const sum = wave(uRipple.xy, 0, (l) => smoothstep(2.6, 5.0, l).mul(exp(l.mul(-1 / 17)))).toVar();
             const co = uRipple.w.cos().toConst(), si = uRipple.w.sin().toConst();
-            for (const [x, z, much, r0] of RING.stones) {
+            for (const [x, z, much, r0] of fine ? RING.stones : RING.stones.slice(0, 2)) {
                 const at = uRipple.xy.add(vec2(co.mul(x).add(si.mul(z)), co.mul(z).sub(si.mul(x))));
                 sum.addAssign(wave(at, Math.hypot(x, z), (l) => smoothstep(r0 * 0.6, r0 * 1.5, l).mul(exp(l.mul(-1 / 5))).mul(much)));
             }
@@ -227,7 +227,7 @@ export function createWater({ terrain, atmosphere, quality }) {
         const banks = vec3(0.030, 0.042, 0.018).mul(irrSky.add(uSunColor.mul(0.25))).mul(0.32);
         sky.assign(mix(sky, banks, open.oneMinus().mul(smoothstep(0.26, 0.07, up.y)).mul(0.94)));
         // (small machines do it for the lake alone, which is small and still, and seen from close by)
-        if (Q.mirror) If(cameraPosition.y.lessThan(fine ? 260 : 40).and(dist.lessThan(fine ? 1400 : 260)).and(fres.greaterThan(fine ? 0.025 : 0.05)).and(open.lessThan(fine ? 2 : 0.5)), () => {
+        if (Q.mirror) If(cameraPosition.y.lessThan(fine ? 260 : 40).and(dist.lessThan(fine ? 1400 : 260)).and(fres.greaterThan(fine ? 0.025 : 0.1)).and(open.lessThan(fine ? 2 : 0.5)), () => {
             // (what is left of the roughness is dealt out one facet a frame: over a few frames the image is drawn out
             // toward the eye, as reflections in ruffled water are)
             const g = quality.taa ? grain().toConst() : float(0.5), g2 = fract(g.mul(17.31).add(0.27));
@@ -290,14 +290,14 @@ export function createWater({ terrain, atmosphere, quality }) {
             // is narrower than the map of the ground can draw it: there the ground is asked a few metres to one side or the
             // other, as the foam happens to lie, and the band is made as wide as the eye can still tell.
             const wash = float(0).toVar();
-            If(min(film, depth).lessThan(16), () => {
+            If(min(film, depth).lessThan(9), () => {
                 const far = smoothstep(60.0, 220.0, dist).toConst(), brim = float(film).toVar(), more = float(1).toVar(), alive = float(1).toVar();
                 If(far.greaterThan(0), () => {
                     const rag = vec2(web.b.add(web.r).sub(1.0), wide.r.add(wide.b).sub(1.0)).mul(far).mul(across.mul(5).add(11));
                     // (and no shore is white all along: here it breaks, there it only laps, and which is which moves with the sets)
                     alive.assign(smoothstep(0.3, 0.66, texture(foam.tex, xz.div(290).add(vec2(t.mul(0.004), 0.13))).level(0).b).mul(0.65).add(0.35));
                     brim.assign(mix(film, max(P.y.sub(terrain.gridHeight(xz.add(rag))), 0).add(film.mul(0.25)), far));
-                    more.addAssign(far.mul(across.mul(1.5).add(0.8).add(min(steep, 2.0).mul(1.6))).mul(alive));
+                    more.addAssign(min(far.mul(across.mul(1.5).add(0.8).add(min(steep, 2.0).mul(1.6))).mul(alive), 2.7));
                 });
                 wash.assign(smoothstep(more.mul(0.7), 0.03, brim).mul(0.34).add(smoothstep(more.mul(2.4), 0.2, brim).mul(0.17).mul(far.mul(0.7).add(1))).mul(mix(1.0, alive, far)).mul(open).mul(smoothstep(18.0, 3.0, s.off).mul(0.2).add(1)).mul(sin(t.mul(0.92).add(s.lag.mul(6.3))).mul(0.16).add(0.84)));
             });
@@ -312,8 +312,10 @@ export function createWater({ terrain, atmosphere, quality }) {
 
         // Low over the sea the air is full of its spray, and from the beach the last mile of water is squeezed into a hair's
         // breadth: there it goes over into the sky it ends against, not along a ruled line.
-        const brink = exp(max(V.y, 0).mul(-1 / 0.011)).mul(smoothstep(120.0, 1100.0, dist)).mul(open).mul(0.52);
-        col.assign(mix(col, skyLookup(normalize(vec3(V.x.negate(), 0.012, V.z.negate()))), brink));
+        If(V.y.lessThan(0.06), () => {
+            const brink = exp(max(V.y, 0).mul(-1 / 0.011)).mul(smoothstep(120.0, 1100.0, dist)).mul(open).mul(0.52);
+            col.assign(mix(col, skyLookup(normalize(vec3(V.x.negate(), 0.012, V.z.negate()))), brink));
+        });
 
         // no hard line where water meets land
         return vec4(mix(under, col, smoothstep(0.0, 0.07, film.add(depth.mul(0.12)))), 1.0);
