@@ -273,7 +273,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
                 const k = T.on.mul(begun).toConst();
                 {
                     const tone = coat.r.mul(0.3).add(nf.g.mul(0.45)).add(nm.g.mul(0.25)).toConst(), straw = saturate(smoothstep(0.44, 0.68, nm.a.mul(0.6).add(nb.g.mul(0.2)).add(coat.g.mul(0.2))).add(arid.mul(0.5))).mul(float(1).sub(max(wood, sedge))).toConst();
-                    const blades = mix(mix(vec3(0.03, 0.058, 0.01), vec3(0.082, 0.118, 0.022), smoothstep(0.34, 0.64, tone)), mix(vec3(0.085, 0.078, 0.028), vec3(0.17, 0.142, 0.06), smoothstep(0.34, 0.64, tone)), straw.mul(0.75)).toVar();
+                    const blades = mix(mix(vec3(0.03, 0.058, 0.01), vec3(0.082, 0.118, 0.022), smoothstep(0.34, 0.64, tone)), mix(vec3(0.085, 0.078, 0.028), vec3(0.17, 0.142, 0.06), smoothstep(0.34, 0.64, tone)), straw.mul(mix(0.75, 0.4, smoothstep(300.0, 900.0, dist)))).toVar();
                     blades.assign(mix(blades, mix(vec3(0.03, 0.04, 0.012), vec3(0.066, 0.068, 0.024), smoothstep(0.34, 0.64, tone)), max(wood, sedge)));
                     const shape = clamp(lit.mul(0.9).add(1.0), 0.7, 1.3).mul(mix(0.6, 1.36, smoothstep(0.38, 0.62, nf.g.mul(0.5).add(nf.a.mul(0.5))))).toConst();
                     col.mulAssign(mix(1.0, shape.mul(mix(0.75, 1.2, tone)), begun.mul(0.8)));
@@ -477,6 +477,27 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         });
         if (cliff) { const open = mix(1.0, cliff.cavity, carved).toConst(); ao.mulAssign(open); col.mulAssign(mix(0.6, 1.0, open)); }
 
+        // Dry sand is never smooth: the wind has drawn it up in ripples a hand apart, in fields that run out into one another,
+        // and left the coarse dark grains between them; and on it lie bits of shell.
+        If(beach.mul(sandy).greaterThan(0.1).and(dist.lessThan(70.0)), () => {
+            const pace = length(Dx).max(length(Dy)).toConst(), wide = 0.125, blown = xz.add(texture(noiseTex, xz.div(11.0)).level(4.0).rg.sub(0.5).mul(0.9)).add(texture(noiseTex, xz.div(3.1)).level(3.0).rg.sub(0.5).mul(0.17)).toConst();
+            const u = dot(blown, vec2(0.86, 0.51)).mul(6.2832).div(wide).toConst(), lies = u.add(sin(u).mul(0.45)).toConst();
+            const field = smoothstep(0.42, 0.66, ns.a.mul(0.45).add(nm.g.mul(0.35)).add(nf.b.mul(0.2))).mul(smoothstep(1.7, 2.4, h.add(ns.r.sub(0.5)))).mul(beach.mul(sandy)).mul(float(1).sub(trail)).mul(smoothstep(0.42, 0.16, pace.div(wide))).toConst();
+            // (no crest runs far before it dies out or meets the next)
+            const runs = smoothstep(0.34, 0.6, texture(noiseTex, vec2(floor(u.div(6.2832).add(0.25)).mul(0.137), dot(xz, vec2(-0.51, 0.86)).div(4.3))).level(2.0).g).mul(0.75).add(0.25).toConst();
+            const slant = cos(lies).mul(cos(u).mul(0.45).add(1.0)).mul(runs).mul(0.13).toConst();
+            n.assign(normalize(n.sub(vec3(0.86, 0.0, 0.51).mul(slant.mul(field)))));
+            col.mulAssign(mix(vec3(1.0), mix(vec3(0.78, 0.76, 0.74), vec3(1.06), smoothstep(-0.9, 0.3, sin(lies))), field.mul(runs).mul(0.55)));
+            if (sunDir) {
+                const T = standing({ at: xz, way: P.sub(cameraPosition).div(dist).toConst(), lean: vec2(n0.x, n0.z).div(max(n0.y, 0.2)).negate().toConst(), sun: sunDir, px: pace.mul(0.6).toConst(), rag: nf.rg.sub(0.5).mul(2.0).toConst(), layers: [
+                    { side: 0.31, r: [0.02, 0.055], tall: 0.5, turned: 0.6, many: smoothstep(0.4, 0.7, ns.b.mul(0.5).add(nm.r.mul(0.5))).mul(0.4).add(0.05), ragged: 0.5, blades: 5 },
+                    ...(FULL ? [{ side: 0.83, r: [0.016, 0.045], tall: 0.55, turned: 1.9, many: smoothstep(0.35, 0.65, ns.b).mul(0.3).add(0.06), ragged: 0.4, blades: 6 }] : []),
+                ] });
+                const k = T.on.mul(beach.mul(sandy)).toConst(), shell = mix(mix(vec3(0.62, 0.57, 0.5), vec3(0.5, 0.36, 0.27), step(0.6, T.id)), vec3(0.09, 0.08, 0.075), step(0.8, T.id));
+                col.assign(mix(col, shell, k)); n.assign(normalize(mix(n, T.n, k.mul(0.8)))); rough.assign(mix(rough, 0.55, k)); shade0.mulAssign(mix(1.0, T.shade, beach.mul(sandy).mul(0.8)));
+            }
+        });
+
         // ---- water ---------------------------------------------------------------------------------------
         const loose = float(1).sub(stone).toConst();
         const tide = h.add(nm.r.sub(0.5).mul(0.5)).add(ns.g.sub(0.5).mul(0.12)).sub(hgt.sub(0.5).mul(0.08)).toConst();
@@ -487,8 +508,12 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         // the line the last tide left: shreds of weed and bits of wood, not a stain
         const line = beach.mul(smoothstep(0.13, 0.02, abs(h.sub(1.85).add(nm.r.sub(0.5).mul(0.9)).add(ns.g.sub(0.5).mul(0.35))))).mul(smoothstep(0.42, 0.6, ns.r)).mul(loose).toConst();
         If(line.greaterThan(0.01), () => {
-            const shred = smoothstep(0.05, 0.13, noise(xz.add(noise(xz, 1.3).rg.mul(0.5)), 0.83).b.mul(0.55).add(noise(xz.yx, 0.31).g.mul(0.45)).sub(mix(0.68, 0.47, line))).toConst();
-            col.assign(mix(col, vec3(0.05, 0.036, 0.022), shred.mul(0.85)));
+            // (it lies on the sand and is as thick as a finger: lit along one side, and the sand along the other is in its shade)
+            const heap = (at) => noise(at.add(noise(at, 1.3).rg.mul(0.5)), 0.83).b.mul(0.55).add(noise(at.yx, 0.31).g.mul(0.45)).sub(mix(0.68, 0.47, line));
+            const here = heap(xz).toConst(), sunward = sunDir ? heap(xz.add(vec2(sunDir.x, sunDir.z).mul(0.03))).toConst() : here;
+            const shred = smoothstep(0.05, 0.1, here).toConst(), rise = clamp(here.sub(sunward).mul(7.0), -0.6, 1.0).toConst(), kelp = noise(xz, 0.47).r.toConst();
+            col.mulAssign(float(1).sub(smoothstep(0.03, 0.1, sunward).mul(float(1).sub(shred)).mul(0.5)));
+            col.assign(mix(col, mix(vec3(0.05, 0.034, 0.018), vec3(0.17, 0.125, 0.07), smoothstep(0.4, 0.62, kelp)).mul(rise.mul(0.9).add(1.0)), shred.mul(0.9))); rough.assign(mix(rough, 0.8, shred)); ao.assign(mix(ao, 0.75, shred));
         });
         col.assign(mix(col, col.mul(vec3(0.44, 0.42, 0.4)), damp));
         rough.assign(mix(rough, 0.5, damp.mul(0.7))); rough.assign(mix(rough, 0.14, film.mul(0.85)));
