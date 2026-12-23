@@ -335,23 +335,28 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         renderer.autoClear = true; renderer.setClearColor(0x000000, 0);
         for (const t of [light, color]) { t.texture.mipmapsAutoUpdate = false; renderer.setRenderTarget(t); renderer.clear(); }
         let sat = null;
-        frames.forEach(([k, s, e, fx, fy, w, h, lo, hi], n) => {
-            const R = k.far.R, g = k.plant.lods[0];
+        // (As many sides of a tree as fit next to each other go into one shot, and are printed in one go: they lie next to each
+        // other in the atlas too. Every shot and print is an errand of its own to the graphics card, and there are thousands.)
+        for (let n = 0; n < frames.length;) {
+            const [k, s, e, fx, fy, w, h, lo, hi] = frames[n], R = k.far.R, g = k.plant.lods[0], many = Math.min(SIDES - s, Math.floor(big / (w * S)));
             leaf.visible = !!g.leaf; wood.visible = !!g.wood; if (g.leaf) leaf.geometry = g.leaf; if (g.wood) wood.geometry = g.wood;
             if (sat !== k) {
                 sat = k; const lo = -R * sunDir.y - 0.3, tall = k.far.H * sunH + R * sunDir.y - lo; box.value.set(R, lo, tall); leaf.material = sl; wood.material = sw; renderer.setRenderTarget(suns); renderer.autoClear = true;
                 for (let i = 0; i < SUNS; i++) { toSun.value.copy(look(i / SUNS * Math.PI * 2, sunY)); cam.left = -R - (i % 4) * 2 * R; cam.right = cam.left + 8 * R; cam.bottom = lo - (i >> 2) * tall; cam.top = cam.bottom + 2 * tall; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); renderer.render(stage, cam); renderer.autoClear = false; }
             }
-            dirF.value.copy(look(s / SIDES * Math.PI * 2, e));
-            // (the picture fills the lower left corner of the shot, four samples a side to the pixel)
-            const kx = w * S / big, ky = h * S / big; uUV.value.set(kx, ky);
-            cam.left = -R; cam.right = -R + 2 * R / kx; cam.bottom = lo; cam.top = lo + (hi - lo) / ky; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-            sheet.position.set(fx / W, 1 - (fy + h) / H, 0); sheet.scale.set(w / W, h / H, 1);
+            // (the pictures fill the lower left corner of the shot, four samples a side to the pixel)
+            const kx = w * S / big, ky = h * S / big; uUV.value.set(kx * many, ky);
+            sheet.position.set(fx / W, 1 - (fy + h) / H, 0); sheet.scale.set(w * many / W, h / H, 1);
             for (const [t, ml, mw, ink] of [[light, ll, wl, pl], [color, lc, wc, pc]]) {
-                leaf.material = ml; wood.material = mw; renderer.autoClear = true; renderer.setRenderTarget(shot); renderer.render(stage, cam);
-                sheet.material = ink; t.texture.mipmapsAutoUpdate = n === frames.length - 1; renderer.autoClear = false; renderer.setRenderTarget(t); renderer.render(wall, eye);
+                leaf.material = ml; wood.material = mw; renderer.setRenderTarget(shot);
+                for (let i = 0; i < many; i++) {
+                    dirF.value.copy(look((s + i) / SIDES * Math.PI * 2, e)); renderer.autoClear = !i; shot.texture.mipmapsAutoUpdate = i === many - 1;
+                    cam.left = -R - i * 2 * R; cam.right = cam.left + 2 * R / kx; cam.bottom = lo; cam.top = lo + (hi - lo) / ky; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); renderer.render(stage, cam);
+                }
+                sheet.material = ink; t.texture.mipmapsAutoUpdate = n + many >= frames.length; renderer.autoClear = false; renderer.setRenderTarget(t); renderer.render(wall, eye);
             }
-        });
+            n += many;
+        }
         renderer.setRenderTarget(old.rt); renderer.autoClear = old.auto; renderer.setClearColor(old.color, old.alpha); shot.dispose(); suns.dispose();
         far.color = color; far.light = light;
 
