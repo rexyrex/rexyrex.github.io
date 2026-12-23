@@ -1,7 +1,7 @@
 // The camp behind the beach: two tents of waxed canvas on their poles and pegs, a fire in a ring of stones, and
 // what people leave standing round one: logs to sit on, crates, split wood, an axe in its block, a kettle.
 import * as THREE from 'three/webgpu';
-import { Fn, Discard, attribute, step, atan, floor, frontFacing, select, texture, uv, vec2, vec3, vec4, float, mix, max, abs, sin, fract, exp, pow, cross, length, normalize, saturate, fwidth, positionGeometry, positionWorld, normalWorld, cameraPosition, transformNormalToView } from 'three/tsl';
+import { Fn, Discard, attribute, step, atan, floor, frontFacing, select, texture, uv, vec2, vec3, vec4, float, mix, max, min, abs, sin, fract, exp, pow, cross, length, normalize, saturate, fwidth, positionGeometry, positionWorld, normalWorld, cameraPosition, transformNormalToView } from 'three/tsl';
 import { smoothstep, time } from './tsl.js';
 import { mulberry32, lerp } from './noise.js';
 import { ember, reliefNormal, createSparks } from './fx.js';
@@ -37,11 +37,20 @@ function createFire({ origin, radius: R, height: H, noiseTex, flame, amount, ton
         };
         m.fragmentNode = Fn(() => {
             const x = uv().x.sub(0.5).mul(1.4), y = uv().y, gust = texture(noiseTex, vec2(time.mul(0.031), 0.61)).level(0).r.sub(0.5).mul(y.mul(y)).mul(0.5);
-            const a = soot(x.sub(gust).add(0.5), y, time), b = soot(x.sub(gust).negate().div(0.72).add(0.62), y.div(0.7), time.mul(0.93).add(1.55)).mul(0.8), v = a.oneMinus().mul(b.oneMinus()).oneMinus().mul(smoothstep(0.0, 0.16, y).mul(0.7).add(0.3)).toVar();
+            const a = soot(x.sub(gust).add(0.5), y, time), b = soot(x.sub(gust).negate().div(0.72).add(0.62), y.div(0.7), time.mul(0.93).add(1.55)).mul(0.8), v = a.oneMinus().mul(b.oneMinus()).oneMinus().toVar();
+            // A fire of a few logs burns in tongues, one to each gap between them: they leap by turns, sway more the higher they
+            // reach, and end in a point. What the film has outside them is cut away, down to the bed, where they all run together
+            const cut = float(0).toVar();
+            for (const [cx, w, high, ph] of [[0.01, 0.15, 1.0, 0], [-0.19, 0.115, 0.7, 2.1], [0.2, 0.12, 0.8, 4.4], [-0.33, 0.085, 0.42, 5.2], [0.35, 0.085, 0.48, 1.2]]) {
+                const leap = sin(time.mul(3.1 + ph * 0.37).add(ph * 3)).mul(0.14).add(sin(time.mul(6.7 - ph * 0.3).add(ph * 5)).mul(0.09)).add(0.8), h = y.div(leap.mul(high)), sway = sin(time.mul(2.3).add(ph).sub(h.mul(3.2))).mul(h.mul(h)).mul(0.075);
+                cut.assign(max(cut, pow(h.oneMinus().max(0), 0.8).mul(smoothstep(-0.25, 0.25, h).mul(0.35).add(0.75)).sub(abs(x.sub(gust).sub(cx).sub(sway)).div(w))));
+            }
+            v.mulAssign(max(smoothstep(-0.1, 0.34, cut), smoothstep(0.16, 0.03, y).mul(smoothstep(0.42, 0.3, abs(x)))));
             Discard(v.lessThan(0.012));
-            // the thin edges and the torn-off tips are orange, the folds one behind another pale yellow
-            const deep = smoothstep(0.12, 0.7, v.sub(y.mul(0.2))), c = mix(vec3(1.0, 0.22, 0.012), vec3(1.0, 0.56, 0.11), deep), thick = v.mul(smoothstep(0.0, 0.42, v).mul(0.75).add(0.25));
-            return vec4(c.mul(thick.mul(deep.mul(0.9).add(0.9))).mul(1.75).mul(alight), thick.mul(0.42).mul(alight));
+            // the thin edges and the torn-off tips are orange, the folds one behind another pale yellow, and down among the logs,
+            // where it is fed, it is hottest
+            const core = smoothstep(0.42, 0.04, y.add(abs(x).mul(0.5))), deep = smoothstep(0.1, 0.62, v.sub(y.mul(0.28)).add(core.mul(0.25))), c = mix(vec3(1.0, 0.17, 0.008), vec3(1.0, 0.5, 0.07), deep), thick = v.mul(smoothstep(0.03, 0.4, v).mul(0.8).add(0.2));
+            return vec4(c.mul(thick.mul(deep.mul(1.0).add(0.9))).mul(core.mul(1.4).add(1.75)).mul(alight), min(thick.mul(1.15), 0.86).mul(alight));
         })();
     } else m.fragmentNode = Fn(() => {
         const dir = normalize(positionWorld.sub(cameraPosition)), here = positionWorld.sub(o), sum = vec3(0).toVar(), veil = float(0).toVar(), t = time;
@@ -65,16 +74,17 @@ function createFire({ origin, radius: R, height: H, noiseTex, flame, amount, ton
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 22; mesh.name = 'fire'; return mesh;
 }
 
-// ---- its smoke: thin and pale, one ribbon that the wind leans over, widening as it climbs and torn into strands
+// ---- its smoke: thin and pale, one ribbon that the wind leans over, widening as it climbs and torn into strands. Among the
+// flames there is none to see: what leaves their tips is hot and clear, and whitens as it cools
 function createSmoke({ origin, height: H, wind, noiseTex, atmosphere, amount }) {
     const g = new THREE.PlaneGeometry(1, 1, 1, 10).translate(0, 0.5, 0), m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), o = vec3(...origin);
     const to = cameraPosition.sub(o), right = normalize(vec3(to.z, 0, to.x.negate())), h = positionGeometry.y, lean = vec3(wind[0], 0, wind[1]).mul(pow(h, 1.35));
-    m.positionNode = o.add(lean).add(right.mul(positionGeometry.x.mul(h.mul(3.6).add(0.9)))).add(vec3(0, h.mul(H), 0));
+    m.positionNode = o.add(lean).add(right.mul(positionGeometry.x.mul(h.mul(4.2).add(1.1)))).add(vec3(0, h.mul(H), 0));
     const x = uv().x.sub(0.5).mul(2), y = uv().y, up = pow(y, 0.7), t = time;
     const w = texture(noiseTex, vec2(up.mul(0.9).sub(t.mul(0.055)), 0.37)).rg.sub(0.5), at = x.add(w.x.mul(y.mul(0.9).add(0.35))), n = texture(noiseTex, vec2(at.mul(0.2).add(w.y.mul(0.2)), up.mul(0.95).sub(t.mul(0.085)))).g, f = texture(noiseTex, vec2(at.mul(0.52), up.mul(2.3).sub(t.mul(0.17)))).r;
     const strand = smoothstep(0.36, 0.78, n.mul(0.62).add(f.mul(0.38)).add(smoothstep(0.7, 0.0, abs(at)).mul(0.16))), body = smoothstep(0.85, 0.1, abs(at)).mul(smoothstep(1.0, 0.8, abs(x)));
-    m.opacityNode = strand.mul(body).mul(smoothstep(0.0, 0.05, y)).mul(pow(y.oneMinus(), 1.2)).mul(amount).mul(0.8);
-    m.colorNode = vec3(0.62, 0.61, 0.6).mul(atmosphere.uSunColor.mul(f.mul(0.16).add(0.1)).add(atmosphere.skyLookup(vec3(0, 1, 0)).mul(1.1)));
+    m.opacityNode = strand.mul(body).mul(smoothstep(0.02, 0.5, y).mul(0.9).add(smoothstep(0.02, 0.12, y).mul(0.1))).mul(pow(y.oneMinus(), 1.1)).mul(amount).mul(0.72);
+    m.colorNode = vec3(0.66, 0.65, 0.63).mul(atmosphere.uSunColor.mul(f.mul(0.18).add(smoothstep(0.0, 0.4, y).mul(0.07)).add(0.1)).add(atmosphere.skyLookup(vec3(0, 1, 0)).mul(0.75)));
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 21; mesh.name = 'smoke'; return mesh;
 }
 
@@ -179,6 +189,9 @@ export function createCamp({ x: X, z: Z, look, atmosphere, ground, surf, kit, fl
         const m = new THREE.MeshStandardNodeMaterial(), s = surf.around(ROCK, positionWorld, normalWorld, 0.9), l = surf.around(LICHEN, positionWorld, normalWorld, 1.1), wear = attribute('wear', 'vec2'), soot = attribute('soot', 'float'), n = texture(noiseTex, positionWorld.xz.mul(0.8)).g;
         const k = over(s, l, smoothstep(0.5, 0.75, n).mul(soot.oneMinus()).mul(0.6)), black = smoothstep(0.25, 0.75, soot.add(n.sub(0.5).mul(0.7)));
         m.colorNode = mix(mix(k.rgb, pattern(k.rgb, ROCK).mul(0.15), 0.5).mul(wear.x.mul(0.5).add(0.85)).mul(wear.y.mul(0.5).oneMinus()), vec3(0.016, 0.015, 0.014), black.mul(0.88)); m.roughnessNode = mix(float(0.9), float(0.7), black); m.normalNode = toView(bent(normalWorld, k.bend, 0.8));
+        // (what the fire gives the sides that face it: beside the sun it is little, in their own shade it shows)
+        const to = vec3(X, y + 0.6, Z).sub(positionWorld), far = to.dot(to), warm = saturate(normalize(normalWorld.add(k.bend.mul(0.6))).dot(to.div(far.sqrt())).mul(0.8).add(0.2)).div(far.add(0.25));
+        m.emissiveNode = max(m.colorNode, vec3(0.045)).mul(vec3(1.0, 0.36, 0.08)).mul(warm).mul(sin(time.mul(9.1)).mul(0.06).add(sin(time.mul(5.3)).mul(0.1)).add(1)).mul(amount).mul(2.6);
         const f = new THREE.Mesh(stones.geometry(), m); f.name = 'hearth'; f.castShadow = f.receiveShadow = true; group.add(f);
     }
     banks.ring(X, Z, () => 0.72, { wide: 1.0, high: 0.1, n: 34, rnd, inner: 0.3 });
@@ -198,7 +211,7 @@ export function createCamp({ x: X, z: Z, look, atmosphere, ground, surf, kit, fl
         T.pole([[X + c * out, y + yo, Z + s * out], [X + c * lerp(out, in_, 0.5) + s * k, y + lerp(yo, yi, 0.55), Z + s * lerp(out, in_, 0.5) - c * k], [X + c * in_, y + yi, Z + s * in_]], (t) => r * (1 - 0.35 * ss(0.6, 1, t)) * (1 + 0.1 * Math.sin(t * 17 + i)), '#4b3b2a', null, { round: 10, steps: 9, bark: i % 2 === 0, char: (t) => ss(0.08, 0.55, t) * 1.05 });
     }
     group.add(createFire({ origin: [X, y + 0.12, Z], radius: 0.72, height: 2.75, noiseTex, flame, amount, tongues: MID ? 9 : 5, gathered: MID }));
-    group.add(createSmoke({ origin: [X, y + 1.35, Z], height: 11, wind: [6.5, 2.6], noiseTex, atmosphere, amount }));
+    group.add(createSmoke({ origin: [X, y + 1.0, Z], height: 11.4, wind: [6.5, 2.6], noiseTex, atmosphere, amount }));
     group.add(createSparks({ count: 80, origin: [X, y + 0.5, Z], radius: 0.26, height: 5.2, life: 2.4, size: 0.016, spread: 0.55, drift: [1.1, 0.4], gain: 16, amount, seed: 23 }));
     // (by day it hardly shows beside the sun: a little warmth on the stones and the logs)
     const light = new THREE.PointLight(0xff9040, 0, 11, 1.8); light.position.set(X, y + 1.7, Z); group.add(light);
