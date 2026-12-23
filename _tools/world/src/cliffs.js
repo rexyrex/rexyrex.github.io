@@ -113,6 +113,13 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
     for (let o = 0; o < N * N; o++) face[o] = smoothstep(0.3, 0.72, Math.hypot(ox[o], oz[o]) / (sum[o] + 0.05));
     const K = new Float32Array(N * N);
     for (let o = 0; o < N * N; o++) K[o] = smoothstep(0.3, 0.45, wide[o]) * smoothstep(-9, -5, H[o]);
+    // Whoever stands on a rim looks down on the edge of the shelf below, from close by: there the gentler slope that
+    // rounds it off is broken into steps as well
+    for (const p of places) {
+        if (p.id !== 'games') continue;
+        const i0 = Math.floor((p.cam[0] - 30 + HALF) / cell), j0 = Math.floor((p.cam[2] - 30 + HALF) / cell), n = Math.ceil(60 / cell);
+        for (let j = j0; j <= j0 + n; j++) for (let i = i0; i <= i0 + n; i++) { const o = j * N + i; K[o] = Math.max(K[o], smoothstep(0.05, 0.16, wide[o]) * smoothstep(30, 20, Math.hypot(i * cell - HALF - p.cam[0], j * cell - HALF - p.cam[2]))); }
+    }
     // nothing is carved where a stop's camera, its animals or its props stand
     for (const p of places) {
         if (p.aerial) continue;
@@ -147,7 +154,7 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
     const countAt = (x0, z0) => {
         const x = x0 + SIDE / 2, z = z0 + SIDE / 2, y = lin(H, x, z); let d = 1e9;
         for (const e of eyes) if (Math.hypot(x - e.x, z - e.z) < e.reach) d = Math.min(d, Math.hypot(x - e.at[0], y - e.at[1], z - e.at[2]) - SIDE * 0.7);
-        return Math.max(5, Math.round((d < 45 ? 31 : d < 100 ? 22 : d < 210 ? 13 : d < 400 ? 9 : 5) / scale));
+        return Math.max(5, Math.round((d < 14 ? 44 : d < 45 ? 31 : d < 100 ? 22 : d < 210 ? 13 : d < 400 ? 9 : 5) / scale));
     };
     const tiles = new Map(), ledges = [];         // (spots on the treads of the near cliffs, where what has fallen can lie)
     let tris = 0;
@@ -158,22 +165,24 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
         if (!hot) return;
         const n0 = countAt(x0, z0), v = SIDE / n0;
         // (along a side it shares with a chunk cut more coarsely it is carved as that one is, or the two would not meet)
-        const beside = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([a, b]) => Math.max(v, SIDE / countAt(x0 + a * SIDE, z0 + b * SIDE)));
-        // (one cube more than the chunk is wide, so its skin ends where its neighbour's begins; two if the neighbour
-        // is cut more coarsely, whose skin begins later)
-        const C = n0 + (countAt(x0 + SIDE, z0) < n0 || countAt(x0, z0 + SIDE) < n0 ? 2 : 1);
-        // (and two more all round where the cubes are small, only to know what stands beside the outermost)
-        const P = v < 1.3 ? 2 : 0, S = C + 1 + 2 * P, D = S - 1, xo = x0 - P * v, zo = z0 - P * v;
+        const next = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([a, b]) => countAt(x0 + a * SIDE, z0 + b * SIDE)), beside = next.map((n) => Math.max(v, SIDE / n));
+        // One cube more than the chunk is wide, so its skin ends where its neighbour's begins. Where the neighbour is cut
+        // to another size a ledge comes out a little higher or lower there, and the two lap over each other by a cube
+        // or two on both sides, so that no slot is left between them. (And two more all round where the cubes are
+        // small, only to know what stands beside the outermost.)
+        const lap = next.map((n) => (n === n0 ? 0 : n < n0 ? 2 : 1));
+        const P = v < 1.3 ? 2 : Math.min(1, Math.max(lap[0], lap[2])), i0 = P - Math.min(lap[0], P), i1 = P + n0 + 1 + lap[1], j0 = P - Math.min(lap[2], P), j1 = P + n0 + 1 + lap[3];
+        const C = n0 + 1 + Math.max(lap[1], lap[3]), S = C + 1 + 2 * P, D = S - 1, xo = x0 - P * v, zo = z0 - P * v;
         // the height under the chunk, at the lattice's own spacing
         const margin = Math.ceil(REACH / v) + 1, w = S + 2 * margin, hh = new Float32Array(w * w);
-        for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const x = xo + (i - margin) * v, z = zo + (j - margin) * v; hh[j * w + i] = lerp(lin(H, x, z), smooth(x, z), smoothstep(0.0, 0.4, lin(K, x, z))) + island.detailAt(x, z); }
+        for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const x = xo + (i - margin) * v, z = zo + (j - margin) * v; const k = smoothstep(0.0, 0.4, lin(K, x, z)); hh[j * w + i] = (k > 0.999 ? smooth(x, z) : k < 0.001 ? lin(H, x, z) : lerp(lin(H, x, z), smooth(x, z), k)) + island.detailAt(x, z); }
         const hAt = (fx, fz) => { fx += margin; fz += margin; if (fx < 0) fx = 0; else if (fx > w - 1.001) fx = w - 1.001; if (fz < 0) fz = 0; else if (fz > w - 1.001) fz = w - 1.001; const i = fx | 0, j = fz | 0, a = fx - i, b = fz - j, o = j * w + i; return (hh[o] * (1 - a) + hh[o + 1] * a) * (1 - b) + (hh[o + w] * (1 - a) + hh[o + w + 1] * a) * b; };
         let lo = 1e9, hi = -1e9;
         for (const h of hh) { if (h < lo) lo = h; if (h > hi) hi = h; }
         lo = Math.max(lo, -9); if (hi < -8) return;
         const y0 = Math.floor(lo / v - 1) * v, ny = Math.ceil((hi - y0) / v) + 3;
         const f = new Float32Array(S * S * ny), dd = new Float32Array(S * S * ny).fill(NONE), op = new Float32Array(S * S * ny), ty = new Float32Array(S * S * ny);
-        const SS = S * S, ux = new Float32Array(S * S), uz = new Float32Array(S * S), hems = new Float32Array(S * S), gone = new Uint8Array(S * S), firm = new Uint8Array(S * S), ring = [], need = new Uint8Array(S * S);
+        const SS = S * S, ux = new Float32Array(S * S), uz = new Float32Array(S * S), hems = new Float32Array(S * S), gone = new Uint8Array(S * S), firm = new Uint8Array(S * S), ring = [], need = new Uint8Array(S * S), from = new Int32Array(S * S), to = new Int32Array(S * S);
         for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (Math.max(Math.abs(a), Math.abs(b)) === 2) ring.push(b * S + a);
         for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
             const x = xo + i * v, z = zo + j * v, c = j * S + i;
@@ -184,6 +193,7 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
             const r = k > 0.004 ? REACH * k : 0;
             let up = here, down = here;
             if (r) { for (const t of [-1, -0.5, 0.5, 1]) { const h = hAt(i + (dx * r * t) / v, j + (dz * r * t) / v); if (h > up) up = h; if (h < down) down = h; } up += 0.6; down -= 0.6; }
+            from[c] = Math.floor((down - y0) / v) - 1; to[c] = Math.ceil((up - y0) / v) + 1;
             let carve = null;
             hems[c] = hem; firm[c] = k > 0.3 ? 1 : 0;
             coarse = Math.max(v, x < x0 + 2.5 ? beside[0] : 0, x > x0 + SIDE - 2.5 ? beside[1] : 0, z < z0 + 2.5 ? beside[2] : 0, z > z0 + SIDE - 2.5 ? beside[3] : 0);
@@ -215,14 +225,16 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
             const base = y * SS; any = 0; gone.fill(0);
             for (let j = 2; j < S - 2; j++) for (let i = 2; i < S - 2; i++) {
                 const c = j * S + i, o = base + c; if (f[o] >= 0 || (dd[o] === NONE && !firm[c])) continue;
-                let n = 0; for (let q = 0; q < 16; q++) if (f[o + ring[q]] < 0) n++;
+                let n = 0; for (let q = 0; q < 16 && n < 5; q++) if (f[o + ring[q]] < 0) n++;
                 if (n < 5) { gone[c] = 1; any = 1; }
             }
-            if (any) for (let c = 0; c < SS; c++) if (gone[c]) { const o = base + c; f[o] = 0.5 * v; dd[o] = CUT; ty[o] = 0.5; ty[o - SS] = 0.5; }
+            if (any) for (let c = 0; c < SS; c++) if (gone[c]) { const o = base + c; f[o] = 0.5 * v; dd[o] = CUT; ty[o] = 0.5; ty[o - SS] = 0.5; if (y - 1 < from[c]) from[c] = y - 1; if (y + 1 > to[c]) to[c] = y + 1; }
         }
         // surface nets: one point in every cube the surface passes through, a face across every edge it cuts
         const idx = new Int32Array(D * D * (ny - 1)).fill(-1), pos = [], nor = [], out = [], ind = [];
-        for (let y = 0; y < ny - 1; y++) for (let j = P; j < P + C; j++) for (let i = P; i < P + C; i++) {
+        // (only as far down and up as the skin goes between the four columns round a cube)
+        const foot = (c) => Math.max(0, Math.min(from[c], from[c + 1], from[c + S], from[c + S + 1])), head = (c) => Math.min(ny - 2, Math.max(to[c], to[c + 1], to[c + S], to[c + S + 1]));
+        for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) for (let y = foot(j * S + i), top = head(j * S + i); y <= top; y++) {
             const o = y * SS + j * S + i;
             const a = f[o], b = f[o + 1], c = f[o + S], d = f[o + S + 1], e = f[o + SS], g = f[o + SS + 1], h = f[o + SS + S], k = f[o + SS + S + 1];
             const m = (a < 0) + (b < 0) + (c < 0) + (d < 0) + (e < 0) + (g < 0) + (h < 0) + (k < 0);
@@ -234,7 +246,7 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
                 let t = pa / (pa - pb);
                 const d0 = dd[p] !== NONE ? dd[p] : dd[q], d1 = dd[q] !== NONE ? dd[q] : dd[p];
                 if (d0 === CUT || d1 === CUT) t = 0.5;
-                else if (d0 !== NONE) {
+                else if (d0 !== NONE && Math.abs(d0 - d1) > 0.15 * v) {
                     const cp = (j + bz) * S + i + bx, cq = cp + ax + az * S, wy = y0 + (y + by) * v, ex = (ux[cp] * d0) / v, ez = (uz[cp] * d0) / v, gx = (ux[cq] * d1) / v, gz = (uz[cq] * d1) / v;
                     let a = 0, b = 1; for (let r = 0; r < 4; r++) { t = (a + b) / 2; if ((wy - hAt(i + bx + ax * t - lerp(ex, gx, t), j + bz + az * t - lerp(ez, gz, t)) + hems[cp] < 0) === (pa < 0)) a = t; else b = t; } t = (a + b) / 2;
                 }
@@ -259,17 +271,17 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
             if (nyy > 0.97 && k1 === 0 && v < 1.3 && hash2(pos.length, 1, 17) < 0.22 * v * v && lin(steep, wx, wz) > 0.4) ledges.push(wx, y0 + (y + py) * v, wz);
             const ol = Math.hypot(ux[cc], uz[cc]) || 1; out.push(ux[cc] / ol * 127, uz[cc] / ol * 127, 0, 0);
         }
-        // (cubes along the far sides belong to the next chunk; its own first row laps over this one's last, so the
-        // two never show a gap even where they are cut to different sizes)
         const q4 = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (flip) ind.push(a, b, c, b, d, c); else ind.push(a, c, b, b, c, d); };
-        for (let y = 0; y < ny - 1; y++) for (let j = P; j < P + C; j++) for (let i = P; i < P + C; i++) {
+        for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
             // (here the ground lies over the skin anyway; a wall may lean a cube or more out over such ground)
             if (!need[j * S + i]) continue;
+            for (let y = foot(j * S + i), top = head(j * S + i); y <= top; y++) {
             const o = y * SS + j * S + i, id = (a, b, c) => (a < 0 || b < 0 || c < 0 ? -1 : idx[b * D * D + c * D + a]);
             const s = f[o] < 0;
             if (s !== (f[o + 1] < 0)) q4(id(i, y, j), id(i, y - 1, j), id(i, y, j - 1), id(i, y - 1, j - 1), s);
             if (s !== (f[o + S] < 0)) q4(id(i, y, j), id(i - 1, y, j), id(i, y - 1, j), id(i - 1, y - 1, j), s);
             if (s !== (f[o + SS] < 0)) q4(id(i, y, j), id(i, y, j - 1), id(i - 1, y, j), id(i - 1, y, j - 1), s);
+            }
         }
         if (!ind.length) return;
         // A chip that hangs in the air, joined to nothing, is a slip of the carving and not a rock: it is left out.
