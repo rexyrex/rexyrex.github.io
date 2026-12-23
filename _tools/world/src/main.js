@@ -11,7 +11,7 @@ import { TIERS, ORDER } from './quality.js';
 import { createIsland, SITES, WORLD } from './island.js';
 import { makeRockTexture, makeGroundTexture, makeNoiseTexture, makeWaterTexture } from './textures.js';
 import { createAtmosphere } from './atmosphere.js';
-import { createTerrain } from './terrain.js';
+import { createTerrain, layRelief } from './terrain.js';
 import { createWater } from './water.js';
 import { definePlaces, STOPS } from './places.js';
 import { createFootprints } from './footprint.js';
@@ -100,7 +100,9 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     const photos = await photosP, ground = await scansP;
     // (what stands on the ground is not known yet, but the ground's shader needs the map it will be drawn into)
     const footprints = createFootprints({ island, count: STOPS });
-    const terrain = createTerrain({ island, rockTex, groundTex, noiseTex, atmosphere, quality: q, sunDir, ground, footprints });
+    layRelief(island, rockTex, groundTex);
+    const places = definePlaces(island);
+    const terrain = createTerrain({ island, places, rockTex, groundTex, noiseTex, atmosphere, quality: q, sunDir, ground, footprints });
     scene.add(terrain.group);
 
     const sun = new THREE.DirectionalLight(0xffffff, 1);
@@ -121,7 +123,6 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     const water = createWater({ waterTex, terrain, atmosphere, quality: q, sunlight });
     scene.add(water.mesh);
 
-    const places = definePlaces(island);
     footprints.place(places);
     await say('Setting the scene', 0.72);
     const props = createProps({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, skyLights: [sun, hemi] });

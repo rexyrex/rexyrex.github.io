@@ -13,6 +13,7 @@ import { smoothstep } from './tsl.js';
 import { WORLD } from './island.js';
 import { dataTexture, sampleWrap } from './textures.js';
 import { smoothstep as sstep } from './noise.js';
+import { carveCliffs, cliffLook } from './cliffs.js';
 import { paintedSurface } from './painted.js';
 import { scannedSurface } from './surface.js';
 
@@ -20,14 +21,28 @@ import { scannedSurface } from './surface.js';
 const DETAIL_NEAR = 110, DETAIL_FAR = 320;
 const D1 = 1 / 23.0, D2 = 1 / 6.1, A1 = 0.55, A2 = 0.16;
 
-export function createTerrain({ island, rockTex, groundTex, noiseTex, atmosphere, quality, sunDir, ground = null, footprints = null }) {
+// The fine relief the rings add to the island's heights in their vertex shader, for the CPU: from here on
+// `island.heightAt` is the ground as it is drawn. (Called first of all: every place is measured from it.)
+export function layRelief(island, rockTex, groundTex) {
+    const rd = rockTex.userData.data, rs = rockTex.userData.size, gd = groundTex.userData.data, gs = groundTex.userData.size;
+    island.detailAt = (x, z) => {
+        const h = island.gridAt(x, z);
+        const land = sstep(-1.5, 0.8, h);
+        if (land <= 0) return 0;
+        return ((sampleWrap(rd, rs, 3, x * D1, z * D1) - 0.5) * A1 + (sampleWrap(gd, gs, 2, x * D2, z * D2) - 0.5) * A2) * land;
+    };
+}
+
+export function createTerrain({ island, places, rockTex, groundTex, noiseTex, atmosphere, quality, sunDir, ground = null, footprints = null }) {
     const N = island.N, half = WORLD / 2, cell = island.cell;
 
     // ---- textures from the baked island
     // The height grid and its coarser copies, side by side in one texture. Far rings
     // read a copy as coarse as they are, so a ridge does not flicker as rings shift.
-    const pyr = buildPyramid(island.height, N, cell);
-    const hTex = dataTexture(pyr.data, pyr.W, pyr.H, { format: THREE.RedFormat, type: THREE.FloatType, linear: false });
+    // (r: the ground as it is; g: as the rings draw it, let back a little wherever a carved cliff stands in front)
+    const cliffs = carveCliffs({ island, noiseTex, places, quality });
+    const pyr = buildPyramid(island.height, cliffs.drawn, N, cell);
+    const hTex = dataTexture(pyr.data, pyr.W, pyr.H, { format: THREE.RGFormat, type: THREE.FloatType, linear: false });
     const mipInfo = uniformArray(pyr.levels.map((l) => new THREE.Vector4(l.ox, l.oy, l.size, l.cell)));
     const MIPS = pyr.levels.length;
     const infoA = dataTexture(island.infoA, N, N);
@@ -56,15 +71,6 @@ export function createTerrain({ island, rockTex, groundTex, noiseTex, atmosphere
         return dataTexture(d, N, N, { format: THREE.RGBAFormat, type: THREE.HalfFloatType });
     })();
 
-    // CPU twin of the fine relief the vertex shader adds
-    const rd = rockTex.userData.data, rs = rockTex.userData.size, gd = groundTex.userData.data, gs = groundTex.userData.size;
-    island.detailAt = (x, z) => {
-        const h = island.gridAt(x, z);
-        const land = sstep(-1.5, 0.8, h);
-        if (land <= 0) return 0;
-        return ((sampleWrap(rd, rs, 3, x * D1, z * D1) - 0.5) * A1 + (sampleWrap(gd, gs, 2, x * D2, z * D2) - 0.5) * A2) * land;
-    };
-
     // ---- shader pieces
     const infoUV = (xz) => xz.add(half).div(cell).add(0.5).div(N);
 
@@ -73,11 +79,11 @@ export function createTerrain({ island, rockTex, groundTex, noiseTex, atmosphere
         const f = clamp(xz.add(half).div(info.w), 0.0, info.z.sub(1.001));
         const i = floor(f), u = f.sub(i);
         const ii = ivec2(i).add(ivec2(info.xy));
-        const a = textureLoad(hTex, ii).r, b = textureLoad(hTex, ii.add(ivec2(1, 0))).r;
-        const c = textureLoad(hTex, ii.add(ivec2(0, 1))).r, d = textureLoad(hTex, ii.add(ivec2(1, 1))).r;
+        const a = textureLoad(hTex, ii).rg, b = textureLoad(hTex, ii.add(ivec2(1, 0))).rg;
+        const c = textureLoad(hTex, ii.add(ivec2(0, 1))).rg, d = textureLoad(hTex, ii.add(ivec2(1, 1))).rg;
         return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
     });
-    const gridHeight = Fn(([xz]) => mipHeight(xz, int(0)));
+    const gridHeight = Fn(([xz]) => mipHeight(xz, int(0)).x);
 
     // the height of the finished ground, fine relief included, for things that plant themselves in a vertex
     // shader (the ground cover): the same sum the rings below make
@@ -88,7 +94,7 @@ export function createTerrain({ island, rockTex, groundTex, noiseTex, atmosphere
     const groundHeight = Fn(([xz]) => {
         const S = quality.clipCell, g = xz.div(S), c = floor(g), f = g.sub(c);
         // each corner's whole height, as the ring's vertex shader makes it
-        const corner = (ox, oz) => { const p = c.add(vec2(ox, oz)).mul(S), h = mipHeight(p, int(0)); return h.add(texture(rockTex, p.mul(D1)).level(0).a.sub(0.5).mul(A1).add(texture(groundTex, p.mul(D2)).level(0).b.sub(0.5).mul(A2)).mul(smoothstep(-1.5, 0.8, h))); };
+        const corner = (ox, oz) => { const p = c.add(vec2(ox, oz)).mul(S), h = gridHeight(p); return h.add(texture(rockTex, p.mul(D1)).level(0).a.sub(0.5).mul(A1).add(texture(groundTex, p.mul(D2)).level(0).b.sub(0.5).mul(A2)).mul(smoothstep(-1.5, 0.8, h))); };
         const r00 = corner(0, 0), r10 = corner(1, 0), r01 = corner(0, 1), r11 = corner(1, 1);
         const even = mix(r00.add(r10.sub(r00).mul(f.x)).add(r11.sub(r10).mul(f.y)), r00.add(r01.sub(r00).mul(f.y)).add(r11.sub(r01).mul(f.x)), step(f.x, f.y));
         const odd = mix(r00.add(r10.sub(r00).mul(f.x)).add(r01.sub(r00).mul(f.y)), r11.add(r01.sub(r11).mul(float(1).sub(f.x))).add(r10.sub(r11).mul(float(1).sub(f.y))), step(1.0, f.x.add(f.y)));
@@ -109,7 +115,7 @@ export function createTerrain({ island, rockTex, groundTex, noiseTex, atmosphere
         const m = clamp(floor(log2(max(modelScale.x.div(cell), 1.0)).add(0.001)), 0.0, MIPS - 1).toVar();
         // the next ring out is twice as coarse; it may still read the same copy
         const m1 = clamp(floor(log2(max(modelScale.x.mul(2.0).div(cell), 1.0)).add(0.001)), 0.0, MIPS - 1);
-        const h = mix(mipHeight(w, int(m)), mipHeight(w, int(m1)), k).toVar();
+        const h = mix(mipHeight(w, int(m)), mipHeight(w, int(m1)), k).y.toVar();
         const dist = length(vec3(w.x, h, w.y).sub(cameraPosition));
         const land = smoothstep(-1.5, 0.8, h);
         const near = smoothstep(DETAIL_FAR, DETAIL_NEAR, dist);
@@ -144,7 +150,21 @@ export function createTerrain({ island, rockTex, groundTex, noiseTex, atmosphere
         levels.push({ mesh: m, size });
     }
 
+    // ---- the cliffs, in front of them
+    const faces = [];
+    if (cliffs.geometries.length) {
+        const stone = new THREE.MeshStandardNodeMaterial();
+        dress(stone, { cliff: cliffLook() });
+        for (const g of cliffs.geometries) {
+            const m = new THREE.Mesh(g, stone);
+            m.receiveShadow = true; m.castShadow = true; m.matrixAutoUpdate = false;
+            group.add(m); faces.push(m);
+        }
+    }
+
     const update = (camera) => {
+        // (a face further off than the shadow maps reach is shaded by the baked sweep, like the rest of the island)
+        for (const m of faces) { const s = m.geometry.boundingSphere; m.castShadow = s.center.distanceTo(camera.position) - s.radius < quality.shadowFar; }
         for (const { mesh, size } of levels) {
             const snap = size * 2;
             mesh.position.set(Math.floor(camera.position.x / snap) * snap, 0, Math.floor(camera.position.z / snap) * snap);
@@ -225,21 +245,25 @@ function bakeSunVisibility(island, sunDir) {
     return { vis: out, edge };
 }
 
-// height grid + successively halved copies (1-2-1 filtered), packed left to right
-function buildPyramid(base, N, cell) {
+// two height grids + successively halved copies (1-2-1 filtered), packed left to right
+function buildPyramid(r, g, N, cell) {
+    const base = new Float32Array(N * N * 2);
+    for (let i = 0; i < N * N; i++) { base[i * 2] = r[i]; base[i * 2 + 1] = g[i]; }
     const levels = [{ data: base, size: N, cell }];
     while (levels[levels.length - 1].size > 32 && levels.length < 6) {
         const p = levels[levels.length - 1], S = p.size, n = Math.ceil(S / 2);
-        const d = new Float32Array(n * n);
-        const at = (i, j) => p.data[Math.min(S - 1, Math.max(0, j)) * S + Math.min(S - 1, Math.max(0, i))];
-        for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-            const x = i * 2, y = j * 2;
-            d[j * n + i] = (4 * at(x, y) + 2 * (at(x - 1, y) + at(x + 1, y) + at(x, y - 1) + at(x, y + 1)) + at(x - 1, y - 1) + at(x + 1, y - 1) + at(x - 1, y + 1) + at(x + 1, y + 1)) / 16;
+        const d = new Float32Array(n * n * 2);
+        for (let c = 0; c < 2; c++) {
+            const at = (i, j) => p.data[(Math.min(S - 1, Math.max(0, j)) * S + Math.min(S - 1, Math.max(0, i))) * 2 + c];
+            for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+                const x = i * 2, y = j * 2;
+                d[(j * n + i) * 2 + c] = (4 * at(x, y) + 2 * (at(x - 1, y) + at(x + 1, y) + at(x, y - 1) + at(x, y + 1)) + at(x - 1, y - 1) + at(x + 1, y - 1) + at(x - 1, y + 1) + at(x + 1, y + 1)) / 16;
+            }
         }
         levels.push({ data: d, size: n, cell: p.cell * 2 });
     }
     let W = 0; for (const l of levels) { l.ox = W; l.oy = 0; W += l.size; }
-    const H = N, data = new Float32Array(W * H);
-    for (const l of levels) for (let j = 0; j < l.size; j++) data.set(l.data.subarray(j * l.size, (j + 1) * l.size), j * W + l.ox);
+    const H = N, data = new Float32Array(W * H * 2);
+    for (const l of levels) for (let j = 0; j < l.size; j++) data.set(l.data.subarray(j * l.size * 2, (j + 1) * l.size * 2), (j * W + l.ox) * 2);
     return { data, W, H, levels };
 }
