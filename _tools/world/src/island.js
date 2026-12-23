@@ -125,7 +125,7 @@ export function shapeHeight(x, z) {
             const a = Math.atan2(dz, dx), ca = Math.cos(a), sa = Math.sin(a), flank = smoothstep(30, 200, d);
             // rain has cut gullies between sharp ribs, with finer ones feeding them lower down; and the
             // cone was built by flows that did not all run the same way, so it is not quite round
-            const gully = 1 + (0.17 * ridged2(ca * 3.2 + 5, sa * 3.2 + d / 420, 3) + 0.05 * ridged2(ca * 8.3 + 1, sa * 8.3 + d / 230, 2) * smoothstep(90, 260, d) - 0.06) * flank
+            const gully = 1 + (0.17 * ridged2(ca * 3.2 + 5, sa * 3.2 + d / 420, 3) + 0.09 * ridged2(ca * 8.3 + 1, sa * 8.3 + d / 230, 2) * smoothstep(-0.2, 0.3, fbm2(ca * 2.1 + 7, sa * 2.1 + d / 300, 2)) * smoothstep(90, 260, d) - 0.06) * flank
                 - 0.05 * (1 - flank) + 0.07 * fbm2(ca * 1.15 + 3, sa * 1.15 + 8, 2) * smoothstep(70, 230, d);
             let cone = (330 * Math.pow(clamp(1 - d / 470, 0, 1), 2.25) + 46 * Math.exp(-(d * d) / (250 * 250))) * gully;
             // (where the stop's camera stands on the rim, and round about it, the ground stays as it was set down on)
@@ -336,6 +336,9 @@ export function createIsland(N = 1024) {
         const free = (x, z) => {
             const d = Math.hypot(x - VOLCANO.x, z - VOLCANO.z); let k = smoothstep(78, 104, d) * smoothstep(reach, 300, d);
             if (k > 0) for (const s of sites) k *= smoothstep(56, 100, Math.hypot(x - s.x, z - s.z));
+            // (Rain that cut everywhere alike would leave a pleated skirt. It has bitten deep where the rock is soft, and on the
+            // hard sides between it has hardly taken hold.)
+            if (k > 0) k *= 0.12 + 0.88 * smoothstep(-0.16, 0.22, fbm2((x - VOLCANO.x) / d * 2.6 + 4, (z - VOLCANO.z) / d * 2.6 + d / 260, 2));
             // (and the lava is younger than most of the rain)
             if (k > 0) k *= 1 - 0.85 * tongueAt(Math.atan2(z - VOLCANO.z, x - VOLCANO.x), d)[0];
             return k > 0 ? k * smoothstep(34, 90, polyDist(x, z, RIVER)[0]) : 0;

@@ -18,7 +18,7 @@ import { sward } from './sward.js';
 import { standing } from './tufts.js';
 import { SEDIMENT, LAVA, BEND } from './beds.js';
 import { shared, bedArray, bedOf } from './bedsN.js';
-import { blockN, blockSmallN, layerN, blockSizeN, slabSizeN, swellN, jogN, unjogN, leanN, hash2N, SLAB, HUGE, BROAD, MASS, LEAN, SWAY } from './joints.js';
+import { blockN, blockSmallN, layerN, blockSizeN, slabSizeN, swellN, thrownN, jogN, unjogN, leanN, hash2N, SLAB, HUGE, BROAD, MASS, LEAN, SWAY } from './joints.js';
 import { tongueN, lavaBedN, columnN, dykeN } from './volcanoN.js';
 
 // how many metres one square of each material covers
@@ -61,7 +61,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             calm.assign(mix(n.y, normalize(mix(lie, normalize(s.add(flat.mul(0.2))), carved)).y, smoothstep(45.0, 90.0, dist).mul(smoothstep(0.1, 0.4, flat.y.abs()))));
             return n;
         })() : lie).toConst();
-        const veg = A.b, volcanic = B.r, strata = B.g, trail = B.b, wet = B.a;
+        const strata = B.g, trail = B.b, wet = B.a, core = B.r;
 
         // four unrelated noises at three sizes
         const noise = (at, size) => texture(noiseTex, at.div(size)).level(clamp(log2(dist.mul(0.15 / size)), 0.0, 7.0));
@@ -74,6 +74,15 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         const slope = float(1).sub(n0.y).toConst();
         const coast = smoothstep(540.0, 700.0, length(xz.mul(vec2(0.93, 1.04)))).toConst();
         const vOff = xz.sub(vec2(VOLCANO.x, VOLCANO.z)).toConst(), vDist = length(vOff).toConst();
+
+        // Where rubble meets turf neither ends in a line: grass has crept in among the stones, and stones have rolled out over
+        // the grass. The map knows the border to a few metres only, so there it is read at a place that wanders.
+        const life = vec2(A.b, core).toVar();
+        If(vDist.greaterThan(105.0).and(vDist.lessThan(410.0)), () => {
+            const at = infoUV(xz.add(ns.rg.sub(0.5).mul(24.0)).add(nf.rg.sub(0.5).mul(9.0)).add(nm.rg.sub(0.5).mul(16.0))).toConst(), k = smoothstep(105.0, 135.0, vDist).toConst();
+            life.assign(mix(life, vec2(texture(infoA, at).level(0).b, texture(infoB, at).level(0).r), k));
+        });
+        const veg = life.x.toConst(), volcanic = life.y.toConst();
 
         // The mountain's sides are streaked from the top down: what it threw out fell in one colour one time and another
         // the next, and everything that has moved since has moved downhill. (red: rusted cinder, buff: fine ash)
@@ -199,7 +208,9 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         // (it is darkest where the water has only just left, and in long lines along the shore where it stood last)
         tint.mulAssign(mix(1.0, mix(0.5, 1.12, smoothstep(0.1, 0.95, h.add(ns.r.sub(0.5).mul(0.5)).add(fract(h.mul(4.3).add(nm.g.mul(2.0))).sub(0.5).abs().mul(0.5)))), bank));
         // (in the crater red and grey; outside in streaks, and black where lava has run, browner along its banks)
-        const cinder = mix(mix(vec3(0.42, 0.385, 0.38), vec3(0.8, 0.47, 0.34), max(veins.x, smoothstep(76.0, 60.0, vDist).mul(smoothstep(0.35, 0.7, nm.r)))), vec3(1.02, 0.88, 0.72), veins.y.mul(0.8));
+        // (and what has come all the way down is of every colour, and so of none)
+        const spent = smoothstep(170.0, 270.0, vDist).toConst();
+        const cinder = mix(mix(vec3(0.42, 0.385, 0.38), vec3(0.8, 0.47, 0.34), max(veins.x, smoothstep(76.0, 60.0, vDist).mul(smoothstep(0.35, 0.7, nm.r)))), vec3(1.02, 0.88, 0.72), veins.y.mul(0.8)).mul(mix(vec3(1.0), vec3(0.62, 0.66, 0.68), spent)).toConst();
         tint.assign(mix(tint, mix(cinder, mix(vec3(0.17, 0.162, 0.165), vec3(0.32, 0.24, 0.2), smoothstep(0.6, 1.0, abs(tongue.y)).mul(0.6)), tongue.x), ashen));
         tint.assign(mix(tint, vec3(0.92, 0.74, 0.54), trail.mul(float(1).sub(strata))));
         // drier and damper, greener and browner, in patches wide enough to see from the air
@@ -287,11 +298,14 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             // What it is, and how it is built: the beds and the blocks the cliffs were carved from (joints.js, beds.js).
             const isLava = step(grainAt(5).mul(0.24).add(0.3), volcanic).toConst(), isSed = step(grainAt(5).mul(0.2).add(0.3), strata).mul(float(1).sub(isLava)).toConst();
             const flows = isLava.mul(step(vDist, 78.0)).toConst(), slab = float(1).sub(isSed).sub(flows).toConst();
-            const bent = h.add(nb.r.sub(0.5).mul(BEND)).toConst(), leant = h.add(dot(xz, vec2(...LEAN))).add(nb.r.sub(0.5).mul(SWAY)).toConst();
+            const bent = h.add(nb.r.sub(0.5).mul(BEND)).toConst(), heaved = dot(xz.mul(xz), vec2(0.8649, 1.0816)).lessThan(540 * 540).or(core.greaterThan(0.42)).toConst();
+            // (the mountain's beds are thrown up and down along its faults: x: by how much, y: how far off the nearest one is)
+            const fault = vec2(0, 99).toVar(); If(heaved.and(slab.greaterThan(0.5)), () => { fault.assign(thrownN(vOff)); });
+            const leant = h.add(dot(xz, vec2(...LEAN))).add(nb.r.sub(0.5).mul(SWAY)).add(fault.x).toConst();
             // (in the crater the beds are looked up where they were laid down, before the mountain bent and broke them)
             const laid = bent.toVar(), dyke = float(0).toVar(), flowSize = float(1.7).toVar(), flowTop = float(0).toVar();
             If(flows.greaterThan(0.5), () => { laid.assign(lavaBedN(vOff, bent)); dyke.assign(smoothstep(-0.05, 0.1, dykeN(vOff, h))); });
-            const bs = bedOf(sed, bent), bl = bedOf(lav, laid), huge = mix(1.0, mix(select(dot(xz.mul(xz), vec2(0.8649, 1.0816)).lessThan(540 * 540), float(BROAD), float(1)), HUGE, step(0.42, volcanic)), slab).toConst(), layer1 = huge.mul(SLAB).toConst();
+            const bs = bedOf(sed, bent), bl = bedOf(lav, laid), huge = mix(1.0, mix(select(dot(xz.mul(xz), vec2(0.8649, 1.0816)).lessThan(540 * 540), float(BROAD), float(1)), HUGE, step(0.42, core)), slab).toConst(), layer1 = huge.mul(SLAB).toConst();
             const place = xz.div(huge).toConst(), crowd = swellN(leant.div(layer1), place).toConst(), ly = layerN(crowd).toConst();
             const up = mix(mix(bent, laid, flows), crowd.mul(layer1), slab).toConst(), bedAt = mix(mix(bs.a, bl.a, flows), vec4(ly.y.mul(layer1), ly.z.mul(layer1), 0.9, 0), slab).toConst();
             const above = up.sub(bedAt.x).toConst(), under1 = bedAt.y.sub(up).toConst(), thick = bedAt.y.sub(bedAt.x).toConst(), firm = smoothstep(0.35, 0.6, bedAt.z).toConst();
@@ -358,6 +372,8 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             const crack = float(1).sub(smoothstep(gape.mul(0.4), gape.add(px), joint)).mul(clamp(gape.mul(2.4).div(px), 0.0, 1.0)).mul(float(1).sub(tread)).mul(firm.mul(0.75).add(0.25)).mul(float(1).sub(dyke)).mul(float(1).sub(isLava.mul(float(1).sub(flows)).mul(0.6))).mul(loosely)
                 .mul(smoothstep(0.34, 0.6, wn.r)).mul(mix(1.0, 0.8, isSed.mul(smoothstep(40.0, 140.0, dist)))).toConst();
             rc.mulAssign(float(1).sub(crack.mul(0.72))); ra.mulAssign(float(1).sub(crack.mul(0.6)));
+            // (along a fault the rock is crushed, and holds shade and damp)
+            { const f = smoothstep(1.7, 0.2, fault.y.add(wn.r.sub(0.5).mul(1.6))).mul(float(1).sub(tread)).toConst(); rc.mulAssign(float(1).sub(f.mul(0.5))); ra.mulAssign(float(1).sub(f.mul(0.4))); }
             // And inside a block, where it has been in the weather long enough, the stone itself is cracked: thin lines that
             // part it into pieces of a hand's or an arm's length, close together here and missing there.
             if (FULL && cliff) If(slab.greaterThan(0.5).and(dist.lessThan(170.0)).and(tread.lessThan(0.5)), () => {

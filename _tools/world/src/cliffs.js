@@ -13,7 +13,7 @@ import * as THREE from 'three/webgpu';
 import { attribute, varying } from 'three/tsl';
 import { WORLD, VOLCANO, STACKS, LOG_RIB } from './island.js';
 import { clamp, lerp, smoothstep, fbm2, hash2, perlin2 } from './noise.js';
-import { blockAt, layerAt, blockSize, slabSize, swell, jog, SLAB, HUGE, BROAD, MASS, inland, LEAN, SWAY } from './joints.js';
+import { blockAt, layerAt, blockSize, slabSize, swell, jog, SLAB, HUGE, BROAD, MASS, inland, thrown, LEAN, SWAY } from './joints.js';
 import { SEDIMENT, LAVA, BEND, bedAt } from './beds.js';
 import { lavaBed, columnSize, columnTop, isColumned, dykeAt } from './volcano.js';
 import { sampleWrap } from './textures.js';
@@ -78,7 +78,9 @@ function flow(x, z, bend, back) {
 // (`grow`: the mountain is built of the same slabs, several times as large. Bricked up in the sizes of a sea cliff
 // it was a sea cliff's size)
 function slabs(x, z, sway, back, grow, noise) {
-    const big = 1.3 * fbm2(x / 27 + 1, z / 27, 2) + (grow === HUGE ? 0 : grow > 1 ? master(x, z, 19, 3, 4.4) : master(x, z, 10.5, 3, 2.6)) + 0.4, lean = x * LEAN[0] + z * LEAN[1] + sway, S = SLAB * grow, X = x / grow, Z = z / grow;
+    // (a pier between two faults stands out or back as one, and along a fault the rock is crushed and has gone)
+    const fault = grow > 1 ? thrown(x - VOLCANO.x, z - VOLCANO.z) : null, pier = fault ? 1.5 * fault[1] - 2.4 * (1 - smoothstep(0, 3.2, fault[2])) : 0;
+    const big = 1.3 * fbm2(x / 27 + 1, z / 27, 2) + (grow === HUGE ? 0 : grow > 1 ? master(x, z, 19, 3, 4.4) : master(x, z, 10.5, 3, 2.6)) + 0.4 + pier, lean = x * LEAN[0] + z * LEAN[1] + sway + (fault ? fault[0] : 0), S = SLAB * grow, X = x / grow, Z = z / grow;
     let last = 1e9, set = 0, foot = 0, head = 0, size = 1, mid = 0, loose = 1;
     return (y) => {
         const Y = (y + lean) / grow, u = Y / SLAB, w = swell(u, X, Z), l = layerAt(w), i = l[0] & 63;
