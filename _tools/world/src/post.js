@@ -237,7 +237,9 @@ export function createPost({ renderer, scene, camera, quality, atmosphere, sunli
         // (`manual`: the camera has been put somewhere by hand, and no stop's lens applies)
         const settled = !manual && !!director && !director.flying && Math.abs(director.progress - Math.round(director.progress)) < 0.04;
         const stopEv = settled ? lens(director.stop)[2] || 0 : 0;
-        const want = (1 - 0.5 * Math.min(1, Math.max(0, (facing - 0.35) / 0.55)) * onScreen) * (1 + 1.0 * (1 - shade)) * Math.pow(2, stopEv);
+        // (where the light is not the sun's, or the sun is right at the picture's edge, the stop says what the
+        // exposure is: the same crater must not turn pale because a phone tips the sun out of the frame)
+        const want = (settled && lens(director.stop)[3]) || (1 - 0.5 * Math.min(1, Math.max(0, (facing - 0.35) / 0.55)) * onScreen) * (1 + 1.0 * (1 - shade)) * Math.pow(2, stopEv);
         uExposure.value += (want - uExposure.value) * 0.06;
         // the lens pulls focus to the stop it has arrived at, and opens up; in flight it sees everything sharp
         if (quality.dof && director) {

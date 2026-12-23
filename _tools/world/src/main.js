@@ -307,7 +307,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     await say('Ready', 1);
 
     const world = {
-        renderer, scene, camera, island, atmosphere, terrain, water, sun, sunlight, cover, quality: q, SITES, places, flora, fauna, props, scenes, director, perf, photos: { flora: !!photos.flora, ground: !!ground, skin: !!photos.skin },
+        renderer, scene, camera, island, atmosphere, terrain, water, sun, sunlight, cover, quality: q, SITES, places, flora, fauna, props, scenes, director, post, perf, photos: { flora: !!photos.flora, ground: !!ground, skin: !!photos.skin },
         backend: renderer.backend && renderer.backend.isWebGPUBackend ? 'webgpu' : 'webgl2',
         plants: scans ? 'scanned' : 'painted',
         frame,
