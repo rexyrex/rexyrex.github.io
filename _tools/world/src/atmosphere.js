@@ -1,18 +1,17 @@
 // Sky, sun, haze and clouds.
 //
-// The sky is computed once, on the CPU, by marching sunlight through a model
-// atmosphere (Rayleigh + Mie + ozone, single scattering plus an isotropic
-// multiple-scattering term). The result is a small HDR table that three things
-// read: the sky dome, the distance haze, and the image-based ambient light. One
-// source, so the horizon, the haze in front of it and the light on the ground
-// always agree.
+// The clear sky is computed once, on the CPU: sunlight marched through a model atmosphere of air, sea haze and
+// ozone, with the light that has been scattered more than once worked out after Hillaire (2020). The result is a
+// small HDR table that three things read: the sky dome, the distance haze, and the image-based ambient light. One
+// source, so the horizon, the haze in front of it and the light on the ground always agree.
 import * as THREE from 'three/webgpu';
 import {
-    Fn, uniform, texture, vec2, vec3, vec4, float, normalize, max, min, sqrt, exp, pow, dot, mix, clamp, abs, atan, length,
-    positionWorld, cameraPosition, modelViewProjection, fog, saturate, select, step,
+    Fn, uniform, texture, vec2, vec3, vec4, float, normalize, max, min, sqrt, exp, pow, dot, mix, clamp, abs, atan, length, acos, output,
+    positionWorld, cameraPosition, modelViewProjection, saturate, select, step, fract, interleavedGradientNoise, screenCoordinate, screenUV, positionView, viewportDepthTexture, perspectiveDepthToViewZ, cameraNear, cameraFar, If,
 } from 'three/tsl';
-import { smoothstep, time } from './tsl.js';
+import { smoothstep, grain, grainSeed } from './tsl.js';
 import { dataTexture } from './textures.js';
+import { bakeCloudField, createClouds, TILE, BASE } from './clouds.js';
 
 const KM = 1000;
 const RG = 6360, RT = 6430;                     // planet and atmosphere radii, km
@@ -20,108 +19,111 @@ const BETA_R = [5.802e-3, 13.558e-3, 33.1e-3];  // per km
 const BETA_M = 3.996e-3, BETA_M_EXT = 4.44e-3;
 const BETA_O = [0.650e-3, 1.881e-3, 0.085e-3];
 const HR = 8, HM = 1.2;
-const G = 0.76;
+const G = 0.78;
+const ALBEDO = 0.08;                            // open sea
 
-function raySphere(ox, oy, oz, dx, dy, dz, r) {
-    const b = ox * dx + oy * dy + oz * dz, c = ox * ox + oy * oy + oz * oz - r * r;
-    const disc = b * b - c;
-    if (disc < 0) return -1;
-    const s = Math.sqrt(disc);
-    const t1 = -b + s;
-    return t1;
-}
-function rayGround(ox, oy, oz, dx, dy, dz) {
-    const b = ox * dx + oy * dy + oz * dz, c = ox * ox + oy * oy + oz * oz - RG * RG;
-    const disc = b * b - c;
-    if (disc < 0) return -1;
-    const t = -b - Math.sqrt(disc);
-    return t > 0 ? t : -1;
-}
-
-// optical depth (rayleigh, mie, ozone) from a point toward a direction, to the top of the atmosphere
-const _od = [0, 0, 0];
-function opticalDepth(px, py, pz, dx, dy, dz, steps) {
-    const tmax = raySphere(px, py, pz, dx, dy, dz, RT);
-    const ds = tmax / steps;
-    let r = 0, m = 0, o = 0;
-    for (let i = 0; i < steps; i++) {
-        const t = (i + 0.5) * ds;
-        const x = px + dx * t, y = py + dy * t, z = pz + dz * t;
-        const h = Math.sqrt(x * x + y * y + z * z) - RG;
-        r += Math.exp(-h / HR) * ds; m += Math.exp(-h / HM) * ds;
-        o += Math.max(0, 1 - Math.abs(h - 25) / 15) * ds;
-    }
-    _od[0] = r; _od[1] = m; _od[2] = o;
-    return _od;
-}
-
-export function createSkyModel({ sunDir, altitude = 120, turbidity = 1.6, strength = 20 }) {
+// (`strength`: the sun outside the air, in the colour a camera set for daylight gives it)
+export function createSkyModel({ sunDir, altitude = 120, turbidity = 1.1, strength = [19, 20, 22.4] }) {
     const sx = sunDir.x, sy = sunDir.y, sz = sunDir.z;
     const cy = RG + altitude / KM;
     const bm = BETA_M * turbidity, bme = BETA_M_EXT * turbidity;
+    const density = (h, o) => { o[0] = Math.exp(-h / HR); o[1] = Math.exp(-h / HM); o[2] = Math.max(0, 1 - Math.abs(h - 25) / 15); return o; };
 
-    // radiance from direction (dx,dy,dz); `disc` false leaves the sun itself out
-    const radiance = (dx, dy, dz, out) => {
-        const tg = rayGround(0, cy, 0, dx, dy, dz);
-        const tmax = tg > 0 ? tg : raySphere(0, cy, 0, dx, dy, dz, RT);
-        const N = 32;
-        // more samples near the eye, where density is highest
-        let odR = 0, odM = 0, odO = 0, tPrev = 0;
-        let r0 = 0, r1 = 0, r2 = 0, m0 = 0, m1 = 0, m2 = 0;
-        for (let i = 0; i < N; i++) {
-            const u = (i + 1) / N, t = tmax * u * u;
-            const ds = t - tPrev, tm = (t + tPrev) * 0.5; tPrev = t;
-            const x = dx * tm, y = cy + dy * tm, z = dz * tm;
-            const h = Math.max(0, Math.sqrt(x * x + y * y + z * z) - RG);
-            const dR = Math.exp(-h / HR) * ds, dM = Math.exp(-h / HM) * ds, dO = Math.max(0, 1 - Math.abs(h - 25) / 15) * ds;
-            odR += dR * 0.5; odM += dM * 0.5; odO += dO * 0.5;
-            if (rayGround(x, y, z, sx, sy, sz) < 0) {
-                const l = opticalDepth(x, y, z, sx, sy, sz, 8);
-                const a0 = Math.exp(-(BETA_R[0] * (odR + l[0]) + bme * (odM + l[1]) + BETA_O[0] * (odO + l[2])));
-                const a1 = Math.exp(-(BETA_R[1] * (odR + l[0]) + bme * (odM + l[1]) + BETA_O[1] * (odO + l[2])));
-                const a2 = Math.exp(-(BETA_R[2] * (odR + l[0]) + bme * (odM + l[1]) + BETA_O[2] * (odO + l[2])));
-                r0 += a0 * dR; r1 += a1 * dR; r2 += a2 * dR;
-                m0 += a0 * dM; m1 += a1 * dM; m2 += a2 * dM;
-            }
-            odR += dR * 0.5; odM += dM * 0.5; odO += dO * 0.5;
-        }
-        const mu = dx * sx + dy * sy + dz * sz;
-        const pR = (3 / (16 * Math.PI)) * (1 + mu * mu);
-        const pM = ((1 - G * G) / (4 * Math.PI)) / Math.pow(1 + G * G - 2 * G * mu, 1.5);
-        const ms = 0.55 / (4 * Math.PI);   // isotropic stand-in for higher scattering orders
-        out[0] = strength * (BETA_R[0] * r0 * (pR + ms) + bm * m0 * (pM + ms));
-        out[1] = strength * (BETA_R[1] * r1 * (pR + ms) + bm * m1 * (pM + ms));
-        out[2] = strength * (BETA_R[2] * r2 * (pR + ms) + bm * m2 * (pM + ms));
+    // How much sunlight is left at a height, for a sun at a given slant: worked out once for every pair (after
+    // Bruneton's layout, which spends its cells where the light changes fastest: at the horizon)
+    const TW = 96, TH = 32, top = Math.sqrt(RT * RT - RG * RG), trans = new Float32Array(TW * TH * 3), _d = [0, 0, 0];
+    for (let j = 0; j < TH; j++) for (let i = 0; i < TW; i++) {
+        const rho = (top * j) / (TH - 1), r = Math.sqrt(rho * rho + RG * RG), dMin = RT - r, dMax = rho + top, d = dMin + ((dMax - dMin) * i) / (TW - 1);
+        const mu = d < 1e-6 ? 1 : Math.min(1, Math.max(-1, (top * top - rho * rho - d * d) / (2 * r * d)));
+        let a = 0, b = 0, c = 0; const S = 40, ds = d / S;
+        for (let k = 0; k < S; k++) { const t = (k + 0.5) * ds; density(Math.max(0, Math.sqrt(t * t + 2 * r * mu * t + r * r) - RG), _d); a += _d[0]; b += _d[1]; c += _d[2]; }
+        for (let q = 0; q < 3; q++) trans[(j * TW + i) * 3 + q] = Math.exp(-(BETA_R[q] * a + bme * b + BETA_O[q] * c) * ds);
+    }
+    const sunlight = (r, mu, out) => {
+        const rr = r * r, disc = rr * (mu * mu - 1) + RG * RG;
+        if (mu < 0 && disc >= 0) { out[0] = out[1] = out[2] = 0; return out; }       // the planet is in the way
+        const rho = Math.sqrt(Math.max(0, rr - RG * RG)), d = Math.max(0, -r * mu + Math.sqrt(Math.max(0, rr * (mu * mu - 1) + RT * RT))), dMin = RT - r, dMax = rho + top;
+        const x = Math.min(TW - 1.001, Math.max(0, ((d - dMin) / (dMax - dMin)) * (TW - 1))), y = Math.min(TH - 1.001, (rho / top) * (TH - 1));
+        const i = x | 0, j = y | 0, fx = x - i, fy = y - j, o = (j * TW + i) * 3, p = o + TW * 3;
+        for (let q = 0; q < 3; q++) out[q] = (trans[o + q] * (1 - fx) + trans[o + 3 + q] * fx) * (1 - fy) + (trans[p + q] * (1 - fx) + trans[p + 3 + q] * fx) * fy;
         return out;
     };
 
-    // direct sunlight reaching the ground
-    const l = opticalDepth(0, cy, 0, sx, sy, sz, 48);
-    const sun = [0, 1, 2].map((k) => strength * Math.exp(-(BETA_R[k] * l[0] + bme * l[1] + BETA_O[k] * l[2])));
+    // Light that arrives at a height after two or more bounces, for a full-strength sun; the same from every side.
+    // The sun hardly moves along any one ray here, so its slant is taken at a few values round the true one.
+    const MH = 18, MS = 5, multi = new Float32Array(MH * MS * 3), hOf = (j) => 60 * Math.pow(j / (MH - 1), 2) + 0.01, muOf = (i) => sy + (i / (MS - 1) - 0.5) * 0.24, _s = [0, 0, 0];
+    for (let j = 0; j < MH; j++) for (let i = 0; i < MS; i++) {
+        const r = RG + hOf(j), mus = muOf(i), sx0 = Math.sqrt(1 - mus * mus), L = [0, 0, 0], F = [0, 0, 0], NT = 8, NP = 8, S = 16;
+        for (let a = 0; a < NT; a++) for (let b = 0; b < NP; b++) {
+            const ct = 1 - (2 * (a + 0.5)) / NT, st = Math.sqrt(1 - ct * ct), ph = ((b + 0.5) / NP) * Math.PI * 2, dx = st * Math.cos(ph);
+            const dg = r * r * (ct * ct - 1) + RG * RG, hit = ct < 0 && dg >= 0, len = hit ? -r * ct - Math.sqrt(dg) : -r * ct + Math.sqrt(r * r * (ct * ct - 1) + RT * RT), ds = len / S;
+            const od = [0, 0, 0];
+            for (let k = 0; k < S; k++) {
+                const t = (k + 0.5) * ds, y = r + ct * t, x = dx * t, z2 = st * st * t * t, rr = Math.sqrt(y * y + z2); density(Math.max(0, rr - RG), _d);
+                const m = (y * mus + x * sx0) / rr; sunlight(rr, m, _s);
+                for (let q = 0; q < 3; q++) {
+                    const sc = BETA_R[q] * _d[0] + bm * _d[1], ex = BETA_R[q] * _d[0] + bme * _d[1] + BETA_O[q] * _d[2], T = Math.exp(-(od[q] + ex * ds * 0.5)); od[q] += ex * ds;
+                    L[q] += T * sc * ds * _s[q] / (4 * Math.PI); F[q] += T * sc * ds;
+                }
+            }
+            if (hit) { const y = r + ct * len, x = dx * len; const m = (y * mus + x * sx0) / RG; sunlight(RG + 1e-4, m, _s); for (let q = 0; q < 3; q++) L[q] += Math.exp(-od[q]) * _s[q] * Math.max(0, m) * ALBEDO / Math.PI; }
+        }
+        for (let q = 0; q < 3; q++) multi[(j * MS + i) * 3 + q] = (L[q] / (NT * NP)) / (1 - F[q] / (NT * NP));
+    }
+    const bounced = (h, mus, out) => {
+        const y = Math.min(MH - 1.001, Math.sqrt(Math.max(0, h) / 60) * (MH - 1)), x = Math.min(MS - 1.001, Math.max(0, ((mus - sy) / 0.24 + 0.5) * (MS - 1))), i = x | 0, j = y | 0, fx = x - i, fy = y - j, o = (j * MS + i) * 3, p = o + MS * 3;
+        for (let q = 0; q < 3; q++) out[q] = (multi[o + q] * (1 - fx) + multi[o + 3 + q] * fx) * (1 - fy) + (multi[p + q] * (1 - fx) + multi[p + 3 + q] * fx) * fy;
+        return out;
+    };
 
+    // radiance of the clear sky from direction (dx,dy,dz), the sun itself left out
+    const _m = [0, 0, 0], e = [0, 0, 0];
+    const radiance = (dx, dy, dz, out) => {
+        dy = Math.max(dy, 0);
+        const len = -cy * dy + Math.sqrt(cy * cy * (dy * dy - 1) + RT * RT), S = 40, mu = dx * sx + dy * sy + dz * sz;
+        const pR = (3 / (16 * Math.PI)) * (1 + mu * mu), pM = ((3 * (1 - G * G)) / (8 * Math.PI * (2 + G * G))) * (1 + mu * mu) / Math.pow(1 + G * G - 2 * G * mu, 1.5);
+        let last = 0; e[0] = e[1] = e[2] = 0; out[0] = out[1] = out[2] = 0;
+        for (let k = 0; k < S; k++) {
+            const u = (k + 1) / S, t1 = len * u * u, ds = t1 - last, t = (t1 + last) / 2; last = t1;      // finer near the eye, where the air is thickest
+            const x = dx * t, y = cy + dy * t, z = dz * t, r = Math.sqrt(x * x + y * y + z * z), h = Math.max(0, r - RG), mus = (x * sx + y * sy + z * sz) / r;
+            density(h, _d); sunlight(r, mus, _s); bounced(h, mus, _m);
+            for (let q = 0; q < 3; q++) {
+                const sr = BETA_R[q] * _d[0], sm = bm * _d[1], ex = sr + bme * _d[1] + BETA_O[q] * _d[2], T = Math.exp(-(e[q] + ex * ds * 0.5)); e[q] += ex * ds;
+                out[q] += strength[q] * T * ds * ((sr * pR + sm * pM) * _s[q] + (sr + sm) * _m[q]);
+            }
+        }
+        return out;
+    };
+    const sun = sunlight(cy, sy, [0, 0, 0]).map((v, q) => v * strength[q]);          // direct sunlight reaching the ground
     return { radiance, sun, sunDir };
 }
 
 const half = THREE.DataUtils.toHalfFloat;
 
-// table for the dome and the haze: u = azimuth, v = sqrt(elevation)
-export function bakeSkyTable(model, W = 256, H = 128) {
-    const data = new Uint16Array(W * H * 4), c = [0, 0, 0];
-    const lin = new Float32Array(W * H * 3);
-    for (let j = 0; j < H; j++) {
-        const v = (j + 0.5) / H, y = v * v, rxy = Math.sqrt(Math.max(0, 1 - y * y));
-        for (let i = 0; i < W; i++) {
-            const a = ((i + 0.5) / W - 0.5) * Math.PI * 2;
-            model.radiance(Math.cos(a) * rxy, y, Math.sin(a) * rxy, c);
-            const o = (j * W + i) * 4;
-            data[o] = half(Math.min(c[0], 60000)); data[o + 1] = half(Math.min(c[1], 60000)); data[o + 2] = half(Math.min(c[2], 60000)); data[o + 3] = half(1);
-            lin.set(c, (j * W + i) * 3);
-        }
+// The table for the dome and the haze. Across: the angle from the sun's bearing, 0 to half a turn (the sky is
+// the same on both sides of it, so there is no seam to hide). Up: the square root of the height.
+// Its fourth channel has nothing to do with the sky: it is the shade of the clouds on the sea (see clouds.js),
+// kept here because every material on the island already reads this table for its haze.
+export function bakeSkyTable(model, field, W = 128, H = 96) {
+    const lin = new Float32Array(W * H * 3), c = [0, 0, 0], az = Math.atan2(model.sunDir.z, model.sunDir.x), S = field.N;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+        const v = j / (H - 1), y = v * v, r = Math.sqrt(Math.max(0, 1 - y * y)), a = az + (i / (W - 1)) * Math.PI;
+        model.radiance(Math.cos(a) * r, y, Math.sin(a) * r, c); lin.set(c, (j * W + i) * 3);
     }
-    const tex = dataTexture(data, W, H, { type: THREE.HalfFloatType });
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.needsUpdate = true;
-    return { tex, lin, W, H };
+    const look = (u, v, out) => {
+        const x = Math.min(W - 1.001, Math.max(0, u * (W - 1))), y = Math.min(H - 1.001, Math.max(0, v * (H - 1))), i = x | 0, j = y | 0, fx = x - i, fy = y - j, o = (j * W + i) * 3, p = o + W * 3;
+        for (let q = 0; q < 3; q++) out[q] = (lin[o + q] * (1 - fx) + lin[o + 3 + q] * fx) * (1 - fy) + (lin[p + q] * (1 - fx) + lin[p + 3 + q] * fx) * fy;
+        return out;
+    };
+    const data = new Uint16Array(S * S * 4);
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+        look(i / (S - 1), j / (S - 1), c); const o = (j * S + i) * 4;
+        data[o] = half(c[0]); data[o + 1] = half(c[1]); data[o + 2] = half(c[2]); data[o + 3] = half(field.shade[j * S + i]);
+    }
+    const tex = dataTexture(data, S, S, { type: THREE.HalfFloatType, repeat: true });
+    // the sky in a direction, for whatever is worked out on the CPU
+    const at = (dx, dy, dz, out) => { const n = Math.hypot(dx, dz) || 1, k = Math.cos(az) * (dx / n) + Math.sin(az) * (dz / n); return look(Math.acos(Math.min(1, Math.max(-1, k))) / Math.PI, Math.sqrt(Math.min(1, Math.max(0, dy))), out); };
+    return { tex, lin, W, H, S, at };
 }
 
 // A normal equirectangular panorama for the ambient light: sky above, a dim
@@ -133,7 +135,7 @@ export function bakeEnvPanorama(model, table, ground = [0.05, 0.055, 0.03], W = 
     for (let j = 0; j < 16; j++) {
         for (let i = 0; i < 32; i++) {
             const y = (j + 0.5) / 16, a = (i / 32) * Math.PI * 2, r = Math.sqrt(1 - y * y);
-            model.radiance(Math.cos(a) * r, y, Math.sin(a) * r, c);
+            table.at(Math.cos(a) * r, y, Math.sin(a) * r, c);
             e0 += c[0] * y; e1 += c[1] * y; e2 += c[2] * y; wsum += 1;
         }
     }
@@ -145,10 +147,9 @@ export function bakeEnvPanorama(model, table, ground = [0.05, 0.055, 0.03], W = 
             const th = ((i + 0.5) / W) * Math.PI * 2;
             // three's equirect: u = atan2(z, x) / 2pi + 0.5
             const a = th - Math.PI, dx = Math.cos(a) * r, dz = Math.sin(a) * r;
-            if (y > 0) model.radiance(dx, Math.max(y, 0.004), dz, c);
-            else {
+            table.at(dx, y, dz, c);
+            if (y <= 0) {
                 const t = Math.min(1, -y * 6);
-                model.radiance(dx, 0.004, dz, c);
                 for (let q = 0; q < 3; q++) c[q] = c[q] * (1 - t) * 0.6 + (ground[q] * irr[q] / Math.PI) * (0.4 + 0.6 * t);
             }
             const o = (j * W + i) * 4;
@@ -164,22 +165,21 @@ export function bakeEnvPanorama(model, table, ground = [0.05, 0.055, 0.03], W = 
 // ---- GPU side ------------------------------------------------------------------
 export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
     const model = createSkyModel({ sunDir });
-    const table = bakeSkyTable(model, quality.skyW, quality.skyH);
+    const field = bakeCloudField(sunDir);
+    const table = bakeSkyTable(model, field, quality.skyW, quality.skyH);
     const env = bakeEnvPanorama(model, table);
 
     const uSunDir = uniform(new THREE.Vector3(sunDir.x, sunDir.y, sunDir.z));
     const uSunColor = uniform(new THREE.Vector3(model.sun[0], model.sun[1], model.sun[2]));
-    const uCloudCover = uniform(0.46);
+    const uCloudShade = uniform(0.62);           // how much of the sun a thick cloud takes from the ground under it
     const uHaze = uniform(1.0);
 
-    const TWO_PI = 6.283185307179586;
+    const flat = Math.hypot(sunDir.x, sunDir.z), sunAz = vec2(sunDir.x / flat, sunDir.z / flat), IN = 1 - 1 / table.S, OFF = 0.5 / table.S;
     // radiance of the clear sky in a direction
     const skyLookup = Fn(([dir]) => {
-        // (straight up has no bearing, and atan(0, 0) no defined answer: nudged, it has one, and every bearing reads
-        // the same sky at the zenith anyway)
-        const u = atan(dir.z, dir.x.add(1e-6)).div(TWO_PI).add(0.5);
-        const v = sqrt(clamp(dir.y, 0.0, 1.0));
-        return texture(table.tex, vec2(u, v)).level(0).rgb;
+        // (straight up has no bearing: nudged, it has one, and every bearing reads the same sky there anyway)
+        const h = dir.xz.add(vec2(1e-5, 0)), c = clamp(dot(h, sunAz).div(max(length(h), 1e-6)), -1.0, 1.0);
+        return texture(table.tex, vec2(acos(c).div(Math.PI), sqrt(clamp(dir.y, 0.0, 1.0))).mul(IN).add(OFF)).level(0).rgb;
     });
 
     const hg = Fn(([mu, g]) => {
@@ -187,111 +187,119 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
         return float(1).sub(g2).div(pow(float(1).add(g2).sub(g.mul(2).mul(mu)), 1.5).mul(12.566));
     });
 
-    // Clouds: two flat decks sampled where the view ray meets them. Each is lit
-    // by stepping its own density toward the sun, which gives bright edges and
-    // shaded bellies without marching a volume.
-    const cloudDensity = Fn(([p, cover]) => {
-        const a = texture(noiseTex, p).r;
-        const b = texture(noiseTex, p.mul(3.7).add(vec2(0.31, 0.17))).g;
-        const c = texture(noiseTex, p.mul(0.23).add(vec2(0.7, 0.2))).r;
-        const n = a.mul(0.62).add(b.mul(0.2)).add(c.mul(0.34));
-        return smoothstep(float(1.05).sub(cover), float(1.34).sub(cover), n);
-    });
+    const clouds = createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSunDir, uSunColor, hg });
 
-    const cloudLayer = Fn(([dir, altitude, scale, speed, cover, sky]) => {
-        const t = altitude.div(max(dir.y, 0.012));
-        const drift = vec2(time.mul(speed), time.mul(speed).mul(0.37));
-        // anchored to the world, not the camera, so the shadows on the ground belong to these clouds
-        const p = cameraPosition.xz.add(dir.xz.mul(t)).mul(scale).add(drift);
-        const d = cloudDensity(p, cover);
-        const toSun = normalize(uSunDir.xz).mul(0.022);
-        const d1 = cloudDensity(p.add(toSun), cover);
-        const d2 = cloudDensity(p.add(toSun.mul(2.6)), cover);
-        const shade = exp(d1.mul(1.5).add(d2.mul(1.1)).negate());
-        const mu = dot(dir, uSunDir);
-        const fwd = hg(mu, float(0.72)).mul(5.0).add(hg(mu, float(0.2)).mul(8.0));
-        const powder = float(1).sub(exp(d.mul(-2.2)));
-        const lit = uSunColor.mul(shade).mul(fwd.add(0.42)).mul(mix(0.55, 1.0, powder));
-        const amb = skyLookup(normalize(vec3(dir.x.mul(0.3), 0.75, dir.z.mul(0.3)))).mul(1.5).add(sky.mul(0.25));
-        // (thick cloud is bright where the sun strikes it and grey underneath: the contrast is what gives it a body)
-        const col = lit.mul(0.17).add(amb.mul(mix(1.0, 0.42, d)));
-        // dissolve into the horizon haze
-        const far = exp(t.mul(-0.000085));
-        const alpha = d.mul(far).mul(smoothstep(0.0, 0.07, dir.y));
-        return vec4(col, alpha);
-    });
+    // the shade the clouds cast on a point of the world: follow the sunbeam up to the level they stand on
+    const shadeAt = (P) => {
+        const q = P.xz.add(clouds.run.mul(float(BASE).sub(P.y))), k = texture(table.tex, q.add(clouds.uDrift).div(TILE)).level(0).a;
+        return float(1).sub(k.oneMinus().mul(clouds.roomFor(q)).mul(uCloudShade).mul(step(P.y, BASE)));
+    };
+    const cloudShadow = Fn(([P]) => shadeAt(P));
+    // the same shade for a point in the haze
+    const cloudShadowAir = Fn(([P]) => shadeAt(P));
 
-    const skyColor = Fn(([dirIn]) => {
-        const dir = normalize(dirIn);
-        const sky = skyLookup(dir).toVar();
-        const mu = dot(dir, uSunDir);
-        // the disc itself, limb darkened; bloom turns it into the sun
-        const disc = smoothstep(0.99985, 0.99996, mu);
-        // (and round it the aureole: tight and fierce at the limb, falling away over a hand's breadth of sky)
-        const base = sky.add(uSunColor.mul(disc).mul(30.0)).add(uSunColor.mul(pow(saturate(mu), 900.0).mul(0.5).add(pow(saturate(mu), 190.0).mul(0.14)).add(pow(saturate(mu), 36.0).mul(0.018)))).toVar();
-        const high = cloudLayer(dir, float(9000), float(0.000045), float(0.0016), uCloudCover.mul(0.82), sky);
-        base.assign(mix(base, high.rgb, high.a.mul(0.75)));
-        const low = cloudLayer(dir, float(2300), float(0.00016), float(0.0042), uCloudCover, sky);
-        base.assign(mix(base, low.rgb, low.a));
-        return base;
-    });
+    // The sun and the glow round it. The disc is dimmer and redder toward its limb, as the real one is; the haze
+    // right in front of it scatters a tight aureole that the table is too coarse to hold.
+    const sunGlow = (mu) => {
+        const s = max(float(1).sub(mu), 0), rim = float(1 - Math.cos(0.00475)), x = saturate(s.div(rim));      // 0 at the middle, 1 at the limb
+        const edge = smoothstep(1.06, 0.94, s.div(rim)), deep = sqrt(max(float(1).sub(x), 0));
+        const disc = vec3(1).sub(vec3(0.42, 0.52, 0.66).mul(float(1).sub(deep))).mul(edge).mul(220);
+        return uSunColor.mul(disc.add(exp(s.mul(-5200)).mul(1.3)).add(exp(s.mul(-900)).mul(0.24)).add(exp(s.mul(-160)).mul(0.055)));
+    };
 
-    // the shade the low cloud deck casts on a point of the world
-    const cloudShadow = Fn(([P]) => {
-        const alt = float(2300), scale = float(0.00016), speed = float(0.0042);
-        const drift = vec2(time.mul(speed), time.mul(speed).mul(0.37));
-        const q = P.xz.add(uSunDir.xz.mul(alt.sub(P.y).div(max(uSunDir.y, 0.05)))).mul(scale).add(drift);
-        return float(1).sub(cloudDensity(q, uCloudCover).mul(0.55));
-    });
+    // everything overhead along a ray, clouds and all, without the disc
+    const skyAlong = (ro, rd, opt) => {
+        const sky = skyLookup(rd).toVar(), clear = vec3(sky).toConst();
+        const high = clouds.cirrus(ro, rd, opt.drift, clear).toConst();
+        sky.assign(mix(sky, high.rgb, high.a));
+        const low = clouds.march(ro, rd, { ...opt, sky: clear }).toConst();
+        return { col: sky.mul(low.a).add(low.rgb), open: low.a.mul(high.a.mul(0.8).oneMinus()) };
+    };
+    const map = clouds.makeMap((ro, rd, opt) => skyAlong(ro, rd, opt).col);
+    // the sky as the water sees it, clouds included; `lod` blurs it
+    const skyMirror = (dir, lod) => map.now.sample(clouds.mapUV(dir)).level(lod).rgb;
+    const mapped = (dir) => { const at = clouds.mapUV(dir); return mix(map.was.sample(at).level(0).rgb, map.now.sample(at).level(0).rgb, map.uBlend); };
 
-    // the same shade for a point in the haze, where only its broad shape matters: one sample, read coarsely
-    const cloudShadowAir = Fn(([P]) => {
-        const alt = float(2300), scale = float(0.00016), speed = float(0.0042);
-        const drift = vec2(time.mul(speed), time.mul(speed).mul(0.37));
-        // (a point above the deck is in no cloud's shade)
-        const q = P.xz.add(uSunDir.xz.mul(max(alt.sub(P.y), 0.0).div(max(uSunDir.y, 0.05)))).mul(scale).add(drift);
-        const n = texture(noiseTex, q).level(0).r.mul(0.62).add(texture(noiseTex, q.mul(0.23).add(vec2(0.7, 0.2))).level(0).r.mul(0.34)).add(0.1);
-        return float(1).sub(smoothstep(float(1.05).sub(uCloudCover), float(1.34).sub(uCloudCover), n).mul(0.55).mul(step(P.y, alt)));
-    });
-
-    // ---- dome
-    const domeMat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });
-    domeMat.vertexNode = Fn(() => { const p = modelViewProjection; p.z.assign(p.w); return p; })();
-    domeMat.colorNode = Fn(() => vec4(skyColor(positionWorld.sub(cameraPosition)), 1))();
-    domeMat.toneMapped = true;
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), domeMat);
-    dome.frustumCulled = false;
-    dome.renderOrder = -1000;
-    dome.name = 'sky';
-
-    // ---- haze. Extinction thins with height; its colour is the sky near the horizon in that direction.
-    const uFogBase = uniform(0.000052);      // uniform aerial perspective, per metre
-    const uFogLow = uniform(0.00062);        // extra near the ground
-    const uFogHeight = uniform(70.0);
-    const hazeAmount = Fn(() => {
-        const v = positionWorld.sub(cameraPosition);
-        const d = length(v);
-        const dy = v.y;
-        const a = cameraPosition.y.div(uFogHeight).negate();
-        const b = positionWorld.y.div(uFogHeight).negate();
+    // ---- the thin air between the eye and everything. It takes blue out of what is behind it and gives its own
+    // back, so near hills go blue and far ones pale; and there is a little damp mist low over the ground.
+    const uFogBase = uniform(0.000034);      // the air itself, per metre
+    const uFogLow = uniform(0.00042);        // the mist, at sea level
+    const uFogHeight = uniform(62.0);
+    const TINT = vec3(0.5, 0.95, 1.95);      // how unevenly the air takes the three colours
+    const airTau = (from, to) => {
+        const v = to.sub(from), d = length(v), dy = v.y, a = from.y.div(uFogHeight).negate(), b = to.y.div(uFogHeight).negate();
         // integral of exp(-y/H) along the ray
         const slab = select(abs(dy).greaterThan(0.01), exp(a).sub(exp(b)).mul(uFogHeight).div(dy), exp(a)).mul(d);
         // `salt` changes nothing visible; a different value makes every shader text new, which is how a
         // cold shader cache is reproduced when measuring load times (?salt=n)
-        const tau = d.mul(uFogBase).add(max(slab, 0.0).mul(uFogLow)).mul(uHaze).add(float(salt * 1e-9).mul(1e-9));
-        return float(1).sub(exp(tau.negate()));
-    });
-    const hazeColor = Fn(() => {
-        const v = normalize(positionWorld.sub(cameraPosition));
-        const flat = normalize(vec3(v.x, max(v.y, 0.0).mul(0.35).add(0.035), v.z));
-        const mu = dot(v, uSunDir);
-        return skyLookup(flat).mul(0.92).add(uSunColor.mul(hg(mu, float(0.68))).mul(0.055));
-    });
-    const fogNode = fog(hazeColor(), hazeAmount());
+        return { thin: d.mul(uFogBase).mul(uHaze), mist: max(slab, 0.0).mul(uFogLow).mul(uHaze).add(float(salt * 1e-9).mul(1e-9)) };
+    };
+    const airColor = (dir) => {
+        // (straight down there is no bearing to take the colour from, and it must not matter which way it is lost: it turns
+        // to the sky square to the sun as the eye turns down)
+        const r = max(length(dir.xz), 1e-4), fall = max(dir.y.negate(), 0), h = mix(dir.xz.div(r), vec2(sunAz.y.negate(), sunAz.x), smoothstep(0.5, 0.98, fall)).mul(select(dir.y.greaterThan(0), r, 1)).toConst(), up = max(dir.y, 0), mu = dot(dir, uSunDir);
+        return {
+            thin: skyLookup(normalize(vec3(h.x, up.mul(0.35).add(0.045).add(fall.mul(0.3)), h.y))).mul(0.9),
+            mist: skyLookup(normalize(vec3(h.x, up.add(0.16).add(fall.mul(0.2)), h.y))).mul(0.8).add(uSunColor.mul(hg(mu, float(0.62))).mul(0.075)),
+        };
+    };
+    // what a colour at `to` looks like from `from`
+    const throughAir = (c, from, to) => {
+        const tau = airTau(from, to), air = airColor(normalize(to.sub(from))), T = exp(TINT.mul(tau.thin).negate()), M = exp(tau.mist.negate());
+        return mix(air.mist, mix(air.thin, c, T), M);
+    };
+    // and back: what a thing looks like without the air in front of it. (For what is seen through the water, or in it: that
+    // was drawn with its haze already, and the water's own is still to come.) Returns a function of the colour.
+    const airTaken = (from, to) => {
+        const tau = airTau(from, to), air = airColor(normalize(to.sub(from))), T = exp(TINT.mul(tau.thin).negate()).toConst(), M = exp(tau.mist.negate()).toConst();
+        const own = air.mist.mul(M.oneMinus()).add(air.thin.mul(T.oneMinus()).mul(M)).toConst(), k = max(T.mul(M), 0.06).toConst();
+        return (c) => max(c.sub(own), 0).div(k);
+    };
+    const fogNode = Fn(() => vec4(throughAir(output.rgb, cameraPosition, positionWorld), output.a))();
+
+    // ---- dome
+    // a second number for each pixel, unrelated to its grain
+    const pick = () => fract(interleavedGradientNoise(screenCoordinate.yx.add(vec2(71, 23))).add(grainSeed.mul(0.7548777)));
+    const domeMat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });
+    domeMat.vertexNode = Fn(() => { const p = modelViewProjection; p.z.assign(p.w); return p; })();
+    domeMat.colorNode = Fn(() => {
+        const dir = normalize(positionWorld.sub(cameraPosition)).toConst(), mu = dot(dir, uSunDir);
+        if (!quality.clouds.direct) { const c = mapped(dir); return vec4(c.add(sunGlow(mu).mul(smoothstep(6.0, 2.0, c.g))), 1); }
+        const s = skyAlong(cameraPosition, dir, { from: map.nearest(dir), steps: quality.clouds.steps, sunSteps: quality.clouds.sun, jitter: grain(), pick: pick(), drift: clouds.uDrift, churn: clouds.uChurn });
+        return vec4(s.col.add(sunGlow(mu).mul(s.open)), 1);
+    })();
+    domeMat.toneMapped = true;
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), domeMat);
+    dome.frustumCulled = false;
+    // (after everything solid: what the island hides is not worked out)
+    dome.renderOrder = 1000;
+    dome.name = 'sky';
+
+    // ---- and from above. Looking down from over their level the clouds lie between the eye and the sea, so they are
+    // laid over the finished picture as far as the first solid thing along each ray. Only the view from high up
+    // needs this: below that level nothing solid stands behind a cloud.
+    const under = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, depthTest: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+    under.vertexNode = Fn(() => { const p = modelViewProjection; p.z.assign(p.w); return p; })();
+    under.outputNode = Fn(() => {
+        const dir = normalize(positionWorld.sub(cameraPosition)).toConst(), out = vec4(0).toVar();
+        If(dir.y.lessThan(0), () => {
+            const z = perspectiveDepthToViewZ(viewportDepthTexture(screenUV).r, cameraNear, cameraFar).negate(), ahead = normalize(positionView).z.negate();
+            // (the sea past the far plane has no depth of its own, but it is certainly behind them)
+            const limit = select(z.greaterThan(cameraFar.mul(0.9)), 1e6, z.div(max(ahead, 0.05)));
+            const c = clouds.march(cameraPosition, dir, { steps: quality.clouds.above, sunSteps: 3, limit, fine: quality.post >= 2, jitter: quality.taa ? grain() : float(0.5), pick: quality.taa ? pick() : float(0.5), drift: clouds.uDrift, churn: clouds.uChurn, sky: airColor(dir).thin });
+            out.assign(vec4(c.rgb, c.a.oneMinus()));
+        });
+        return out;
+    })();
+    const veil = new THREE.Mesh(dome.geometry, under);
+    veil.frustumCulled = false; veil.renderOrder = 12; veil.name = 'clouds below'; veil.visible = false;
+    dome.add(veil);
+
+    const update = (renderer, camera, seconds) => { clouds.update(renderer, seconds); map.update(renderer, camera.position); veil.visible = camera.position.y > BASE - 40; };
 
     return {
-        model, table, env, dome, fogNode, skyColor, skyLookup, hg, cloudShadow, cloudShadowAir,
-        uSunDir, uSunColor, uCloudCover, uHaze, uFogBase, uFogLow, uFogHeight,
+        model, table, field, clouds, env, dome, fogNode, skyLookup, skyMirror, hg, cloudShadow, cloudShadowAir, throughAir, airTaken, airTau, airColor, update,
+        uSunDir, uSunColor, uCloudShade, uHaze, uFogBase, uFogLow, uFogHeight,
         sunColor: new THREE.Color(model.sun[0], model.sun[1], model.sun[2]),
     };
 }

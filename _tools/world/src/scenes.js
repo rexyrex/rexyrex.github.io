@@ -666,10 +666,9 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const gloss = (F0, rough, most) => {
             const V = normalize(cameraPosition.sub(positionWorld)), N = normalize(normalWorld), NdV = saturate(dot(N, V)), R = reflect(V.negate(), N);
             const fres = float(1).sub(NdV).pow(5.0).mul(1 - F0).add(F0);
-            const dir = normalize(vec3(R.x, max(R.y, 0.03), R.z)), far = float(2300).sub(positionWorld.y).div(dir.y), over = positionWorld.xz.add(dir.xz.mul(far));
-            // (the low cloud deck, read through the function that casts its shadow)
-            const cloud = float(1).sub(atmosphere.cloudShadow(vec3(over.x, 2300, over.y))).div(0.55).mul(exp(far.mul(-0.000085))).mul(smoothstep(0.0, 0.07, dir.y)).mul(0.5);
-            const sky = mix(atmosphere.skyLookup(dir), atmosphere.uSunColor.mul(0.1).add(atmosphere.skyLookup(vec3(0, 1, 0)).mul(1.7)), cloud);
+            const dir = normalize(vec3(R.x, max(R.y, 0.03), R.z));
+            // (the sky as it is at this moment, clouds and all: the picture of it that the water mirrors)
+            const sky = atmosphere.skyMirror(dir, float(1));
             const az = atan(R.z, R.x.add(1e-6)), trees = uTrees.add(sin(az.mul(9.0)).mul(0.02)).add(sin(az.mul(23.0).add(1.7)).mul(0.012));
             let c = mix(col('#222b1a').mul(daylight).mul(0.5), sky, smoothstep(-0.03, 0.03, R.y.sub(trees)));
             c = mix(col('#5c6a30').mul(daylight).mul(0.45), c, smoothstep(-0.1, -0.02, R.y));

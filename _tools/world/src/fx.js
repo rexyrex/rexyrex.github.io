@@ -46,7 +46,8 @@ export function createMotes({ quality, atmosphere, sunlight, island = null }) {
         .add(vec3(sin(t.mul(0.31).add(a.x.mul(60))), sin(t.mul(0.23).add(a.y.mul(50))).mul(0.6), cos(t.mul(0.27).add(a.z.mul(70)))).mul(0.45));
     const p = uEye.add(fract(home.sub(uEye).div(B).add(0.5)).sub(0.5).mul(B));
     const d = length(p.sub(uEye));
-    const sz = a.w.mul(a.w).mul(a.w).mul(0.016).add(0.005);
+    // (half a millimetre to four across: dust and pollen, and now and then a gnat)
+    const w3 = a.w.mul(a.w).mul(a.w), sz = w3.mul(w3).mul(0.0045).add(0.0009);
     const px = d.mul(uPixel).mul(1.5);                                   // never smaller than a pixel and a half: a soft dot, not a hot pixel
     const air = sunlight.inAir(p);                                       // x: how much sun reaches it, y: height above the ground
     const dir = p.sub(uEye).div(max(d, 1e-3));
@@ -55,7 +56,7 @@ export function createMotes({ quality, atmosphere, sunlight, island = null }) {
     const phase = atmosphere.hg(mu, float(0.62)).mul(3.2).add(0.05);
     const twinkle = sin(t.mul(a.w.mul(2.0).add(1.0)).add(a.x.mul(100.0))).mul(0.35).add(0.65);
     // (and only against the land: a speck in front of the open sky reads as dirt on the lens)
-    const fade = smoothstep(B * 0.5, B * 0.34, d).mul(smoothstep(1.8, 5.0, d)).mul(min(float(1), sz.div(px)).pow(2.0)).mul(smoothstep(0.05, 0.6, air.y)).mul(smoothstep(45.0, 18.0, air.y)).mul(smoothstep(0.1, -0.04, dir.y));
+    const fade = smoothstep(B * 0.5, B * 0.34, d).mul(smoothstep(1.8, 5.0, d)).mul(min(float(1), sz.div(px).mul(1.9)).pow(2.0)).mul(smoothstep(0.05, 0.6, air.y)).mul(smoothstep(45.0, 18.0, air.y)).mul(smoothstep(0.1, -0.04, dir.y));
     const m = new THREE.NodeMaterial();
     m.transparent = true; m.depthWrite = false; m.blending = THREE.AdditiveBlending; m.fog = false;
     m.vertexNode = facing(p, max(sz, px));
@@ -88,7 +89,7 @@ export function createSparks({ count, origin, radius, height, life, size, spread
     const m = new THREE.NodeMaterial();
     m.transparent = true; m.depthWrite = false; m.blending = THREE.AdditiveBlending; m.fog = false;
     m.vertexNode = facing(p, max(sz, px));
-    const lit = ember(heat).mul(heat).mul(flick).mul(smoothstep(0.0, 0.04, age)).mul(min(float(1), sz.div(px)).pow(2.0)).mul(amount).mul(gain);
+    const lit = ember(heat).mul(heat).mul(flick).mul(smoothstep(0.0, 0.04, age)).mul(min(float(1), sz.div(px).mul(1.9)).pow(2.0)).mul(amount).mul(gain);
     const r = length(uv().sub(0.5).mul(2.0));
     m.fragmentNode = vec4(varying(lit).mul(exp(r.mul(r).mul(-5.0))).mul(smoothstep(1.0, 0.7, r)), 1.0);
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 23; mesh.name = 'sparks';

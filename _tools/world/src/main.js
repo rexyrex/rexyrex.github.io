@@ -215,7 +215,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
         atmosphere.dome.position.copy(camera.position);
         atmosphere.dome.scale.setScalar(camera.far * 0.9);
         terrain.update(camera);
-        water.update(camera);
+        water.update(camera, renderer);
         flora.update(camera);
         footprints.update(camera); cover.update(camera);
         motes.update(camera); setPixel(camera, renderer);
@@ -230,6 +230,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
         // the cascades are cut to fit what the lens sees: they are cut again when it changes
         if (csm.mainFrustum && (Math.abs(camera.fov - csmFov) > 1.5 || camera.aspect !== csmAspect)) { csmFov = camera.fov; csmAspect = camera.aspect; csm.updateFrustums(); if (q.shadowTaps) spreadShadows(csm, 0.09); shadowFrame = 0; }
         if (q.shadowEvery) { const cut = shadowFrame < 3 || shadowEye.distanceToSquared(camera.position) > 900; shadowEye.copy(camera.position); paceShadows(csm, q.shadowEvery, shadowFrame++, cut); }
+        atmosphere.update(renderer, camera, clockT);
         if (!draw) return;
         if (post) {
             // how much of what the lens sees lies in the long shadow of a hill: here, and where it is pointed
@@ -258,7 +259,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     const pose = (i) => {
         director.jumpTo(i); director.update(0, clockT); camera.updateMatrixWorld();
         atmosphere.dome.position.copy(camera.position); atmosphere.dome.scale.setScalar(camera.far * 0.9);
-        terrain.update(camera); water.update(camera); flora.update(camera); footprints.update(camera); cover.update(camera); motes.update(camera); scenes.update(clockT, 0, camera); fauna.update(clockT, 0, camera); props.update(clockT, 0, camera);
+        terrain.update(camera); water.update(camera, renderer); flora.update(camera); footprints.update(camera); cover.update(camera); motes.update(camera); scenes.update(clockT, 0, camera); fauna.update(clockT, 0, camera); props.update(clockT, 0, camera);
     };
     if (post && post.compile && !flags.syncwarm) {
         // First everything at once, hidden or not, in view or not: anything left out here would be
