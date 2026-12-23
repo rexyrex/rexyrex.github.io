@@ -180,9 +180,23 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         // (a wood ends in crowns, one higher than the next, and not in a line)
         const crown = texture(foam.tex, vec2(at.mul(0.083), 0.37)).level(0).b.sub(0.5).mul(0.42).add(texture(foam.tex, vec2(at.mul(0.31), 0.71)).level(0).b.sub(0.5).mul(0.3)).add(1);
         const trees = L.y.mul(crown).div(to(L.x)).toConst(), hill = L.w.div(to(L.z)).toConst(), behindTrees = smoothstep(trees.add(soft), trees.sub(soft), rise).toConst(), behindHill = smoothstep(hill.add(soft), hill.sub(soft), rise);
-        // (from the river, outside the ring, only so much is known: it runs between banks)
-        const inside = smoothstep(1.08, 0.94, length(c).div(L.x)), any = mix(smoothstep(0.26, 0.07, rise), max(behindTrees, behindHill), inside);
-        return vec2(any, behindTrees.oneMinus().mul(inside));
+        // That ring is round and the lake is not. In its bays and on the river, and wherever one looks down on it from a hill and sees the image beside the
+        // thing, the ground itself is asked, at a few places along the ray, and wood stands on it from a few steps behind the shore.
+        const own = max(smoothstep(0.94, 0.72, length(c).div(L.x)).oneMinus(), smoothstep(14.0, 45.0, cameraPosition.y)).toConst(), any = float(max(behindTrees, behindHill)).toVar(), over = float(behindTrees.oneMinus()).toVar();
+        If(own.greaterThan(0.002), () => {
+            const met = float(0).toVar(), leaf = float(0).toVar();
+            // (Nothing on the shore is higher than some thirty metres. What stands farther off than that is seen under this angle is no part of the image, and
+            // all the looks are spent on what may be; each frame they fall a little differently, so that no trunk stands between two of them for good.)
+            const LOOKS = fine ? 9 : 5, reach = min(float(30).div(max(rise, 0.02)), 280).toConst(), start = quality.taa ? fract(grain().mul(3.71).add(0.19)).toConst() : float(0.5);
+            for (let k = 0; k < LOOKS; k++) {
+                const d = reach.mul(start.add(k).div(LOOKS)).add(2).toConst(), p = from.add(h.mul(d)).toConst(), g = terrain.gridHeight(p).toConst(), n = texture(foam.tex, p.div(61)).level(1).toConst();
+                const stands = smoothstep(0.9, 2.0, g).mul(smoothstep(110.0, 70.0, g)).mul(smoothstep(0.2, 0.62, n.b).mul(13).add(n.r.mul(6)).add(6));
+                const hit = smoothstep(float(soft).add(0.02), float(soft).add(0.02).negate(), rise.sub(g.max(0).add(stands).div(d))).toConst();
+                leaf.assign(mix(leaf, n.r.mul(0.7).add(n.b.mul(0.5)), hit)); met.assign(max(met, hit));
+            }
+            any.assign(mix(any, met, own)); over.assign(mix(over, leaf.mul(0.9), own));
+        });
+        return vec2(any, over);
     };
 
     // Reflections of what is on screen: the mirrored ray is laid across the picture and followed in even steps until
@@ -536,11 +550,13 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         // silt lies in a haze of its own, that takes no shadow of a tree with an edge.)
         If(open.lessThan(0.997), () => {
             const above = smoothstep(0.22, 0.6, V.y).toConst(), silt = daylight.mul(vec3(0.185, 0.160, 0.088)).mul(texture(foam.tex, xz.div(41)).b.sub(0.5).mul(mix(0.9, 0.35, above)).add(1)).div(PI);
+            // (and beds of weed grow up in it, here thick and there thin)
+            const weed = smoothstep(0.3, 0.62, texture(foam.tex, xz.div(97).add(0.21)).b.mul(0.65).add(texture(foam.tex, xz.div(29)).b.mul(0.35))).toConst();
             // (nor is any shadow in it black: the light in the water beside it fills it)
             const lies = max(under.mul(mix(1.0, mix(0.24, 0.62, above), smoothstep(0.04, 0.55, film))), silt.mul(smoothstep(0.03, 0.3, film).mul(mix(0.42, 0.5, above))));
-            under.assign(mix(mix(lies, silt.mul(mix(0.5, 0.12, above)), smoothstep(mix(0.3, 0.05, above), mix(1.0, 0.45, above), min(film, depth))), under, open));
+            under.assign(mix(mix(lies, silt.mul(mix(vec3(0.5), mix(vec3(0.17, 0.24, 0.15), vec3(0.38, 0.40, 0.24), weed), above)), smoothstep(mix(0.3, 0.05, above), mix(1.0, 0.6, above), min(film, depth))), under, open));
         });
-        const over = smoothstep(0.2, 0.45, V.y).toConst(), soak = mix(mix(vec3(0.36, 0.29, 0.52), vec3(0.60, 0.33, 0.42), over), vec3(0.33, 0.066, 0.042), open), scatter = mix(mix(vec3(0.0150, 0.0245, 0.0165), vec3(0.0062, 0.0215, 0.0190), over), vec3(0.0058, 0.0200, 0.0345), open).toVar();
+        const over = smoothstep(0.2, 0.45, V.y).toConst(), soak = mix(mix(vec3(0.36, 0.29, 0.52), vec3(0.34, 0.20, 0.36), over), vec3(0.33, 0.066, 0.042), open), scatter = mix(mix(vec3(0.0150, 0.0245, 0.0165), vec3(0.0095, 0.0225, 0.0135), over), vec3(0.0058, 0.0200, 0.0345), open).toVar();
         // (the surf keeps sand and air in the water over the shallows: there it is pale)
         const stir = smoothstep(90.0, 6.0, s.off).mul(open).toConst();
         scatter.addAssign(vec3(0.030, 0.040, 0.032).mul(stir));
@@ -554,7 +570,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
 
         // (a skin of water over pebbles is not a mirror: every one of them breaks it)
         // (nor does it show the blue of the sky to who looks down on it from a hill: along the shore one sees the ground, a little darker with every step)
-        fres.mulAssign(mix(1.0, mix(smoothstep(0.0, 0.16, film).mul(0.4).add(0.6), smoothstep(0.0, 0.7, film).mul(0.75).add(0.25), over), open.oneMinus()));
+        fres.mulAssign(mix(1.0, mix(smoothstep(0.0, 0.16, film).mul(0.4).add(0.6), smoothstep(0.0, 0.22, film).mul(0.75).add(0.25), over), open.oneMinus()));
         const col = mix(below, sky.mul(grit), fres).add(glint).toVar();
 
         // ---- foam
