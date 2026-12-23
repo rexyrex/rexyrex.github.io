@@ -151,7 +151,10 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         If(w2.greaterThan(0.03), () => {
             // where two meet, whichever stands higher shows: stones stick out of soil, sand fills the gaps between them
             const a2 = lay(l2, t2, 3);
-            const e1 = a1.c.a.mul(0.9).add(w1.mul(2.0)), e2 = a2.c.a.mul(0.9).add(w2.mul(2.0)), wide = smoothstep(40.0, 130.0, dist).mul(float(1).sub(dry)).toConst();
+            
+            // (and gravel in a meadow is not a sheet of it with an edge: stone by stone it thins out, the last ones half sunk in the soil)
+            const strewn = step(abs(float(l1.sub(LAYER.gravel)).mul(float(l2.sub(LAYER.gravel)))), 0.5).mul(float(1).sub(dry)).toConst(), rise = mix(0.9, 1.9, strewn), share = mix(2.0, 0.8, strewn);
+            const e1 = a1.c.a.mul(rise).add(w1.mul(share)), e2 = a2.c.a.mul(rise).add(w2.mul(share)), wide = smoothstep(40.0, 130.0, dist).mul(float(1).sub(dry)).toConst();
             // (sand is blown in among whatever it borders on: there the two run into each other. And from too far off to see
             // a stone stick out of the soil they are strewn over each other, or a hill is painted like an army's lorry)
             const soft = mix(0.16, 0.55, max(step(abs(float(l1.sub(LAYER.sand)).mul(float(l2.sub(LAYER.sand)))), 0.5), wide)).toConst();
@@ -196,7 +199,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         // drier and damper, greener and browner, in patches wide enough to see from the air
         tint.mulAssign(mix(0.78, 1.2, nb.r.mul(0.55).add(nm.g.mul(0.45))));
         tint.mulAssign(mix(vec3(1.06, 1.0, 0.9), vec3(0.94, 1.02, 0.96), nm.r));
-        tint.mulAssign(mix(vec3(1.0), vec3(0.74, 0.68, 0.56), w[LAYER.gravel].mul(float(1).sub(dry)).mul(smoothstep(30.0, 110.0, dist))));
+        tint.mulAssign(mix(vec3(1.0), vec3(0.74, 0.67, 0.55), w[LAYER.gravel].mul(float(1).sub(dry)).mul(1.4).min(1.0)));
         col.mulAssign(tint);
         // Where the low green grows the ground between its stems is green too, with moss and seedlings and their
         // litter, and further off, where the plants themselves are no longer drawn, it stands in for them.
