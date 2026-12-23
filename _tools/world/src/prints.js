@@ -9,13 +9,11 @@
 import * as THREE from 'three/webgpu';
 import { Fn, attribute, texture, uniform, positionWorld, vec2, vec4, float, abs, clamp, dot, exp, length, max, min, mix, step } from 'three/tsl';
 import { smoothstep } from './tsl.js';
-import { tread, treadNowhere } from './tread.js';
+import { fromSole, tread, treadNowhere } from './tread.js';
 
 const SOLE = 0.24;              // how far under its joint the ball of the foot treads, in the animal's own metres
 const U = 13, V = 9;            // a sheet's points, ahead and across
 const STEPS = 5, STRIDE = 3.3;  // how many old prints there are, and metres from one print of a foot to its next (the animal's own)
-// the three toes, from the ball of the foot: which way, how long with the claw, how thick (as they are sculpted, see rex.hpp)
-const TOES = [[0.885, -0.466, 0.88, 0.098], [1, 0.02, 1.14, 0.108], [0.815, 0.580, 0.91, 0.096]];
 const SUN = 0.53;               // the tangent of the sun's height
 
 // The land near the eye is drawn in flat pieces of this size, that stand over its curve in every hollow and under it on every
@@ -41,18 +39,24 @@ export function createPrints(animal, island, noiseTex, cell = 0.5) {
         const p = attribute('at', 'vec2').toVar(), k = attribute('lit', 'vec4').toVar(), sun = k.xy, deep = k.w, old = step(1.5, k.z);
         const rough = (noiseTex ? texture(noiseTex, positionWorld.xz.mul(0.9)).r : float(0.5)).toVar(), fine = (noiseTex ? texture(noiseTex, positionWorld.xz.mul(3.1)).r : float(0.5)).sub(0.5).mul(0.03).toVar();
         // how far from the edge of the sole, inside it negative; each toe runs out into the mark of its claw
-        const near = (q) => { let d = length(q.add(vec2(0.04, 0))).sub(0.165); for (const [x, z, l, r] of TOES) { const w = vec2(x, z), t = clamp(dot(q, w).div(l), 0.0, 1.0); d = min(d, length(q.sub(w.mul(t.mul(l)))).sub(mix(float(r), float(r * 0.3), smoothstep(0.72, 1.0, t)))); } return d.add(fine); };
+        const near = (q) => fromSole(q).add(fine);
+        // (in sand and gravel the hollow is wider than the foot that stands in it: its wall has slid down round the toes)
+        const wide = smoothstep(0.05, 0.07, deep).mul(old.oneMinus()).mul(0.055).toVar();
         // how high the ground stands there: the floor of the print, then the rim, higher where the sand happened to give
-        const high = (d) => { const e = d.sub(0.075).div(0.06); return deep.mul(exp(e.mul(e).negate()).mul(rough.mul(0.75).add(0.08)).mul(rim).sub(smoothstep(-0.055, 0.03, d).oneMinus())); };
+        const high = (at) => { const d = at.sub(wide), e = d.sub(0.085).div(0.07); return deep.mul(exp(e.mul(e).negate()).mul(rough.mul(0.75).add(0.08)).mul(rim).sub(smoothstep(-0.055, 0.03, d).oneMinus())); };
         const d = near(p).toVar(), h = high(d).toVar(), by = 0.028;
-        const slope = high(near(p.add(sun.mul(by)))).sub(high(near(p.sub(sun.mul(by))))).div(by * 2).toVar();
+        const fore = near(p.add(sun.mul(by))).toVar(), aft = near(p.sub(sun.mul(by))).toVar(), slope = high(fore).sub(high(aft)).div(by * 2).toVar();
+        // (1 on that side of a toe which the sun shines on: there it is only the narrowest line that is dark)
+        const sunny = smoothstep(0.0, 0.7, fore.sub(aft).div(by * 2)).toVar();
         // the near wall of the print, or its rim, keeps the sun from the floor behind it
         const behind = max(high(near(p.add(sun.mul(0.06)))).sub(h).sub(0.06 * SUN), high(near(p.add(sun.mul(0.12)))).sub(h).sub(0.12 * SUN)), shade = smoothstep(-0.004, 0.012, behind).toVar();
-        const open = clamp(slope.mul(-1.25), -0.6, 0.30).mul(shade.oneMinus()).sub(shade.mul(0.62)).sub(smoothstep(0.03, -0.05, d).mul(0.10)).toVar();
+        // (that wall is in the open only behind an old print: where the foot still stands the toe fills the hollow, and a dark wedge on
+        // the sunny side of it would be taken for its shadow, fallen the wrong way, and the foot for hovering)
+        const open = clamp(slope.mul(-1.4), mix(mix(-0.20, -0.50, smoothstep(0.07, 0.12, d)), -0.6, old), 0.55).mul(shade.oneMinus()).sub(shade.mul(mix(0.10, 0.62, old))).sub(smoothstep(0.03, -0.05, d).mul(0.10)).toVar();
         // and beside a foot that stands there, the dark under its edge, where neither the sun nor much of the sky comes in
         // (and the first hand's breadth of the shadow it throws, from the toe itself on: a shadow map begins its own a little way off)
         const cast = smoothstep(0.05, -0.04, min(near(p.add(sun.mul(0.10))), near(p.add(sun.mul(0.24))).add(0.035)));
-        const foot = max(exp(max(d, 0).mul(-15)).mul(0.66).add(exp(max(d, 0).mul(-3.6)).mul(0.30)), cast.mul(0.62));
+        const foot = max(exp(max(d, 0).mul(mix(-26, -60, sunny))).mul(0.80).add(exp(max(d, 0).mul(-7)).mul(mix(0.20, 0.06, sunny))), cast.mul(0.62));
         const stands = max(open.mul(smoothstep(0.0, 0.05, d)).mul(foot.oneMinus()).sub(foot), -0.90).mul(mix(held.x, held.y, clamp(k.z, 0, 1)));
         const say = mix(stands, open, old).mul(smoothstep(0.56, 0.26, d)).toVar();
         return vec4(land.mul(1.05 / Math.PI).mul(step(0.0, say)), abs(say));
@@ -88,7 +92,7 @@ export function createPrints(animal, island, noiseTex, cell = 0.5) {
         update(toSun) {
             const wet = animal.feet.f.some((f) => f.y < -0.12); group.visible = animal.mesh.visible && !wet; if (!group.visible) { treadNowhere(); return; } const s = animal.scale;
             if (stood !== animal.stop && toSun) { stood = animal.stop; trail(toSun, s); g.setDrawRange(0, (2 + kept) * (U - 1) * (V - 1) * 6); for (const q of list) q.x = 1e9; }
-            for (let i = 0; i < 2; i++) { const q = list[i], f = q.f; if (f.t0 < 0 && (f.x !== q.x || f.z !== q.z || f.turn !== q.turn)) { q.x = f.x; q.z = f.z; q.turn = f.turn; lay(i, f.x, f.z, f.turn, f.sd, i, sand ? 0.05 : 0.03, toSun, s); } const on = f.t0 < 0 ? 1 : Math.max(0, 1 - f.up * 2.5); held.value.setComponent(i, on); tread(i, f.x, f.z, f.turn, s, on); }
+            for (let i = 0; i < 2; i++) { const q = list[i], f = q.f; if (f.t0 < 0 && (f.x !== q.x || f.z !== q.z || f.turn !== q.turn)) { q.x = f.x; q.z = f.z; q.turn = f.turn; lay(i, f.x, f.z, f.turn, f.sd, i, sand ? 0.085 : 0.03, toSun, s); } const on = f.t0 < 0 ? 1 : Math.max(0, 1 - f.up * 2.5); held.value.setComponent(i, on); tread(i, f.x, f.z, f.turn, s, on); }
         },
     };
 }

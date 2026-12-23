@@ -6,7 +6,7 @@
 import * as THREE from 'three/webgpu';
 import { clamp as cl, lerp, smoothstep as sstep } from './noise.js';
 
-const _a = new THREE.Vector3(), _ax = new THREE.Vector3(), _m = new THREE.Matrix4();
+const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _a = new THREE.Vector3(), _ax = new THREE.Vector3(), _m = new THREE.Matrix4();
 const hash = (k, s) => { const v = Math.sin(k * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
 // A look that holds still and then moves on: a new place every `every` seconds, reached quickly and kept.
 export const glance = (t, every, s, quick = 0.2) => { const k = Math.floor(t / every), u = sstep(0, quick, t / every - k); return lerp(hash(k - 1, s), hash(k, s), u) * 2 - 1; };
@@ -22,12 +22,18 @@ export class Feet {
         this.f = spec.map((q) => {
             const [H, K, A, B] = [q.hip, q.knee, q.ankle, q.ball].map(by), sd = B.z < 0 ? -1 : 1;
             return { ...q, sd, H, K, A, B, l1: Math.hypot(K.x - H.x, K.y - H.y), l2: Math.hypot(A.x - K.x, A.y - K.y), a1: Math.atan2(K.y - H.y, K.x - H.x), a2: Math.atan2(A.y - K.y, A.x - K.x), tilt: Math.atan2((A.z - H.z), H.y - A.y), fx: A.x - B.x, fy: A.y - B.y, fz: A.z - B.z,
+                toes: ['A', 'B', 'C'].map((k) => 'toe' + k + q.side).filter((n) => animal.bone[n]).map((n) => { const T = by(n), d = new THREE.Vector3(T.tip[0] - T.x, 0, T.tip[2] - T.z); return { n, at: [T.x - B.x, T.y - B.y, T.z - B.z], tip: [T.tip[0] - B.x, T.tip[1] - B.y, T.tip[2] - B.z], y: T.tip[1], l: d.length(), ax: new THREE.Vector3(-d.z, 0, d.x).normalize(), bend: 0 }; }),
                 x: 0, z: 0, y: 0, pitch: 0, roll: 0, from: [0, 0, 0], to: [0, 0, 0], t0: -1, up: 0, turn: 0 };
         });
+        // (how far a foot reaches before its ball: a lifted one hangs no lower than its height allows, or its claws would plough the land)
+        for (const f of this.f) f.reach = Math.max(0.01, ...f.toes.map((q) => q.l));
         this.set = false;
     }
     spot(f, out, dx = 0, dz = 0) { const a = this.a, s = a.scale, h = a.heading, fx = Math.sin(h), fz = -Math.cos(h), ah = (f.home[0] + dx) * s, ou = (f.home[1] * f.sd + dz) * s; out[0] = a.x + fx * ah - fz * ou; out[1] = a.z + fz * ah + fx * ou; out[2] = h; return out; }        // (model +z is to the animal's right as heading turns: x = f, z = f turned a quarter)
-    ground(f, x, z) { const i = this.a.island, land = this.o.land || ((u, v) => i.heightAt(u, v)), h = this.a.heading, s = this.a.scale, r = 0.45 * s, fx = Math.sin(h), fz = -Math.cos(h); f.y = land(x, z); f.pitch = cl(Math.atan2(land(x + fx * r, z + fz * r) - land(x - fx * r * 0.4, z - fz * r * 0.4), r * 1.4), -0.45, 0.45); f.roll = cl(Math.atan2(land(x - fz * r * 0.7, z + fx * r * 0.7) - land(x + fz * r * 0.7, z - fx * r * 0.7), r * 1.4), -0.35, 0.35); }
+    ground(f, x, z) { const i = this.a.island, land = this.o.land || ((u, v) => i.heightAt(u, v)), h = this.a.heading, s = this.a.scale, r = 0.45 * s, fx = Math.sin(h), fz = -Math.cos(h); f.y = land(x, z); f.pitch = cl(Math.atan2(land(x + fx * r, z + fz * r) - land(x - fx * r * 0.4, z - fz * r * 0.4), r * 1.4), -0.45, 0.45); f.roll = cl(Math.atan2(land(x + fz * r * 0.7, z - fx * r * 0.7) - land(x - fz * r * 0.7, z + fx * r * 0.7), r * 1.4), -0.35, 0.35);        // (turned about the way it points, its right side goes down)
+        // (and each toe bends at its root until its end lies on the land there: a foot as stiff as a plate runs one toe into a slope and holds another over it)
+        if (f.toes.length) { _q.setFromEuler(_e.set(f.roll, 0, f.pitch, 'YZX')); const y0 = f.y + (f.B.y - this.o.sink) * s; for (const q of f.toes) { _a.fromArray(q.tip).applyQuaternion(_q); const a = _a.x * s, c = _a.z * s; q.bend = cl(Math.atan2(land(x + fx * a - fz * c, z + fz * a + fx * c) + (q.y - this.o.sink * 1.3) * s - y0 - _a.y * s, q.l * s), -0.42, 0.42); } }
+    }
     // put every foot down where it belongs, at once
     plant() { for (const f of this.f) { this.spot(f, f.to, f.dx || 0, f.dz || 0); f.from = f.to.slice(); f.x = f.to[0]; f.z = f.to[1]; f.turn = f.to[2]; f.t0 = -1; f.up = 0; this.ground(f, f.x, f.z); } this.set = true; }
     level() { let y = 0; for (const f of this.f) y += f.y; return y / this.f.length; }
@@ -66,7 +72,10 @@ export class Feet {
             const k = Math.acos(cl((f.l1 * f.l1 + d * d - f.l2 * f.l2) / (2 * f.l1 * d), -1, 1)), bend = f.back ? -1 : 1, t1 = dir + k * bend, kx = Math.cos(t1) * f.l1, ky = Math.sin(t1) * f.l1, t2 = Math.atan2(Math.sin(dir) * d - ky, Math.cos(dir) * d - kx);
             const r1 = wrap(t1 - f.a1), r2 = wrap(t2 - f.a2);
             B[f.hip].rotation.set(roll, 0, r1); B[f.knee].rotation.set(0, 0, r2 - r1); B[f.ankle].rotation.set(0, 0, phi - rz - r2);
-            const toe = B[f.ball]; if (toe) toe.rotation.set(-roll - rx + f.roll * (1 - f.up), wrap(h - f.turn) * (f.up > 0 ? 0.5 : 1), f.pitch * (1 - f.up) - phi - f.up * 0.9);
+            // The sole lies on its patch of ground and points where it was put down, whatever the hips above it have turned to since:
+            // all that the joints over it do is taken back out, or the claws would stand a hand's breadth beside their own print.
+            const toe = B[f.ball]; if (toe) { toe.quaternion.identity(); for (let p = B[f.ankle]; p && p.isBone; p = p.parent) toe.quaternion.premultiply(p.quaternion); toe.quaternion.invert().multiply(_q.setFromEuler(_e.set(f.roll * (1 - f.up), wrap(h - f.turn), f.pitch * (1 - f.up) - Math.min(f.up * 0.9, Math.asin(Math.min(0.8, f.up * this.o.lift / f.reach))), 'YZX'))); }
+            for (const q of f.toes) B[q.n].quaternion.setFromAxisAngle(q.ax, q.bend * (1 - f.up) - 0.18 * f.up);
             f.phi = phi;
         }
     }
@@ -96,21 +105,23 @@ const N3 = ['neck', 'neck2', 'neck3'], TAIL_BEND = [0, 0.20, 0.20, 0.19, 0.16, 0
 // How it carries itself at each stop (by the stop's id), on top of everything else it does. yaw: which way it looks (left
 // is more); neck: how far the neck is lowered, with the muzzle kept level; nod: the head alone, up; tip: the head on one
 // side; jaw: how far it hangs open; growl: how much the jaw trembles, in long breaths; side: metres of weight over the
-// right leg; twist: the hips turned from the feet; low: metres it sinks into its knees; pitch: the back tipped up at the
-// front; tail: to which side it is bent; feet: the left foot and the right one ahead of where they would stand.
+// right leg, whose thigh swells under it; twist: the hips turned from the feet; low: metres it sinks into its knees; pitch: the back tipped up at the
+// front; tail: to which side it is bent; feet: the left foot and the right one ahead of where they would stand (one well before
+// the other, and that one before which leaves both to be seen from where the visitor looks: the other way round they stand
+// one behind the other, and tonnes of animal on a single post).
 export const MOOD = {
-    top: { yaw: 0.50, neck: 0.34, nod: 0.02, tip: -0.10, jaw: 0.17, growl: 1, side: -0.09, twist: 0.07, low: 0.06, pitch: -0.03, tail: 1.3, feet: [-0.42, 0.40] },
-    typing: { yaw: -0.42, neck: 0.02, nod: 0.02, tip: 0.10, jaw: 0.13, growl: 0.6, side: 0.08, twist: -0.08, low: 0.12, pitch: -0.06, tail: -1.2, feet: [-0.34, 0.34] },
+    top: { yaw: 0.50, neck: 0.34, nod: 0.02, tip: -0.10, jaw: 0.17, growl: 1, side: -0.14, twist: 0.07, low: 0.06, pitch: -0.03, tail: 1.3, feet: [-0.42, 0.40] },
+    typing: { yaw: -0.42, neck: 0.02, nod: 0.02, tip: 0.10, jaw: 0.13, growl: 0.6, side: 0.13, twist: -0.05, low: 0.12, pitch: -0.06, tail: -1.2, feet: [0.54, -0.58] },
     balloons: { yaw: -0.10, neck: -0.10, nod: 0.18, tip: 0.10, jaw: 0.24, growl: 0.4, side: 0.07, twist: 0.05, low: 0, pitch: 0.05, tail: -1, feet: [0, 0.12] },
-    apps: { yaw: -0.40, neck: -0.16, nod: 0.02, tip: 0.06, jaw: 0.10, growl: 1, side: 0.05, twist: 0.05, low: 0.05, pitch: 0.05, tail: 1.2, feet: [0.12, -0.34], back: 0.22 },
-    tesla: { yaw: -0.16, neck: 0.30, nod: 0.06, tip: 0.08, jaw: 0.13, growl: 0.5, side: -0.11, twist: 0.12, low: 0.13, pitch: -0.02, tail: -1.1, feet: [0.26, -0.52] },
-    music: { yaw: 0.05, neck: 0.12, nod: 0, tip: 0.10, jaw: 0.07, growl: 0, side: 0.09, twist: -0.06, low: 0.02, pitch: 0, tail: 1.2, feet: [0, 0.10] },
-    log: { yaw: 0.30, neck: 0.10, nod: 0.04, tip: -0.12, jaw: 0.15, growl: 0.8, side: 0.07, twist: 0.08, low: 0.06, pitch: 0.02, tail: 1.1, feet: [0.12, -0.18] },
-    contact: { yaw: 0.40, neck: 0.16, nod: -0.04, tip: 0.16, jaw: 0.13, growl: 1, side: 0.09, twist: 0.08, low: 0.05, pitch: 0.01, tail: -1.2, feet: [-0.26, 0.16] },
+    apps: { yaw: -0.40, neck: -0.16, nod: 0.02, tip: 0.06, jaw: 0.10, growl: 1, side: 0.12, twist: 0.05, low: 0.08, pitch: 0.05, tail: 1.2, feet: [-0.44, 0.30], back: 0.22 },
+    tesla: { yaw: -0.16, neck: 0.30, nod: 0.06, tip: 0.08, jaw: 0.13, growl: 0.5, side: -0.13, twist: 0.12, low: 0.13, pitch: -0.02, tail: -1.1, feet: [0.42, -0.60] },
+    music: { yaw: 0.05, neck: 0.12, nod: 0, tip: 0.10, jaw: 0.07, growl: 0, side: 0.09, twist: -0.06, low: 0.02, pitch: 0, tail: 1.2, feet: [-0.10, 0.22] },
+    log: { yaw: 0.30, neck: 0.10, nod: 0.04, tip: -0.12, jaw: 0.15, growl: 0.8, side: 0.13, twist: 0.05, low: 0.09, pitch: 0.02, tail: 1.1, feet: [0.42, -0.46] },
+    contact: { yaw: 0.40, neck: 0.16, nod: -0.04, tip: 0.16, jaw: 0.13, growl: 1, side: 0.13, twist: 0.08, low: 0.05, pitch: 0.01, tail: -1.2, feet: [-0.34, 0.24] },
 };
 const CALM = { back: 0, yaw: 0, neck: 0, nod: 0, tip: 0, jaw: 0.04, growl: 0, side: 0, twist: 0, low: 0, pitch: 0, tail: 0, feet: [0, 0] };
 // where each foot would stand at time t, before it is put there
-export function rexStance(a, t) { const act = a.act || {}, k = act.typing, M = k ? CALM : MOOD[act.mood] || CALM, s = a.seed; for (const f of a.feet.f) { const e = Math.floor(t / 17 + (f.sd > 0 ? 0 : 0.5)); f.dx = M.feet[f.sd < 0 ? 0 : 1] + (k ? 0 : 0.18 * (hash(e, s + f.sd) - 0.5)); f.dz = k ? 0 : 0.10 * (hash(e, s + 3 + f.sd) - 0.5); } }
+export function rexStance(a, t) { const act = a.act || {}, k = act.typing, M = k ? CALM : MOOD[act.mood] || CALM, s = a.seed; for (const f of a.feet.f) { const e = Math.floor(t / 17 + (f.sd > 0 ? 0 : 0.5)); f.dx = k ? 0.22 * f.sd : M.feet[f.sd < 0 ? 0 : 1] + 0.14 * (hash(e, s + f.sd) - 0.5); f.dz = f.sd * (k ? 0.04 : 0.11 + 0.08 * (hash(e, s + 3 + f.sd) - 0.5)); } }
 // act (scenes.js and fauna.js write it): typing and lunge 0…1, step (how fast it is turning on the spot), gaze [left, up], beat 0…1
 export function rexMove(a, t, dt) {
     const B = a.bone, act = a.act || {}, s = a.seed, k = act.typing || 0, L = act.lunge || 0, step = Math.min(1, act.step || 0), quiet = (1 - k) * (1 - L);
@@ -159,6 +170,9 @@ export function rexMove(a, t, dt) {
     // (At the desk its arms are a fifth longer than they ought to be. The whole joke hangs on them, and from ten metres off nobody has measured.)
     for (const sd of ['L', 'R']) B['arm' + sd].scale.setScalar(1 + 0.2 * k);
     B.jaw.rotation.set(0, 0, jaw); blink(a, t, s, 0.02);
+    // The thigh that carries the weight swells to the side, and the shank under it does not (a swelling along the axis the knee
+    // turns about is undone exactly by the joint below).
+    for (const f of F.f) { const load = 1 + 0.15 * cl(0.5 + side * f.sd * 3.6, 0, 1) * (1 - f.up), H = B[f.hip], K = B[f.knee]; if (f.kz === undefined) f.kz = K.position.z; H.scale.z = load; K.scale.z = 1 / load; K.position.z = f.kz / load; }
     F.solve();
 }
 

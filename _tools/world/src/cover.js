@@ -249,7 +249,7 @@ function clumps({ grove, group, amount, island, quality, terrain, noiseTex, foot
         if (inner) { const [im, ib] = inner; on = on.mul(float(1).sub(smoothstep(ib * 0.46, ib * 0.36, length(w.sub(im))).mul(down(ib, h)))); }
         const alive = step(s.z, grow).mul(step(0.004, on)), at = varying(vec4(on, dot(positionGeometry, qrot(frame, vec3(1, 0, 0))), positionGeometry.y.div(tallest), s.w)), vOn = at.x;
         // a clump at the edge of its patch is a small one
-        const size = mix(lo, hi, fract(s.w.mul(17.3)).mul(0.55).add(saturate(grow.sub(s.z).mul(1.6)).mul(0.45))).mul(wet.mul(0.5).add(lee.mul(LEE)).mul(float(1).sub(flat)).add(1)).mul(mix(1.0, 0.62, salt)), step1 = trodden(w);
+        const size = mix(lo, hi, fract(s.w.mul(17.3)).mul(0.55).add(saturate(grow.sub(s.z).mul(1.6)).mul(0.45))).mul(wet.mul(0.5).add(lee.mul(LEE)).mul(float(1).sub(flat)).add(1)).mul(mix(1.0, 0.62, salt)), step1 = trodden(w, fract(s.w.mul(53.7)));
         // No meadow is of one height or one green. It stands knee-high here and is grazed short there; and in drifts, and
         // here and there on its own, a clump has gone to seed and dried, from the tips down.
         const hue = fract(s.y.mul(37).add(s.z.mul(3))), drift = smoothstep(0.38, 0.62, wide.g.mul(0.55).add(small.a.mul(0.45))), many = mix(0.1, 0.5, drift);
