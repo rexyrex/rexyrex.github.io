@@ -1,0 +1,18 @@
+// Where the low green grows, and how thickly. Said once, for the two that must agree on it: the ground cover
+// (cover.js), which sets a clump there, and the ground (surface.js), which is green where the clumps stand and
+// goes on being green further out than any of them is drawn.
+//
+// Nothing here is even. In a meadow the turf closes over all but a few worn spots; in a clearing it is the other
+// way about, thick patches with trodden earth between them. The two noises are ones the ground reads anyway.
+import { float, mix, saturate } from 'three/tsl';
+import { smoothstep } from './tsl.js';
+
+export const WIDE = 31, SMALL = 7.7;         // metres to a repeat, of the noise handed in as `wide` and as `small`
+
+export const sward = ({ veg, strata, volcanic, trail, slope, h, sand, wide, small }) => {
+    const lush = smoothstep(0.06, 0.42, veg), line = mix(0.525, 0.4, lush), n = small.r.mul(0.55).add(wide.g.mul(0.45));
+    // soil grows it; sand, ash, bare rock, a beaten path and a steep bank do not
+    const soil = float(1).sub(trail.mul(0.97)).mul(float(1).sub(strata.mul(0.8))).mul(float(1).sub(smoothstep(0.25, 0.7, volcanic)))
+        .mul(smoothstep(0.42, 0.2, slope)).mul(smoothstep(0.25, 0.9, h)).mul(float(1).sub(saturate(sand).mul(0.985)));
+    return { lush, soil, patch: smoothstep(line.sub(0.05), line.add(0.05), n) };
+};
