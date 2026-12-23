@@ -44,6 +44,11 @@ export const blockN = nearest(false), blockSmallN = nearest(true);
 
 // ---- the slabs of the sea cliffs and the mountain's flanks: layers that lean, of uneven thickness -----------
 export const HUGE = 3.4;                         // how many times larger all this is on the mountain
+export const BROAD = 2.3;                        // and on the crags at its foot, and wherever else the sea has not been at the rock
+export const inland = (x, z) => x * x * 0.8649 + z * z * 1.0816 < 540 * 540;
+// Here and there the rock has hardly any joints and stands as one great face over several layers. Where: a place in the
+// noise texture's first channel for each spot and layer (metres to a square, how far on for a layer), and how much of it counts.
+export const MASS = [118, 0.021, 0.49, 0.58];
 export const SLAB = 2.9, LEAN = [0.2, 0.13], SWAY = 9;
 const part = (i) => 0.72 * (hash2(i, 3, 8) - 0.5);
 // (every other parting is missing here and there: two layers stand there as one, and break as one)

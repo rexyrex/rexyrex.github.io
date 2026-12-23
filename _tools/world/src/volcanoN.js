@@ -1,5 +1,5 @@
 // The shader's half of volcano.js: the same sums, for painting what those shaped. They must stay the same.
-import { Fn, vec2, float, uniformArray, renderGroup, sin, abs, max, sqrt, atan, dot, step, select, clamp, mix } from 'three/tsl';
+import { Fn, vec2, float, uniformArray, renderGroup, sin, abs, max, min, sqrt, atan, dot, step, select, clamp, mix } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { smoothstep } from './tsl.js';
 import { hash2N } from './joints.js';
@@ -35,6 +35,6 @@ export const columnN = Fn(([i]) => {
 
 export const dykeN = Fn(([at, y]) => {
     const best = float(-9).toVar();
-    for (const [a, w, l, p] of DYKES) { const c = Math.cos(a), s = Math.sin(a); best.assign(max(best, select(dot(at, vec2(c, s)).lessThan(20.0), float(-9), float(w).sub(abs(dot(at, vec2(s, -c)).add(y.sub(230.0).mul(l)).add(sin(y.mul(0.13).add(p)).mul(1.3)).add(sin(y.mul(0.7).add(p)).mul(0.35))))))); }
+    for (const [a, w, l, p, top] of DYKES) { const c = Math.cos(a), s = Math.sin(a); best.assign(max(best, select(dot(at, vec2(c, s)).lessThan(20.0), float(-9), min(float(1), float(top).sub(y).div(14.0)).mul(sin(y.mul(0.31).add(2 * p)).mul(0.4).add(1.0)).mul(w).sub(abs(dot(at, vec2(s, -c)).add(y.sub(230.0).mul(l)).add(sin(y.mul(0.13).add(p)).mul(2.2)).add(sin(y.mul(0.7).add(p)).mul(0.4))))))); }
     return best;
 });

@@ -13,7 +13,7 @@ import * as THREE from 'three/webgpu';
 import { attribute, varying } from 'three/tsl';
 import { WORLD, VOLCANO, STACKS, LOG_RIB } from './island.js';
 import { clamp, lerp, smoothstep, fbm2, hash2, perlin2 } from './noise.js';
-import { blockAt, layerAt, blockSize, slabSize, swell, jog, SLAB, HUGE, LEAN, SWAY } from './joints.js';
+import { blockAt, layerAt, blockSize, slabSize, swell, jog, SLAB, HUGE, BROAD, MASS, inland, LEAN, SWAY } from './joints.js';
 import { SEDIMENT, LAVA, BEND, bedAt } from './beds.js';
 import { lavaBed, columnSize, columnTop, isColumned, dykeAt } from './volcano.js';
 import { sampleWrap } from './textures.js';
@@ -77,25 +77,25 @@ function flow(x, z, bend, back) {
 
 // (`grow`: the mountain is built of the same slabs, several times as large. Bricked up in the sizes of a sea cliff
 // it was a sea cliff's size)
-function slabs(x, z, sway, back, grow) {
-    const big = 1.3 * fbm2(x / 27 + 1, z / 27, 2) + (grow > 1 ? 0 : master(x, z, 10.5, 3, 2.6)) + 0.4, lean = x * LEAN[0] + z * LEAN[1] + sway, S = SLAB * grow, X = x / grow, Z = z / grow;
-    let last = 1e9, set = 0, foot = 0, head = 0, size = 1, mid = 0;
+function slabs(x, z, sway, back, grow, noise) {
+    const big = 1.3 * fbm2(x / 27 + 1, z / 27, 2) + (grow === HUGE ? 0 : grow > 1 ? master(x, z, 19, 3, 4.4) : master(x, z, 10.5, 3, 2.6)) + 0.4, lean = x * LEAN[0] + z * LEAN[1] + sway, S = SLAB * grow, X = x / grow, Z = z / grow;
+    let last = 1e9, set = 0, foot = 0, head = 0, size = 1, mid = 0, loose = 1;
     return (y) => {
         const Y = (y + lean) / grow, u = Y / SLAB, w = swell(u, X, Z), l = layerAt(w), i = l[0] & 63;
         if (l[0] !== last) {
-            last = l[0]; foot = l[1]; head = l[2]; size = slabSize((head - foot) * SLAB, i); set = (hash2(l[0], 7, 4) - 0.5) * 1.9;
+            last = l[0]; foot = l[1]; head = l[2]; size = slabSize((head - foot) * SLAB, i); loose = 1 - 0.85 * smoothstep(MASS[2], MASS[3], noise(x / MASS[0] + i * MASS[1], z / MASS[0])); set = (hash2(l[0], 7, 4) - 0.5) * 1.9 * loose;
             mid = (foot + head) * 0.5; for (let k = 0, m = mid; k < 9; k++) mid = m - (swell(mid, X, Z) - mid);
         }
         // Weather has taken the corners off: the edges along the joints, and most of all the upper ones. How much
         // differs from block to block, since some have only lately come to the air.
         const top = (head - w) * S, over = (w - foot) * S;
-        let out = set - 0.75 * (1 - smoothstep(0, 0.95 * grow, top)) ** 2 - 0.3 * (1 - smoothstep(0, 0.6 * grow, over)) ** 2;
+        let out = set - (0.75 * (1 - smoothstep(0, 0.95 * grow, top)) ** 2 + 0.3 * (1 - smoothstep(0, 0.6 * grow, over)) ** 2) * loose;
         if (coarse <= size * grow * 0.75) {
             const j = jog(X, Z, Y, i), c = blockAt(j[0] / size + i * 3.3, j[1] / size, 80 + i), id = c[2], n = Math.floor(id * 4096), e = (c[1] - c[0]) * size * grow * 0.5, h5 = hash2(n, 5, 1), h6 = hash2(n, 6, 1);
             // (a small block has not the room to stand out as far as a great one)
-            out += (id - 0.5) * Math.min(grow > 1 ? 3.4 : 1.8, size * grow * 0.4) - (id < 0.2 ? Math.min(1.5, size * 0.5) : 0) + (c[3] * (h5 - 0.5) + c[4] * (h6 - 0.5)) * size * grow * 0.42 - (0.25 + h5) * 0.95 * (1 - smoothstep(0, 1.1, e)) ** 2;
+            out += ((id - 0.5) * Math.min(grow > 1 ? 3.4 : 1.8, size * grow * 0.4) - (id < 0.2 ? Math.min(1.5, size * 0.5) : 0) + (c[3] * (h5 - 0.5) + c[4] * (h6 - 0.5)) * size * grow * 0.3 - (0.25 + h5) * 0.95 * (1 - smoothstep(0, 1.1, e)) ** 2) * loose;
             // and some have not split along a plane but broken
-            if (h6 < 0.42 && grow === 1) out += 1.0 * perlin2((x + z) * 0.52 + n, (y + (x - z) * 0.4) * 0.6);
+            if (h6 < 0.42 && grow < HUGE) out += 1.0 * perlin2((x + z) * 0.52 + n, (y + (x - z) * 0.4) * 0.6);
         }
         // the sea has cut a notch where it works, and left what is above it hanging
         proud = out;
@@ -168,6 +168,7 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
     const cub = (p0, p1, p2, p3, t) => p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
     const smooth = (x, z) => { const fx = clamp((x + HALF) / cell, 1, N - 2.001), fz = clamp((z + HALF) / cell, 1, N - 2.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, o = (j - 1) * N + i - 1; const r = (q) => cub(H[q], H[q + 1], H[q + 2], H[q + 3], u); return cub(r(o), r(o + N), r(o + 2 * N), r(o + 3 * N), v); };
     const nd = noiseTex.userData.data, ns = noiseTex.userData.size;
+    const massAt = (u, w) => sampleWrap(nd, ns, 0, u, w);
     const bendAt = (x, z) => (sampleWrap(nd, ns, 0, x / 190, z / 190) - 0.5) * BEND;
 
     // ---- the lattice, a chunk at a time: finely where a stop's camera is near, coarsely where none ever is
@@ -224,7 +225,7 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
             coarse = Math.max(v, x < x0 + 2.5 ? beside[0] : 0, x > x0 + SIDE - 2.5 ? beside[1] : 0, z < z0 + 2.5 ? beside[2] : 0, z > z0 + SIDE - 2.5 ? beside[3] : 0);
             if (r) {
                 const st = island.strataAt(x, z), vo = island.volcanicAt(x, z), bend = bendAt(x, z), back = 1 / Math.max(0.7, gl);
-                carve = vo > 0.42 && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 78 ? flow(x, z, bend, back) : st > 0.4 ? sediment(x, z, bend, back) : slabs(x, z, bend * (SWAY / BEND), back, vo > 0.42 ? HUGE : 1);
+                carve = vo > 0.42 && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 78 ? flow(x, z, bend, back) : st > 0.4 ? sediment(x, z, bend, back) : slabs(x, z, bend * (SWAY / BEND), back, vo > 0.42 ? HUGE : inland(x, z) ? BROAD : 1, massAt);
                 if (vo <= 0.42 && st <= 0.4) { rate = Math.min(back, 0.6) + 0.4; stay[c] = 3; }
             }
             // (a ridge is not eaten away from both its sides at once, or there would be windows in it)

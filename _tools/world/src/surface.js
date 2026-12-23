@@ -16,7 +16,7 @@ import { LAYER, patch, turn, readLayer, grainAt } from './ground.js';
 import { createTracks } from './tracks.js';
 import { sward } from './sward.js';
 import { SEDIMENT, LAVA, BEND, BEDS } from './beds.js';
-import { blockN, blockSmallN, layerN, blockSizeN, slabSizeN, swellN, jogN, unjogN, leanN, hash2N, SLAB, HUGE, LEAN, SWAY } from './joints.js';
+import { blockN, blockSmallN, layerN, blockSizeN, slabSizeN, swellN, jogN, unjogN, leanN, hash2N, SLAB, HUGE, BROAD, MASS, LEAN, SWAY } from './joints.js';
 import { tongueN, lavaBedN, columnN, dykeN } from './volcanoN.js';
 
 // how many metres one square of each material covers
@@ -212,7 +212,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             // (in the crater the beds are looked up where they were laid down, before the mountain bent and broke them)
             const laid = bent.toVar(), dyke = float(0).toVar(), flowSize = float(1.7).toVar(), flowTop = float(0).toVar();
             If(flows.greaterThan(0.5), () => { laid.assign(lavaBedN(vOff, bent)); dyke.assign(smoothstep(-0.05, 0.1, dykeN(vOff, h))); });
-            const bs = bedOf(sed, bent), bl = bedOf(lav, laid), huge = mix(1.0, HUGE, slab.mul(step(0.42, volcanic))).toConst(), layer1 = huge.mul(SLAB).toConst();
+            const bs = bedOf(sed, bent), bl = bedOf(lav, laid), huge = mix(1.0, mix(select(dot(xz.mul(xz), vec2(0.8649, 1.0816)).lessThan(540 * 540), float(BROAD), float(1)), HUGE, step(0.42, volcanic)), slab).toConst(), layer1 = huge.mul(SLAB).toConst();
             const place = xz.div(huge).toConst(), crowd = swellN(leant.div(layer1), place).toConst(), ly = layerN(crowd).toConst();
             const up = mix(mix(bent, laid, flows), crowd.mul(layer1), slab).toConst(), bedAt = mix(mix(bs.a, bl.a, flows), vec4(ly.y.mul(layer1), ly.z.mul(layer1), 0.9, 0), slab).toConst();
             const above = up.sub(bedAt.x).toConst(), under1 = bedAt.y.sub(up).toConst(), thick = bedAt.y.sub(bedAt.x).toConst(), firm = smoothstep(0.35, 0.6, bedAt.z).toConst();
@@ -220,6 +220,8 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             // the lower part of a lava flow may be split into upright columns: there the basalt's long joints are stood on end
             If(flows.greaterThan(0.5), () => { const c = columnN(which).toConst(); flowTop.assign(c.y.mul(firm)); flowSize.assign(select(above.div(thick).greaterThan(c.y).and(c.y.mul(firm).greaterThan(0.1)), 2.2, c.x)); });
             const upright = step(above.div(thick), flowTop).mul(step(0.1, flowTop)).toConst();
+            // (where the rock stands in one piece there is little to be seen of its joints)
+            const whole = smoothstep(MASS[2], MASS[3], texture(noiseTex, xz.div(MASS[0]).add(vec2(which.mul(MASS[1]), 0.0))).level(0).r).mul(slab).mul(0.85).toConst(), loosely = float(1).sub(whole).toConst();
             const size = mix(mix(blockSizeN(min(thick, 12.0), which), slabSizeN(thick.div(huge), which).mul(huge), slab), flowSize, flows).toConst();
             const shift = which.mul(mix(mix(5.1, 3.3, slab), 2.3, flows)), seed = which.add(mix(mix(40.0, 80.0, slab), 60.0, flows));
             // (the slabs' joints lean and crowd: their blocks are looked up at another place, and the way to a block's middle
@@ -263,18 +265,18 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             }
             // what the beds are made of, and no two blocks quite the same
             const pale = mix(vec3(0.17, 0.158, 0.142), vec3(0.235, 0.215, 0.185), nm.r).mul(mix(0.86, 1.1, fract(ly.x.mul(0.618))));
-            const bedC = mix(mix(pale, bs.rgb, isSed), mix(mix(bl.rgb, vec3(0.15, 0.128, 0.108), dyke), mix(mix(mix(vec3(0.07, 0.064, 0.062), vec3(0.135, 0.082, 0.056), veins.x), vec3(0.165, 0.142, 0.118), veins.y.mul(0.7)), vec3(0.04, 0.037, 0.037), tongue.x), smoothstep(70.0, 90.0, vDist)), isLava).toConst();
+            const bedC = mix(mix(pale, bs.rgb, isSed), mix(mix(bl.rgb, vec3(0.094, 0.082, 0.073), dyke), mix(mix(mix(vec3(0.07, 0.064, 0.062), vec3(0.135, 0.082, 0.056), veins.x), vec3(0.165, 0.142, 0.118), veins.y.mul(0.7)), vec3(0.04, 0.037, 0.037), tongue.x), smoothstep(70.0, 90.0, vDist)), isLava).toConst();
             // (Far off a block is smaller than the scan's stains, and one cut from a stain would be a dark tile in a pale
             // wall: there the pale and the dark of the scan are brought nearer to each other.)
             rc.mulAssign(pow(max(dot(rc, vec3(0.34)).div(dot(mean, vec3(0.34))), 0.05), isSed.mul(smoothstep(60.0, 200.0, dist)).mul(-0.4)));
-            rc.assign(rc.div(mean).mul(bedC).mul(id.sub(0.5).mul(firm.mul(0.26).add(0.04)).mul(smoothstep(520.0, 140.0, dist).mul(0.75).add(0.25)).add(1.0)));
+            rc.assign(rc.div(mean).mul(bedC).mul(id.sub(0.5).mul(firm.mul(0.26).add(0.04)).mul(loosely).mul(smoothstep(520.0, 140.0, dist).mul(0.75).add(0.25)).add(1.0)));
             // The joint between two blocks is open here and shut there, and dark where it is open. Seen from so far
             // that it is finer than a pixel it is only a little of its dark.
             const px = dist.mul(0.0011).toConst(), joint = q.x.mul(size).mul(0.5).add(rh.sub(0.5).mul(0.14)).toConst(), gape = smoothstep(0.36, 0.7, ns.g.mul(0.5).add(fract(id.mul(91.7)).mul(0.5))).mul(0.075).add(0.004).toConst();
-            const crack = float(1).sub(smoothstep(gape.mul(0.4), gape.add(px), joint)).mul(clamp(gape.mul(2.4).div(px), 0.0, 1.0)).mul(float(1).sub(tread)).mul(firm.mul(0.75).add(0.25)).mul(float(1).sub(dyke)).mul(float(1).sub(isLava.mul(float(1).sub(flows)).mul(0.6))).toConst();
+            const crack = float(1).sub(smoothstep(gape.mul(0.4), gape.add(px), joint)).mul(clamp(gape.mul(2.4).div(px), 0.0, 1.0)).mul(float(1).sub(tread)).mul(firm.mul(0.75).add(0.25)).mul(float(1).sub(dyke)).mul(float(1).sub(isLava.mul(float(1).sub(flows)).mul(0.6))).mul(loosely).toConst();
             rc.mulAssign(float(1).sub(crack.mul(0.72))); ra.mulAssign(float(1).sub(crack.mul(0.6)));
             // Under the lip of a bed, where no light but the sky's comes in, and along the lip itself, worn and bright.
-            const ragged = rh.sub(0.5).mul(0.2).toConst(), sharp = clamp(dist.mul(0.003), 0.05, 1.0).toConst(), banded = float(1).sub(tread).mul(float(1).sub(dyke)).toConst();
+            const ragged = rh.sub(0.5).mul(0.2).toConst(), sharp = clamp(dist.mul(0.003), 0.05, 1.0).toConst(), banded = float(1).sub(tread).mul(float(1).sub(dyke)).mul(loosely).toConst();
             const shade = exp(max(under1.add(ragged), 0.0).div(sharp.add(0.28)).negate()).mul(float(1).sub(firm)).add(exp(max(above.add(ragged), 0.0).div(sharp.add(0.08)).negate()).mul(firm).mul(0.6)).mul(banded).toConst();
             rc.mulAssign(float(1).sub(shade.mul(0.5))); ra.mulAssign(float(1).sub(shade.mul(0.5)));
             // The corners along the joints are worn round: near one the face turns away from the middle of its block. And

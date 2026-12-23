@@ -65,11 +65,12 @@ export const lavaBed = (x, z, y) => {
 export const isColumned = (i) => hash2(i, 13, 4) < 0.62;
 export const columnSize = (i) => { const h = hash2(i, 11, 5); return isColumned(i) ? 1.5 + 2.7 * h * h : 2.6 + 3.6 * h; };
 export const columnTop = (i) => 0.42 + 0.42 * hash2(i, 17, 4);
-// Dykes: where lava came up through a crack and stayed. [which way from the middle, half its width, how it leans, its bends]
-export const DYKES = [[3.02, 1.3, 0.1, 0.4], [3.93, 0.9, -0.16, 2.1], [2.36, 1.0, 0.2, 4.0], [4.86, 1.5, 0.08, 5.1], [1.75, 1.1, -0.12, 1.2]];
+// Dykes: where lava came up through a crack and stayed. [which way from the middle, half its width, how it leans, its bends,
+// how far up it got]
+export const DYKES = [[3.05, 2.1, 0.22, 0.4, 247], [3.98, 1.5, -0.3, 2.1, 290], [2.36, 1.6, 0.34, 4.0, 236], [4.95, 2.3, 0.16, 5.1, 258], [1.75, 1.7, -0.24, 1.2, 290]];
 // -> metres inside the nearest one's side (less than nothing: outside)
 export const dykeAt = (x, z, y) => {
     let best = -9;
-    for (const [a, w, l, p] of DYKES) { const c = Math.cos(a), s = Math.sin(a); if (x * c + z * s < 20) continue; const k = w - Math.abs(x * s - z * c + l * (y - 230) + 1.3 * Math.sin(y * 0.13 + p) + 0.35 * Math.sin(y * 0.7 + p)); if (k > best) best = k; }
+    for (const [a, w, l, p, top] of DYKES) { const c = Math.cos(a), s = Math.sin(a); if (x * c + z * s < 20) continue; const k = w * Math.min(1, (top - y) / 14) * (1 + 0.4 * Math.sin(y * 0.31 + 2 * p)) - Math.abs(x * s - z * c + l * (y - 230) + 2.2 * Math.sin(y * 0.13 + p) + 0.4 * Math.sin(y * 0.7 + p)); if (k > best) best = k; }
     return best;
 };
