@@ -97,8 +97,8 @@ static void rexPaint(Dab& d) {
         f = f * (1 + 0.30f * w2 + 0.24f * w3) * (1 + 0.36f * one); f = mix(f, V{0.0125f, 0.0105f, 0.0090f}, 0.92f * eyew); f = mix(f, V{0.052f, 0.038f, 0.027f} * (1 + 0.5f * one), 0.60f * lipw); f = mix(f, V{0.0150f, 0.0130f, 0.0115f}, 0.85f * nostril); f = f * (1 - 0.62f * ss(1.42f, 1.62f, lowj ? j.x + 0.06f : k0.x) * (lowj ? 0.55f : 1.f)); f = f * (1 + 0.16f * roof * w3); c = mix(c, f, head);       // (both tips are worn dark)
     }
     // ---- legs: darker toward the ground, then the dust and mud of it
-    c = mix(c, V{0.052f, 0.039f, 0.027f} * (1 + 0.55f * w2 + 0.45f * w3 + 0.55f * one), low * mix(0.45f, 0.86f, ss(1.5f, 0.5f, p.y))); if (arm > 0) c = mix(c, V{0.088f, 0.063f, 0.039f} * (1 + 0.25f * w3 + 0.3f * one), 0.7f * arm);
-    const float groove = 1 - d.edge, mud = cl(ss(0.75f, 0.05f, p.y + 0.22f * w2 + 0.10f * w3) * (0.55f + 0.45f * groove + 0.3f * w3), 0, 1); c = mix(c, V{0.070f, 0.050f, 0.034f}, 0.60f * mud);
+    c = mix(c, V{0.074f, 0.056f, 0.038f} * (1 + 0.55f * w2 + 0.45f * w3 + 0.55f * one), low * mix(0.45f, 0.80f, ss(1.5f, 0.5f, p.y))); if (arm > 0) c = mix(c, V{0.088f, 0.063f, 0.039f} * (1 + 0.25f * w3 + 0.3f * one), 0.7f * arm);
+    const float groove = 1 - d.edge, mud = cl(ss(0.75f, 0.05f, p.y + 0.22f * w2 + 0.10f * w3) * (0.55f + 0.45f * groove + 0.3f * w3), 0, 1); c = mix(c, V{0.092f, 0.069f, 0.047f}, 0.60f * mud);
     // mud that has dried on the shin and the foot: pale plates with a hard edge, cracked, gone where the skin bends
     const float cake = ss(0.02f, 0.10f, fbm(p * 5.5f + V{3, 1, 7}, 4, 51) - 0.25f - 0.40f * ss(0.55f, 1.25f, p.y) + 0.10f * ss(0.4f, 0.15f, p.y)) * ss(1.45f, 1.0f, p.y) * ss(0.05f, 0.12f, p.y) * low * (1 - 0.7f * ss(0.03f, 0.10f, std::fabs(vnoise(p * 34.f, 52)) < 0.05f ? 0.2f : 0.f)); c = mix(c, V{0.112f, 0.088f, 0.063f} * (1 + 0.25f * w3), 0.62f * cake);
     const float dust = cl(0.12f * ss(0.2f, 0.9f, n.y) + 0.30f * ss(2.3f, 0.6f, p.y) + 0.12f * ss(0.0f, 0.6f, w1), 0, 1) * (1 - head * 0.6f); c = mix(c, V{0.122f, 0.090f, 0.058f}, dust * (0.25f + 0.55f * groove) * (0.7f + 0.6f * w2));
