@@ -22,6 +22,7 @@ import { createScenes } from './scenes.js';
 import { createDirector } from './director.js';
 import { createPost } from './post.js';
 import { loadPhotos } from './photos.js';
+import { loadKit } from './kit.js';
 import { createSunlight } from './light.js';
 import { createCover } from './cover.js';
 import { createMotes, setPixel } from './fx.js';
@@ -37,6 +38,7 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     await say('Waking the renderer', 0.02);
     // the photographs come down while the island is being raised
     const photosP = loadPhotos({ base: assets, size: flags.nophoto ? 0 : q.photo }).catch(() => ({ flora: null, ground: null, skin: null }));
+    const kitP = loadKit({ base: assets.replace(/tex\/$/, 'props/'), size: flags.nophoto ? 0 : q.photo }).catch(() => null);
     const usePost = q.post > 0 && !flags.nopost;
     const renderer = new THREE.WebGPURenderer({ canvas, antialias: !usePost && q.msaa > 1, samples: !usePost && q.msaa > 1 ? q.msaa : 0, forceWebGL, powerPreference: 'high-performance' });
     await renderer.init();
@@ -122,9 +124,10 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     const places = definePlaces(island);
     footprints.place(places);
     await say('Setting the scene', 0.72);
-    const props = createProps({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, skyLights: [sun, hemi] });
+    const kit = await kitP;
+    const props = createProps({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, kit, skyLights: [sun, hemi] });
     scene.add(props.group);
-    const scenes = createScenes({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, water, apps, skyLights: [sun, hemi], lava: props.lava, footprints });
+    const scenes = createScenes({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, kit, water, apps, skyLights: [sun, hemi], lava: props.lava, footprints });
     scene.add(scenes.group);
     await say('Planting the forest', 0.78);
     const flora = createFlora({ island, places, quality: q, atmosphere, terrain, noiseTex, rockTex, keepClear: props.clear.concat(scenes.clear), bare: !!flags.bare, photo: photos.flora, sunlight, footprints });

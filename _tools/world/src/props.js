@@ -12,12 +12,15 @@ import { smoothstep, time } from './tsl.js';
 import { mulberry32, lerp } from './noise.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { SITES, VOLCANO } from './island.js';
+import { surfaces } from './kit.js';
+import { createKeyboard } from './keyboard.js';
 import { createSparks, createFlame, ember, reliefNormal } from './fx.js';
 
 const col = (h) => { const c = new THREE.Color(h); return vec3(c.r, c.g, c.b); };
 
-export function createProps({ island, places, quality, atmosphere, terrain, noiseTex, rockTex, skyLights = null }) {
+export function createProps({ island, places, quality, atmosphere, terrain, noiseTex, rockTex, kit = null, skyLights = null }) {
     const group = new THREE.Group(); group.name = 'props';
+    const surf = surfaces(kit, rockTex);
     const rnd = mulberry32(31337);
     const updates = [];
     const uCamRight = uniform(new THREE.Vector3(1, 0, 0)), uCamUp = uniform(new THREE.Vector3(0, 1, 0));
@@ -98,72 +101,9 @@ export function createProps({ island, places, quality, atmosphere, terrain, nois
     };
 
     // ==== stone keyboard ===========================================================
-    const keys = [];
-    let keyboard = null;
-    {
-        const s = SITES.typing, rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
-        const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512;
-        const cx = cv.getContext('2d'); cx.fillStyle = '#000'; cx.fillRect(0, 0, 1024, 512);
-        cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.font = '600 88px "IBM Plex Mono", ui-monospace, Menlo, monospace';
-        const letters = 'QWERTYUIOPASDFGHJKLZXCVBNM ';
-        for (let i = 0; i < letters.length; i++) cx.fillText(letters[i], (i % 8) * 128 + 64, Math.floor(i / 8) * 128 + 68);
-        const glyphs = new THREE.CanvasTexture(cv); glyphs.flipY = false; glyphs.colorSpace = THREE.NoColorSpace; glyphs.generateMipmaps = true; glyphs.minFilter = THREE.LinearMipmapLinearFilter; glyphs.anisotropy = 8;
-        const list = [];
-        const pitch = 2.05, pitchZ = 2.75, yaw = 0.67;          // the board's near edge faces the camera to the south-west
-        const cy = Math.cos(yaw), sy = Math.sin(yaw);
-        rows.forEach((row, r) => { for (let i = 0; i < row.length; i++) list.push({ ch: row[i], lx: (i - (row.length - 1) / 2 + r * 0.22) * pitch, lz: (r - 1) * pitchZ, w: 1 }); });
-        list.push({ ch: ' ', lx: 0, lz: 2 * pitchZ, w: 5.2 });
-        const geo = new RoundedBoxGeometry(1.6, 0.7, 1.6, 3, 0.1);
-        const n = list.length;
-        const inst = new THREE.InstancedMesh(geo, null, n);
-        const gA = new Float32Array(n * 4);      // glyph cell x, y, glow, width
-        const dummy = new THREE.Object3D();
-        list.forEach((k, i) => {
-            const x = s.x + k.lx * cy - k.lz * sy, z = s.z + k.lx * sy + k.lz * cy, y = ground(x, z);
-            dummy.position.set(x, Math.min(y, ground(x + 0.8, z + 0.8), ground(x - 0.8, z - 0.8), ground(x + 0.8, z - 0.8), ground(x - 0.8, z + 0.8)) - 0.04 + (rnd() - 0.5) * 0.08, z);
-            dummy.rotation.set((rnd() - 0.5) * 0.09, -yaw + (rnd() - 0.5) * 0.06, (rnd() - 0.5) * 0.09);
-            dummy.scale.set(k.w, 1, 1); dummy.updateMatrix(); inst.setMatrixAt(i, dummy.matrix);
-            const gi = letters.indexOf(k.ch); gA[i * 4] = gi % 8; gA[i * 4 + 1] = Math.floor(gi / 8); gA[i * 4 + 2] = 0; gA[i * 4 + 3] = k.ch === ' ' ? 0 : k.w;
-            keys.push({ ch: k.ch, glow: 0, target: 0, x, y, z });
-            clear.push([x, z, 1.6]);
-        });
-        const attr = new THREE.InstancedBufferAttribute(gA, 4); attr.setUsage(THREE.DynamicDrawUsage);
-        geo.setAttribute('gl', attr);
-        const m = new THREE.MeshStandardNodeMaterial();
-        const gl = attribute('gl', 'vec4');
-        const top = smoothstep(0.5, 0.9, normalGeometry.y);
-        const guv = positionGeometry.xz.div(vec2(1.6, 1.6)).add(0.5);
-        const cellUV = vec2(gl.x.add(guv.x.sub(0.5).mul(gl.w).add(0.5)), gl.y.add(guv.y)).div(vec2(8, 4));        // u runs with +x, v with +z: read from the south
-        const glyph = texture(glyphs, cellUV).r.mul(top);
-        // (the long key is the same block stretched: its stone is read in metres, so the grain is not stretched with it)
-        const pk = vec3(positionGeometry.x.mul(gl.w.lessThan(0.5).select(5.2, 1.0)), positionGeometry.y, positionGeometry.z);
-        const rt = texture(rockTex, pk.xz.mul(0.5).add(gl.xy.mul(0.37))), rs = texture(rockTex, pk.xy.mul(0.5).add(gl.yx.mul(0.21)).add(pk.z.mul(0.5)));
-        const chisel = texture(noiseTex, pk.xz.mul(vec2(2.2, 9.0)).add(gl.xy.mul(0.13)).add(pk.y.mul(6.0))).g;
-        const stone = col('#7a746a').mul(mix(0.55, 1.15, mix(rs.b, rt.b, top))).mul(mix(0.82, 1.08, chisel));
-        const moss = smoothstep(0.5, 0.82, texture(noiseTex, positionGeometry.xz.mul(0.35).add(gl.xy.mul(0.21))).r.add(float(1).sub(top).mul(0.2))).mul(float(1).sub(top.mul(0.65)));
-        // chipped corners show paler stone; soil has washed up the sides
-        const edgeWear = smoothstep(0.62, 0.8, max(abs(positionGeometry.x), abs(positionGeometry.z))).mul(smoothstep(0.15, 0.33, positionGeometry.y)).mul(rt.a);
-        const grime = smoothstep(0.08, -0.32, positionGeometry.y);
-        // the letter is cut into the stone, not painted on it: dark where dirt has settled in the cut, and lit
-        // as a groove (its near wall in shade, its far wall catching the sun)
-        m.colorNode = mix(mix(mix(mix(stone, col('#44512a'), moss.mul(0.7)), stone.mul(0.2), glyph.mul(0.9)), col('#a39c8f'), edgeWear.mul(0.6)), col('#3f3327'), grime.mul(0.75));
-        m.roughnessNode = float(0.86);
-        m.normalNode = reliefNormal(glyph.mul(-0.045).add(rt.b.mul(top).mul(0.016)).add(chisel.mul(0.006)));
-        m.emissiveNode = col('#9be36f').mul(glyph).mul(gl.z).mul(7.0);
-        inst.material = m; inst.frustumCulled = false; add(inst);
-        clear.push([s.x, s.z, 12]);
-        keyboard = { attr, gA };
-        // types a line by itself; real key presses light their stone too
-        const demo = 'REXYREX TYPES IN KOREAN AND ENGLISH ';
-        let next = 0, di = 0;
-        updates.push((t, dt) => {
-            if (t > next) { const ch = demo[di++ % demo.length]; const k = keys.find((q) => q.ch === ch); if (k) k.glow = 1; next = t + 0.16 + Math.random() * 0.22; }
-            let dirty = false;
-            keys.forEach((k, i) => { if (k.glow > 0.001 || gA[i * 4 + 2] > 0.001) { k.glow *= Math.pow(0.07, dt); gA[i * 4 + 2] = k.glow; dirty = true; } });
-            if (dirty) attr.needsUpdate = true;
-        });
-    }
-    const pressKey = (ch) => { const k = keys.find((q) => q.ch === String(ch).toUpperCase()); if (k) k.glow = 1.4; return !!k; };
+    const keyboard = createKeyboard({ island, terrain, atmosphere, quality, surf, noiseTex, clear });
+    group.add(keyboard.group); updates.push(keyboard.update);
+    const pressKey = keyboard.press;
 
     // ==== balloons over the sea cliffs =============================================
     const balloons = [];
