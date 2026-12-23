@@ -141,8 +141,9 @@ function shapes(raw, thin) {
         };
         // A tree from fifty metres off has every spray it has close by, each on two triangles instead of eight. Fewer and
         // larger ones cost as much, and are sheets of cloth on a pole: those are only good enough to throw a shadow.
-        const L0 = H.lods[0], mid = L0.cards && H.h > 7 ? weight({ cards: { ...L0.cards, rows: 0 }, wood: H.lods[1].wood }, thin) : null;
-        plants[name] = { name, h: H.h, r: H.r, lods: H.lods.map((L) => weight(L)), mid };
+        // (The same for shrubs and young firs; those are drawn a long way off as well, with one spray in four.)
+        const L0 = H.lods[0], whole = (every, wood) => weight({ cards: { ...L0.cards, rows: 0 }, wood: H.lods[wood].wood }, every), many = L0.cards && L0.cards.n > 60;
+        plants[name] = { name, h: H.h, r: H.r, lods: H.lods.map((L) => weight(L)), mid: many ? whole(thin, 1) : null, few: many && H.h < 7 ? whole(4, 2) : null };
     }
     return { plants, tiles: head.tiles };
 }

@@ -10,6 +10,7 @@ import {
     positionLocal, positionWorld, cameraPosition, cameraViewMatrix, positionViewDirection, uv, saturate, fwidth, dFdx, dFdy, varying, step, faceDirection, normalView, interleavedGradientNoise, screenCoordinate,
 } from 'three/tsl';
 import { smoothstep, time, grain } from './tsl.js';
+import { timeWas, tellStep } from './breeze.js';
 
 // ---- light through leaves ---------------------------------------------------------
 // A leaf is lit from both sides: what falls on the side one sees is scattered back, what falls on the other comes
@@ -64,10 +65,10 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     };
     // The trunk leans with the gust that is passing, its boughs rise and fall a little after it, and the ends of the
     // sprays tremble. Slow and small: nothing here moves further between two frames than the eye would follow.
-    const moved = (sway, tip, ph) => Fn(() => {
-        const p = rotY(positionLocal.mul(iA.w)), base = iA.xyz;
-        const gust = texture(noiseTex, base.xz.mul(1 / 140).add(windDir.mul(time.mul(0.02)))).level(0).r.mul(1.5).add(0.15).mul(uWind);
-        const t = time.mul(0.75).add(iB.w.mul(6.283)), tall = min(p.y.mul(0.045), 1.5);
+    // (`when` is the clock to go by: this frame's, or the last one's, for the step in between)
+    const atRest = rotY(positionLocal.mul(iA.w)), gust = texture(noiseTex, iA.xz.mul(1 / 140).add(windDir.mul(time.mul(0.02)))).level(0).r.mul(1.5).add(0.15).mul(uWind);
+    const moved = (sway, tip, ph, when = time) => Fn(() => {
+        const p = atRest, t = when.mul(0.75).add(iB.w.mul(6.283)), tall = min(p.y.mul(0.045), 1.5);
         const lean = sin(t).mul(0.45).add(0.6).mul(tall.mul(tall)).mul(gust).mul(0.3);
         const q = t.mul(1.7).add(ph.mul(6.283)).add(p.x.mul(0.35));
         const bough = sin(q).mul(sway).mul(gust).mul(0.05).mul(iA.w.mul(0.5).add(0.5));
@@ -100,10 +101,14 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     };
     // the last hand's breadth above the soil gets next to no light: that is what stands a plant on the ground
     const footOf = () => mix(0.28, 1.0, smoothstep(-0.04, 0.36, varying(positionWorld.y.sub(iA.y))));
-    const leafMaterial = ({ from = null, to = null, last = false, lens = false, round = 0.35, gloss = 1, edge = null, flat = false }) => {
+    const leafMaterial = ({ from = null, to = null, last = false, lens = false, round = 0.35, gloss = 1, edge = null, flat = false, deep = null }) => {
         const m = new LeafMaterial({ side: THREE.DoubleSide }), fade = from || to ? fadeOf(from, to, last) : null, a = varying(aux);
         const p = moved(aux.y, aux.z, aux.w);
         m.positionNode = fade ? p.mul(step(0.0005, fade.on)).add(iA.xyz) : p.add(iA.xyz);
+        if (quality.taa) tellStep(m, moved(aux.y, aux.z, aux.w, timeWas).add(iA.xyz), p.add(iA.xyz));
+        // A bough is not a wall: what lies a little way in still has sun on it, further in less and less. Each look at a
+        // pixel asks for the shade a different depth nearer the sun, and over the frames the light dies away gradually.
+        if (deep) m.receivedShadowPositionNode = positionWorld.add(sunDir3.mul(quality.taa ? fract(grain().mul(9.7).add(0.43)).pow(1.6).mul(deep[1]).add(deep[0]) : deep[0] + deep[1] * 0.25).mul(varying(iA.w)));
         const N = varying(rotY(qrot(frame, vec3(0, 0, 1)))), seen = dress(m, { N, T: varying(rotY(qrot(frame, vec3(1, 0, 0)))), C: varying(rotY(attribute('crown', 'vec4').xyz)), a, tint, round, gloss, foot: flat ? float(1) : footOf() });
         let mask = fade && fade.show ? seen.and(fade.show) : seen;
         // a card seen from its edge is a streak of paint: it bows out, and lets those behind it be seen
@@ -117,6 +122,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     const woodMaterial = ({ from = null, to = null, last = false, lens = false }) => {
         const m = new THREE.MeshStandardNodeMaterial(), fade = from || to ? fadeOf(from, to, last) : null, a = varying(aux);
         const p = moved(aux.y, float(0), float(0)); m.positionNode = fade ? p.mul(step(0.0005, fade.on)).add(iA.xyz) : p.add(iA.xyz);
+        if (quality.taa) tellStep(m, moved(aux.y, float(0), float(0), timeWas).add(iA.xyz), p.add(iA.xyz));
         const layer = varying(aux.z.mul(255)).add(0.5).toInt(), st = uv();
         const c = texture(tex.bark, st).depth(layer).bias(bias), r = texture(tex.barkRelief, st).depth(layer).bias(bias);
         const N = normalize(varying(rotY(frame.xyz))), P = positionWorld;
@@ -147,9 +153,9 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     const K = quality.name === 'ultra' ? 1 : quality.name === 'high' ? 0.8 : 0.55;
     const CLASS = {
         // (a tree has two weights and then its picture. What casts its shadow is lighter: nobody counts the leaves of a shadow)
-        tree: { to: K === 1 ? [48, 118] : K >= 0.8 ? [36, 98] : [24, 92], far: true, cast: [0, 1, 2], lens: true, round: [0.3, 0.34], edge: [0.05, 0.25] },
-        stand: { to: K === 1 ? [34, 105] : K >= 0.8 ? [27, 90] : [19, 80], far: true, cast: [0, 1, 2], lens: true, round: [0.15, 0.25] },       // palms and tree ferns
-        bush: { to: [20, 58, 190], cast: [0, 1], lens: false, round: [0.3, 0.4, 0.55], edge: [0.02, 0.18] },
+        tree: { to: K === 1 ? [48, 118] : K >= 0.8 ? [36, 98] : [24, 92], far: true, cast: [0, 1, 2], lens: true, round: [0.3, 0.34], edge: [0.05, 0.25], deep: [0.12, 1.5] },
+        stand: { to: K === 1 ? [34, 105] : K >= 0.8 ? [27, 90] : [19, 80], far: true, cast: [0, 1, 2], lens: true, round: [0.15, 0.25], deep: [0.1, 1.0] },       // palms and tree ferns
+        bush: { to: [20, 58, 190], cast: [0, 1], lens: false, round: [0.3, 0.4, 0.55], edge: [0.02, 0.18], deep: [0.04, 0.7] },
         plant: { to: [14, 38, 95], cast: [0], lens: false, round: [0.25, 0.35, 0.5] },
         herb: { to: [8, 20, 52], cast: [0], lens: false, round: [0.3, 0.4, 0.55] },
         mat: { to: [9, 24, 48], cast: [], lens: false, round: [0, 0, 0], flat: true },
@@ -157,7 +163,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     };
     for (const c of Object.values(CLASS)) {
         if (!c.far) c.to = c.to.map((d) => d * K); c.u = c.to.map((d) => uniform(d));
-        c.mats = c.to.map((_, l) => { const o = { from: l ? c.u[l - 1] : null, to: c.u[l], last: !c.far && l === c.to.length - 1, lens: c.lens && l === 0, round: c.round[l], gloss: [0.45, 0.32, 0.22][l], edge: c.edge, flat: c.flat }; return { leaf: leafMaterial(o), wood: woodMaterial(o) }; });
+        c.mats = c.to.map((_, l) => { const o = { from: l ? c.u[l - 1] : null, to: c.u[l], last: !c.far && l === c.to.length - 1, lens: c.lens && l === 0, round: c.round[l], gloss: [0.45, 0.32, 0.22][l], edge: c.edge, flat: c.flat, deep: c.deep }; return { leaf: leafMaterial(o), wood: woodMaterial(o) }; });
     }
     const KINDS = {};
     const kind = (cls, ...names) => { for (const n of names) if (plants[n]) KINDS[n] = { name: n, cls: CLASS[cls], plant: plants[n], list: [], lods: [], shade: [] }; };
@@ -177,7 +183,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         g.setAttribute('iA', A); g.setAttribute('iB', B); g.instanceCount = 1; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; group.add(m); return m;
     };
     const makeList = (k, lod, cap, mats, layer) => {
-        const P = typeof lod === 'number' ? k.plant.lods[Math.min(lod, k.plant.lods.length - 1)] : k.plant[lod] || k.plant.lods[1], A = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4), B = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); A.setUsage(THREE.DynamicDrawUsage); B.setUsage(THREE.DynamicDrawUsage);
+        const P = typeof lod === 'number' ? k.plant.lods[Math.min(lod, k.plant.lods.length - 1)] : k.plant[lod] || k.plant.lods[lod === 'few' ? 2 : 1], A = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4), B = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); A.setUsage(THREE.DynamicDrawUsage); B.setUsage(THREE.DynamicDrawUsage);
         const L = { A, B, cap, n: 0, tris: P.tris, meshes: [], sum: 0 };
         for (const [g, m] of [[P.leaf, mats.leaf], [P.wood, mats.wood]]) if (g) {
             const mesh = instanced(g, A, B, m); L.meshes.push(mesh);
@@ -199,8 +205,8 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
             }
             k.data = data; k.n = n; k.list = null;
             const room = (R) => { let best = 0; for (const c of by.keys()) { let s = 0; const r = Math.ceil(R / CELL) + 1, cx = Math.floor(c / 1000), cz = c % 1000; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { if (Math.hypot(Math.max(0, Math.abs(a) - 1), Math.max(0, Math.abs(b) - 1)) * CELL > R) continue; const l = by.get((cx + a) * 1000 + cz + b); if (l) s += l.length; } if (s > best) best = s; } return Math.min(n, best); };
-            k.lods = k.cls.to.map((d, l) => makeList(k, k.cls === CLASS.tree && l === 1 ? 'mid' : l, room(d * 1.1 + 4), k.cls.mats[l], 0));
-            if (quality.treeShadows || k.cls !== CLASS.tree) k.shade = k.cls.cast.filter((c) => c < quality.cascades).map((c) => ({ c, L: makeList(k, k.cls === CLASS.tree || k.cls === CLASS.stand ? (c === 2 ? 2 : 1) : 1, room([60, 135, quality.shadowFar][c] + 60), { leaf: shadeLeaf, wood: shadeWood }, c + 1) }));
+            k.lods = k.cls.to.map((d, l) => makeList(k, k.cls === CLASS.tree || k.cls === CLASS.bush ? [0, 'mid', 'few'][l] : l, room(d * 1.1 + 4), k.cls.mats[l], 0));
+            if (quality.treeShadows || k.cls !== CLASS.tree) k.shade = k.cls.cast.filter((c) => c < quality.cascades).map((c) => ({ c, L: makeList(k, c === 2 ? 2 : k.cls === CLASS.tree || k.cls === CLASS.bush ? 'mid' : 1, room([60, 135, quality.shadowFar][c] + 60), { leaf: shadeLeaf, wood: shadeWood }, c + 1) }));
         }
         built = true;
     };

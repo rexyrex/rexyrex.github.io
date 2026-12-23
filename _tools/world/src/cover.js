@@ -21,6 +21,7 @@ import {
     positionGeometry, cameraViewMatrix, varying, fwidth, screenCoordinate,
 } from 'three/tsl';
 import { smoothstep, time, grain } from './tsl.js';
+import { timeWas, tellStep } from './breeze.js';
 import { mulberry32 } from './noise.js';
 import { LeafMaterial, qrot } from './grove.js';
 import { sward, WIDE, SMALL } from './sward.js';
@@ -240,13 +241,14 @@ function clumps({ grove, group, amount, island, quality, terrain, noiseTex, foot
         // a clump at the edge of its patch is a small one
         const size = mix(lo, hi, fract(s.w.mul(17.3)).mul(0.55).add(saturate(grow.sub(s.z).mul(1.6)).mul(0.45))).mul(wet.mul(0.5).add(lee.mul(LEE)).mul(float(1).sub(flat)).add(1));
         const yaw = s.w.mul(61.7).add(s.z.mul(23)), c = cos(yaw), n = sin(yaw), rot = (v) => vec3(v.x.mul(c).add(v.z.mul(n)), v.y, v.z.mul(c).sub(v.x.mul(n)));
-        m.positionNode = Fn(() => {
+        const stand = (when) => Fn(() => {
             const p = rot(positionGeometry.mul(vec3(uWide, 1, uWide)).mul(size)), gust = texture(noiseTex, w.mul(1 / 120).add(windDir.mul(time.mul(0.025)))).level(0).r;
-            const wave = sin(dot(w, windDir).mul(0.42).sub(time.mul(1.5)).add(s.y.mul(2.4))).mul(0.5).add(0.5), blow = gust.mul(1.3).add(0.1).mul(wave.mul(0.75).add(0.25)).mul(p.y.max(0)).mul(p.y.max(0)).mul(0.55).mul(float(1).sub(flat));
+            const wave = sin(dot(w, windDir).mul(0.42).sub(when.mul(1.5)).add(s.y.mul(2.4))).mul(0.5).add(0.5), blow = gust.mul(1.3).add(0.1).mul(wave.mul(0.75).add(0.25)).mul(p.y.max(0)).mul(p.y.max(0)).mul(0.55).mul(float(1).sub(flat));
             // (it stands upright, on ground that slopes)
             const lift = nx.mul(p.x).add(nz.mul(p.z)).div(ny).negate();
             return vec3(w.x.add(p.x).add(windDir.x.mul(blow)), h.add(p.y).add(lift).sub(mix(0.025, -0.012, flat)), w.y.add(p.z).add(windDir.y.mul(blow))).mul(alive).add(vec3(w.x, h, w.y).mul(float(1).sub(alive)));
         })();
+        m.positionNode = stand(time); if (quality.taa) tellStep(m, stand(timeWas), m.positionNode);
         const hue = fract(s.y.mul(37).add(s.z.mul(3))), tint = varying(mix(mix(vec3(0.84, 1.03, 1.0), vec3(1.16, 1.08, 0.88), saturate(hue.mul(0.55).add(small.g.mul(0.7)).sub(wet.mul(0.5)))), vec3(1.5, 1.16, 1.7), max(smoothstep(0.05, 0.6, strata).mul(0.85), g.fringe.mul(0.55).add(smoothstep(0.93, 1.0, hue).mul(0.6))).mul(uDry)).mul(fract(s.x.mul(91)).mul(0.3).add(0.9)));
         // Lit as a field and not as a hundred thousand facets: mostly the sky above it, a little its own lean
         const seen = grove.dress(m, { N: varying(rot(qrot(frame, vec3(0, 0, 1)))), T: varying(rot(qrot(frame, vec3(1, 0, 0)))), C: varying(vec3(nx, ny, nz).add(rot(attribute('crown', 'vec4').xyz).mul(0.35))), a: varying(vec4(aux.x.mul(0.78).add(0.22), aux.yzw)), tint, round: 0.55, gloss: 0.5, wash: mix(vec3(1), vec3(0.6, 0.64, 0.66), flat) });
