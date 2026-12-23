@@ -15,7 +15,8 @@ import { VOLCANO } from './island.js';
 import { LAYER, patch, turn, readLayer, grainAt } from './ground.js';
 import { createTracks } from './tracks.js';
 import { sward } from './sward.js';
-import { SEDIMENT, LAVA, BEND, BEDS } from './beds.js';
+import { SEDIMENT, LAVA, BEND } from './beds.js';
+import { shared, bedArray, bedOf } from './bedsN.js';
 import { blockN, blockSmallN, layerN, blockSizeN, slabSizeN, swellN, jogN, unjogN, leanN, hash2N, SLAB, HUGE, BROAD, MASS, LEAN, SWAY } from './joints.js';
 import { tongueN, lavaBedN, columnN, dykeN } from './volcanoN.js';
 
@@ -26,14 +27,6 @@ const DEEP = [0.035, 0.036, 0.04, 0.05, 0.05, 0.024, 0.035];
 // average reflectance of the rock layers, as written in assets/ground.py
 const MEAN = { rock: [0.195, 0.168, 0.140], strata: [0.290, 0.205, 0.132], basalt: [0.078, 0.071, 0.067] };
 
-// (tables that never change: one copy for everything drawn, not one for each mesh that wears the material)
-const shared = (list) => uniformArray(list).setGroup(renderGroup);
-// (a: foot, top, hardness; b: colour)
-const bedArray = (list) => ({
-    a: shared(list.map((b, i) => new THREE.Vector4(b[0], list[i + 1] ? list[i + 1][0] : b[0] + 5, b[1], 0))),
-    b: shared(list.map((b) => new THREE.Vector4(b[2], b[3], b[4], 0))),
-});
-
 // `cliff`: null for the terrain, which finds its lie in the island's maps; for a carved cliff
 // { normal, out, cavity, carved }: the stone's own normal, the way the whole face looks out (x, z), how open the spot
 // is, and how much of a cliff it is. (At its hem it is none: it lies on the slope, and has to look as the slope does.)
@@ -42,11 +35,6 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
     // close by, the loose ground has depth: what lies lower is seen past what stands higher, and stones throw shade
     const RELIEF = quality.post >= 2 && !!sunDir, deep = shared(DEEP);
     const sed = bedArray(SEDIMENT), lav = bedArray(LAVA);
-    const bedOf = (beds, y) => {
-        const i = int(0).toVar();
-        for (let b = BEDS >> 1; b; b >>= 1) i.addAssign(select(y.greaterThanEqual(beds.a.element(i.add(b)).x), int(b), int(0)));
-        return { i: float(i), a: beds.a.element(i).toConst(), rgb: beds.b.element(i).xyz.toConst() };
-    };
 
     const core = Fn(() => {
         const P = positionWorld.toConst('gP'), xz = P.xz, h = P.y;
