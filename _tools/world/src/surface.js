@@ -415,7 +415,8 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             }
             // what the beds are made of, and no two blocks quite the same
             const pale = mix(vec3(0.17, 0.158, 0.142), vec3(0.235, 0.215, 0.185), nm.r).mul(mix(0.86, 1.1, fract(ly.x.mul(0.618))));
-            const bedC = mix(mix(pale, bs.rgb, isSed), mix(mix(mix(vec3(dot(bl.rgb, vec3(0.3, 0.6, 0.1))).mul(vec3(1.2, 0.97, 0.85)), bl.rgb, 0.45), vec3(0.094, 0.082, 0.073), dyke), mix(mix(mix(vec3(0.07, 0.064, 0.062), vec3(0.135, 0.082, 0.056), veins.x), vec3(0.165, 0.142, 0.118), veins.y.mul(0.7)), vec3(0.04, 0.037, 0.037), tongue.x), smoothstep(70.0, 90.0, vDist)), isLava).toConst();
+            // (a rock out in the sea is washed and bleached, and crusted with salt)
+            const bedC = mix(mix(pale.mul(mix(vec3(1.0), vec3(1.36, 1.32, 1.24), coast)), bs.rgb, isSed), mix(mix(mix(vec3(dot(bl.rgb, vec3(0.3, 0.6, 0.1))).mul(vec3(1.2, 0.97, 0.85)), bl.rgb, 0.45), vec3(0.094, 0.082, 0.073), dyke), mix(mix(mix(vec3(0.07, 0.064, 0.062), vec3(0.135, 0.082, 0.056), veins.x), vec3(0.165, 0.142, 0.118), veins.y.mul(0.7)), vec3(0.04, 0.037, 0.037), tongue.x), smoothstep(70.0, 90.0, vDist)), isLava).toConst();
             // (The scan of the thin beds has a slate blue and a brick red of its own. Which colour a bed is, is said by the list of beds: from
             // the scan come the light and the dark, or a pillar of blue slate stands on a mesa of pink sandstone.)
             rc.assign(mix(rc, mean.mul(dot(rc, vec3(0.34)).div(dot(mean, vec3(0.34)))), isSed.mul(0.72)));
@@ -470,11 +471,15 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             rc.assign(mix(rc, vec3(0.105, 0.11, 0.045).mul(rh.add(0.5)), green.mul(smoothstep(0.56, 0.7, fleck.add(n0.y.mul(0.35)))).mul(smoothstep(4.0, 9.0, h)).mul(0.75)));
             const salt = green.mul(coast).toConst();
             rc.assign(mix(rc, mix(vec3(0.3, 0.3, 0.25), vec3(0.3, 0.19, 0.06), smoothstep(0.6, 0.7, wn.a)).mul(rh.mul(0.5).add(0.75)), salt.mul(smoothstep(0.55, 0.68, wn.g.mul(0.6).add(rh.mul(0.4)))).mul(smoothstep(5.0, 11.0, h)).mul(0.42)));
-            const perch = smoothstep(0.5, 0.64, nm.a.mul(0.5).add(nb.b.mul(0.5))).mul(smoothstep(9.0, 20.0, h)).mul(salt).toConst();
+            const perch = smoothstep(0.42, 0.6, nm.a.mul(0.5).add(nb.b.mul(0.5))).mul(smoothstep(9.0, 20.0, h)).mul(salt).toConst();
             If(perch.greaterThan(0.01), () => {
                 const drip = noise(vec2(at.x.div(1.0), h.mul(0.05)).add(cut.mul(11.0)), 6.1).toConst();
                 rc.assign(mix(rc, vec3(0.52, 0.5, 0.45), perch.mul(max(smoothstep(0.5, 0.62, drip.g.mul(0.6).add(drip.r.mul(0.4)).add(exp(above.div(thick).oneMinus().mul(-3.0)).mul(0.3)).sub(0.12)).mul(run).mul(exp(under1.mul(-0.7))), tread.mul(smoothstep(0.52, 0.62, wn.g.mul(0.35).add(nf.r.mul(0.65)))).mul(0.8))).mul(0.8)));
             });
+            // Turf does not end where its ledge does: it hangs over the edge, a mat of roots and old blades, further here than there. (It is
+            // the ledges that are green, by the same noise that says so of them.)
+            const hangs = green.mul(run).mul(smoothstep(7.0, 14.0, h)).mul(smoothstep(0.3, 0.5, ns.r)).mul(smoothstep(0.12, -0.1, under1.sub(wn.g.mul(2.0)).sub(0.1).add(noise(vec2(at.x, h.mul(0.12)), 1.9).g.sub(0.5).mul(0.9)))).toConst();
+            rc.assign(mix(rc, mix(vec3(0.06, 0.07, 0.022), vec3(0.15, 0.132, 0.058), smoothstep(0.35, 0.65, nf.g)).mul(rh.mul(0.8).add(0.6)), hangs.mul(0.62))); rr.assign(mix(rr, 0.95, hangs));
             // where the swell reaches the rock is dark, and darkest where weed grows on it
             const splash = smoothstep(8.5, 2.5, h.add(ns.r.sub(0.5).mul(5.0))).mul(coast).toConst();
             rc.mulAssign(mix(1.0, 0.42, splash)); rr.assign(mix(rr, 0.42, splash.mul(0.8)));

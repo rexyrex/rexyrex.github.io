@@ -117,7 +117,7 @@ function slabs(x, z, sway, back, grow, noise) {
     return (y) => {
         const Y = (y + lean) / grow, u = Y / SLAB, w = swell(u, X, Z), l = layerAt(w), i = l[0] & 63;
         if (l[0] !== last) {
-            last = l[0]; foot = l[1]; head = l[2]; size = slabSize((head - foot) * SLAB, i); loose = 1 - (grow === 1 ? 0.5 : 0.85) * smoothstep(MASS[2], MASS[3], noise(x / MASS[0] + i * MASS[1], z / MASS[0])); set = (hash2(l[0], 7, 4) - 0.5) * 1.9 * loose;
+            last = l[0]; foot = l[1]; head = l[2]; size = slabSize((head - foot) * SLAB, i); loose = 1 - (grow === 1 ? 0.5 : 0.85) * smoothstep(MASS[2], MASS[3], noise(x / MASS[0] + i * MASS[1], z / MASS[0])); set = (hash2(l[0], 7, 4) - 0.5) * (grow === 1 ? 1.3 : 1.9) * loose;
             // (a buttress has its edges in another place in every layer, or they would be ruled from top to foot)
             { const slip = (hash2(i, 31, 4) - 0.5) * 2.4; big = swells + (grow === HUGE ? 0 : grow > 1 ? master(x + slip * 1.6, z - slip * 1.6, 19, 3, 4.4) : master(x + slip, z - slip, 10.5, 3, 2.6)); }
             mid = (foot + head) * 0.5; for (let k = 0, m = mid; k < 9; k++) mid = m - (swell(mid, X, Z) - mid);
@@ -133,11 +133,11 @@ function slabs(x, z, sway, back, grow, noise) {
             // and some have not split along a plane but broken
             if (h6 < 0.42 && grow < HUGE) out += 1.0 * perlin2((x + z) * 0.52 + n, (y + (x - z) * 0.4) * 0.6);
         }
-        if (grow < HUGE) out += (split(x, y, z, 2.3, 1.7) + chips(x, y, z)) * (0.35 + 0.65 * loose) + split(x + 40, y, z, 1.2, 0.8);
+        if (grow < HUGE) out += (split(x, y, z, 2.3, 1.7) + chips(x, y, z)) * (0.35 + 0.65 * loose) + split(x + 40, y, z, 1.2, grow === 1 ? 0.5 : 0.8);
         // the sea has cut a notch where it works, and left what is above it hanging
         proud = out;
         // (and the face as a whole leans out here and back there: nothing the weather has been at is plumb from top to foot)
-        return out + (Y - mid * SLAB) * grow * back + big + 1.7 * perlin2((x - z) * 0.05 + 5, y * 0.085 + (x + z) * 0.02) - 2.2 * smoothstep(4.6, 2.4, y) * smoothstep(-1.5, 0.6, y);
+        return out + (Y - mid * SLAB) * grow * back + big + (grow === 1 ? 2.6 : 1.7) * perlin2((x - z) * 0.05 + 5, y * 0.085 + (x + z) * 0.02) + (grow === 1 ? 1.1 * perlin2((x + z) * 0.11 + 2, y * 0.19 + (x - z) * 0.06) : 0) - 2.2 * smoothstep(4.6, 2.4, y) * smoothstep(-1.5, 0.6, y);
     };
 }
 
@@ -430,7 +430,9 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
             let nx = (b + d + g + k) - (a + c + e + h), nyy = (e + g + h + k) - (a + b + c + d), nz = (c + d + h + k) - (a + b + e + g);
             const l = Math.hypot(nx, nyy, nz) || 1; nx /= l; nyy /= l; nz /= l;
             idx[y * D * D + j * D + i] = pos.length / 3;
-            pos.push(wx, y0 + (y + py) * v, wz);
+            // (a ledge where turf grows is no table top: it has hummocks, and is thickest out along its edge, where nothing has trodden it)
+            const sod = nyy > 0.55 && v < 2.3 && y0 + y * v > 8 && lin(K, wx, wz) > 0.3 && island.strataAt(wx, wz) < 0.3 && island.volcanicAt(wx, wz) < 0.3 ? smoothstep(0.55, 0.9, nyy) * (0.16 + 0.55 * perlin2(wx * 0.62 + 3, wz * 0.62) + 0.3 * perlin2(wx * 1.7, wz * 1.7 + 5)) : 0;
+            pos.push(wx, y0 + (y + py) * v + sod, wz);
             const cc = j * S + i, dHere = (op[o] + op[o + 1] + op[o + S] + op[o + S + 1] + op[o + SS] + op[o + SS + 1] + op[o + SS + S] + op[o + SS + S + 1]) / 8;
             nor.push(nx * 127, nyy * 127, nz * 127, 127 * clamp(0.78 + dHere * 0.2, 0.25, 1));
             if (nyy > 0.97 && k1 === 0 && v < 1.3 && hash2(pos.length, 1, 17) < 0.22 * v * v && lin(steep, wx, wz) > 0.4) lies.push(pos.length / 3 - 1);
