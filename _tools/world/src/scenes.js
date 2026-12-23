@@ -6,7 +6,7 @@
 import * as THREE from 'three/webgpu';
 import {
     dot, reflect, exp, fract, fwidth, dFdx, dFdy, normalWorld, positionWorld,
-    attribute, uniform, texture, vec2, vec3, float, mix, max, min, abs, sign, step, normalize, pow, sin, atan, length, floor, sqrt, cross,
+    attribute, uniform, uniformArray, texture, vec2, vec3, float, mix, max, min, abs, sign, step, normalize, pow, sin, atan, length, floor, sqrt, cross,
     positionLocal, positionGeometry, normalGeometry, cameraPosition, uv, saturate, select, varying, modelWorldMatrix, cameraProjectionMatrix, cameraViewMatrix, vec4, Fn,
 } from 'three/tsl';
 import { smoothstep, time } from './tsl.js';
@@ -146,8 +146,10 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             .multiply(mA.makeRotationY(st.twist)).multiply(mA.makeRotationZ(st.lean));
         const setStone = (i) => { const st = stones[i]; cut.setPose(i, poseOf(st, st.alpha)); if (footprints && st.mover >= 0) footprints.setFall(st.mover, st.alpha / st.lie); };
         for (let i = 0; i < n; i++) {
-            const th = toCam + gap + ((i + 0.5) / n) * (Math.PI * 2 - 2 * gap), ox = Math.cos(th), oz = Math.sin(th);
-            const x = s.x + ox * R, z = s.z + oz * R;
+            const at = toCam + gap + ((i + 0.5) / n) * (Math.PI * 2 - 2 * gap), x = s.x + Math.cos(at) * R, z = s.z + Math.sin(at) * R;
+            // (the ones at the horn's ends would stand with their narrow side to the lens: they are turned until their icon can be read)
+            const see = Math.atan2(pl.cam[2] - z, pl.cam[0] - x) - at, side = Math.atan2(Math.sin(see), Math.cos(see)), off = Math.abs(side) > Math.PI / 2 ? side - Math.sign(side) * Math.PI : side;
+            const th = at + Math.sign(off) * cl(Math.abs(off) - 0.72, 0, 0.62), ox = Math.cos(th), oz = Math.sin(th);
             stones.push({ i, id: (apps[i] && apps[i].id) || '', x, z, y: Math.min(ground(x, z), ground(x + ox, z + oz), ground(x - ox, z - oz)) - BURY, ox, oz, phi: Math.PI / 2 - th, hz: cut.stones[i].depth * 0.5, lie: cl(1.6 + Math.atan((ground(x + ox * 0.6, z + oz * 0.6) - ground(x + ox * 3.9, z + oz * 3.9)) / 3.3), 1.35, 1.85), alpha: 0, w: 0, state: 0, t: 0, rest: 0,
                 lean: (rnd() - 0.5) * 0.13, twist: (rnd() - 0.5) * 0.24 + (rnd() < 0.5 ? Math.PI : 0), glow: 0, glowTo: 0 });
             banks.ring(x, z, boxEdge(cut.stones[i].w * 1.05, cut.stones[i].depth, stones[i].phi + stones[i].twist), { wide: lerp(0.3, 0.6, drift()), high: lerp(0.06, 0.18, drift()), n: 30, rnd });
@@ -220,7 +222,16 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const guess = [pl.rex.x + F[0] * 4.7, pl.rex.z + F[1] * 4.7];
         clear.push([guess[0], guess[1], 4.4], [pl.rex.x + F[0] * 2, pl.rex.z + F[1] * 2, 3.2]);
 
-        const machine = createLaptop({ surf, noiseTex, quality, apps, icons, onIcon }), uScreen = machine.uScreen; laptop.add(machine.mesh);
+        // (chest, neck and head of the animal, as far as the screen can mirror them: see `follow`)
+        const beast = uniformArray(Array.from({ length: 6 }, () => new THREE.Vector4(0, -999, 0, 0.1)), 'vec4'), bv = new THREE.Vector3();
+        const machine = createLaptop({ surf, noiseTex, quality, atmosphere, beast, apps, icons, onIcon }), uScreen = machine.uScreen; laptop.add(machine.mesh);
+        const follow = () => {
+            const rex = fauna.rex, here = fauna.rexPlace === pl.index, S = rex.mesh.scale.x || 1;
+            ['chest', 'neck', 'head'].forEach((name, i) => {
+                const b = here && rex.species.bones.find((q) => q.name === name), M = b && rex.bone[name].matrixWorld;
+                for (const end of [0, 1]) { const v = beast.array[i * 2 + end]; if (!M) { v.set(0, -999, 0, 0.1); continue; } if (end) bv.set(b.tip[0] - b.x, b.tip[1] - b.y, b.tip[2] - b.z); else bv.set(0, 0, 0); bv.applyMatrix4(M); v.set(bv.x, bv.y, bv.z, [0.8, 0.62, 0.55, 0.45, 0.46, 0.24][i * 2 + end] * S); }
+            });
+        };
         // (no lamp for the screen's glow: a light that comes and goes with its prop changes the lighting
         // every shader in view was compiled for, and each of them is then compiled again on the spot)
         const mug = createMug({ noiseTex, quality }); desk.add(mug);
@@ -253,6 +264,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             show(near) { desk.visible = near; laptop.visible = near; },
             run(t) {
                 // a new app every few seconds, cross-faded
+                follow();
                 const HOLD = 4.2, FADE = 0.6, k = Math.floor(t / HOLD);
                 uScreen.value.set(k % SCREEN.count, (k + 1) % SCREEN.count, 0);
                 if (t - k * HOLD > HOLD - FADE) uScreen.value.z = ss(0, 1, (t - k * HOLD - (HOLD - FADE)) / FADE);
@@ -801,9 +813,10 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const kick = sprites({ count: quality.post >= 2 ? 150 : 70, life: 2.9, accel: [0, 0.12, 0], size0: 0.7, size1: 3.8, tint: '#a39a8c', opacity: 0.13, order: 18 });
         let blown = 0;
         // the loop it flies, given as [ahead, to the right, above the eye] of this stop's camera
-        // (a lap it can be watched all the way round. It comes in from the far right with its nose half towards the lens,
-        // goes by at the height of the eye, slowly, showing its side and the glass, and climbs away on the left)
-        const ctrl = [[64, 2, 10], [60, 22, 9], [44, 29, 5], [30, 17, 1.2], [21.5, 6, -0.3], [17.5, -4, -0.5], [20, -15, 0.8], [34, -23, 4.5], [54, -17, 9]];
+        // (A lap it can be watched all the way round, on a wide screen with the page's panel on its left as on an upright
+        // one with the panel below: long and narrow, straight ahead. It comes down towards the lens, takes the bend in
+        // front of it at the height of the eye, slowly, and goes back up the valley)
+        const ctrl = [[59, -3.7, 10], [58.7, 6.2, 8.7], [50, 10.3, 7], [32.2, 1.1, 1.5], [20.7, -0.1, 0.2], [21.4, -4.7, 0.2], [35.3, -2.6, 3.2], [51.7, -8.2, 7.1]];
         const pts = ctrl.map(([f, r, h]) => { const q = pl.at(f, r); return [q.x, Math.max(ground(q.x, q.z) + 2.1, pl.cam[1] + h), q.z]; });
         const N = 720, tab = new Float32Array(N + 1), a = [0, 0, 0], b = [0, 0, 0];
         loopAt(pts, 0, a);
@@ -811,7 +824,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             loopAt(pts, (i / N) * pts.length, b);
             const ds = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
             // unhurried where it can be seen well, quick round the back
-            const v = lerp(6.2, 30, ss(19, 56, Math.hypot(b[0] - pl.cam[0], b[2] - pl.cam[2])));
+            const v = lerp(4.2, 15, ss(22, 48, Math.hypot(b[0] - pl.cam[0], b[2] - pl.cam[2])));
             tab[i] = tab[i - 1] + ds / v;
             if (b[1] - ground(b[0], b[2]) < 22 && i % 12 === 0) clear.push([b[0], b[2], 8.5]);
             a[0] = b[0]; a[1] = b[1]; a[2] = b[2];
@@ -820,7 +833,8 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const uAt = (when) => { const tt = ((when % period) + period) % period; let lo = 0, hi = N; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (tab[mid] <= tt) lo = mid; else hi = mid; } return ((lo + (tt - tab[lo]) / (tab[hi] - tab[lo] || 1)) / N) * pts.length; };
         const p0 = [0, 0, 0], p1 = [0, 0, 0], p2 = [0, 0, 0], e = new THREE.Euler(0, 0, 0, 'YXZ');
         let bank = 0;
-        const START = period * 0.86;                 // so that it is already on its way in when the stop is reached
+        const START = -0.15;                         // (the stills, taken at five and a half seconds, find it in the bend)
+        const DRIFT = 0.55;                          // how far its tail hangs out near the lens: nose on, or tail on, one would see little of it
         sets.push({
             x: pl.cam[0], z: pl.cam[2], range: 460,
             show(near) { g.visible = near; car.near = near; },
@@ -828,11 +842,11 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
                 const u = uAt(t + START);
                 loopAt(pts, u, p0); loopAt(pts, u + 0.02, p1); loopAt(pts, u + 0.04, p2);
                 const dx = p1[0] - p0[0], dy = p1[1] - p0[1], dz = p1[2] - p0[2], hl = Math.hypot(dx, dz) || 1;
-                const yaw = Math.atan2(-dz, dx), yaw2 = Math.atan2(-(p2[2] - p1[2]), p2[0] - p1[0]);
-                const turn = wrap(yaw2 - yaw) / 0.02;                       // per unit of the loop: enough to tell which way and how hard
+                const way = Math.atan2(-dz, dx), yaw2 = Math.atan2(-(p2[2] - p1[2]), p2[0] - p1[0]);
+                const turn = wrap(yaw2 - way) / 0.02;                       // per unit of the loop: enough to tell which way and how hard
                 // It leans into its turns; but close to the lens it tips its open side towards whoever is watching, and
                 // however it turns there it never shows them more of its underside than a glimpse
-                const away = Math.hypot(p0[0] - pl.cam[0], p0[2] - pl.cam[2]), beside = ((pl.cam[0] - p0[0]) * Math.sin(yaw) + (pl.cam[2] - p0[2]) * Math.cos(yaw)) / away, show = ss(44, 27, away);
+                const away = Math.hypot(p0[0] - pl.cam[0], p0[2] - pl.cam[2]), yaw = way - DRIFT * ss(52, 30, away), beside = ((pl.cam[0] - p0[0]) * Math.sin(yaw) + (pl.cam[2] - p0[2]) * Math.cos(yaw)) / away, show = ss(44, 27, away);
                 bank = lerp(cl(-turn * 0.5, -0.6, 0.6), 0.27 * cl(beside * 1.6, -1, 1), show);
                 const bob = 0.12 * Math.sin(t * 2.3);
                 g.position.set(p0[0], p0[1] + bob, p0[2]);
