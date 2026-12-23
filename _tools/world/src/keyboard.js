@@ -15,6 +15,7 @@ import { LICHEN, ROCK, MOSS, EARTH, pattern, over, bent, toView } from './kit.js
 
 const LETTERS = 'QWERTYUIOPASDFGHJKLZXCVBNM ', COLS = 8, ROWS = 4;
 const SPAN = 1.3, TALL = 1.22;           // metres of key top that one letter's square covers; letters are cut taller than they are wide, being read from a low angle
+const GONE = 440;           // metres from the lens at which the keys have thinned away
 const DEEP = 0.085;         // the deepest a cut goes
 
 // How far every point of the sheet is from the nearest edge of a letter, in metres, positive inside it (an exact
@@ -46,7 +47,7 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
     const list = [];
     rows.forEach((row, r) => { for (let i = 0; i < row.length; i++) list.push({ ch: row[i], lx: (i - (row.length - 1) / 2 + r * 0.22) * pitch, lz: (r - 1) * pitchZ, w: 1.62 }); });
     list.push({ ch: ' ', lx: 0, lz: 2 * pitchZ, w: 8.3 });
-    const keys = [], fine = quality.post > 0, H = 1.15, UP = 0.62;            // a block's whole height, and how much of it stands out of the ground
+    const keys = [], plots = [], fine = quality.post > 0, H = 1.15, UP = 0.62;            // a block's whole height, and how much of it stands out of the ground
     const stands = [], stones = bundle({ kp: 3, ka: 4, wear: 2, off: 1 }), banks = createBanks({ terrain, surf, noiseTex });
     const mt = new THREE.Matrix4(), ro = new THREE.Matrix4(), eu = new THREE.Euler();
     list.forEach((k, i) => {
@@ -66,7 +67,7 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
         const off = new Float32Array(b.p.length / 3), v = new THREE.Vector3(); for (let q = 0; q < off.length; q++) { v.fromArray(b.p, q * 3).applyMatrix4(mt); off[q] = v.y - ground(v.x, v.z); }
         stones.add(b, mt, { kp, ka: [gi % COLS, Math.floor(gi / COLS), i, rnd()], wear: b.wear, off });
         keys.push({ ch: k.ch, at: -1e6, x, y: low, z, top: y + H });
-        clear.push([x, z, 1.6]);
+        plots.push({ x, z, w, d, low, top: y + H }); clear.push([x, z, 1.6]);
         // soil has drifted up against some of them and been washed from others
         banks.ring(x, z, boxEdge(w, d, -yaw), { n: long ? 64 : 26, rnd, wide: lerp(0.16, 0.62, rnd()), high: lerp(0.03, 0.2, rnd() ** 1.5) });
         // (where nothing can grow up through it: its own outline and no more, so that grass comes up between the stones)
@@ -141,15 +142,34 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
     const G = vec3(0.16, 0.86, 0.1), out = max(inside(kp.xz).negate(), 0), rawTone = pattern(rockA.rgb, ROCK).mul(0.3).add(0.06);
     const line = smoothstep(0.03, 0.066, dep), breath = lit.mul(lit.mul(0.35).add(0.65));
     m.emissiveNode = mix(vec3(0.2, 0.95, 0.12), vec3(0.75, 1.0, 0.55), line.mul(line)).mul(line.pow(3).mul(15.0)).add(G.mul(rawTone).mul(smoothstep(0.0, 0.05, dep).mul(13.0).add(6.0)).mul(inCut)).add(G.mul(look.rgb).mul(exp(out.mul(-13.0)).mul(9.0).add(exp(out.mul(-3.4)).mul(2.4))).mul(top).mul(inCut.oneMinus())).mul(breath);
-    thins(m, 200, 320);
+    // (the board is the size of a house: it is still a board from over the woods, and does not go before the clearing is small)
+    thins(m, GONE * 0.76, GONE);
     const mesh = new THREE.Mesh(stones.geometry(), m); mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'keys'; mesh.userData.footprint = false; group.add(mesh);
 
-    group.add(banks.mesh());
+    const feet = banks.mesh(); group.add(feet);
+
+    // From the air the stones are past the end of the shadow maps, and without shadows they would be a print on the meadow. So
+    // each has the shape of its shadow lying by it, which comes as the real one goes
+    const SWAP = Math.min(220, quality.shadowFar * 0.72), shades = (() => {
+        const S = atmosphere.uSunDir.value, run = Math.hypot(S.x, S.z) / S.y, dx = -S.x / Math.hypot(S.x, S.z), dz = -S.z / Math.hypot(S.x, S.z), p = [], ix = [];
+        for (const f of plots) {
+            // (the outline of the block's foot and of its top thrown down-sun, round both)
+            const pts = []; for (const l of [0, (f.top - f.low) * run]) for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const u = a * f.w / 2, v = b * f.d / 2; pts.push([f.x + u * cy - v * sy + dx * l, f.z + u * sy + v * cy + dz * l]); }
+            pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+            const half = (q) => { const h = []; for (const c of q) { while (h.length > 1 && (h.at(-1)[0] - h.at(-2)[0]) * (c[1] - h.at(-2)[1]) - (h.at(-1)[1] - h.at(-2)[1]) * (c[0] - h.at(-2)[0]) <= 0) h.pop(); h.push(c); } h.pop(); return h; };
+            const hull = [...half(pts), ...half(pts.reverse())], o = p.length / 3; for (const [x, z] of hull) p.push(x, ground(x, z) + 0.12, z); for (let i = 2; i < hull.length; i++) ix.push(o, o + i, o + i - 1);
+        }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setIndex(ix);
+        const sm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), dist = length(cameraPosition.sub(P));
+        sm.blending = THREE.CustomBlending; sm.blendSrc = THREE.ZeroFactor; sm.blendDst = THREE.SrcColorFactor; sm.blendSrcAlpha = THREE.ZeroFactor; sm.blendDstAlpha = THREE.OneFactor; sm.fog = false;
+        sm.colorNode = mix(vec3(1), vec3(0.24, 0.27, 0.34), varying(smoothstep(quality.shadowFar * 0.72, quality.shadowFar * 0.94, dist).mul(smoothstep(GONE * 0.76, GONE, dist).oneMinus()))); sm.opacityNode = float(1);
+        const mesh = new THREE.Mesh(g, sm); mesh.name = 'shades'; mesh.userData.footprint = false; group.add(mesh); return mesh;
+    })();
 
     // What a lit letter throws on the grass round its stone and on the stones next to it. It is laid over them as a level
     // pool at the height of the key's top, and brightens whatever is seen through it by so much of its own colour, so that
     // each blade of grass and each stone takes the light as it takes the day's
-    const POOL = 4, pool = Array.from({ length: POOL }, () => new THREE.Vector4()), uPool = uniformArray(pool, 'vec4');
+    let spill = null; const POOL = 4, pool = Array.from({ length: POOL }, () => new THREE.Vector4()), uPool = uniformArray(pool, 'vec4');
     if (fine) {
         const g = new THREE.InstancedBufferGeometry(), sq = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2); g.index = sq.index; g.setAttribute('position', sq.attributes.position); g.instanceCount = POOL; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(s.x, ground(s.x, s.z), s.z), 14);
         const pm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), lamp = uPool.element(int(instanceIndex)), r = length(varying(positionGeometry.xz)), far = varying(lamp.w);
@@ -158,7 +178,7 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
         // (its own stone has its share already: see above)
         const fall = r.mul(r).mul(6).add(1).reciprocal().mul(smoothstep(1.0, 0.4, r)).mul(smoothstep(0.2, 0.36, r).mul(0.9).add(0.1));
         pm.colorNode = vec3(0.1, 1.0, 0.13).mul(fall).mul(far.mul(far.mul(0.35).add(0.65))).mul(2.6); pm.opacityNode = float(1);
-        const mesh = new THREE.Mesh(g, pm); mesh.renderOrder = 1; mesh.name = 'spill'; mesh.userData.footprint = false; group.add(mesh);
+        spill = new THREE.Mesh(g, pm); spill.renderOrder = 1; spill.name = 'spill'; spill.userData.footprint = false; group.add(spill);
     }
 
     // types a line by itself; real key presses light their stone too. Which stone glows when is worked out from
@@ -168,8 +188,9 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
     const top0 = ground(s.x, s.z);
     let now = 0;
     const update = (t, dt, camera) => {
-        // (the keys have thinned away by 320 metres: past that nothing of them is worth drawing)
-        group.visible = !camera || Math.hypot(camera.position.x - s.x, camera.position.y - top0, camera.position.z - s.z) < 345;
+        // (the keys have thinned away by then: past that nothing of them is worth drawing; the light on the grass and the soil at their feet are too fine to see long before)
+        const away = camera ? Math.hypot(camera.position.x - s.x, camera.position.y - top0, camera.position.z - s.z) : 0;
+        group.visible = away < GONE + 25; feet.visible = away < SWAP; shades.visible = away > SWAP - 14; if (spill) spill.visible = away < 110;
         now = t; for (let i = 0; i < 27; i++) { const k = (t - keys[i].at) * 2.66; glow[i] = k < 0 ? 0 : 1.4 * Math.exp(-k); }
         for (let j = Math.floor(t / BEAT) + 1, n = 0; n < 12; j--, n++) { const d = t - beat(j); if (d < 0) continue; const i = order[((j % order.length) + order.length) % order.length]; if (i >= 0) glow[i] = Math.max(glow[i], Math.min(1, d / 0.03) * Math.exp(-d * 2.66)); }
         // (the four brightest have a pool each)
