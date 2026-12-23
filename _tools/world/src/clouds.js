@@ -186,12 +186,10 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
         const heap = () => ({ at: vec4(0).toVar(), what: vec4(0).toVar(), reach: float(0).toVar() });
         // (They are told apart by the air between them. The middle of two heads with air between lies in that air, where the sun shines
         // unhindered: every head would be drawn round with a thin white line. With one heap to fill, what the ray has only
-        // brushed past is all but forgotten when it comes out into the open again.)
+        // brushed past is all but forgotten when it meets the next.)
         const A = heap(), B = two ? heap() : null, first = float(-1).toVar(), gap = float(0).toVar();
-        const open = (far) => {
-            if (two) gap.addAssign(select(first.lessThan(0), 0, far));
-            else { const keep = smoothstep(0.3, 0.8, weight).mul(0.96).add(0.04).toConst(); A.at.mulAssign(keep); A.what.mulAssign(keep); A.reach.mulAssign(keep); }
-        };
+        const open = (far) => { if (two) gap.addAssign(select(first.lessThan(0), 0, far)); else gap.assign(1); };
+        const forget = () => If(gap.greaterThan(0), () => { const keep = smoothstep(0.3, 0.8, weight).mul(0.96).add(0.04).toConst(); A.at.mulAssign(keep); A.what.mulAssign(keep); A.reach.mulAssign(keep); gap.assign(0); });
         If(t1.greaterThan(t0), () => {
             Loop(steps, () => {
                 If(t.greaterThan(t1).or(through.lessThan(0.05)), () => { Break(); });
@@ -215,12 +213,12 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
                 });
                 const ds = min(px.mul(mix(3.2, 1.3, through)), t1.sub(t).add(1)).toConst();
                 const a = float(1).sub(exp(thick(s, p.y, b.worn).mul(ds).mul(-SIGMA))).toConst(), w = a.mul(through).toConst();
-                weight.addAssign(w);
                 const put = (h, w) => { h.at.addAssign(vec4(p, 1).mul(w)); h.what.addAssign(vec4(col.x, col.z, crease, near).mul(w)); h.reach.addAssign(t.mul(w)); };
                 if (two) {
                     If(first.lessThan(0), () => { first.assign(t); });
                     const behind = max(smoothstep(260.0, 900.0, t.sub(first)), smoothstep(8.0, 60.0, gap)).mul(w).toConst(); put(A, w.sub(behind)); put(B, behind);
-                } else put(A, w);
+                } else { forget(); put(A, w); }
+                weight.addAssign(w);
                 through.mulAssign(float(1).sub(a));
                 t.addAssign(ds);
             });

@@ -35,7 +35,7 @@ const alongFit = (() => {
 
 // The shade it throws on the ground and the sea. The sun stands behind the wind here, so the shadow lies along the wind
 // too, and which height of the column shades a point can be reckoned out: nothing is looked up. Returns what is left of the sun.
-export function plumeShade(sunDir, strength = 0.6) {
+export function plumeShade(sunDir, strength = 0.85) {
     const c = -(sunDir.x * WIND[0] + sunDir.z * WIND[1]) / sunDir.y, k = -(sunDir.z * WIND[0] - sunDir.x * WIND[1]) / sunDir.y, rim = VOLCANO.top - VOLCANO.floor;
     return (P) => {
         const q = P.sub(vec3(VOLCANO.x, VOLCANO.floor, VOLCANO.z)), px = q.x.mul(WIND[0]).add(q.z.mul(WIND[1])).toConst(), pz = q.z.mul(WIND[0]).sub(q.x.mul(WIND[1]));
@@ -72,7 +72,7 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
         s.subAssign(smoothstep(HIGH * 0.36, HIGH, y).mul(wide).mul(1.25));
         // (how thick it is well inside; toward its outline it thins out to nothing, over a good few metres)
         const full = pow(grow, -1.45).mul(smoothstep(rim * 0.84, rim * 1.42, p.y)).mul(smoothstep(HIGH * 0.99, HIGH * 0.6, y)).toConst();
-        const body = smoothstep(0.0, 1.0, s.div(grow.mul(mix(3.4, 7.5, smoothstep(rim * 1.2, HIGH * 0.7, y))))).mul(full);
+        const body = smoothstep(0.0, 1.0, s.div(grow.mul(mix(3.4, 8.5, smoothstep(rim * 1.2, HIGH * 0.7, y))))).mul(full);
         return { s, body, full, grow, wide, d, lean, al, crease: n.r.mul(0.45).add(n.g.mul(0.55)) };
     };
 
@@ -114,11 +114,16 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
         const t0 = max(max(max(n.x, n.y), n.z), 0).toConst(), t1 = min(min(min(f.x, f.y), f.z), solid).toConst(), out = vec4(0).toVar();
         const shake = quality.taa ? grain() : float(0.5), thick = float(0.2).mul(push).toConst();
         // (what is lit is the middle of all the smoke along the ray: one point of it, taken by chance, would show as grain)
-        const through = float(1).toVar(), t = t0.add(shake.mul(9)).toVar(), weight = float(0).toVar(), here = vec3(0).toVar(), fold = float(0).toVar(), reach = float(0).toVar();
+        const through = float(1).toVar(), t = t0.add(shake.mul(9)).toVar(), weight = float(0).toVar(), here = vec3(0).toVar(), fold = float(0).toVar(), reach = float(0).toVar(), left = float(0).toVar();
         Loop(N, () => {
             If(t.greaterThan(t1).or(through.lessThan(0.03)), () => { Break(); });
             const p = ro.add(rd.mul(t)).toConst(), c = inside(p, fine), step = max(t.mul(0.0035), c.grow.mul(4.5)).toConst();
-            If(c.s.lessThanEqual(0), () => { t.addAssign(max(c.s.mul(-0.6), step)); Continue(); });
+            If(c.s.lessThanEqual(0), () => { t.addAssign(max(c.s.mul(-0.6), step)); left.assign(1); Continue(); });
+            // (What the ray has only brushed past counts for little once it meets more smoke farther on: the middle between two billows
+            // lies in the sun, and would be a white dab on the one behind.)
+            If(left.greaterThan(0), () => {
+                const keep = smoothstep(0.3, 0.8, weight).mul(0.94).add(0.06).toConst(); weight.mulAssign(keep); here.mulAssign(keep); fold.mulAssign(keep); reach.mulAssign(keep); left.assign(0);
+            });
             // (the last step ends where the rock begins, not somewhere inside it)
             const take = float(1).sub(exp(c.body.mul(thick).mul(min(step, t1.sub(t))).negate())).toConst(), w = take.mul(through).toConst();
             weight.addAssign(w); here.addAssign(p.mul(w)); fold.addAssign(c.crease.mul(w)); reach.addAssign(t.mul(w));
