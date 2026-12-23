@@ -149,6 +149,8 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
             if ((nearCam(x, z, 52) && site.shape !== 'palm')) { name = r3 < 0.6 ? FERN[Math.floor(r2 * 1.999)] : PALM[Math.floor(r2 * 2.999)]; hue = 0.8; }
             else [name, hue] = species(site, r2, r3);
             if (torn > 0.5) [name, hue] = ['snag', 0.5]; if (bank > 0.3 && r4 * 19.7 % 1 < 0.07) [name, hue] = ['snag', 0.5];
+            // (Close by, a dead one that has lost all its boughs is a pole somebody has put up.)
+            if (name === 'snag' && nearCam(x, z, 95)) { name = 'gnarl'; hue = 0.7; }
             // (nobody has ever seen a palm grow out of a rock face)
             if (/palm|fern/.test(name) && (h > 70 || island.slopeAt(x, z) > 0.22 || breaks(x, z, 3))) { if (island.slopeAt(x, z) > 0.4) continue; name = 'gnarl'; hue = 0.6; }
             // (High up only what has boughs down to the ground: against the sky, from half the island away, a trunk is thinner
@@ -318,7 +320,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
         // more than grass, each with a shade of its own under it: [where, how wide, of what].
         // (dealt from a pack of their own: whatever is changed here, what comes after stays as it was)
         const lot = mulberry32(4711);
-        for (const [cx, cz, wide, of] of { top: [[-515.6, 317.4, 1.6, 'low'], [-512.2, 316.2, 1.1, 'hay'], [-511.6, 322.0, 1.2, 'hay'], [-508.2, 324.4, 1.4, 'low'], [-507.4, 314.6, 1.4, 'hay']], typing: [[-337.2, -70.8, 0.9, 'low'], [-343.4, -77.4, 0.6, 'low'], [-341.2, -79.6, 0.9, 'hay']], tesla: [[-11.6, 188.6, 1.5, 'high'], [-2.6, 191.4, 1.9, 'high'], [6.4, 166.8, 2.3, 'high'], [17.5, 174.6, 2.0, 'high'], [-8.2, 181.2, 1.3, 'hay']], music: [[380.9, 249.6, 1.1, 'low'], [384.9, 246.2, 1.3, 'high'], [381.2, 243.6, 1.2, 'hay'], [386.2, 249.8, 0.9, 'hay'], [378.0, 246.0, 1.5, 'high']] }[pl.id] || []) {
+        for (const [cx, cz, wide, of] of { top: [[-515.6, 317.4, 1.6, 'low'], [-512.2, 316.2, 1.1, 'hay'], [-511.6, 322.0, 1.2, 'hay'], [-508.2, 324.4, 1.4, 'low'], [-507.4, 314.6, 1.4, 'hay']], typing: [[-337.2, -70.8, 0.9, 'low'], [-343.4, -77.4, 0.6, 'low'], [-341.2, -79.6, 0.9, 'hay']], tesla: [[-11.6, 188.6, 1.5, 'high'], [-2.6, 191.4, 1.9, 'high'], [6.4, 166.8, 2.3, 'high'], [17.5, 174.6, 2.0, 'high'], [-8.2, 181.2, 1.3, 'low']], music: [[380.9, 249.6, 1.1, 'low'], [384.9, 246.2, 1.3, 'high'], [381.2, 243.6, 1.2, 'hay'], [386.2, 249.8, 0.9, 'hay'], [378.0, 246.0, 1.5, 'high']] }[pl.id] || []) {
             const n = Math.round(6 + wide * 4), far = Math.hypot(cx - pl.cam[0], cz - pl.cam[2]) > 24;
             if (nearRex(cx, cz, 3.6) || island.heightAt(cx, cz) < 0.4) continue; shade(cx, cz, wide * 0.8);
             for (let k = 0; k < n; k++) {
