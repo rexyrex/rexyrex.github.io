@@ -27,11 +27,13 @@ function createFire({ origin, radius: R, height: H, noiseTex, amount, steps }) {
         Loop(steps, ({ i }) => {
             const p = here.add(dir.mul(float(i).add(jit).mul(dt).sub(R * 1.3))), h = p.y.div(tall).clamp(0, 1), t = time;
             // the hot air drags it about, the more the higher
-            const w = N(vec2(p.x.mul(0.23).add(p.z.mul(0.17)), p.y.mul(0.2).sub(t.mul(0.42)))).rg.sub(0.5), q = p.xz.add(w.mul(h.mul(1.5).add(0.06)));
-            const n1 = N(vec2(q.x.mul(0.62).add(q.y.mul(0.41)), p.y.mul(0.34).sub(t.mul(0.86)))).g, n2 = N(vec2(q.y.mul(1.15).sub(q.x.mul(0.6)).add(0.4), p.y.mul(0.62).sub(t.mul(1.5)))).g;
+            const w = N(vec2(p.xz.dot(right.xz).mul(0.2), p.y.mul(0.17).sub(t.mul(0.42)))).rg.sub(0.5), s = p.xz.add(w.mul(h.mul(1.15).add(0.06)));
+            // (its pattern is laid across the view: there is no picture with a depth to read, and from the side of a flat one the tongues would run into bands)
+            const q = vec2(s.dot(right.xz), s.dot(vec2(right.z, right.x.negate())));
+            const n1 = N(vec2(q.x.mul(0.95).add(q.y.mul(0.22)), p.y.mul(0.17).sub(t.mul(0.42)))).g, n2 = N(vec2(q.x.mul(2.1).sub(q.y.mul(0.6)).add(0.4), p.y.mul(0.34).sub(t.mul(0.92)))).g;
             const wide = pow(h.oneMinus(), 0.75).mul(R).mul(smoothstep(-0.12, 0.14, h).mul(0.35).add(0.65)).add(0.02);
-            const body = length(q).div(wide).oneMinus().add(n1.sub(0.5).mul(h.mul(3.4).add(1.1))).add(n2.sub(0.5).mul(h.mul(2.0).add(0.9))).sub(h.mul(0.35));
-            const d = smoothstep(0.02, 0.42, body).mul(smoothstep(0, 0.045, h)).mul(smoothstep(1, 0.6, h));
+            const body = length(q).div(wide).oneMinus().mul(0.9).add(n1.sub(0.5).mul(h.mul(4.2).add(1.3))).add(n2.sub(0.5).mul(h.mul(2.0).add(0.9))).sub(h.mul(0.35));
+            const d = smoothstep(0.05, 0.27, body).mul(smoothstep(0, 0.045, h)).mul(smoothstep(1, 0.6, h));
             const heat = saturate(body.mul(h.mul(-0.75).add(1.02)));
             sum.addAssign(ember(heat).mul(heat.mul(heat).mul(3.4).add(0.32)).mul(d)); veil.addAssign(d);
         });
@@ -60,12 +62,12 @@ export function createCamp({ x: X, z: Z, look, ground, surf, kit, noiseTex, terr
             const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(idx); g.computeVertexNormals();
             CLOTH.add({ p, n: g.attributes.normal.array, idx }, M, { cl, edge, home });
         };
-        const PEGS = [-1, -0.5, 0, 0.5, 1], ridge = (u) => y0 + h - 0.09 * sc * (1 - u * u), LEN = Math.hypot(w, h);
+        const PEGS = [-1, -0.5, 0, 0.5, 1], ridge = (u) => y0 + h - 0.13 * sc * (1 - u * u), LEN = Math.hypot(w, h);
         const roof = (sd, u, t) => {
             let near = 9, fold = 0;
-            for (const k of PEGS) { const dx = (u - k) * l, dy = (1 - t) * LEN, r = Math.hypot(dx, dy); near = Math.min(near, Math.abs(u - k)); fold += 0.022 * Math.sin(Math.atan2(dx, dy + 0.02) * 9 + k * 5 + id) * Math.exp(-r * 1.5) * ss(0, 0.25, r); }
+            for (const k of PEGS) { const dx = (u - k) * l, dy = (1 - t) * LEN, r = Math.hypot(dx, dy); near = Math.min(near, Math.abs(u - k)); fold += 0.034 * Math.sin(Math.atan2(dx, dy + 0.02) * 9 + k * 5 + id) * Math.exp(-r * 1.5) * ss(0, 0.25, r); }
             const lift = 0.09 * sc * Math.pow(Math.sin(P * Math.min(near * 2, 0.5) * 2 / 2), 0.8) * Math.min(1, near * 6), lx = sd * w * (0.02 + 0.98 * t) , lz = u * l * (1 + 0.03 * t), hem = G(lx, lz) + 0.035 + lift;
-            const hang = 0.13 * sc * Math.sin(P * Math.pow(t, 0.85)) * (0.55 + 0.45 * Math.cos(P * u / 2)), wr = 0.02 * perlin3(u * 3.1 + id * 3, t * 4 + sd * 5, id) + 0.012 * perlin3(u * 9, t * 3 + sd * 3, id + 4);
+            const hang = 0.17 * sc * Math.sin(P * Math.pow(t, 0.85)) * (0.55 + 0.45 * Math.cos(P * u / 2)), wr = 0.034 * perlin3(u * 3.1 + id * 3, t * 3 + sd * 5, id) + 0.014 * perlin3(u * 9, t * 3 + sd * 3, id + 4);
             const q = hang - fold - wr, nx = sd * h / LEN, ny = w / LEN;                                          // in along the cloth's own normal
             return [lx - nx * q, lerp(ridge(u), hem, t) - ny * q, lz, lz, t * LEN * sd, Math.min(1 - t, 1) * LEN];
         };
@@ -79,7 +81,7 @@ export function createCamp({ x: X, z: Z, look, ground, surf, kit, noiseTex, terr
             return [A[0] - sd * k * wide * Math.min(1, b * 3), A[1] - 0.01, l * (1 + 0.03 * b) + 0.012 + 0.045 * Math.sin(k * 15 + b * 2) * (1 - 0.6 * pin) * ss(0, 0.2, b) + 0.03 * k, k * wide * 2 + 3 * sd, b * LEN, Math.min(k * wide, (1 - b) * LEN)];
         }, [1, id]);
         // poles, ridge, the ground sheet, a bedroll and a blanket inside
-        T.pole([[0, ridge(1) - 0.035, l * 1.07], [0, ridge(0) - 0.045, 0], [0, ridge(-1) - 0.035, -l * 1.07]], 0.03, '#6b5a43', M, { steps: 6 });
+        T.pole([[0, ridge(1) - 0.05, l * 1.07], [0, ridge(0.5) - 0.085, l * 0.5], [0, ridge(0) - 0.085, 0], [0, ridge(0.5) - 0.085, -l * 0.5], [0, ridge(-1) - 0.05, -l * 1.07]], 0.028, '#6b5a43', M, { steps: 6 });
         for (const e of [1, -1]) T.pole([[0.02, G(0, e * l) - 0.1, e * l * 1.02], [0, ridge(e) + 0.16, e * l * 1.02]], (t) => lerp(0.036, 0.028, t), '#67563f', M, { straight: true, round: 9 });
         T.pole([[-0.5 * sc, G(-0.5 * sc, 0.4) + 0.1, l * 0.72], [0.12 * sc, G(0, 0.4) + 0.1, l * 0.7]], 0.1, '#5b5f4a', M, { wood: false, rough: 0.95, round: 14, steps: 6 });
         for (const q of [-0.36, -0.03]) T.pole([[q * sc - 0.02, G(q, 0.4) + 0.1, l * 0.71], [q * sc + 0.02, G(q, 0.4) + 0.1, l * 0.71]], 0.106, '#3d2f22', M, { wood: false, straight: true, round: 14, rough: 0.7 });

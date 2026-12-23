@@ -59,7 +59,7 @@ export function createStump({ x, z, top, radius = 2.25, island, terrain, surf, n
     const barkRgb = mix(b.rgb.mul(1.15), pattern(b.rgb, BARK).mul(vec3(0.115, 0.1, 0.078)), smoothstep(0.35, 0.75, big.r)).mul(mix(0.45, 1.15, b.h)).mul(mix(1.0, 0.55, smoothstep(0.72, 1.0, sw.x)));
     const lich = surf.around(LICHEN, P, n0, 0.7), ms = surf.around(MOSS, P, n0, 1.7);
     let bark = over({ rgb: barkRgb, h: b.h, bend: b.bend }, { ...lich, rgb: lich.rgb.mul(vec3(0.95, 1.0, 1.0)) }, smoothstep(0.62, 0.95, big.g.mul(0.6).add(mid.r.mul(0.5))).mul(0.6));
-    bark = over(bark, { ...ms, rgb: ms.rgb.mul(mix(vec3(0.45, 0.4, 0.6), vec3(0.9, 0.85, 1.0), mid.g)) }, smoothstep(0.5, 0.74, mid.r.mul(0.55).add(shade.mul(0.3)).add(max(n0.y, 0).mul(0.3)).add(smoothstep(0.45, 1.0, sw.x).mul(0.36)).sub(0.04)));
+    bark = over(bark, { ...ms, rgb: ms.rgb.mul(mix(vec3(0.26, 0.31, 0.7), vec3(0.72, 0.8, 1.9), mid.g.mul(0.6).add(ms.h.mul(0.5)))) }, smoothstep(0.5, 0.86, mid.r.mul(0.62).add(shade.mul(0.28)).add(max(n0.y, 0).mul(0.22)).add(smoothstep(0.45, 1.0, sw.x).mul(0.3)).add(b.h.sub(0.5).mul(0.35)).sub(0.03)));
     // the sawn face
     let cut;
     if (surf.kit) { const c = texture(surf.kit.sawn.c, at).bias(-0.6), l = texture(surf.kit.sawn.n, at).bias(-0.6).rg.mul(2).sub(1); cut = { rgb: c.rgb, bend: vec3(l.x, 0, l.y).mul(0.9) }; }

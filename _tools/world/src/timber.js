@@ -44,7 +44,7 @@ export function createTimber({ surf, noiseTex, rnd, heat = uniform(0), moss = 0.
             const grey = c.dot(vec3(0.33)); c = mix(c, vec3(1.12, 1.08, 1.0).mul(grey.mul(1.25).add(0.018)), smoothstep(0.35, 0.95, out).mul(0.75));
             c = c.mul(check.mul(0.75).oneMinus()).mul(more.y.mul(0.45).oneMinus());
             const ms = surf.above(MOSS, P.xz, 1.6), green = smoothstep(0.62, 0.8, old.g.mul(0.6).add(N.y.mul(0.35)).add(old.b.mul(0.15))).mul(moss);
-            c = mix(c, ms.rgb.mul(0.8), green);
+            c = mix(c, ms.rgb.mul(vec3(0.6, 0.68, 1.5)), green);
             c = mix(c, bk.rgb.mul(1.1).mul(bk.h.mul(0.8).add(0.35)), bark.mul(more.y.oneMinus()));
             // burnt: scales, each a pillow with a split round it; ash on what is most burnt, and the heat in the splits
             const sq = vec2(at.x.mul(13), at.y.mul(9).add(id.mul(3))).add(texture(noiseTex, at.mul(0.9)).rg.mul(1.6)), f = abs(fract(sq).sub(0.5)), split = smoothstep(0.36, 0.49, max(f.x, f.y)), burnt = smoothstep(0.15, 0.6, char.add(fib.g.sub(0.5).mul(0.5)));

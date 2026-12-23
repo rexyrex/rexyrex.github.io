@@ -89,7 +89,8 @@ export function surfaces(kit, rockTex) {
     // one flat reading: xy = lean, plus colour and height
     const flat = (layer, at) => {
         if (kit) { const c = C(layer, at); return { c, b: N(layer, at) }; }
-        const r = texture(rockTex, at.mul(0.6)); return { c: vec4(vec3(...MEAN[layer]).mul(mix(0.45, 1.5, r.b)), r.b), b: r.rg.mul(2).sub(1).mul(0.7) };
+        // (what grew has a grain: the noise is drawn out along it)
+        const r = texture(rockTex, layer === BARK || layer === WOOD ? at.mul(vec2(1.5, 0.2)) : at.mul(0.6)); return { c: vec4(vec3(...MEAN[layer]).mul(mix(0.45, 1.5, r.b)), r.b), b: r.rg.mul(2).sub(1).mul(0.7) };
     };
     return {
         kit,

@@ -24,7 +24,7 @@ export function createBanks({ terrain, surf, noiseTex, tone = 0.45, moss = 0.5 }
             const sk = attribute('sk', 'float'), g = new THREE.MeshStandardNodeMaterial(), at = positionWorld.xz;
             g.positionNode = vec3(positionGeometry.x, positionGeometry.y.add(terrain.groundHeight(positionGeometry.xz)), positionGeometry.z);
             const e = surf.above(EARTH, at, 0.8), ms = surf.above(MOSS, at, 2.2), nn = texture(noiseTex, at.mul(0.43));
-            const look = over({ ...e, rgb: e.rgb.mul(tone).mul(nn.g.mul(0.5).add(0.75)) }, { ...ms, rgb: ms.rgb.mul(mix(vec3(0.5, 0.42, 0.6), vec3(0.85, 0.8, 0.9), nn.g)) }, smoothstep(0.66 - moss * 0.4, 0.86 - moss * 0.4, nn.r));
+            const look = over({ ...e, rgb: e.rgb.mul(tone).mul(nn.g.mul(0.5).add(0.75)) }, { ...ms, rgb: ms.rgb.mul(mix(vec3(0.3, 0.33, 0.7), vec3(0.75, 0.82, 1.7), nn.g)) }, smoothstep(0.66 - moss * 0.4, 0.86 - moss * 0.4, nn.r));
             g.colorNode = look.rgb; g.roughnessNode = float(0.95); g.normalNode = toView(bent(vec3(0, 1, 0), look.bend, 0.9));
             g.maskNode = smoothstep(0.02, 0.5, sk.add(look.h.sub(0.55).mul(0.5))).greaterThan(grain());
             const m = new THREE.Mesh(b.geometry(), g); m.receiveShadow = true; m.name = 'banks'; m.userData.footprint = false; return m;
