@@ -57,11 +57,11 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const A = new Float32Array(count * 4), V = new Float32Array(count * 4);
         for (let i = 0; i < count; i++) { A[i * 4 + 3] = -1e6; V[i * 4 + 3] = 1; }
         const aA = new THREE.InstancedBufferAttribute(A, 4), aV = new THREE.InstancedBufferAttribute(V, 4);
-        aA.setUsage(THREE.DynamicDrawUsage); aV.setUsage(THREE.DynamicDrawUsage);
+       
         geo.setAttribute('pA', aA); geo.setAttribute('pV', aV); geo.instanceCount = count;
         // `carried`: thrown from something that is itself moving; pE is that thing's velocity
         const E = carried ? new Float32Array(count * 3) : null, aE = carried ? new THREE.InstancedBufferAttribute(E, 3) : null;
-        if (carried) { aE.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('pE', aE); }
+        if (carried) { geo.setAttribute('pE', aE); }
         geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
         const pA = attribute('pA', 'vec4'), pV = attribute('pV', 'vec4');
         const el = uT.sub(pA.w), age = el.div(pV.w.mul(life));

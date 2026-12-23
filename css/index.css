@@ -339,6 +339,63 @@ textarea {
   margin: 0;
 }
 
+/* A place on the island behind a page's heading: <body data-scene="log">. These are the stills the home page
+   shows before its island is live, so a page and its stop on the island are the same place. The picture is
+   strongest away from the words and gone before the content begins. */
+body[data-scene] {
+  position: relative;
+  isolation: isolate;                 /* so that the picture lies on the page's own colour, not under it */
+}
+
+body[data-scene]::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: min(72vh, 660px);
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, var(--bg) 4%, color-mix(in srgb, var(--bg) 62%, transparent) 42%, color-mix(in srgb, var(--bg) 22%, transparent) 80%),
+    var(--scene) 50% 40% / cover no-repeat;
+  -webkit-mask-image: linear-gradient(#000 24%, rgba(0, 0, 0, 0.42) 56%, transparent);
+  mask-image: linear-gradient(#000 24%, rgba(0, 0, 0, 0.42) 56%, transparent);
+  opacity: 0.72;
+}
+
+body[data-scene="index"] { --scene: url("/assets/island/index.webp"); }
+body[data-scene="games"] { --scene: url("/assets/island/games.webp"); }
+body[data-scene="music"] { --scene: url("/assets/island/music.webp"); }
+body[data-scene="log"] { --scene: url("/assets/island/log.webp"); }
+body[data-scene="contact"] { --scene: url("/assets/island/contact.webp"); }
+
+@media (max-width: 720px) {
+  body[data-scene]::before {
+    height: min(66vh, 560px);
+    background:
+      linear-gradient(color-mix(in srgb, var(--bg) 45%, transparent), color-mix(in srgb, var(--bg) 70%, transparent)),
+      var(--scene) 50% 40% / cover no-repeat;
+  }
+}
+
+/* it falls back a little as the page is read */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    body[data-scene]::before {
+      animation: scene-away linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 640px;
+    }
+
+    @keyframes scene-away {
+      to { opacity: 0; transform: translateY(110px) scale(1.04); }
+    }
+  }
+}
+
+@media print {
+  body[data-scene]::before { display: none; }
+}
+
 .page-head {
   padding-top: clamp(2.5rem, 6vw, 4.5rem);
   padding-bottom: clamp(1.5rem, 3vw, 2.25rem);

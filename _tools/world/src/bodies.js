@@ -3,11 +3,11 @@
 // the other is its mirror image, made here. A file that is missing, slow or undecodable leaves that kind of animal the
 // way fauna.js can build it by itself.
 import * as THREE from 'three/webgpu';
-import { texture, uv, vec2, float, normalize, sqrt, max, normalView, normalWorld, normalWorldGeometry, normalViewGeometry, positionWorld, tangentView, bitangentView, clamp, dFdx, dFdy, dot, min } from 'three/tsl';
+import { texture, uv, uniform, vec2, vec3, float, normalize, sqrt, max, mix, length, cross, reflect, normalView, normalWorld, normalWorldGeometry, normalViewGeometry, positionWorld, positionViewDirection, cameraViewMatrix, diffuseColor, tangentView, bitangentView, clamp, dFdx, dFdy, dot, min } from 'three/tsl';
 import { smoothstep } from './tsl.js';
 import { movesOnBones } from './motion.js';
 
-const VERSION = 2;
+const VERSION = 3;
 const KINDS = ['rex', 'hadro', 'trike', 'sauropod'];
 
 const inTime = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('late')), ms))]);
@@ -59,6 +59,9 @@ function unpack({ head, data }) {
 }
 
 // ---- the painted skin
+// The light of the open air, as main.js sets it up: what the sky sheds on level ground, and what its sky light takes the
+// land to send back up (fauna.js reads both off the scene once it stands).
+export const air = { sky: uniform(new THREE.Color(0.3, 0.42, 0.62)), land: uniform(new THREE.Color(0.2, 0.19, 0.12)) };
 const map = (img, srgb, aniso) => { const t = new THREE.Texture(img); t.format = srgb ? THREE.RGBAFormat : THREE.RedFormat; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; t.needsUpdate = true; return t; };
 function skin(maps, quality, shadowBias) {
     const aniso = quality.light ? quality.light.aniso : 4, colour = map(maps.colour, true, aniso), relief = map(maps.relief, false, aniso), surface = map(maps.surface, false, aniso);
@@ -69,10 +72,20 @@ function skin(maps, quality, shadowBias) {
     // whatever stands in the water is wet to a hand's breadth or two above it: darker, and shining (the sea and the lagoon both lie at 0)
     const wet = smoothstep(0.46, 0.14, positionWorld.y.add(rough.mul(0.35)));
     mat.colorNode = texture(colour, st).bias(bias).rgb.mul(wet.mul(-0.55).add(1));
-    mat.metalnessNode = float(0); mat.aoNode = open;
+    mat.metalnessNode = float(0);
+    // the one thing on the animal that is as smooth as this is the ball of the eye
+    const eye = smoothstep(0.115, 0.065, rough).toVar();
+    // (a groove between two scales is narrower than the picture of what sees the sky can show: a little darker than it says)
+    mat.aoNode = mix(open.pow(1.35), max(open, 0.8), eye);
     const a = sx.mul(2).sub(1), b = sy.mul(2).sub(1);
     const n = normalize(tangentView.mul(a).add(bitangentView.mul(b)).add(normalView.mul(sqrt(max(a.mul(a).add(b.mul(b)).oneMinus(), 0.04))))).toVar();
     mat.normalNode = n;
+    // An eye is wet, and somewhere in it there is always the brightest piece of the sky, in the shade as well: a small hard
+    // light over the pupil, on the side the viewer stands. That is what one finds an animal's eye by. Far off it is kept
+    // as large as a pixel and a half, or it would come and go.
+    const up = vec3(0, 1, 0).transformDirection(cameraViewMatrix), V = positionViewDirection, lamp = normalize(V.add(up.mul(0.72)).add(normalize(cross(up, V)).mul(-0.34)));
+    const R = reflect(V.negate(), normalViewGeometry), off = length(R.sub(lamp)), px = length(dFdx(normalViewGeometry)).add(length(dFdy(normalViewGeometry))), size = clamp(px.mul(1.5), 0.20, 0.62);
+    mat.emissiveNode = air.sky.mul(eye.mul(smoothstep(size, size.mul(0.72), off)).mul(1.7)).add(air.sky.mul(eye.mul(smoothstep(0.1, 0.8, dot(R, up)).mul(0.07))));
     // Scales smaller than a pixel each catch the sun by chance, and sparkle. What the pixel would see of them all together
     // is a rougher surface, by as much as the slope changes from this pixel to the next. (Not the eye: it is wet and
     // smooth, and its one highlight is what makes it alive.)
@@ -85,10 +98,20 @@ function skin(maps, quality, shadowBias) {
     // The floor of a fold is out of the sun, but a fold is narrower than the shadow's own pixels: it lit up like a slit with a
     // lamp behind it. How much sky a spot sees is known, so light that comes in at a slant is kept out of what sees little.
     // (And where the body itself is turning away from the sun, single scales no longer catch it: that looked like a frayed patch.)
+    // The ground sends its own colour up: green under a jaw over grass, warm and strong over sand. The scene's sky light knows
+    // one land for the whole island; for the animal the visitor stands before, the ground it stands on is put in its place.
+    const ground = uniform(new THREE.Color(-1, 0, 0)); mat.ground = ground;
     const model = mat.setupLightingModel.bind(mat);
     mat.setupLightingModel = (builder) => {
         const lm = model(builder), direct = lm.direct.bind(lm);
         lm.direct = (input, b) => direct({ ...input, lightColor: input.lightColor.mul(clamp(dot(n, input.lightDirection).add(open.mul(open).mul(2.2)).sub(0.62), 0, 1)).mul(smoothstep(-0.04, 0.2, dot(normalViewGeometry, input.lightDirection))) }, b);
+        const indirect = lm.indirect.bind(lm);
+        lm.indirect = (b) => {
+            indirect(b); const r = b.context.reflectedLight, down = normalWorld.y.mul(-0.5).add(0.5);
+            r.indirectDiffuse.addAssign(diffuseColor.rgb.mul(ground.sub(air.land)).mul(down.mul(open).mul(ground.r.greaterThanEqual(0).select(1, 0)).mul(1 / Math.PI)));
+            // (what looks down or into a groove mirrors the ground and the next scale, not the sky: without this a pale film lies over the shaded side)
+            r.indirectSpecular.mulAssign(open.mul(smoothstep(-0.9, 0.35, normalWorld.y)).mul(0.85).add(0.15).max(eye));
+        };
         return lm;
     };
     if (quality.taa) movesOnBones(mat);
