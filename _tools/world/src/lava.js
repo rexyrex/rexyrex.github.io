@@ -58,7 +58,7 @@ export function createLava({ island, terrain, quality, surf, noiseTex, uActivity
     const sunFlat = sunDir ? new THREE.Vector2(sunDir.x, sunDir.z).normalize() : new THREE.Vector2(1, 0);
     const lake = Fn(() => {
         // the whole skin drifts to the south-east, and swirls slowly as it goes
-        const at = q.sub(vec2(0.11, 0.07).mul(time)), sw = texture(noiseTex, q.mul(0.0052).add(vec2(time.mul(0.0011), time.mul(-0.0008)))).rg.sub(0.5);
+        const at = q.sub(vec2(0.11, 0.07).mul(time)), sw = texture(noiseTex, q.mul(0.0052).add(vec2(time.mul(0.0011), time.mul(-0.0008)))).level(3).rg.sub(0.5);
         const base = at.add(sw.mul(9.0)).toVar();
         // a tear does not run straight: it winds, in big steps and small (and each of them smooth: pushed about by the noise's own
         // finest grain as far as this it would fold over itself, and run in hairpins)
@@ -136,14 +136,14 @@ export function createLava({ island, terrain, quality, surf, noiseTex, uActivity
     const L = lake().toVar();
     const old = L.z.mul(mix(0.3, 1.3, L.w)).mul(mix(1.0, 0.4, smoothstep(1.6, 0.15, L.y)));
     // fresh skin is black glass; what has lain a while is dull, and hardly less black
-    m.colorNode = mix(vec3(0.0042, 0.0034, 0.003), vec3(0.025, 0.0195, 0.0168), old);
+    m.colorNode = mix(vec3(0.0066, 0.0037, 0.0022), vec3(0.042, 0.0225, 0.0125), old);
     // (it is glass full of iron: what it mirrors it dims and warms. A true dielectric would give back the blue of the sky and
-    // nothing of its own, so that its shade was navy and its sunlit part grey, like two kinds of stone)
-    m.metalnessNode = float(0.5);
+    // nothing of its own, and its shade would be navy and its sunlit part grey, like two kinds of stone)
+    m.metalnessNode = float(0.72);
     m.roughnessNode = mix(float(0.44), float(0.8), saturate(old.mul(1.2))).add(L.y.greaterThan(9).select(float(0.2), float(0)));
     const riser = smoothstep(0.0, 0.08, shore.y).mul(smoothstep(1.0, 0.92, shore.y)), face = normalize(vec3(q.x, 0, q.y)).mul(-1.5).add(vec3(0, 1, 0));
     m.normalNode = toView(bent(normalize(mix(vec3(0, 1, 0), face, riser)), leaning.add(L.x.mul(0)), 1.0));
-    m.aoNode = hidden.y.add(L.x.mul(0)); m.receivedShadowNode = Fn(([lit]) => lit.mul(hidden.x.add(L.x.mul(0))).mul(0.5));
+    m.aoNode = hidden.y.add(L.x.mul(0)); m.receivedShadowNode = Fn(([lit]) => lit.mul(hidden.x.add(L.x.mul(0))).mul(0.36));
     if (skyLights) m.lightsNode = lights(skyLights);                                       // (not by the lamp that reddens the walls: it hangs right over it)
     m.emissiveNode = glowOf(L.x).add(vec3(0.2, 0.032, 0.0045).mul(hidden.z)).mul(uActivity.mul(0.45).add(0.84));
     let shoreAt = () => 40;
