@@ -54,6 +54,14 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
     // The leaves of the broad crowns were photographed in June and the needles in winter: side by side the ones are lime and
     // the others khaki. They meet in the middle here, and on top of that every stand has a green of its own, so that from
     // the air a wood is a cloth of many pieces.
+    // The map of the shade keeps how high a shadow stands, and for the first ten paces from a trunk that is next to nothing:
+    // the shade of a crown lay on a meadow as a dark round spot with no tree to it. So the way from the foot to where the
+    // crown's own shade takes over is stamped as well, with the far ends of a few low ones that start up-sun of the tree.
+    const shadeOf = (x, z, name, tall, r) => {
+        sunlight.addTree(x, z, SHAPE[name], tall, r); if (nearCam(x, z, 22) || SHAPE[name] === 'palm') return;
+        const run = Math.min(RUN, 1.9), low = Math.min(7.5, tall * 0.7), wide = Math.max(1.6, r * (SHAPE[name] === 'conifer' ? 0.75 : 0.5));
+        for (let d = 0; d < Math.min(tall * 0.5, 6) * run; d += 3.6) { const back = low * run * 0.8 - d; sunlight.addTree(x - sx * back, z - sz * back, 'palm', low, wide); }
+    };
     const green = (name, hue, x, z) => { const own = 0.3 * fbm2(x / 130 + 9, z / 130 - 31, 2); return /ash|laurel|gnarl/.test(name) ? cl(0.4 + 0.6 * hue + own, 0.3, 1) : /fir|giant|spruce|young/.test(name) ? cl(hue * 0.95 - 0.2 + 1.3 * own, 0, 1) : hue; };
     // needles are darker than leaves, and a dead tree is silver
     const tone = (name) => (name === 'snag' ? 1.2 : /spruce|giant/.test(name) ? 0.78 : /fir/.test(name) ? 0.9 : /shore/.test(name) ? 0.9 : /palm/.test(name) ? 0.8 : /ash|laurel|gnarl/.test(name) ? 0.87 : 1);
@@ -107,7 +115,11 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
     // between. All of a size they are moss on a model. (`r`: a throw of its own for each tree)
     const wild = (x, z) => sstep(150, 300, stops.reduce((m, p) => Math.min(m, Math.hypot(x - p.cam[0], z - p.cam[2])), 1e9));
     const spread = (x, z, site, r) => lerp(1, lerp(0.4, 1.12, Math.pow(r, 1.9)) * (1 + 0.3 * site.hollow), wild(x, z));
-    const damp = (x, z, site, r) => lerp(1, lerp(0.84, 1.3, r), nearCam(x, z, 60) ? 0 : 1) * (1 - 0.2 * site.hollow * wild(x, z));
+    const damp = (x, z, site, r) => lerp(1, lerp(0.8, 1.14, r), nearCam(x, z, 60) ? 0 : 1) * (1 - 0.2 * site.hollow * wild(x, z));
+    // Behind the stone keyboard the wood stands as a wall across the picture. What makes a wall of trees a wood is that one looks
+    // in between them into the dark: so those behind the first rows are dim, and the first stand out against them.
+    const hall = stops.find((p) => p.id === 'typing');
+    const behind = (x, z) => { if (!hall) return 1; const dx = x - hall.cam[0], dz = z - hall.cam[2], d = Math.hypot(dx, dz); return 1 - 0.45 * sstep(66, 92, d) * sstep(230, 150, d) * sstep(0.45, 0.7, (dx * hall.fwd[0] + dz * hall.fwd[1]) / (d || 1)); };
     // Toward the top of a mountain a wood gets lower, and ends as stubble: a full-grown fir on the skyline of the volcano
     // makes a hill of it.
     const lofty = (x, z, h) => lerp(1, lerp(1, 0.34, sstep(40, 120, h)), sstep(36, 72, stops.reduce((m, p) => Math.min(m, Math.hypot(x - p.cam[0], z - p.cam[2])), 1e9)));
@@ -151,6 +163,8 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
             if (torn > 0.5) [name, hue] = ['snag', 0.5]; if (bank > 0.3 && r4 * 19.7 % 1 < 0.07) [name, hue] = ['snag', 0.5];
             // (Close by, a dead one that has lost all its boughs is a pole somebody has put up.)
             if (name === 'snag' && nearCam(x, z, 95)) { name = 'gnarl'; hue = 0.7; }
+            // (nor does the flat crown of a pine from the shore, on its bare pole, belong in front of a wood)
+            const slim = /shore/.test(name) && site.shape !== 'palm' && nearCam(x, z, 95); if (slim) name = 'spruce1';
             // (nobody has ever seen a palm grow out of a rock face)
             if (/palm|fern/.test(name) && (h > 70 || island.slopeAt(x, z) > 0.22 || breaks(x, z, 3))) { if (island.slopeAt(x, z) > 0.4) continue; name = 'gnarl'; hue = 0.6; }
             // (High up only what has boughs down to the ground: against the sky, from half the island away, a trunk is thinner
@@ -163,11 +177,11 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
             const limit = tallest(x, z, 4), dapple = r1 * 97 % 1 < 0.07; const rocky = crag(x, z); let s = s0;
             if (rocky) { if (r3 > 0.55) continue; name = r3 < 0.3 ? 'gnarl' : r3 < 0.42 ? 'young1' : 'bush0'; hue = 0.35 + 0.4 * r2; s = name === 'gnarl' ? lerp(0.3, 0.55, r2) : lerp(0.8, 1.5, r2); }
             if (!dapple && H(name) * s > limit) { const low = [...FERN, 'young0', 'young1', 'bush0', 'gnarl', 'shore0', 'laurel', 'spruce1', 'ash', 'spruce1'].filter((q) => H(q) * 0.5 < limit); if (!low.length) continue; name = low[Math.floor((r3 * 7.7 % 1) * 0.999 * low.length)]; s = Math.min(s0, limit / H(name)); if (s < 0.45) continue; }
-            s *= (1 - 0.3 * salt) * (rocky ? lofty(x, z, h) : Math.min(1, lofty(x, z, h) * 1.25) * lerp(spread(x, z, site, r4 * 43.7 % 1), 1, sstep(60, 100, h) * 0.6)); if (name === 'snag') s *= lerp(0.42, 1, r3 * 5.7 % 1); const broad = /ash|laurel|gnarl/.test(name); if (nearCam(x, z, 170) && crowded(x, z, broad)) continue;
+            s *= (1 - 0.3 * salt) * (rocky ? lofty(x, z, h) : Math.min(1, lofty(x, z, h) * 1.25) * lerp(spread(x, z, site, r4 * 43.7 % 1), 1, sstep(60, 100, h) * 0.6)); if (name === 'snag') s *= lerp(0.42, 1, r3 * 5.7 % 1); if (slim) s *= 0.7; const broad = /ash|laurel|gnarl/.test(name); if (nearCam(x, z, 170) && crowded(x, z, broad)) continue;
             const tall = H(name) * s;
             // (on open sand far from a stop none: see the shrubs further down)
-            if (sunlight && SHAPE[name] && !(h < 9 && beachy(x, z, h) && !nearCam(x, z, 200))) sunlight.addTree(x, z, SHAPE[name], tall, Rad(name) * s * 1.05);
-            add(name, x, h - 0.12, z, s, r1 * 6.283 * 17 % 6.283, green(name, hue, x, z), lerp(0.84, 1.12, r3 * 7 % 1) * tone(name) * deepness(x, z) * damp(x, z, site, r2 * 29 % 1), rocky || (bank > 0.3 && r1 * 41 % 1 < 0.5) ? leaning(x, z, r4) : r4);
+            if (sunlight && SHAPE[name] && !(h < 9 && beachy(x, z, h) && !nearCam(x, z, 200))) shadeOf(x, z, name, tall, Rad(name) * s * 1.05);
+            add(name, x, h - 0.12, z, s, r1 * 6.283 * 17 % 6.283, green(name, hue, x, z), lerp(0.84, 1.12, r3 * 7 % 1) * tone(name) * deepness(x, z) * behind(x, z) * damp(x, z, site, r2 * 29 % 1), rocky || (bank > 0.3 && r1 * 41 % 1 < 0.5) ? leaning(x, z, r4) : r4);
             if (!rocky) footing(x, z, h, s, r1 * 173 % 1);
             stood([x, h, z, Rad(name) * s, tall, broad]); shade(x, z, 0.7 * s);
         }
@@ -185,8 +199,8 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
             // (an old broad crown is thirty metres across: near a stop it would be a picture larger than it was taken)
             if (old) name = r3 < 0.45 ? 'giant' : r3 < 0.6 || nearCam(x, z, 260) ? 'spruce0' : r3 < 0.8 ? 'ash' : 'laurel'; else if (name === 'giant') name = 'spruce1';
             const s = old ? lerp(0.85, 1.12, r2) * (name === 'laurel' ? 1.45 : name === 'ash' ? 1.2 : 1) * lofty(x, z, h) : lerp(0.26, 0.5 + 0.28 * site.age, (r2 * 5 % 1) ** 1.5) * (1 - 0.3 * salt) * lofty(x, z, h);
-            if (sunlight && SHAPE[name]) sunlight.addTree(x, z, SHAPE[name], H(name) * s, Rad(name) * s * 1.05);
-            add(name, x, h - 0.12, z, s, r1 * 6.283 * 17 % 6.283, green(name, hue, x, z), lerp(0.76, 1.08, r4 * 9 % 1) * tone(name) * deepness(x, z) * damp(x, z, site, r2 * 29 % 1), r3 * 7 % 1); footing(x, z, h, s, r2 * 173 % 1);
+            if (sunlight && SHAPE[name]) shadeOf(x, z, name, H(name) * s, Rad(name) * s * 1.05);
+            add(name, x, h - 0.12, z, s, r1 * 6.283 * 17 % 6.283, green(name, hue, x, z), lerp(0.76, 1.08, r4 * 9 % 1) * tone(name) * deepness(x, z) * behind(x, z) * damp(x, z, site, r2 * 29 % 1), r3 * 7 % 1); footing(x, z, h, s, r2 * 173 % 1);
         }
     }
 
@@ -231,7 +245,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
             // (on a slope that a stop looks at, the floor of the wood is as plain to see from there as from the air)
             const seen = island.slopeAt(x, z) > 0.07 && stops.some((p) => { const dx = x - p.cam[0], dz = z - p.cam[2], d = Math.hypot(dx, dz); return d > 70 && d < 330 && (dx * p.fwd[0] + dz * p.fwd[1]) > 0.72 * d; });
             const name = r2 < 0.36 ? (seen ? 'bank2' : 'scrub0') : r2 < 0.72 ? (seen ? 'bank2' : 'scrub1') : r2 < 0.92 ? (seen ? 'bank4' : 'scrub2') : seen ? 'bank5' : 'scrub3';
-            add(name, x, h - 0.08, z, (/scrub2|bank4/.test(name) ? 1.7 : /scrub3|bank5/.test(name) ? 0.6 : 0.78) * lerp(0.7, 1.4, r3), r1 * 991 % 6.283, cl(0.25 + 0.6 * r3, 0, 1), lerp(0.8, 1.15, r2 * 17 % 1), r3);
+            add(name, x, h - 0.08, z, (/scrub2|bank4/.test(name) ? 1.7 : /scrub3|bank5/.test(name) ? 0.6 : 0.78) * lerp(0.7, 1.4, r3), r1 * 991 % 6.283, cl(0.25 + 0.6 * r3, 0, 1), lerp(0.56, 0.84, r2 * 17 % 1), r3);
         }
     }
 
@@ -327,7 +341,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
             for (let k = 0; k < n; k++) {
                 const a = k * 2.39996, d = wide * Math.sqrt((k + 0.3) / n), x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, r = lot(), out = 1 - 0.45 * d / wide; if (pl.id !== 'tesla' && blocked(x, z, 0)) continue;          // (the car hovers: what is low may grow under it)
                 // (of few kinds: each is a call of its own)
-                const name = far || pl.id === 'tesla' ? (k < 2 ? 'bush2' : r < 0.6 ? 'bracken0' : 'bush1') : of === 'hay' ? (r < 0.8 ? 'grass3' : 'sedge0') : of === 'high' && k < 2 ? 'cycad0' : r < 0.7 ? 'bracken' + (k % 2) : 'sword0';
+                const name = far || pl.id === 'tesla' ? (k < 2 ? 'bush2' : r < 0.6 ? 'bracken0' : 'bush1') : of === 'hay' ? (r < 0.8 ? 'grass3' : 'sedge0') : of === 'high' && k < 2 ? 'bracken0' : r < 0.7 ? 'bracken' + (k % 2) : 'sword0';
                 add(name, x, island.heightAt(x, z) - 0.03, z, (of === 'hay' ? lerp(1.6, 2.4, lot()) : of === 'high' ? lerp(0.8, 1.3, lot()) : lerp(1.3, 1.9, lot())) * out, lot() * 6.283, of === 'hay' ? 1.35 + 0.5 * lot() : 0.2 + 0.6 * lot(), lerp(0.85, 1.1, lot()), lot());
             }
         }
