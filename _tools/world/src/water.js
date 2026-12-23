@@ -458,7 +458,10 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             // shows the bed, and that is no part of the image.)
             // (Where a ray ends counts for the lake alone: at sea a pixel holds facets turned every way, and what they all see together is
             // the blurred sky. So out there most rays have nothing to show, and need no look at all.)
-            const much = m.z.add(m.w.mul(open.oneMinus())).mul(low).toConst();
+            // (Small machines give it up on the river some way off: a strip of water between banks, where every other ray slips past a trunk, and
+            // what was found and what was not would lie side by side as speckles.)
+            const strip = fine ? float(1) : mix(1.0, smoothstep(95.0, 45.0, dist), smoothstep(LAKE.r * 1.05, LAKE.r * 1.3, length(xz.sub(vec2(LAKE.x, LAKE.z)))));
+            const much = m.z.add(m.w.mul(open.oneMinus())).mul(low).mul(strip).toConst();
             If(much.greaterThan(0.002), () => {
                 const spread = min(rough.add(0.006).mul(mix(3.6, 2.0, open)), up.y.mul(0.8)).mul(found.long.div(found.long.add(dist))).div(uPixel.mul(screenSize.y)).toConst(), seen = vec3(0).toVar(), TAPS = fine ? 5 : 3;
                 const down = smoothstep(4.0, 25.0, found.long).toConst();
