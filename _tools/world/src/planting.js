@@ -151,9 +151,11 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
     // ---- between the trunks, for whoever flies over: shrubs, ferns and saplings in drifts, thicker where the crowns let light in
     {
         const step = 5.2 / Math.cbrt(density), rnd = mulberry32(2718), n = Math.floor(1700 / step);
+        // (one flies in a straight line from stop to stop: far off to the side a shrub is a pixel or two, and few will do)
+        const aside = (x, z) => { let best = 1e9; for (let i = 1; i < places.length; i++) { const a = places[i - 1].cam, b = places[i].cam, dx = b[0] - a[0], dz = b[2] - a[2], t = cl(((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz || 1), 0, 1); best = Math.min(best, Math.hypot(x - a[0] - dx * t, z - a[2] - dz * t)); } return best; };
         for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
             const x = (i + rnd()) * step, z = (j + rnd()) * step, r1 = rnd(), r2 = rnd(), r3 = rnd(); if (Math.abs(x) > half - 20 || Math.abs(z) > half - 20) continue;
-            const veg = island.vegAt(x, z); if (veg < 0.2 || r1 > sstep(0.2, 0.45, veg) * (0.3 + 0.7 * sstep(0.35, 0.6, 0.5 + 0.5 * fbm2(x / 16 + 5, z / 16, 2)))) continue;
+            const veg = island.vegAt(x, z); if (veg < 0.2 || r1 > sstep(0.2, 0.45, veg) * (0.3 + 0.7 * sstep(0.35, 0.6, 0.5 + 0.5 * fbm2(x / 16 + 5, z / 16, 2))) * lerp(1, 0.2, sstep(110, 270, aside(x, z)))) continue;
             const h = island.heightAt(x, z); if (h < 0.6 || island.slopeAt(x, z) > 0.5 || island.strataAt(x, z) > 0.4 || island.volcanicAt(x, z) > 0.5 || island.trailAt(x, z) > 0.25 || beachy(x, z, h) || blocked(x, z, 2)) continue;
             if (stops.some((p) => Math.hypot(x - p.cam[0], z - p.cam[2]) < 40 || Math.hypot(x - p.site.x, z - p.site.z) < 40)) continue;
             const name = r2 < 0.36 ? 'scrub0' : r2 < 0.72 ? 'scrub1' : r2 < 0.92 ? 'scrub2' : 'scrub3';
