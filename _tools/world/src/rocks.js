@@ -176,14 +176,14 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     // The crater's rim, to both sides of whoever stands on it: the edge is always breaking off
     for (const p of stops) if (p.id === 'games') {
         const a0 = Math.atan2(p.cam[2] - p.site.z, p.cam[0] - p.site.x), at = (a, r) => island.heightAt(p.site.x + Math.cos(a) * r, p.site.z + Math.sin(a) * r);
-        for (let k = -22; k <= 22; k += 0.5) {
+        for (let k = -22; k <= 22; k += quality.flora < 0.5 ? 1.5 : 0.6) {
             // (from the shelf inwards to where it begins to fall away)
             const a = a0 + (k + rnd()) * 0.034, shelf = at(a, 56); let r = 55; while (r > 44 && at(a, r) > shelf - 1.5) r -= 0.5;
             const q = r - 0.4 + 3.4 * rnd(); put(p.site.x + Math.cos(a) * q, p.site.z + Math.sin(a) * q, broken(0.2, 1.0), FRESH, { anywhere: true, sink: 0.3, tumble: 0.5 });
         }
     }
     // along an edge somebody stands at, what is about to go over
-    for (const p of stops) for (let i = 0; i < 260 * many; i++) {
+    for (const p of stops) for (let i = 0; i < 260 * many * many; i++) {
         const a = rnd() * 6.283, r = 4 + 28 * Math.sqrt(rnd()), x = p.cam[0] + Math.cos(a) * r, z = p.cam[2] + Math.sin(a) * r, h = island.heightAt(x, z);
         if (h < 6 || island.slopeAt(x, z) > 0.44) continue;
         let drop = 0; for (let k = 0; k < 6; k++) drop = Math.max(drop, h - island.heightAt(x + Math.cos(k * 1.047) * 5, z + Math.sin(k * 1.047) * 5));
@@ -207,7 +207,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
     const COUNT = rocks.length / 16, data = new Float32Array(rocks);
     const uEye = uniform(new THREE.Vector3());
     // a level is used up to so many times a rock's own size away
-    const reach = quality.post >= 3 ? 1 : quality.post >= 2 ? 0.8 : 0.55, TO = [20 * reach, 70 * reach, 460 * reach];
+    const reach = quality.post >= 3 ? 0.88 : quality.post >= 2 ? 0.8 : 0.55, TO = [20 * reach, 70 * reach, 460 * reach];
     const iA = attribute('iA', 'vec4'), iB = attribute('iB', 'vec4'), iC = attribute('iC', 'vec4'), iD = attribute('iD', 'vec4');
     const turn = (v, q) => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2.0));
 

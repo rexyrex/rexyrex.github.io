@@ -116,14 +116,14 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
     // Whoever stands on a rim looks down on the edge of the shelf below, from close by: there the gentler slope that
     // rounds it off is broken into steps as well
     for (const p of places) {
-        if (p.id !== 'games') continue;
+        if (p.id !== 'games' || scale > 1) continue;                      // (cut coarsely the steps would be holes)
         const i0 = Math.floor((p.cam[0] - 30 + HALF) / cell), j0 = Math.floor((p.cam[2] - 30 + HALF) / cell), n = Math.ceil(60 / cell);
         for (let j = j0; j <= j0 + n; j++) for (let i = i0; i <= i0 + n; i++) { const o = j * N + i; K[o] = Math.max(K[o], smoothstep(0.05, 0.16, wide[o]) * smoothstep(30, 20, Math.hypot(i * cell - HALF - p.cam[0], j * cell - HALF - p.cam[2]))); }
     }
     // nothing is carved where a stop's camera, its animals or its props stand
     for (const p of places) {
         if (p.aerial) continue;
-        const keep = [[p.cam[0], p.cam[2], p.id === 'games' ? 0.5 : 5, p.id === 'games' ? 3 : 9], [p.site.x, p.site.z, p.id === 'games' || p.id === 'balloons' || p.id === 'log' ? 0 : 26, p.id === 'games' || p.id === 'balloons' || p.id === 'log' ? 0 : 40]];
+        const keep = [[p.cam[0], p.cam[2], ...(p.id !== 'games' ? [5, 9] : scale > 1 ? [15, 22] : [0.5, 3])], [p.site.x, p.site.z, p.id === 'games' || p.id === 'balloons' || p.id === 'log' ? 0 : 26, p.id === 'games' || p.id === 'balloons' || p.id === 'log' ? 0 : 40]];
         if (p.rex) keep.push([p.rex.x, p.rex.z, 6, 10]);
         for (const [x, z, r0, r1] of keep) {
             if (!r1) continue;
@@ -154,7 +154,7 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
     const countAt = (x0, z0) => {
         const x = x0 + SIDE / 2, z = z0 + SIDE / 2, y = lin(H, x, z); let d = 1e9;
         for (const e of eyes) if (Math.hypot(x - e.x, z - e.z) < e.reach) d = Math.min(d, Math.hypot(x - e.at[0], y - e.at[1], z - e.at[2]) - SIDE * 0.7);
-        return Math.max(5, Math.round((d < 14 ? 44 : d < 45 ? 31 : d < 100 ? 22 : d < 210 ? 13 : d < 400 ? 9 : 5) / scale));
+        return Math.max(5, Math.round((d < 14 && scale === 1 ? 44 : d < 45 ? 31 : d < 100 ? 22 : d < 210 ? 13 : d < 400 ? 9 : 5) / scale));
     };
     const tiles = new Map(), ledges = [];         // (spots on the treads of the near cliffs, where what has fallen can lie)
     let tris = 0;
