@@ -138,7 +138,7 @@ export function createLaptop({ surf, noiseTex, quality, atmosphere, beast, apps,
     all.add(rod([[-Wd / 2 + 0.24, BT * 0.86, -Dp / 2 + 0.045], [Wd / 2 - 0.24, BT * 0.86, -Dp / 2 + 0.045]], 0.036, 0.036, { straight: true, round: 10 }), null, { pt: 4 });
     // the lid: a thin shell, its face black glass
     const LT = 0.052, tilt = new THREE.Matrix4().makeTranslation(0, BT * 0.9, -Dp / 2 + 0.05).multiply(new THREE.Matrix4().makeRotationX(-0.27)).multiply(new THREE.Matrix4().makeTranslation(0, LH / 2 + 0.01, 0)).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
-    all.add(slab(Wd, LH, R, [[-0.02, -LT, 0.4, -1], [-0.006, -LT + 0.004, 1, -0.7], [0, -LT + 0.016, 1, 0], [0, -0.008, 1, 0], [0, -0.008, 0.7, 0.7], [-0.007, 0, 0.7, 0.7]], { steps: st, foot: true, top: false }), tilt, { pt: 0 });
+    const shell = slab(Wd, LH, R, [[-0.02, -LT, 0.4, -1], [-0.006, -LT + 0.004, 1, -0.7], [0, -LT + 0.016, 1, 0], [0, -0.008, 1, 0], [0, -0.008, 0.7, 0.7], [-0.007, 0, 0.7, 0.7]], { steps: st, foot: true, top: false }); all.add(shell, tilt, { pt: 5, uv: shell.p.flatMap((v, i) => (i % 3 === 0 ? [v, shell.p[i + 2]] : [])) });
     const glass = slab(Wd, LH, R, [[-0.007, 0, 0, 1]], { steps: st }); all.add(glass, tilt, { pt: 3, uv: glass.uv });
 
     // the picture: four screens in one sheet, cross-faded
@@ -148,7 +148,7 @@ export function createLaptop({ surf, noiseTex, quality, atmosphere, beast, apps,
     const uScreen = uniform(new THREE.Vector3(0, 1, 0));                    // showing, coming, how far along
 
     const m = new THREE.MeshStandardNodeMaterial(), pt = attribute('pt', 'float'), at = attribute('uv', 'vec2');
-    const is = (k) => step(k - 0.5, pt).mul(step(pt, k + 0.5)), key = is(1), deck = is(2), pane = is(3), black = is(4);
+    const is = (k) => step(k - 0.5, pt).mul(step(pt, k + 0.5)), key = is(1), deck = is(2), pane = is(3), black = is(4), back = is(5);
     const box2 = (p, c, h, r) => { const d = abs(p.sub(vec2(...c))).sub(vec2(h[0] - r, h[1] - r)); return length(max(d, 0)).add(min(max(d.x, d.y), 0)).sub(r); };
     const aa = (d) => { const w = fwidth(d).max(0.0008); return smoothstep(w, w.negate(), d); };
     const well = aa(box2(at, [0, (-0.86 + zz) / 2], [2.62 / 2 + 0.012, (zz + 0.86) / 2 + 0.012], 0.03)).mul(deck);
@@ -164,11 +164,16 @@ export function createLaptop({ surf, noiseTex, quality, atmosphere, beast, apps,
     const smear = texture(noiseTex, at.mul(0.8)), fineN = texture(noiseTex, at.mul(5.0)).g;
     const print = texture(legends, vec2(at.x, at.y.div(V1))).r.mul(key).mul(smoothstep(0.9, 0.98, normalGeometry.y));
     const dark = max(max(key, black), max(well, max(pane.mul(metalRim.oneMinus()), max(groove, holes))));
-    const alu = vec3(0.46, 0.465, 0.48);
+    // The lid's back leans out over the edge of the bluff, so that what it mirrors is not the sky but the dark woods below, blurred,
+    // with some of the low sky toward its upper edge. On it a footprint, three toes and a heel, polished into the dull metal
+    const NW = normalize(modelWorldMatrix.mul(vec4(normalGeometry, 0)).xyz), RW = reflect(normalize(positionWorld.sub(cameraPosition)), NW), below = smoothstep(0.42, -0.3, RW.y).mul(back);
+    const toe = (x, y, a, l, w) => { const d = at.sub(vec2(x, y)), c = Math.cos(a), s = Math.sin(a), u = d.x.mul(c).add(d.y.mul(s)), v = d.y.mul(c).sub(d.x.mul(s)); return length(vec2(u.div(w), v.div(l))).sub(1).mul(w); };
+    const print3 = aa(min(min(toe(0, -0.1, 0, 0.17, 0.052), toe(-0.125, -0.045, -0.62, 0.135, 0.046)), min(toe(0.125, -0.045, 0.62, 0.135, 0.046), toe(0, 0.135, 0, 0.085, 0.075)))).mul(back).mul(smoothstep(0.3, 0.9, normalGeometry.z.negate()));
+    const alu = vec3(0.46, 0.465, 0.48).mul(mix(vec3(1), vec3(0.17, 0.2, 0.17), below)).mul(print3.mul(0.62).oneMinus());
     m.colorNode = mix(mix(alu, alu.mul(0.93), pad), mix(mix(vec3(0.011), vec3(0.006), well), vec3(0.55), print.mul(0.85)), dark);
     m.metalnessNode = mix(float(0.95), float(0.0), dark);
     // skin leaves grease on what it touches: the keys' tops shine a little, the pad is clouded
-    m.roughnessNode = mix(mix(float(0.44).add(fineN.sub(0.5).mul(0.05)), float(0.27).add(smear.g.mul(0.2)), pad), mix(mix(float(0.62), float(0.4), smear.r.mul(key)), float(0.045).add(smear.r.mul(0.03)), pane), dark);
+    m.roughnessNode = mix(mix(float(0.44).add(fineN.sub(0.5).mul(0.05)).sub(print3.mul(0.28)), float(0.27).add(smear.g.mul(0.2)), pad), mix(mix(float(0.62), float(0.4), smear.r.mul(key)), float(0.045).add(smear.r.mul(0.03)), pane), dark);
     // What the glass mirrors, faintly: the open sky behind the animal, the dark line of the woods under it, and the
     // animal itself
     const sheen = Fn(() => {
