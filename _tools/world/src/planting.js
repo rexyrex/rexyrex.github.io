@@ -99,6 +99,9 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
             else [name, hue] = species(site, r2, r3);
             // (nobody has ever seen a palm grow out of a rock face)
             if (/palm|fern/.test(name) && (h > 70 || island.slopeAt(x, z) > 0.22 || breaks(x, z, 3))) { if (island.slopeAt(x, z) > 0.4) continue; name = 'gnarl'; hue = 0.6; }
+            // (High up only what has boughs down to the ground: against the sky, from half the island away, a trunk is thinner
+            // than a pixel, and a round crown on it floats.)
+            if (h > 90 && !/fir|spruce|young/.test(name)) { name = r3 < 0.55 ? 'spruce1' : 'young0'; hue = 0.2 + 0.3 * r3; }
             // How tall it stands is the stand's affair first (one of an age is of a height, and next to it is one of another
             // age) and its own second; one in six has only just come up.
             const s0 = (r4 < 0.16 ? lerp(0.42, 0.66, r4 / 0.16) : lerp(0.62, 1.2, site.age * 0.62 + 0.38 * Math.pow((r4 - 0.16) / 0.84, 1.3))) * (0.88 + 0.18 * sstep(0.3, 0.9, veg)) * (name === 'giant' ? 0.95 : 1);
