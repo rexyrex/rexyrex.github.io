@@ -97,7 +97,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
     const surfAt = (xz, torn = null) => {
         const deep = terrain.broadHeight(xz).negate().toConst(), off = select(deep.lessThan(3), deep.div(0.05), deep.sub(3).div(0.11).add(60)).toConst();         // metres from the waterline
         const slow = texture(foam.tex, xz.div(610)).level(0).b.toConst(), quick = texture(foam.tex, xz.div(171).add(0.37)).level(0).b.toConst();
-        const lag = slow.mul(2.7).add(quick.mul(0.55)).toConst(), beat = t.div(SURF.period);
+        const lag = slow.mul(1.5).add(quick.mul(0.3)).toConst(), beat = t.div(SURF.period);
         const phase = (torn ? off.div(SURF.length).add(beat).add(lag).add(torn) : off.div(SURF.length).add(beat).add(lag)).toConst(), id = floor(phase).toConst(), f = fract(phase).toConst();
         // no breaker runs the whole length of a beach: each is strong here and weak there
         const strongOf = (n) => smoothstep(0.16, 0.52, texture(foam.tex, xz.div(233).add(vec2(n.mul(0.377), n.mul(0.193)))).level(0).b), strong = strongOf(id).toConst();
@@ -288,7 +288,9 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         If(open.greaterThan(0.003), () => {
             if (grained) {
                 const dx = dFdx(xz).toConst(), dy = dFdy(xz).toConst();
-                turnsA.assign(log2(max(span.div(4.5), 1)).div(Math.log2(1.7))); turnsB.assign(clamp(log2(max(span.div(1.1), 1)).div(Math.log2(1.6)), 0, 6));
+                // (From a height the same grain is the finer the higher: a sea with waves as long as the beach is wide makes the island a toy.)
+                const fly = smoothstep(75.0, 150.0, cameraPosition.y).mul(1.2).add(1).toConst();
+                turnsA.assign(log2(max(span.div(fly.mul(4.5)), 1)).div(Math.log2(1.7))); turnsB.assign(clamp(log2(max(span.div(fly.mul(1.1)), 1)).div(Math.log2(1.6)), 0, 6));
                 const turnsD = clamp(log2(max(span.div(0.14), 1)).div(Math.log2(1.6)), 0, 5).toConst();
                 const lay = () => { A.assign(farther(0, xz, 37, 1.7, turnsA, dx, dy)); B.assign(farther(1, xz, -51, 1.6, turnsB, dx, dy)); };
                 // (Small machines read each sheet once where one look is enough: close by, where nothing is laid out larger yet, and from high
@@ -303,7 +305,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         // (what is left of each as shape)
         // (the longer the waves that stand for it, the flatter they are)
         const leftA = grained ? exp(turnsA.mul(-0.22)).toConst() : blurA.oneMinus(), leftB = grained ? exp(turnsB.mul(-0.14)).mul(smoothstep(14.0, 40.0, span).oneMinus()).toConst() : blurB.oneMinus();
-        const asA = aloft.oneMinus().mul(leftA).toConst(), asB = calm.oneMinus().mul(leftB).toConst();
+        const asA = aloft.oneMinus().mul(leftA).mul(smoothstep(75.0, 150.0, cameraPosition.y).mul(-0.6).add(1)).toConst(), asB = calm.oneMinus().mul(leftB).toConst();
         const bunch = A.w.mul(kA).mul(blurA.oneMinus()).add(B.w.mul(kB).mul(blurB.oneMinus())).toConst();
         // (a crest is narrower than a trough: where the surface is bunched up it is also steeper)
         const slope = A.xy.mul(kA).mul(asA).add(B.xy.mul(kB).mul(asB)).add(D.xy.mul(kC)).mul(clamp(bunch.mul(0.9), -0.3, 0.5).add(1)).toVar();
@@ -568,8 +570,10 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             // (A wave goes white from its lip down: while it is going over, its face is still clear green water under a torn white edge.
             // Only what runs in after that is white to the foot.)
             const lip = quality.post >= 1 ? frontOf(spentAt(s.off)).mul(spentAt(s.off).oneMinus()).mul(web.b.sub(0.5).mul(0.9).add(0.78)).toConst() : float(0);
-            const fresh = exp(max(back.sub(lip.div(level)), 0).mul(-6.2)).mul(smoothstep(lip, lip.add(0.03), s.f)).mul(quality.post >= 1 ? 1.12 : 1.3), old = exp(back.mul(-2.1)).mul(quality.post >= 1 ? smoothstep(lip.mul(0.8), lip.add(0.01), s.f) : 1).mul(0.55);
-            const breakers = surf.mul(mix(s.strong.mul(0.72).add(0.28), s.strong.mul(0.45).add(0.85), whole)).mul(max(fresh, old));
+            // (From high up one sees how unequal they are along their length: a hair where the wave has only just gone over, broad where it
+            // comes down hard, and there it leaves a pale wash behind that fades before the next.)
+            const fresh = exp(max(back.sub(lip.div(level)), 0).mul(mix(6.2, mix(13.0, 3.0, s.strong), whole).negate())).mul(smoothstep(lip, lip.add(0.03), s.f)).mul(quality.post >= 1 ? 1.12 : 1.3), old = exp(back.mul(mix(2.1, mix(3.4, 1.5, s.strong), whole).negate())).mul(quality.post >= 1 ? smoothstep(lip.mul(0.8), lip.add(0.01), s.f) : 1).mul(0.55);
+            const breakers = surf.mul(mix(s.strong.mul(0.72).add(0.28), s.strong.mul(1.05).add(0.25), whole)).mul(max(fresh, old));
             // The thin edge that runs up the sand, and the wash round anything that stands in the sea. From far off that edge
             // is narrower than the map of the ground can draw it: there the ground is asked a few metres to one side or the
             // other, as the foam happens to lie, and the band is made as wide as the eye can still tell.
