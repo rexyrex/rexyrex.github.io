@@ -94,7 +94,8 @@ async function sizes(image, crisp) {
 const span = (r, w, h) => [Math.round(r[0] * w), Math.round(r[1] * h), Math.round((r[0] + r[2]) * w), Math.round((r[1] + r[3]) * h)];
 // How much of a pixel is leaf is how often it is drawn as leaf (see `dress` in grove.js). A spray that is half needles and
 // half air would be a veil, half there everywhere, where a real one has a dozen more behind it: so each picture is made a
-// little fuller from size to size. (A frond, long and narrow and mostly seen aslant, needs a little more than it had, or a
+// little fuller from size to size, and every bit of it made to be leaf or air rather than something of both, as much of
+// the one as before: a frond that is half there all over is a pane of dirty glass. (A frond, long and narrow and mostly seen aslant, needs a little more than it had, or a
 // palm far off is a bare pole.)
 const FULLER = [1, 1.05, 1.12, 1.2, 1.25];
 async function shrink(t, tiles) {
@@ -104,9 +105,10 @@ async function shrink(t, tiles) {
     out.forEach(({ data: D, width: W, height: H }, level) => level && tiles.forEach((r, j) => {
         const [x0, y0, x1, y1] = span(r, W, H), n = (x1 - x0) * (y1 - y0); if (n < 24) return;          // (too small to have an outline)
         hist.fill(0); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) hist[D[(y * W + x) * 4 + 3]]++;
-        const want = Math.min(0.97, full[j] * (r[3] * full0 > r[2] * 2 ? 1.35 : 1) * FULLER[Math.min(level, FULLER.length - 1)]) * n * 255; let lo = 0.6, hi = 6;
-        for (let q = 0; q < 12; q++) { const k = (lo + hi) / 2; let sum = 0; for (let v = 1; v < 256; v++) sum += hist[v] * Math.min(255, v * k); if (sum < want) lo = k; else hi = k; }
-        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const o = (y * W + x) * 4 + 3; D[o] = Math.min(255, D[o] * lo); }
+        const want = Math.min(0.97, full[j] * (r[3] * full0 > r[2] * 2 ? 1.35 : 1) * FULLER[Math.min(level, FULLER.length - 1)]) * n * 255; let lo = -255, hi = 255;
+        const firm = 1 + 0.4 * Math.min(level, 4), leaf = (v, k) => v < 6 ? 0 : Math.max(0, Math.min(255, (v - 127) * firm + 127 + k));
+        for (let q = 0; q < 12; q++) { const k = (lo + hi) / 2; let sum = 0; for (let v = 6; v < 256; v++) sum += hist[v] * leaf(v, k); if (sum < want) lo = k; else hi = k; }
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const o = (y * W + x) * 4 + 3; D[o] = leaf(D[o], lo); }
     }));
     t.mipmaps = out; t.generateMipmaps = false; t.needsUpdate = true;
 }
