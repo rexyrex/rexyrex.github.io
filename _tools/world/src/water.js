@@ -394,8 +394,9 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         // surface those would stand like sheets of coloured glass. So there the bed is not looked at but worked out, from the map: how
         // deep it lies below this very spot, and what grows on it. Only what is no part of the bed and comes near the surface, a leg, a rock, is still seen.
         const known = float(0).toVar(), daylight = irrSky.add(uSunColor.mul(uSunDir.y).mul(shade)).toConst();
-        If(open.greaterThan(0.003).and(V.y.lessThan(0.8)), () => {
-            known.assign(open.mul(smoothstep(0.8, 0.55, V.y)).mul(max(smoothstep(0.25, 1.1, depth), smoothstep(25.0, 80.0, dist).mul(smoothstep(0.03, 0.4, depth)))));
+        // (And from the clouds most of it: a shadow on the bed, that has an edge in the picture, has none under some metres of water.)
+        If(open.greaterThan(0.003).and(V.y.lessThan(0.8).or(dist.greaterThan(500))), () => {
+            known.assign(open.mul(max(smoothstep(0.8, 0.55, V.y), smoothstep(500.0, 900.0, dist).mul(0.75))).mul(max(smoothstep(0.25, 1.1, depth), smoothstep(25.0, 80.0, dist).mul(smoothstep(0.03, 0.4, depth)))));
             If(dist.lessThan(400), () => { const at = P.sub(V.mul(sight)); known.mulAssign(max(smoothstep(0.5, 1.1, at.y.sub(terrain.gridHeight(at.xz))).mul(smoothstep(-2.2, -0.8, at.y)).oneMinus(), smoothstep(250.0, 400.0, dist))); });
             If(known.greaterThan(0).and(depth.lessThan(30)), () => {
                 const sn = V.xz.mul(1 / 1.33).toConst(), on = xz.sub(sn.div(sqrt(float(1).sub(dot(sn, sn)))).mul(min(depth, 12))).toConst();
