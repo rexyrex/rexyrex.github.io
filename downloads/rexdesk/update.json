@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "version": "0.9.11",
-  "publishedAt": "2026-12-15T04:11:45Z",
+  "version": "0.9.12",
+  "publishedAt": "2026-12-23T04:03:23Z",
   "minimumOS": "14.0",
   "page": "../../apps/rexdesk/",
-  "notes": "- **Fixed a crash when copying between the Macs.** RexDesk and RexDesk Host could crash, rarely, when a copy from the other Mac reached the clipboard at the moment the app was looking at it: most likely just after a picture or files were copied. Each app now uses the clipboard one step at a time. Nothing else changes, except that a ⌘V pressed in the second after another of your devices copied something may now wait for that copy to arrive.\n\nBoth apps have the fix: update RexDesk Host on the Mac you connect to as well.",
+  "notes": "- **A sharper, steadier picture away from home.** Through the relay, or on Wi-Fi that stutters, RexDesk took every small hold-up for a full connection and kept lowering the quality, for minutes, on connections with plenty of room. It now tells the two apart, starts near the speed your last session reached, and stays quick on very slow connections. A large copy between the Macs no longer holds up the picture either.\n- **Connecting from outside takes less time.** The relay is opened beside the direct ways in instead of after all of them have failed. RexDesk Host says so when a VPN is what stands in the way of a direct connection, and with the updated rendezvous service it reaches a relay on its own network directly, even while the VPN is on.\n- **A session comes back by itself.** After your Mac sleeps or changes networks it reconnects at once, and it keeps trying for as long as its window is open (Try Now skips the wait). It does not take the screen back from another device you have connected since.\n- **No more sessions without a picture.** If the screen capture on the other Mac fails to start or stops, it is started again, and the last thing you typed always shows, even when the picture went still right after it.\n- **Sound with fewer gaps.** Sound waits a little longer on an uneven connection and less on a good one, and stops while the window is hidden.\n- **Smaller fixes.** Switching the input language while a picture is being pasted can no longer hang the session, pasted files no longer stay in memory, and the browser viewer handles long copied text and slow computers better.\n\nBoth apps have changed: update RexDesk Host on the Mac you connect to as well.",
   "apps": {
     "com.rexyrex.RexDesk": {
-      "file": "RexDesk-0.9.11.zip",
-      "size": 3255830,
-      "sha256": "6070745e2e0d62558ccba50dae7706f9717b0f068cf6b0f5183fbb75a3049ef5"
+      "file": "RexDesk-0.9.12.zip",
+      "size": 3346858,
+      "sha256": "f76404b6f4b336b8d9d4ca1595896c640270966bc4f820a7c68045105da5193e"
     }
   }
 }
