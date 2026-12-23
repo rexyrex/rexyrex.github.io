@@ -78,20 +78,21 @@ export function createWater({ terrain, atmosphere, quality }) {
         const lag = slow.mul(2.7).add(quick.mul(0.55)).toConst(), beat = t.div(SURF.period);
         const phase = (torn ? off.div(SURF.length).add(beat).add(lag).add(torn) : off.div(SURF.length).add(beat).add(lag)).toConst(), id = floor(phase).toConst(), f = fract(phase).toConst();
         // no breaker runs the whole length of a beach: each is strong here and weak there
-        const strong = smoothstep(0.24, 0.68, texture(foam.tex, xz.div(233).add(vec2(id.mul(0.377), id.mul(0.193)))).level(0).b).toConst();
+        const strong = smoothstep(0.2, 0.6, texture(foam.tex, xz.div(233).add(vec2(id.mul(0.377), id.mul(0.193)))).level(0).b).toConst();
         const where = smoothstep(strong.mul(34).add(26), strong.mul(22).add(12), off).mul(smoothstep(-4.0, 3.0, off)).toConst();
         // the last of it runs up the sand and slides back
         const g = fract(beat.add(lag)).toConst(), run = smoothstep(0.0, 0.2, g).mul(smoothstep(0.98, 0.3, g));
         return { off, f, strong, where, run, lag };
     };
-    const boreAt = (s, f) => exp(f.mul(-6.5)).mul(smoothstep(0.0, 0.05, f)).mul(s.where).mul(s.strong.mul(0.42).add(0.1));
+    // (`broad`: what is drawn as shape has its points a few metres apart, and a steeper wave would fall between them)
+    const boreAt = (s, f, broad = false) => exp(f.mul(broad ? -4.2 : -6.5)).mul(smoothstep(0.0, broad ? 0.13 : 0.05, f)).mul(s.where).mul(s.strong.mul(broad ? 0.95 : 0.62).add(0.12));
 
     // how high the water stands at a place. `cell`: how far apart the points are that ask
     const heightAt = (xz, bed, cell) => {
         const open = openAt(xz).toConst(), deep = bed.negate();
         const lod = (c) => max(log2(cell.mul(2.2).div(SIZES[c] / waves.S)), 0);
         const swell = pair(0, xz, 37, 1.7, lod(0)).z.mul(smoothstep(0.8, 9.0, deep).mul(0.92).add(0.08)), chop = read(1, xz, 0, 1, lod(1)).z.mul(smoothstep(0.3, 3.0, deep));
-        const s = surfAt(xz, bed), shore = boreAt(s, s.f).mul(smoothstep(5.0, 1.5, cell)).add(s.run.mul(0.17).mul(smoothstep(16.0, 2.0, s.off)));
+        const s = surfAt(xz, bed), shore = boreAt(s, s.f, true).mul(smoothstep(7.0, 2.2, cell)).add(s.run.mul(0.17).mul(smoothstep(16.0, 2.0, s.off)));
         return swell.add(chop).add(shore).mul(open);
     };
 
@@ -363,12 +364,12 @@ export function createWater({ terrain, atmosphere, quality }) {
             const lace = mix(web.r.mul(0.72).add(web.g.mul(0.12)).add(wide.r.mul(0.16)), wide.r.mul(0.6).add(web.r.mul(0.4)), smoothstep(0.25, 1.4, foot)).toConst();
             const fill = (much) => smoothstep(much.oneMinus().sub(0.13), much.oneMinus().add(0.13), lace);
             // breakers: solid white where the crest has just gone over, a web torn wider and wider behind it
-            const fresh = exp(s.f.mul(-8.5)).mul(smoothstep(0.0, 0.03, s.f)).mul(1.25), old = exp(s.f.mul(-1.5)).mul(0.56);
+            const fresh = exp(s.f.mul(-8.5)).mul(smoothstep(0.0, 0.03, s.f)).mul(1.25), old = exp(s.f.mul(-2.1)).mul(0.53);
             const breakers = surf.mul(s.strong.mul(0.72).add(0.28)).mul(max(fresh, old));
             // The thin edge that runs up the sand, and the wash round anything that stands in the sea. From far off that edge
             // is narrower than the map of the ground can draw it: there the ground is asked a few metres to one side or the
             // other, as the foam happens to lie, and the band is made as wide as the eye can still tell.
-            const wash = float(0).toVar();
+            const wash = float(0).toVar(), hem = float(0).toVar();
             If(min(film, depth).lessThan(9), () => {
                 const far = smoothstep(60.0, 220.0, dist).toConst(), brim = float(film).toVar(), more = float(1).toVar(), alive = float(1).toVar();
                 If(far.greaterThan(0), () => {
@@ -380,10 +381,15 @@ export function createWater({ terrain, atmosphere, quality }) {
                 });
                 wash.assign(smoothstep(more.mul(0.7), 0.03, brim).mul(0.34).add(smoothstep(more.mul(2.4), 0.2, brim).mul(0.17).mul(far.mul(0.7).add(1))).mul(mix(1.0, alive, far)).mul(open).mul(smoothstep(18.0, 3.0, s.off).mul(0.2).add(1)).mul(sin(t.mul(0.92).add(s.lag.mul(6.3))).mul(0.16).add(0.84)));
             });
+            // the front of the sheet that runs up the sand pushes a thin line of froth before it, and leaves it there as it slides back
+            hem.assign(smoothstep(0.075, 0.03, film.add(web.b.sub(0.5).mul(0.04))).mul(smoothstep(0.004, 0.02, film)).mul(smoothstep(30.0, 8.0, s.off)).mul(smoothstep(260.0, 120.0, dist)).mul(open).mul(0.85));
             // whitecaps: where a crest bunches up past what water will bear, in the windier patches, and the streaks they leave
             const cap = smoothstep(0.3, 0.62, bunch.add(blow.mul(0.12))).mul(0.95).add(smoothstep(0.62, 0.86, streak).mul(0.2).mul(blow)).mul(open).mul(smoothstep(2.0, 7.0, depth));
-            const white = saturate(fill(saturate(max(max(breakers, wash), cap)))).toConst();
-            const milk = daylight.mul(vec3(0.70, 0.72, 0.72)).div(PI).mul(web.g.mul(0.34).add(web.r.mul(0.2)).add(0.66));
+            const white = max(saturate(fill(saturate(max(max(breakers, wash), cap)))), hem.mul(web.g.mul(0.5).add(0.5))).toConst();
+            // Foam is a white thing with a shape: the side of a wave that is turned from the sun is grey, and so is the hollow
+            // between two heaps of it.
+            const lit = clamp(dot(normalize(vec3(slope.x.negate(), 1, slope.y.negate()).add(vec3(web.r.sub(0.5), 0, web.g.sub(0.5)).mul(surf.mul(0.7)))), uSunDir).div(uSunDir.y), 0.3, 1.25);
+            const milk = irrSky.add(uSunColor.mul(uSunDir.y).mul(shade).mul(mix(1.0, lit, smoothstep(300.0, 120.0, dist)))).mul(vec3(0.70, 0.72, 0.72)).div(PI).mul(web.g.mul(0.42).add(web.r.mul(0.3)).add(0.52));
             // (foam a moment old lies under a skin of water: a pale cloud round the white)
             col.assign(mix(col, milk.mul(vec3(0.42, 0.62, 0.62)), saturate(breakers).mul(0.3)));
             col.assign(mix(col, milk, white.mul(0.94)));
