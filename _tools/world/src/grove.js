@@ -179,7 +179,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     const K = quality.name === 'ultra' ? 1 : quality.name === 'high' ? 0.8 : 0.55;
     const CLASS = {
         // (a tree has two weights and then its picture. What casts its shadow is lighter: nobody counts the leaves of a shadow)
-        tree: { to: K === 1 ? [48, 118] : K >= 0.8 ? [36, 98] : [24, 92], far: true, cast: [0, 1, 2], lens: true, round: [0.3, 0.34], edge: EDGE, deep: [0.12, 1.5, 0.22], depth: [0.42, 0.5, 0.55, 1.7] },
+        tree: { to: K === 1 ? [47, 114] : K >= 0.8 ? [36, 98] : [24, 92], far: true, cast: [0, 1, 2], lens: true, round: [0.3, 0.34], edge: EDGE, deep: [0.12, 1.5, 0.22], depth: [0.42, 0.5, 0.55, 1.7] },
         stand: { to: K === 1 ? [34, 105] : K >= 0.8 ? [27, 90] : [19, 80], far: true, cast: [0, 1, 2], lens: true, round: [0.15, 0.25], deep: [0.1, 1.0, 0.18], depth: [0.35, 0.5, 0.6, 1.2] },       // palms and tree ferns
         bush: { to: [20, 58, 190], cast: [0, 1], lens: false, round: [0.3, 0.4, 0.55], edge: [0.1, 0.4], deep: [0.04, 0.7, 0.12], depth: [0.4, 0.5, 0.6, 1.3] },
         plant: { to: [14, 38, 95], cast: [0], lens: false, round: [0.25, 0.35, 0.5] },
@@ -188,7 +188,9 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         log: { to: [26, 150], cast: [0], lens: false, round: [0, 0, 0] },
         // (what stands between the trunks for a lens that flies over the wood: there it is a few pixels high, so it is only
         // ever its picture, two triangles in a call that is made anyway; and whoever stands on the ground is not shown it)
-        scrub: { to: [1], far: true, cast: [], lens: false, round: [0.4] },
+        scrub: { to: [1], far: true, cast: [], lens: false, round: [0.4], still: true },
+        // (and what fringes water too far from any stop to be reached: the same, but seen from the ground as well)
+        bank: { to: [1], far: true, cast: [], lens: false, round: [0.4], still: true },
     };
     for (const c of Object.values(CLASS)) {
         if (!c.far) c.to = c.to.map((d) => d * K); c.u = c.to.map((d) => uniform(d));
@@ -202,7 +204,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
     kind('plant', 'bracken0', 'bracken1', 'willow0', 'willow1', 'willow2', 'money0', 'money1', 'money2');
     kind('herb', 'sword0', 'sword1', 'sword2', 'sword3', 'nettle0', 'nettle1', 'nettle2', 'dock0', 'dock1', 'dock2', 'grass0', 'grass1', 'grass2', 'grass3', 'grass4', 'sedge0', 'sedge1', 'herb0', 'herb1', 'tuft0', 'tuft1');
     kind('mat', 'moss', 'litter0', 'litter1'); kind('log', 'log');
-    for (const [n, of] of [['scrub0', 'bush0'], ['scrub1', 'bush1'], ['scrub2', 'bracken0'], ['scrub3', 'young1']]) if (plants[of]) KINDS[n] = { name: n, cls: CLASS.scrub, plant: plants[of], list: [], lods: [], shade: [] };
+    for (const [n, of] of [['scrub0', 'bush0'], ['scrub1', 'bush1'], ['scrub2', 'bracken0'], ['scrub3', 'young1'], ['bank0', 'sedge0'], ['bank1', 'tuft1'], ['bank2', 'bush1'], ['bank3', 'log']]) if (plants[of]) KINDS[n] = { name: n, cls: CLASS[n.slice(0, -1)], plant: plants[of], list: [], lods: [], shade: [] };
 
     const add = (name, x, y, z, s, yaw, hue, bright, seed) => { const k = KINDS[name]; if (k) k.list.push(x, y, z, s, yaw, hue, bright, seed); };
 
@@ -410,7 +412,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         for (const cell of cells.values()) {
             const up = Math.max(cy - cell.hi - 60, 0) * 0.8, dc = Math.max(0, Math.hypot(cell.x - cx, cell.z - cz) - CELL * 0.75) + up; if (dc > Math.max(CLASS.tree.to[1] * 1.12, casting) + 40) continue;
             for (const [id, o0, n] of cell.has) {
-                const k = all[id]; if (k.cls === CLASS.scrub) continue;
+                const k = all[id]; if (k.cls.still) continue;
                 const T = k.cls.to, end = T[T.length - 1] * 1.09, D = k.data, H = k.plant.h, R = Math.max(k.plant.r, H * 0.5), sh = k.shade.length;
                 if (dc > (sh && k.cls.far ? Math.max(end, casting) : end)) continue;
                 for (let i = o0; i < o0 + n; i++) {
