@@ -70,7 +70,9 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
         // (It is one mass, with heads that stand out of it and not a heap of balls: no single size of billow may be deep enough to part it. And the
         // farther down the wind the more of them have run into one another.)
         const old = smoothstep(HIGH * 0.16, HIGH * 0.62, y).toConst();
-        const s = wide.mul(1.08).sub(length(vec2(d, p.z.add(n.a.sub(0.5).mul(wide).mul(0.6))))).add(n.r.sub(0.62).mul(0.95).add(n.g.sub(0.62).mul(0.8)).add(n.b.sub(0.62).mul(0.42)).mul(old.mul(-0.5).add(1)).add(n.a.sub(0.5).mul(0.9)).mul(wide)).toVar();
+        // (Over the vent it boils: there the billows are small and tight, like the head of a cauliflower, and only higher up do they run together into large ones.)
+        const young = smoothstep(HIGH * 0.42, rim * 1.1, y).toConst();
+        const s = wide.mul(1.08).sub(length(vec2(d, p.z.add(n.a.sub(0.5).mul(wide).mul(0.6))))).add(n.r.sub(0.62).mul(young.mul(-0.2).add(0.95)).add(n.g.sub(0.62).mul(young.mul(0.2).add(0.8))).add(n.b.sub(0.62).mul(young.mul(0.1).add(0.42))).mul(old.mul(-0.5).add(1)).add(n.a.sub(0.5).mul(0.9)).mul(wide)).toVar();
         // (the small curls only matter where the edge is)
         if (detail) If(abs(s).lessThan(grow.mul(15)), () => { const f = texture3D(noise, q.div(31), 0); s.addAssign(f.r.sub(0.62).mul(11).add(f.g.sub(0.62).mul(9)).add(f.b.sub(0.62).mul(7)).mul(grow).mul(smoothstep(HIGH * 0.62, HIGH * 0.2, y).mul(0.75).add(0.25))); });
         // at the end of its life it comes apart
@@ -120,6 +122,9 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
     };
 
     const mat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, depthTest: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+    // (Smoke rises some metres in the time a picture is gathered over, and its billows would be drawn out into strokes of a brush. So it leaves a mark
+    // in the picture's alpha, as the sea does, see temporal.js: something below one wherever there is smoke, and hardly less where there is much or little of it.)
+    if (quality.taa) { mat.blendSrcAlpha = THREE.SrcAlphaFactor; mat.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; }
     const hi = vec3(1010, HIGH, 215);
     const turn = (v) => vec3(v.x.mul(WIND[0]).add(v.z.mul(WIND[1])), v.y, v.z.mul(WIND[0]).sub(v.x.mul(WIND[1])));
     mat.outputNode = Fn(() => {
@@ -158,18 +163,22 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
             // leave the smoke two or three flat tones, like torn paper.
             const m = inside(here, false, from), al = m.al, sd = vec2(sun.x.sub(sun.y.mul(m.lean)).mul(al), sun.z).toConst(), at = vec2(m.d, here.z).toConst();
             const A = max(dot(sd, sd), 0.06).toConst(), B = dot(at, sd).toConst(), out0 = sqrt(max(B.mul(B).sub(A.mul(dot(at, at).sub(m.wide.mul(m.wide)))), 0)).sub(B).div(A);
-            const tau = clamp(out0, 0, m.wide.mul(3)).mul(m.full).mul(0.5).toVar(); let d = 0, w = quality.post >= 2 ? 6 : 13;
-            for (let k = 0; k < TO_SUN; k++) { const c = inside(here.add(sun.mul(d + w * 0.5)), fine && k < 1, from); tau.addAssign(smoothstep(-0.9 * w, 1.3 * w, c.s).mul(c.full).mul(w * 0.85)); d += w; w *= quality.post >= 2 ? 2.4 : 2.6; }
-            tau.mulAssign(thick);
+            const tau = clamp(out0, 0, m.wide.mul(3)).mul(m.full).mul(0.5).toVar(); let d = 0, w = quality.post >= 2 ? 6 : 13; const turned = float(0).toVar();
+            for (let k = 0; k < TO_SUN; k++) { const c = inside(here.add(sun.mul(d + w * 0.5)), false, from); tau.addAssign(smoothstep(-0.9 * w, 1.3 * w, c.s).mul(c.full).mul(w * 0.85));
+                // (does it grow deeper that way or less deep? That is how far a billow is turned to the sun, and it goes over softly from its lit side to its shaded one)
+                // (Asked over the breadth of a billow: over a step or two every curl would have two sides, and look dabbed on with a brush.)
+                if (k < 2) turned.addAssign(clamp(m.s.sub(c.s).div((d + w * 0.5) * 1.3), -1, 1).mul(k ? 0.6 : 0.4)); d += w; w *= quality.post >= 2 ? 2.4 : 2.6; }
+            // (and no smoke is so thin toward the sun that it shines like a white flake among the rest)
+            tau.assign(tau.mul(thick).add(0.32)); const faced = mix(smoothstep(-0.8, 0.8, turned), 0.55, smoothstep(HIGH * 0.2, HIGH * 0.7, here.y)).toConst();
             const mu = dot(dir, uSunDir), y = here.y.toConst();
             // steam is white; ash is not, and every bounce inside it costs more light
             const ash = smoothstep(HIGH * 0.42, rim * 1.1, y).mul(0.62).mul(smoothstep(rim * 0.5, rim * 1.1, y)).max(smoothstep(0.35, 1.0, activity).mul(0.85)).toConst();
-            const pale = mix(vec3(0.86, 0.845, 0.83), vec3(0.53, 0.485, 0.45), ash).toConst();
+            const pale = mix(vec3(0.85, 0.85, 0.835), vec3(0.50, 0.482, 0.452), ash).toConst();
             const single = hg(mu, float(0.7)).mul(0.75).add(hg(mu, float(-0.2)).mul(0.35)).mul(exp(tau.negate())), more = hg(mu, float(0.35)).mul(0.5).add(0.042).mul(exp(tau.mul(-0.5))), open = mix(0.36, 1.0, smoothstep(0.46, 0.84, fold)).toConst();
-            const lit = uSunColor.mul(pale.mul(single).add(pale.mul(pale).mul(more)).add(pale.mul(pale).mul(exp(tau.mul(-0.09)).mul(0.02)))).mul(mix(0.5, 1.0, open)).mul(1.5);
+            const lit = uSunColor.mul(pale.mul(single).add(pale.mul(pale).mul(more)).add(pale.mul(pale).mul(exp(tau.mul(-0.09)).mul(0.02)))).mul(mix(0.6, 1.0, open)).mul(mix(0.62, 1.3, faced)).mul(1.75);
             // (its underside sees the ground and not the sky)
             const high = saturate(y.div(HIGH * 0.5)), under = saturate(m.d.mul(m.lean).mul(al).div(m.wide).mul(0.62).add(0.5)), sky = skyLookup(vec3(0, 1, 0)).mul(high.mul(0.25).add(0.42)).mul(mix(1.25, 0.5, under)).add(skyLookup(vec3(dir.x, 0.25, dir.z)).mul(0.2)).mul(pale).mul(open);
-            const c = atmosphere.throughAir(lit.add(sky), cameraPosition, cameraPosition.add(dir.mul(max(reach, 0.1)))), much = saturate(float(1).sub(through).div(0.97)).toConst();
+            const c = atmosphere.throughAir(lit.add(sky), cameraPosition, cameraPosition.add(dir.mul(max(reach, 0.1)))), much = saturate(float(1).sub(through).div(0.97)).mul(quality.taa ? 0.94 : 1).toConst();
             out.assign(vec4(c.mul(much), much));
         });
         // the gas in the crater, for the rays that go down into it
