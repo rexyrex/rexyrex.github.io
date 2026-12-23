@@ -381,7 +381,11 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         If(dist.greaterThan(60.0).and(veg.greaterThan(0.1)), () => {
             // (how high the shade of the trees stands here, from light.js: there is some wherever trees are, and none in a glade)
             const shaded = shadowTex ? texture(shadowTex, infoUV(xz)).level(0).a.toConst() : float(4);
-            const far = smoothstep(420.0, 1000.0, dist).toConst(), wood = max(smoothstep(0.3, 3.5, shaded), smoothstep(480.0, 900.0, dist).mul(0.85)).mul(smoothstep(0.18, 0.46, veg.add(nm.g.sub(0.5).mul(0.3)))).mul(smoothstep(60.0, 150.0, dist)).mul(float(1).sub(max(carved, stone))).mul(float(1).sub(smoothstep(0.1, 0.4, trail))).mul(float(1).sub(smoothstep(0.2, 0.5, strata))).mul(float(1).sub(max(beach, bank))).mul(float(1).sub(smoothstep(0.35, 0.7, volcanic))).toConst();
+            // (A tree by itself in a meadow has a shade too, and no wood round it. So one looks ten metres to either side of
+            // the light as well: no one crown is as wide as that.)
+            const under = (at) => smoothstep(0.3, 3.5, at), beside = (k) => { const l = Math.hypot(sunDir.x, sunDir.z) / k; return under(texture(shadowTex, infoUV(xz.add(vec2(sunDir.z / l, -sunDir.x / l)))).level(0).a); };
+            const stand = shadowTex && sunDir ? smoothstep(1.1, 2.0, under(shaded).add(beside(10)).add(beside(-10)).add(nm.g.sub(0.5).mul(0.9))) : under(shaded);
+            const far = smoothstep(420.0, 1000.0, dist).toConst(), wood = max(stand, smoothstep(480.0, 900.0, dist).mul(0.85)).mul(smoothstep(0.18, 0.46, veg.add(nm.g.sub(0.5).mul(0.3)))).mul(smoothstep(60.0, 150.0, dist)).mul(float(1).sub(max(carved, stone))).mul(float(1).sub(smoothstep(0.1, 0.4, trail))).mul(float(1).sub(smoothstep(0.2, 0.5, strata))).mul(float(1).sub(max(beach, bank))).mul(float(1).sub(smoothstep(0.35, 0.7, volcanic))).toConst();
             // The shade in that map is thin near the foot of what throws it, and beyond the reach of the shadow maps there is no
             // other: a tree standing by itself would hover. So it is made up for here.
             if (sunDir) { const foot = smoothstep(0.1, 1.2, shaded).mul(smoothstep(9.0, 3.0, shaded)).mul(smoothstep(...(quality.treeShadows ? [quality.shadowFar * 0.66, quality.shadowFar * 0.82] : [60.0, 90.0]), dist)).mul(float(1).sub(carved)).toConst(); col.mulAssign(float(1).sub(foot.mul(0.5))); }
