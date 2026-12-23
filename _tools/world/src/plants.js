@@ -45,7 +45,7 @@ async function shrink(t, tiles) {
     let { data: S, width: w, height: h } = t.image, A = new Uint8Array(w * h); for (let i = 0; i < A.length; i++) A[i] = S[i * 4 + 3];
     const span = (r, w, h) => [Math.round(r[0] * w), Math.round(r[1] * h), Math.round((r[0] + r[2]) * w), Math.round((r[1] + r[3]) * h)];
     const full = tiles.map((r) => { const [x0, y0, x1, y1] = span(r, w, h); let n = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (A[y * w + x] > 127) n++; return n / Math.max(1, (x1 - x0) * (y1 - y0)); });
-    const out = [t.image], hist = new Uint32Array(256);
+    const out = [t.image], hist = new Uint32Array(256), full0 = h / w;
     while (w > 1 || h > 1) {
         const W = Math.max(1, w >> 1), H = Math.max(1, h >> 1), D = new Uint8Array(W * H * 4), B = new Uint8Array(W * H), dx = w > 1 ? 1 : 0, dy = h > 1 ? w : 0;
         for (let y = 0; y < H; y++) {
@@ -59,7 +59,7 @@ async function shrink(t, tiles) {
         tiles.forEach((r, j) => {
             const [x0, y0, x1, y1] = span(r, W, H), n = (x1 - x0) * (y1 - y0); if (n < 24) return;          // (too small to have an outline)
             hist.fill(0); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) hist[B[y * W + x]]++;
-            let c = 0, v = 255; const want = full[j] * n * (r[3] > r[2] * 2 ? 1.35 : 1); while (v > 24 && c + hist[v] < want) c += hist[v--];
+            let c = 0, v = 255; const want = full[j] * n * (r[3] * full0 > r[2] * 2 ? 1.35 : 1); while (v > 24 && c + hist[v] < want) c += hist[v--];
             const k = Math.min(5, 128 / v); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) D[(y * W + x) * 4 + 3] = Math.min(255, B[y * W + x] * k);
         });
         out.push({ data: D, width: W, height: H }); S = D; A = B; w = W; h = H;
@@ -82,7 +82,8 @@ const axes = (t, b, n) => {
 };
 const attr = (g, name, a, n, normalized) => g.setAttribute(name, new THREE.BufferAttribute(a, n, normalized));
 
-function shapes(raw) {
+// thin: of how many sprays one is kept in a tree's middle weight
+function shapes(raw, thin) {
     const u32 = new Uint32Array(raw, 0, 2); if (u32[0] !== 0x504c4e54) throw new Error('not plants');
     const head = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 8, u32[1]))), at = 8 + u32[1];
     const get = (T, o, n) => new T(raw, at + o, n);
@@ -92,17 +93,19 @@ function shapes(raw) {
         for (let r = 0; r <= rows; r++) for (let k = 0; k < 3; k++) { const t = norm(sub(P(r, Math.min(2, k + 1)), P(r, Math.max(0, k - 1)))), up = sub(P(Math.min(rows, r + 1), k), P(Math.max(0, r - 1), k)), nn = norm(cross(t, up)); q.push(axes(t, cross(nn, t), nn)); }
         const top = c.p[(n - 1) * 3 + 1] || 1; return { n, rows, p: c.p, uv: c.uv, q, top };
     }));
+    // (and once more as nothing but its four corners)
+    for (const s of cards) { const c = s[1], pick = (a, w) => [0, 2, 3, 5].flatMap((k) => a.slice(k * w, k * w + w)); s.push({ n: 4, rows: 0, p: pick(c.p, 3), uv: pick(c.uv, 2), q: pick(c.q, 1), top: c.top }); }
     const plants = {};
     for (const [name, H] of Object.entries(head.plants)) {
-        const lods = H.lods.map((L) => {
+        const weight = (L, every = 1) => {
             const out = { leaf: null, wood: null, tris: 0 }, x = H.x / 32767, C = H.c, E = H.e;
-            const nC = L.cards ? L.cards.n : 0, vC = L.cards ? (L.cards.rows + 1) * 3 : 0, nL = L.leaf ? L.leaf.v : 0, V = nC * vC + nL, I = nC * (L.cards ? L.cards.rows * 12 : 0) + (L.leaf ? L.leaf.n : 0);
+            const flat = L.cards && !L.cards.rows, nC = L.cards ? Math.floor(L.cards.n / every) : 0, vC = flat ? 4 : L.cards ? (L.cards.rows + 1) * 3 : 0, nL = L.leaf ? L.leaf.v : 0, V = nC * vC + nL, I = nC * (flat ? 6 : L.cards ? L.cards.rows * 12 : 0) + (L.leaf ? L.leaf.n : 0);
             if (V) {
                 const p = new Float32Array(V * 3), f = new Int8Array(V * 4), uv = new Uint16Array(V * 2), a = new Uint8Array(V * 4), cr = new Int8Array(V * 4), ix = V > 65535 ? new Uint32Array(I) : new Uint16Array(I); let v = 0, i = 0;
                 if (nC) {
-                    const c = L.cards, cp = get(Int16Array, c.p, nC * 3), cq = get(Int8Array, c.q, nC * 4), cs = get(Uint16Array, c.s, nC), ck = get(Uint8Array, c.k, nC), ca = get(Uint8Array, c.a, nC * 2);
-                    for (let j = 0; j < nC; j++) {
-                        const K = cards[ck[j]][c.rows === 2 ? 0 : 1], s = cs[j] / 65535 * c.sm, q = [cq[j * 4] / 127, cq[j * 4 + 1] / 127, cq[j * 4 + 2] / 127, cq[j * 4 + 3] / 127], ql = Math.hypot(...q) || 1; for (let k = 0; k < 4; k++) q[k] /= ql;
+                    const c = L.cards, cp = get(Int16Array, c.p, c.n * 3), cq = get(Int8Array, c.q, c.n * 4), cs = get(Uint16Array, c.s, c.n), ck = get(Uint8Array, c.k, c.n), ca = get(Uint8Array, c.a, c.n * 2), wide = every > 1 ? every ** 0.42 : 1;
+                    for (let j = 0, end = nC * every; j < end; j += every) {
+                        const K = cards[ck[j]][2 - c.rows], s = cs[j] / 65535 * c.sm * wide, q = [cq[j * 4] / 127, cq[j * 4 + 1] / 127, cq[j * 4 + 2] / 127, cq[j * 4 + 3] / 127], ql = Math.hypot(...q) || 1; for (let k = 0; k < 4; k++) q[k] /= ql;
                         const v0 = v, ph = (j * 97) % 256;
                         for (let k = 0; k < K.n; k++, v++) {
                             const lx = K.p[k * 3] * s, ly = K.p[k * 3 + 1] * s, lz = K.p[k * 3 + 2] * s, tx = 2 * (q[1] * lz - q[2] * ly), ty = 2 * (q[2] * lx - q[0] * lz), tz = 2 * (q[0] * ly - q[1] * lx);
@@ -111,6 +114,7 @@ function shapes(raw) {
                             uv[v * 2] = K.uv[k * 2] * 65535; uv[v * 2 + 1] = K.uv[k * 2 + 1] * 65535;
                             a[v * 4] = ca[j * 2]; a[v * 4 + 1] = ca[j * 2 + 1]; a[v * 4 + 2] = Math.max(0, Math.min(1, K.p[k * 3 + 1] / K.top)) * 255; a[v * 4 + 3] = ph;
                         }
+                        if (flat) { for (const e of [0, 1, 2, 1, 3, 2]) ix[i++] = v0 + e; }
                         for (let r = 0; r < c.rows; r++) for (let k = 0; k < 2; k++) { const e = v0 + r * 3 + k; ix[i++] = e; ix[i++] = e + 1; ix[i++] = e + 3; ix[i++] = e + 1; ix[i++] = e + 4; ix[i++] = e + 3; }
                     }
                 }
@@ -134,8 +138,11 @@ function shapes(raw) {
                 const g = new THREE.BufferGeometry(); attr(g, 'position', p, 3); attr(g, 'frame', f, 4, true); attr(g, 'uv', uv, 2); attr(g, 'aux', a, 4, true); g.setIndex(new THREE.BufferAttribute(get(Uint16Array, c.i, c.n).slice(), 1)); out.wood = g; out.tris += c.n / 3;
             }
             return out;
-        });
-        plants[name] = { name, h: H.h, r: H.r, lods };
+        };
+        // A tree from fifty metres off has every spray it has close by, each on two triangles instead of eight. Fewer and
+        // larger ones cost as much, and are sheets of cloth on a pole: those are only good enough to throw a shadow.
+        const L0 = H.lods[0], mid = L0.cards && H.h > 7 ? weight({ cards: { ...L0.cards, rows: 0 }, wood: H.lods[1].wood }, thin) : null;
+        plants[name] = { name, h: H.h, r: H.r, lods: H.lods.map((L) => weight(L)), mid };
     }
     return { plants, tiles: head.tiles };
 }
@@ -147,6 +154,6 @@ export async function loadPlants({ base = '/assets/island/plants/', size = 1, an
     const again = (get) => get().catch(() => new Promise((r) => { setTimeout(r, 400); }).then(get));
     const file = () => fetch(`${base}plants.bin?v=${VERSION}`).then((r) => { if (!r.ok) throw new Error('no plants'); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); });
     const [raw, tex] = await late(Promise.all([again(file), again(() => textures(base, size < 1 ? '-s' : '', aniso))]), 25000);
-    const { plants, tiles } = shapes(raw); await shrink(tex.leaves, tiles);
+    const { plants, tiles } = shapes(raw, size < 1 ? 2 : 1); await shrink(tex.leaves, tiles);
     return { tex, plants };
 }
