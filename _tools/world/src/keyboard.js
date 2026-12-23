@@ -3,7 +3,7 @@
 // throws one wall's shadow on the other, and years of dirt lie at the bottom. A key that is struck lights up from there.
 import * as THREE from 'three/webgpu';
 import {
-    Fn, attribute, uniformArray, texture, vec2, vec3, vec4, float, mix, max, min, abs, normalize, dot, exp, length, saturate, normalGeometry, positionWorld, cameraPosition, varying, int, instanceIndex, positionGeometry, step,
+    Fn, attribute, uniformArray, texture, vec2, vec3, vec4, float, mix, max, min, normalize, dot, exp, length, saturate, normalGeometry, positionWorld, cameraPosition, varying, int, step,
 } from 'three/tsl';
 import { smoothstep } from './tsl.js';
 import { mulberry32, lerp } from './noise.js';
@@ -138,12 +138,13 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
     const nCut = normalize(n0.add(T.mul(lean.x).add(B.mul(lean.y)).mul(1.0)));
     m.normalNode = toView(bent(nCut, look.bend, mix(0.9, 0.35, inCut)));
     m.receivedShadowNode = Fn(([sh]) => sh.mul(cut.w));
-    // the light: it lies along the bottom of the cut, washes up its walls, and a little of it over the lip
-    // It is a light and not a paint: all but white in the narrow line it comes from, deep green a finger's breadth up
-    // the wall, and what reaches the top of the stone falls off with the distance and takes on the stone's own grain
-    const G = vec3(0.16, 0.86, 0.1), out = max(inside(kp.xz).negate(), 0), rawTone = pattern(rockA.rgb, ROCK).mul(0.3).add(0.06);
-    const line = smoothstep(0.03, 0.066, dep), breath = lit.mul(lit.mul(0.35).add(0.65));
-    m.emissiveNode = mix(vec3(0.2, 0.95, 0.12), vec3(0.75, 1.0, 0.55), line.mul(line)).mul(line.pow(3).mul(15.0)).add(G.mul(rawTone).mul(smoothstep(0.0, 0.05, dep).mul(13.0).add(6.0)).mul(inCut)).add(G.mul(look.rgb).mul(exp(out.mul(-17.0)).mul(5.0).add(exp(out.mul(-4.5)).mul(0.7))).mul(top).mul(inCut.oneMinus())).mul(breath);
+    // The light: it lies along the bottom of the cut, and stays in it. All but white in the narrow line it comes from, deep green up
+    // the wall, and dark again under the lip, so that the letter keeps its outline however bright it is; out on the top of the stone
+    // there is a finger's breadth of it and no more, for by day a lamp that size lights nothing that the sun lights.
+    // It goes out from bright to dark quickly: halfway between the two the letter would be just as light as the stone, and gone
+    const G = vec3(0.1, 0.9, 0.06), out = max(inside(kp.xz).negate(), 0), rawTone = pattern(rockA.rgb, ROCK).mul(0.3).add(0.06);
+    const line = smoothstep(0.03, 0.066, dep), breath = smoothstep(0.2, 0.62, lit).mul(lit.mul(0.5).add(0.5)).add(lit.mul(0.05));
+    m.emissiveNode = mix(vec3(0.1, 0.95, 0.06), vec3(0.7, 1.0, 0.5), line.mul(line)).mul(line.pow(3).mul(13.0)).add(G.mul(rawTone).mul(smoothstep(0.012, 0.055, dep).mul(12.0).add(0.6)).mul(inCut)).add(G.mul(look.rgb).mul(exp(out.mul(-42.0)).mul(1.6)).mul(top).mul(inCut.oneMinus())).mul(breath);
     // (the board is the size of a house: it is still a board from over the woods, and does not go before the clearing is small)
     thins(m, GONE * 0.88, GONE);
     const mesh = new THREE.Mesh(stones.geometry(), m); mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'keys'; mesh.userData.footprint = false; group.add(mesh);
@@ -168,21 +169,6 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
         const mesh = new THREE.Mesh(g, sm); mesh.name = 'shades'; mesh.userData.footprint = false; group.add(mesh); return mesh;
     })();
 
-    // What a lit letter throws on the grass round its stone and on the stones next to it. It is laid over them as a level
-    // pool at the height of the key's top, and brightens whatever is seen through it by so much of its own colour, so that
-    // each blade of grass and each stone takes the light as it takes the day's
-    let spill = null; const POOL = 4, pool = Array.from({ length: POOL }, () => new THREE.Vector4()), uPool = uniformArray(pool, 'vec4');
-    if (fine) {
-        const g = new THREE.InstancedBufferGeometry(), sq = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2); g.index = sq.index; g.setAttribute('position', sq.attributes.position); g.instanceCount = POOL; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(s.x, ground(s.x, s.z), s.z), 14);
-        const pm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), lamp = uPool.element(int(instanceIndex)), r = length(varying(positionGeometry.xz)), far = varying(lamp.w);
-        pm.blending = THREE.CustomBlending; pm.blendSrc = THREE.DstColorFactor; pm.blendDst = THREE.OneFactor; pm.blendSrcAlpha = THREE.ZeroFactor; pm.blendDstAlpha = THREE.OneFactor; pm.fog = false;
-        pm.positionNode = lamp.xyz.add(vec3(positionGeometry.x, 0, positionGeometry.z).mul(2.7).mul(step(0.02, lamp.w)));
-        // (its own stone has its share already: see above)
-        const fall = r.mul(r).mul(6).add(1).reciprocal().mul(smoothstep(1.0, 0.4, r)).mul(smoothstep(0.2, 0.36, r).mul(0.9).add(0.1));
-        pm.colorNode = vec3(0.1, 1.0, 0.13).mul(fall).mul(far.mul(far.mul(0.35).add(0.65))).mul(2.6); pm.opacityNode = float(1);
-        spill = new THREE.Mesh(g, pm); spill.renderOrder = 1; spill.name = 'spill'; spill.userData.footprint = false; group.add(spill);
-    }
-
     // types a line by itself; real key presses light their stone too. Which stone glows when is worked out from
     // the island's clock alone, so a still taken at a given moment finds the same letters lit
     const LINE = 'REXYREX TYPES IN KOREAN AND ENGLISH ', order = Array.from(LINE, (ch) => keys.findIndex((k) => k.ch === ch)), BEAT = 0.27;
@@ -190,13 +176,11 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
     const top0 = ground(s.x, s.z);
     let now = 0;
     const update = (t, dt, camera) => {
-        // (the keys have thinned away by then: past that nothing of them is worth drawing; the light on the grass and the soil at their feet are too fine to see long before)
+        // (the keys have thinned away by then: past that nothing of them is worth drawing; the soil at their feet is too fine to see long before)
         const away = camera ? Math.hypot(camera.position.x - s.x, camera.position.y - top0, camera.position.z - s.z) : 0;
-        group.visible = away < GONE + 13; mesh.castShadow = away < quality.shadowFar + 30; feet.visible = away < SWAP; shades.visible = away > SWAP - 14; if (spill) spill.visible = away < 110;
+        group.visible = away < GONE + 13; mesh.castShadow = away < quality.shadowFar + 30; feet.visible = away < SWAP; shades.visible = away > SWAP - 14;
         now = t; for (let i = 0; i < 27; i++) { const k = (t - keys[i].at) * 2.66; glow[i] = k < 0 ? 0 : 1.4 * Math.exp(-k); }
         for (let j = Math.floor(t / BEAT) + 1, n = 0; n < 12; j--, n++) { const d = t - beat(j); if (d < 0) continue; const i = order[((j % order.length) + order.length) % order.length]; if (i >= 0) glow[i] = Math.max(glow[i], Math.min(1, d / 0.03) * Math.exp(-d * 2.66)); }
-        // (the four brightest have a pool each)
-        for (let n = 0, under = 1e9; n < POOL; n++) { let b = -1; for (let i = 0; i < 26; i++) if (glow[i] < under && (b < 0 || glow[i] > glow[b])) b = i; if (b < 0) { pool[n].w = 0; continue; } under = glow[b]; pool[n].set(keys[b].x, keys[b].top + 0.04, keys[b].z, glow[b]); }
     };
     return { group, keys, stands, update, press(ch) { const k = keys.find((v) => v.ch === String(ch).toUpperCase()); if (k) k.at = now; return !!k; } };
 }
