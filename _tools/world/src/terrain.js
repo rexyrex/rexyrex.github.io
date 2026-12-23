@@ -129,7 +129,7 @@ export function createTerrain({ island, places, rockTex, groundTex, noiseTex, at
     const mat = new THREE.MeshStandardNodeMaterial();
     mat.positionNode = positionNode;
     const uLava = uniform(new THREE.Vector2(-1e4, 0));       // the lake in the crater: its level, and how fiercely it burns
-    const dress = (m, extra) => (ground ? scannedSurface : paintedSurface)({ mat: m, ground, rockTex, groundTex, noiseTex, infoA, infoB, infoUV, quality, footprints, uLava, ...extra });
+    const dress = (m, extra) => (ground ? scannedSurface : paintedSurface)({ mat: m, ground, rockTex, groundTex, noiseTex, infoA, infoB, infoUV, quality, footprints, uLava, sunDir, ...extra });
     dress(mat);
 
     // ---- rings

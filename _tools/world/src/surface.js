@@ -12,11 +12,14 @@ import {
 } from 'three/tsl';
 import { smoothstep } from './tsl.js';
 import { VOLCANO } from './island.js';
-import { LAYER, patch, readLayer, grainAt } from './ground.js';
+import { LAYER, patch, turn, readLayer, grainAt } from './ground.js';
+import { createTracks } from './tracks.js';
 import { SEDIMENT, LAVA, BEND, BEDS } from './beds.js';
 
 // how many metres one square of each material covers
-const TILE = [2.1, 3.1, 2.7, 2.9, 3.0, 2.8, 1.9];
+const TILE = [2.1, 3.1, 2.7, 2.9, 3.0, 2.8, 1.25];
+// and how many metres lie between its lowest and its highest point
+const DEEP = [0.035, 0.03, 0.04, 0.05, 0.022, 0.024, 0.035];
 // average reflectance of the rock layers, as written in assets/ground.py
 const MEAN = { rock: [0.195, 0.168, 0.140], strata: [0.290, 0.205, 0.132], basalt: [0.078, 0.071, 0.067] };
 
@@ -28,8 +31,10 @@ const bedArray = (list) => ({
 
 // `cliff`: null for the terrain, which finds its lie in the island's maps; for a carved cliff
 // { normal, out, cavity }: the stone's own normal, the way the whole face looks out (x, z), and how open the spot is
-export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, quality, footprints, uLava, cliff = null }) {
-    const FULL = quality.post >= 2, BIAS = quality.taa ? 0.62 : 1;
+export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, quality, footprints, uLava, sunDir = null, cliff = null }) {
+    const FULL = quality.post >= 2, BIAS = quality.taa ? 0.62 : 1, tracks = cliff ? null : createTracks();
+    // close by, the loose ground has depth: what lies lower is seen past what stands higher, and stones throw shade
+    const RELIEF = quality.post >= 2 && !!sunDir, deep = uniformArray(DEEP);
     const sed = bedArray(SEDIMENT), lav = bedArray(LAVA);
     const bedOf = (beds, y) => {
         const i = int(0).toVar();
@@ -68,7 +73,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         const cover = smoothstep(0.06, 0.3, veg.add(nm.g.sub(0.5).mul(0.3)).add(ns.r.sub(0.5).mul(0.26))).mul(float(1).sub(volcanic.mul(0.8))).mul(float(1).sub(strata.mul(0.85)));
         const beach = float(1).sub(smoothstep(2.6, 5.0, h.add(nb.r.sub(0.5).mul(2.2)).add(ns.r.sub(0.5).mul(0.9)))).mul(float(1).sub(strata.mul(0.6))).mul(coast).toConst();
         const bank = wet.mul(smoothstep(2.5, 0.5, h.add(nm.r.sub(0.5).mul(1.6)))).mul(float(1).sub(coast)).toConst();
-        const dry = max(max(strata, smoothstep(0.25, 0.6, volcanic)), trail.mul(0.9)).toConst();
+        const dry = max(strata, smoothstep(0.25, 0.6, volcanic)).toConst();
         const stony = max(dry, max(smoothstep(0.58, 0.86, nm.b.mul(0.8).add(ns.a.mul(0.2)).add(ns.r.sub(0.5).mul(0.24))).mul(0.62), smoothstep(0.07, 0.2, slope).mul(smoothstep(0.35, 0.6, ns.r)))).toConst();
         const w = [];
         for (let i = 0; i < 7; i++) w.push(float(0).toVar());
@@ -77,13 +82,15 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         over(cover, LAYER.grass);
         over(stony, LAYER.gravel);
         over(forest.mul(float(1).sub(trail)).mul(0.96), LAYER.litter);
+        // (a trail is trodden down to bare earth, fine as flour, with what stones there were pushed to its sides)
+        over(smoothstep(0.25, 0.75, trail.add(ns.g.sub(0.5).mul(0.4))).mul(float(1).sub(strata)).mul(0.92), LAYER.mud);
         over(bank.mul(0.95), LAYER.mud);
         over(bank.mul(smoothstep(0.42, 0.62, nm.a.mul(0.5).add(ns.r.mul(0.5)))).mul(smoothstep(1.3, 0.3, h)), LAYER.pebbles);
         over(beach, LAYER.sand);
         // (what the swell sorts out of a beach lies in long patches near the water)
-        over(beach.mul(smoothstep(0.6, 0.72, nm.r.mul(0.6).add(ns.a.mul(0.4)))).mul(smoothstep(2.6, 1.2, h)).mul(0.9), LAYER.pebbles);
+        over(beach.mul(smoothstep(0.6, 0.72, nm.r.mul(0.6).add(ns.a.mul(0.4)))).mul(smoothstep(2.6, 1.2, h)).mul(0.62), LAYER.pebbles);
         // sand lies on the floor of the gorge, and drifts over the mesas
-        over(strata.mul(smoothstep(0.5, 0.66, nm.g.mul(0.5).add(nb.a.mul(0.25)).add(smoothstep(8.0, 4.0, h).mul(0.3)))).mul(0.85), LAYER.sand);
+        over(strata.mul(smoothstep(0.44, 0.74, nm.g.mul(0.5).add(nb.a.mul(0.25)).add(smoothstep(8.0, 4.0, h).mul(0.3)).add(ns.g.sub(0.5).mul(0.12)))).mul(0.8), LAYER.sand);
         // a tread on a cliff that is neither bare sediment nor lava grows green
         if (cliff) over(smoothstep(0.35, 0.18, slope).mul(float(1).sub(strata)).mul(float(1).sub(volcanic)).mul(smoothstep(7.0, 14.0, h)).mul(smoothstep(0.3, 0.5, ns.r)), LAYER.grass);
 
@@ -97,15 +104,20 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         // Further off the same ground is read at four times the size, and further still at sixteen: its stones are
         // smaller than a pixel by then, and what is wanted is that it goes on having patches.
         const zoom = floor(clamp(log2(dist.div(42.0)).mul(0.5), 0.0, 2.0).add(grainAt(1))).toConst(), grow = pow(4.0, zoom).toConst();
+        const close = smoothstep(17.0, 9.0, dist).mul(float(1).sub(min(zoom, 1.0))).toConst();
         const lay = (layer, tile, k) => {
-            const size = tile.mul(grow).toConst(), p = patch(xz.div(size).add(zoom.mul(0.37)), grainAt(k), 1.0).toConst(), dx = Dx.xz.div(size).toConst(), dy = Dy.xz.div(size).toConst();
+            const size = tile.mul(grow).toConst(), p = patch(xz.div(size).add(zoom.mul(0.37)), grainAt(k), 1.0).toVar(), dx = Dx.xz.div(size).toConst(), dy = Dy.xz.div(size).toConst();
+            if (RELIEF) If(close.greaterThan(0.01), () => {
+                const v = cameraPosition.sub(P).toConst(), low = float(0.62).sub(readLayer(ground.color, layer, p, dx, dy).a);
+                p.xy.subAssign(turn(v.xz.div(max(v.y, dist.mul(0.3))).mul(low).mul(deep.element(layer)).mul(close).div(size), p));
+            });
             const c = readLayer(ground.color, layer, p, dx, dy).toConst(), d = readLayer(ground.data, layer, p, dx, dy).toConst();
             const t = d.xy.mul(2).sub(1).toConst(), k2 = float(1).div(sqrt(max(float(0.1), float(1).sub(dot(t, t))))).toConst();
             // (the picture's up is north, and it has been turned: turned back, its slope is a slope of the island)
             const e = vec2(t.x, t.y.negate()).toConst();
-            return { c, r: d.z, ao: d.w, s: vec2(e.x.mul(p.z).add(e.y.mul(p.w)), e.y.mul(p.z).sub(e.x.mul(p.w))).mul(k2) };
+            return { p, size, c, r: d.z, ao: d.w, s: vec2(e.x.mul(p.z).add(e.y.mul(p.w)), e.y.mul(p.z).sub(e.x.mul(p.w))).mul(k2) };
         };
-        const a1 = lay(l1, t1, 2);
+        const a1 = lay(l1, t1, 2), sP = a1.p.toVar(), sL = l1.toVar(), sSize = a1.size.toVar();
         const col = a1.c.rgb.toVar(), hgt = a1.c.a.toVar(), rough = a1.r.toVar(), ao = a1.ao.toVar(), s = a1.s.toVar(), second = float(0).toVar();
         If(w2.greaterThan(0.03), () => {
             // where two meet, whichever stands higher shows: stones stick out of soil, sand fills the gaps between them
@@ -113,13 +125,40 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
             const e1 = a1.c.a.mul(0.9).add(w1.mul(2.0)), e2 = a2.c.a.mul(0.9).add(w2.mul(2.0));
             second.assign(smoothstep(-0.16, 0.16, e2.sub(e1)));
             col.assign(mix(col, a2.c.rgb, second)); hgt.assign(mix(hgt, a2.c.a, second)); rough.assign(mix(rough, a2.r, second)); ao.assign(mix(ao, a2.ao, second)); s.assign(mix(s, a2.s, second));
+            If(second.greaterThan(0.5), () => { sP.assign(a2.p); sL.assign(l2); sSize.assign(a2.size); });
+        });
+        // the shade a stone or a leaf throws on what lies beside it: three steps toward the sun over the same square
+        const shade0 = float(1).toVar();
+        if (RELIEF) If(close.greaterThan(0.01), () => {
+            const flat = Math.hypot(sunDir.x, sunDir.z), D = deep.element(sL).toConst(), reach = D.mul(0.8 * flat / sunDir.y).toConst(), top = float(-1).toVar();
+            const way = turn(vec2(sunDir.x / flat, sunDir.z / flat).mul(reach).div(sSize), sP).toConst();
+            const here = texture(ground.color, sP.xy).depth(sL).level(0).a.toConst();
+            for (const k of [0.16, 0.45, 1.0]) top.assign(max(top, texture(ground.color, sP.xy.add(way.mul(k))).depth(sL).level(0).a.sub(here).sub(0.8 * k)));
+            shade0.assign(float(1).sub(smoothstep(0.0, 0.13, top).mul(close).mul(0.85)));
+        });
+
+        // The sea leaves the flat of a beach in ripples a hand apart, along the shore, and the wind the drier part.
+        If(w[LAYER.sand].mul(coast).greaterThan(0.2).and(dist.lessThan(34.0)), () => {
+            const off = normalize(xz).toConst(), warp = nm.r.mul(46.0).add(ns.r.mul(13.0)).add(ns.b.mul(5.0));
+            const where = w[LAYER.sand].mul(coast).mul(smoothstep(34.0, 14.0, dist)).mul(smoothstep(0.38, 0.6, nm.g.mul(0.6).add(ns.a.mul(0.4)))).mul(smoothstep(0.35, 0.8, h)).toConst();
+            const ph = dot(xz, off).mul(46.0).add(warp).toConst(), rip = cos(ph).add(cos(ph.mul(2.0).add(0.8)).mul(0.35)).toConst();
+            s.addAssign(off.mul(rip).mul(where).mul(0.2)); col.mulAssign(sin(ph).mul(where).mul(0.07).add(1.0));
+        });
+        // what has walked along the trail
+        const print = float(0).toVar();
+        if (tracks) If(trail.greaterThan(0.03).and(dist.lessThan(150.0)), () => {
+            const t = tracks(xz, Dx.xz, Dy.xz).toConst(), k = smoothstep(0.1, 0.6, trail).mul(smoothstep(150.0, 90.0, dist)).toConst();
+            s.assign(s.mul(k.mul(-0.35).add(1.0)).add(t.xy.mul(k).mul(1.15))); print.assign(t.z.mul(k));
+            col.mulAssign(float(1).sub(print.mul(0.42))); rough.assign(mix(rough, 0.62, print.mul(0.6))); ao.mulAssign(float(1).sub(print.mul(0.35)));
         });
 
         // the same gravel is ochre in the gorge and black on the volcano
         const ashen = smoothstep(0.25, 0.65, volcanic).mul(float(1).sub(cover)).toConst();
-        const tint = mix(vec3(1.0), vec3(1.5, 1.22, 0.92), strata).toVar();
+        const tint = mix(vec3(1.0), mix(vec3(1.26, 1.0, 0.74), vec3(0.98, 0.82, 0.62), w[LAYER.sand]), strata).toVar();
+        // (the pebbles come from a river of dark slate; on a beach they are paler and warmer)
+        tint.mulAssign(mix(vec3(1.0), vec3(1.5, 1.32, 1.08), w[LAYER.pebbles].mul(coast)));
         tint.assign(mix(tint, mix(vec3(0.46, 0.42, 0.41), vec3(0.78, 0.5, 0.38), smoothstep(150.0, 60.0, vDist).mul(smoothstep(0.35, 0.7, nm.r))), ashen));
-        tint.assign(mix(tint, vec3(1.22, 1.08, 0.9), trail.mul(float(1).sub(strata))));
+        tint.assign(mix(tint, vec3(0.92, 0.74, 0.54), trail.mul(float(1).sub(strata))));
         // drier and damper, greener and browner, in patches wide enough to see from the air
         tint.mulAssign(mix(0.78, 1.2, nb.r.mul(0.55).add(nm.g.mul(0.45))));
         tint.mulAssign(mix(vec3(1.06, 1.0, 0.9), vec3(0.94, 1.02, 0.96), nm.r));
@@ -222,7 +261,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
         }
         const cav = mix(0.72, 1.06, smoothstep(0.08, 0.6, hgt));
         col.mulAssign(cav);
-        return mat4(vec4(col, rough), vec4(n, ao.mul(A.a)), vec4(hot, hgt, stone, 0), vec4(0));
+        return mat4(vec4(col, rough), vec4(n, ao.mul(A.a)), vec4(hot, hgt, stone, mix(shade0, 1.0, stone)), vec4(0));
     })().toVar('gSurface');
     const c0 = core.element(0), c1 = core.element(1), c2 = core.element(2);
 
@@ -231,6 +270,7 @@ export function scannedSurface({ mat, ground, noiseTex, infoA, infoB, infoUV, qu
     mat.metalnessNode = float(0);
     mat.normalNode = c1.xyz.transformDirection(cameraViewMatrix);
     mat.aoNode = c1.w;
+    if (RELIEF) mat.receivedShadowNode = Fn(([lit]) => lit.mul(c2.w));
     mat.envMapIntensity = 1;
     // A lake of lava lights the wall it stands against, and where the two touch the stone itself is hot, in its
     // cracks first (uLava.x: the lake's level, .y: how fiercely it burns; set by whoever owns the lake).

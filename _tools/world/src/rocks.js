@@ -108,7 +108,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         const h = island.heightAt(x, z);
         if (h < -2.5 || !free(x, z, s)) return false;
         const strata = island.strataAt(x, z), vol = island.volcanicAt(x, z), veg = island.vegAt(x, z), coast = coastAt(x, z);
-        if (s > 0.3 && island.trailAt(x, z) > 0.25) return false;
+        if (island.slopeAt(x, z) > 0.4 || (s > 0.3 && island.trailAt(x, z) > 0.25)) return false;
         const shape = set[Math.floor(rnd() * set.length)], b = scans.box[shape];
         // leaned with the ground, then a little off it
         const e = Math.max(0.4, s * 0.7), hx = island.heightAt(x + e, z) - island.heightAt(x - e, z), hz = island.heightAt(x, z + e) - island.heightAt(x, z - e);
@@ -123,7 +123,7 @@ export function createRocks({ island, places, quality, terrain, noiseTex, scans,
         const v = rnd(), w = rnd(), bright = lerp(0.72, 1.25, rnd());
         let c = [lerp(0.15, 0.2, v), lerp(0.14, 0.172, v), lerp(0.122, 0.138, v)];
         if (coast && h < 7) c = v < 0.3 ? [0.1, 0.098, 0.096] : v < 0.75 ? [0.2, 0.18, 0.152] : [0.27, 0.225, 0.175];
-        if (strata > 0.2) c = v < 0.55 ? [0.33, 0.25, 0.165] : v < 0.85 ? [0.27, 0.175, 0.11] : [0.3, 0.25, 0.19];
+        if (strata > 0.2) c = v < 0.55 ? [0.3, 0.2, 0.112] : v < 0.85 ? [0.23, 0.132, 0.072] : [0.27, 0.205, 0.135];
         if (vol > 0.42) c = v < 0.72 ? [0.062, 0.057, 0.055] : v < 0.9 ? [0.1, 0.09, 0.083] : [0.12, 0.062, 0.043];
         const dry = cl(Math.max(strata, coast && h < 7 ? 0.8 : 0, 0), 0, 1);
         const moss = cl((veg * 1.3 + island.wetAt(x, z) * 0.35 - 0.12) * (1 - strata) * (1 - vol) * (coast && h < 6 ? 0 : 1) * lerp(0.35, 1.25, w), 0, 1);
