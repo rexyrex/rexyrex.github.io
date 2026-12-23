@@ -274,8 +274,9 @@ export function createClouds({ sunDir, field, noiseTex, quality, skyLookup, uSun
                     if (k === 0) { under.assign(smoothstep(130.0, 10.0, mix(b.up, q.y, 0.45)).mul(smoothstep(0.24, 0.75, b.size).mul(0.6).add(0.4))); frail.assign(b.worn); bulge.assign(smoothstep(0.54, 0.84, mix(b.knob, what.z, 0.25))); }
                     tau.addAssign(thick(fine && k < 2 ? b.s.add(curls(grit(q, drift, churn)).mul(what.w)) : b.s, q.y, b.worn, w).mul(w)); d += w; w *= 2.05;
                 }
-                // (that shade has a soft edge: it falls through ragged tops, and the light bends round them inside the cloud)
-                tau.addAssign(smoothstep(-90.0, 260.0, what.y.sub(at.y)).pow(1.6).mul(230));
+                // (that shade has a soft edge: it falls through ragged tops, and the light bends round them inside the cloud. Nor is it black: white walls stand
+                // round it, and by their light it is a paler place in the cloud and not a hole.)
+                tau.addAssign(smoothstep(-90.0, 260.0, what.y.sub(at.y)).pow(1.6).mul(120));
                 // (With the sun behind the cloud the grey of the base passes into the glow over it, sooner toward the rim.)
                 tau.addAssign(under.mul(150).mul(mix(1.0, smoothstep(-60.0, 260.0, what.x).mul(0.75).add(0.25), smoothstep(0.1, 0.75, mu))));
                 // (Its bright rim is a few metres of thin cloud. Miles off that is far less than a pixel, and must not be drawn a pixel wide:
