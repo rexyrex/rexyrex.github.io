@@ -499,12 +499,12 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             }
             chassis.tube([[-0.68, y0 - 0.03, 0.12], [-0.79, y0 - 0.05, 0.13], [-0.92, y0 - 0.045, 0.1], [-1.03, y0 - 0.03, 0.06]], 0.017, 8, lin('#c8540f'), [0.55, 0, 0]);
             chassis.tube([[-0.68, y0 - 0.03, 0.05], [-0.8, y0 - 0.05, 0.06], [-0.93, y0 - 0.045, 0.03], [-1.03, y0 - 0.03, 0.0]], 0.017, 8, lin('#c8540f'), [0.55, 0, 0]);
-            const fins = []; for (let i = 0; i <= (Q >= 2 ? 22 : 10); i++) { const t = i / (Q >= 2 ? 22 : 10), e = Math.min(t, 1 - t); fins.push(new THREE.Vector2((e < 0.06 ? 0.06 + e : 0.125) + (e > 0.06 && i % 2 ? 0.014 : 0), t * 0.56 - 0.28)); }
+            const fins = []; for (let i = 0; i <= (Q >= 2 ? 16 : 10); i++) { const t = i / (Q >= 2 ? 16 : 10), e = Math.min(t, 1 - t); fins.push(new THREE.Vector2((e < 0.06 ? 0.06 + e : 0.125) + (e > 0.06 && i % 2 ? 0.014 : 0), t * 0.56 - 0.28)); }
             chassis.put(new THREE.LatheGeometry(fins, Q >= 2 ? 20 : 12), at(-1.2, 0.205, 0, Math.PI / 2), CAST, MB);
             // (the radiators in the nose breathe out here)
             for (const sd of [1, -1]) for (let i = 0; i < 5; i++) chassis.put(RB(0.012, 0.03, 0.3, 0.005, 1), at(1.12 + i * 0.055, y0 - 0.004, sd * 0.2, 0, 0, -0.6), ARM, FR);
             const collar = [[0.098, 0.03], [0.1, -0.02], [0.106, -0.028], [0.13, -0.022], [0.137, -0.012], [0.139, 0.01]].map(([q, y]) => new THREE.Vector2(q, y));
-            for (const sx of [1, -1]) for (const sz of [1, -1]) chassis.put(new THREE.LatheGeometry(collar, Q >= 2 ? 26 : 16), at(0.03 + sx * 0.56, y0, sz * 0.575), CAST, [0.4, 0.8, 0]);
+            for (const sx of [1, -1]) for (const sz of [1, -1]) chassis.put(new THREE.LatheGeometry(collar, Q >= 2 ? 22 : 16), at(0.03 + sx * 0.56, y0, sz * 0.575), CAST, [0.4, 0.8, 0]);
         }
         // the cockpit's edge rolled over, and the tub inside it
         const pitTo = (k, drop, level) => (x, y, z, o) => set3(o, CX + (x - CX) * k, level === undefined ? y - drop : level, z * k);
@@ -540,7 +540,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             const z = -0.37, WHITE = lin('#f6f6f6'), GLOVE = lin('#141416');
             chassis.put(RB(0.19, 0.44, 0.34, 0.085), at(-0.6, 0.7, z, 0, 0, 0.28), SUIT, [0.6, 0, 0]);
             for (const e of [1, -1]) chassis.put(RB(0.02, 0.36, 0.045, 0.006, 1), at(-0.512, 0.745, z + e * 0.075, 0, 0, 0.28), lin('#16202e'), [0.55, 0, 0]);
-            chassis.put(new THREE.SphereGeometry(0.135, Q >= 2 ? 24 : 16, Q >= 2 ? 16 : 10), at(-0.61, 1.035, z, 0, 0, 0, 1.1, 1, 0.96), WHITE, [0.16, 0, 0]);
+            chassis.put(new THREE.SphereGeometry(0.135, Q >= 2 ? 20 : 16, Q >= 2 ? 13 : 10), at(-0.61, 1.035, z, 0, 0, 0, 1.1, 1, 0.96), WHITE, [0.16, 0, 0]);
             chassis.put(RB(0.15, 0.1, 0.2, 0.045, 1), at(-0.545, 0.955, z), WHITE, [0.16, 0, 0]);
             chassis.put(new THREE.SphereGeometry(0.1385, 20, 6, Math.PI - 1.25, 2.5, 1.12, 0.5), at(-0.61, 1.035, z, 0, 0, 0, 1.1, 1, 0.96), lin('#050608'), [0.08, 0.9, 0]);
             // the wheel, on its column

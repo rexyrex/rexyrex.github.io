@@ -88,7 +88,7 @@ export function createCamp({ x: X, z: Z, look, atmosphere, ground, surf, kit, no
             const q = hang - fold - wr, nx = sd * h / LEN, ny = w / LEN;                                          // in along the cloth's own normal
             return [lx - nx * q, lerp(ridge(u), hem, t) - ny * q, lz, lz, t * LEN * sd, Math.min(1 - t, 1) * LEN];
         };
-        const NU = HI ? 56 : 26, NV = HI ? 26 : 12;
+        const NU = HI ? 50 : 26, NV = HI ? 24 : 12;
         for (const sd of [1, -1]) sheet(NU, NV, (a, b) => { const u = (sd > 0 ? a : 1 - a) * 2 - 1, q = roof(sd, u, b); q[5] = Math.min(q[5], (1 - Math.abs(u)) * l); return q; }, [0, id], [sd, 1, 0]);
         // the back wall, and at the front two flaps tied back to the roof's edge: sewn to it, so they share its very points,
         // and let down to the ground wherever that is under them

@@ -37,7 +37,7 @@ export function createMegaliths({ count: n, surf, noiseTex, iconTex, cols, rows,
         const slant = lerp(-0.42, 0.42, rnd()), peak = lerp(0.05, 0.5, rnd()), bow = lerp(-0.1, 0.1, rnd()), thin = lerp(0.62, 0.86, rnd()), twist = lerp(-0.12, 0.12, rnd());
         const near = (x, y) => 1 - ss(0.075, 0.3, rr(x, y - iy));
         const g = block({
-            w, h, d, bury: BURY, seg: fine ? [16, 30, 8] : [7, 12, 4], seed: 300 + i * 17, round: 0.07, chips: 20, bite: 0.42, rough: 0.075, grain: 0.95, foot: true,
+            w, h, d, bury: BURY, seg: fine ? [15, 28, 8] : [7, 12, 4], seed: 300 + i * 17, round: 0.07, chips: 20, bite: 0.42, rough: 0.075, grain: 0.95, foot: true,
             shape(p, o) {
                 const v = clamp((p[1] + BURY) / h, 0, 1), u = p[0] / (w / 2);
                 const wide = lerp(1.06, thin, v * v) + 0.07 * perlin3(v * 3.2, u > 0 ? o : o + 9, 0.5) + 0.05 * Math.sin(v * 5 + o);

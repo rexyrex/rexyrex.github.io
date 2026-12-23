@@ -146,8 +146,11 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
     // the island's clock alone, so a still taken at a given moment finds the same letters lit
     const LINE = 'REXYREX TYPES IN KOREAN AND ENGLISH ', order = Array.from(LINE, (ch) => keys.findIndex((k) => k.ch === ch)), BEAT = 0.27;
     const beat = (j) => j * BEAT + 0.09 * Math.sin(j * 12.9898) - 0.02 * Math.cos(j * 78.233);
+    const top0 = ground(s.x, s.z);
     let now = 0;
-    const update = (t) => {
+    const update = (t, dt, camera) => {
+        // (the keys have thinned away by 320 metres: past that nothing of them is worth drawing)
+        group.visible = !camera || Math.hypot(camera.position.x - s.x, camera.position.y - top0, camera.position.z - s.z) < 345;
         now = t; for (let i = 0; i < 27; i++) { const k = (t - keys[i].at) * 2.66; glow[i] = k < 0 ? 0 : 1.4 * Math.exp(-k); }
         for (let j = Math.floor(t / BEAT) + 1, n = 0; n < 12; j--, n++) { const d = t - beat(j); if (d < 0) continue; const i = order[((j % order.length) + order.length) % order.length]; if (i >= 0) glow[i] = Math.max(glow[i], Math.min(1, d / 0.03) * Math.exp(-d * 2.66)); }
     };
