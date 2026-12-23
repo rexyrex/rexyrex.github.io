@@ -22,7 +22,7 @@ import { createScenes } from './scenes.js';
 import { createDirector } from './director.js';
 import { createPost } from './post.js';
 import { loadPhotos } from './photos.js';
-import { createSunlight, softShadow, spreadShadows } from './light.js';
+import { createSunlight, softShadow, spreadShadows, paceShadows } from './light.js';
 import { createCover } from './cover.js';
 import { createMotes, setPixel } from './fx.js';
 import { time as islandClock } from './tsl.js';
@@ -114,7 +114,8 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
     const csm = new CSMShadowNode(sun, { cascades: q.cascades, maxFar: q.shadowFar, mode: 'practical', lightMargin: 600 });
     csm.fade = true;
     if (q.shadowTaps) sun.shadow.filterNode = softShadow(q.shadowTaps);
-    let csmFov = 0, csmAspect = 0;
+    let csmFov = 0, csmAspect = 0, shadowFrame = 0;
+    const shadowEye = new THREE.Vector3();
     sun.shadow.shadowNode = csm;
     scene.add(sun); scene.add(sun.target);
 
@@ -165,26 +166,33 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
         director.setAspect(w / h);
     };
 
-    // Holds the frame rate by trading resolution: below 45 fps the picture gets
-    // smaller, above 57 it grows back. `perf.struggling` tells the page when even
-    // the smallest picture cannot keep up.
+    // Holds the frame rate by trading resolution: below 50 fps the scene is drawn smaller, above 57 it grows
+    // back. Where frames are gathered over time the finished picture stays its size and only what goes into it
+    // shrinks, down to half; after that (and where they are not) the picture itself does. `perf.struggling`
+    // tells the page when even the smallest cannot keep up.
     const perf = { fps: 60, scale: 1, struggling: false, frames: 0, failed: null, warm: false };
     let quick = 0;
     // A graphics error after start-up (a browser whose WebGPU differs from the ones this was built on)
     // must not leave a broken picture over the page: flag it, stop, and let the page fall back.
     const fail = (e) => { if (perf.failed) return; perf.failed = String((e && (e.message || e.reason)) || e); perf.struggling = true; try { renderer.setAnimationLoop(null); } catch (x) { /* already stopped */ } };
     if (renderer.backend && renderer.backend.device && renderer.backend.device.addEventListener) renderer.backend.device.addEventListener('uncapturederror', (ev) => fail(ev.error));
-    let accT = 0, accN = 0, slow = 0;
+    const gathers = !!(post && post.temporal), LEAST = gathers ? Math.min(0.5, 0.3 / q.taa) : 0.5;
+    let accT = 0, accN = 0, slow = 0, room = 1;
     const tune = (dt) => {
         accT += dt; accN++;
         if (accT < 1.2) return;
         perf.fps = accN / accT; accT = 0; accN = 0; perf.frames++;
         if (perf.frames < 3 || flags.fixed) return;          // let shaders compile first
-        if (perf.fps < 45 && pixelScale > 0.5) { pixelScale = Math.max(0.5, pixelScale * (perf.fps < 30 ? 0.78 : 0.9)); width = 0; }
-        else if (perf.fps > 57 && pixelScale < 1) { pixelScale = Math.min(1, pixelScale * 1.06); width = 0; }
-        slow = perf.fps < 22 && pixelScale <= 0.5 ? slow + 1 : 0;
+        const was = room;
+        if (perf.fps < 50 && room > LEAST) room = Math.max(LEAST, room * (perf.fps < 30 ? 0.76 : 0.9));
+        else if (perf.fps > 57 && room < 1) room = Math.min(1, room * 1.06);
+        if (room !== was) {
+            if (gathers) { post.setScale(Math.max(0.5, q.taa * room)); const p = Math.min(1, (q.taa * room) / 0.5); if (p !== pixelScale) { pixelScale = p; width = 0; } }
+            else { pixelScale = room; width = 0; }
+        }
+        slow = perf.fps < 22 && room <= LEAST ? slow + 1 : 0;
         perf.struggling = slow >= 3;
-        perf.scale = pixelScale;
+        perf.scale = room;
     };
 
     let last = performance.now(), clockT = 0, running = false, frozen = false;
@@ -216,7 +224,8 @@ export async function createWorld({ canvas, tier = 'high', forceWebGL = false, o
         sun.position.copy(camera.position).addScaledVector(sunDir, 1500);
         sunlight.update(renderer, camera);
         // the cascades are cut to fit what the lens sees: they are cut again when it changes
-        if (csm.mainFrustum && (Math.abs(camera.fov - csmFov) > 1.5 || camera.aspect !== csmAspect)) { csmFov = camera.fov; csmAspect = camera.aspect; csm.updateFrustums(); if (q.shadowTaps) spreadShadows(csm, 0.09); }
+        if (csm.mainFrustum && (Math.abs(camera.fov - csmFov) > 1.5 || camera.aspect !== csmAspect)) { csmFov = camera.fov; csmAspect = camera.aspect; csm.updateFrustums(); if (q.shadowTaps) spreadShadows(csm, 0.09); shadowFrame = 0; }
+        if (q.shadowEvery) { const cut = shadowFrame < 3 || shadowEye.distanceToSquared(camera.position) > 900; shadowEye.copy(camera.position); paceShadows(csm, q.shadowEvery, shadowFrame++, cut); }
         if (!draw) return;
         if (post) {
             // how much of what the lens sees lies in the long shadow of a hill: here, and where it is pointed

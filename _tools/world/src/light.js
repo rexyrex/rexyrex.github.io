@@ -40,6 +40,11 @@ export const softShadow = (taps) => Fn(({ depthTexture, shadowCoord, shadow, dep
 });
 export const spreadShadows = (csm, metres) => { for (const l of csm.lights) { const c = l.shadow.camera, w = c.right - c.left; if (w > 0) l.shadow.radius = Math.max(0.7, (metres * l.shadow.mapSize.x) / w); } };
 
+// The nearest cascade is drawn every frame, the ones behind it less often: `every` holds how many frames each
+// waits. (A shadow map keeps the matrix it was drawn with, so one that is a few frames old is still in the right
+// place.) After a cut everything is drawn at once.
+export const paceShadows = (csm, every, frame, all) => { csm.lights.forEach((l, i) => { const n = every[Math.min(i, every.length - 1)], s = l.shadow; s.autoUpdate = false; if (all || n <= 1 || frame % n === i % n) s.needsUpdate = true; }); };
+
 export function createSunlight({ atmosphere, terrain, island, noiseTex, quality, world = 2560 }) {
     const { uSunDir, uSunColor } = atmosphere;
     const L = quality.light;
