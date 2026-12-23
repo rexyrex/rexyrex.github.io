@@ -102,6 +102,11 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
         return out;
     };
     const wide = blur(steep, 2), ox = blur(blur(gx, 2), 2), oz = blur(blur(gz, 2), 2);
+    // (on a sharp crest the two sides face opposite ways and there is no outward to carve along: carved all the
+    // same it comes out as blades and hoops. How far the slopes round about agree says how much of it is a face)
+    const all = new Float32Array(N * N); for (let o = 0; o < N * N; o++) all[o] = Math.hypot(gx[o], gz[o]);
+    const sum = blur(blur(all, 2), 2), face = new Float32Array(N * N);
+    for (let o = 0; o < N * N; o++) face[o] = smoothstep(0.3, 0.72, Math.hypot(ox[o], oz[o]) / (sum[o] + 0.05));
     const K = new Float32Array(N * N);
     for (let o = 0; o < N * N; o++) K[o] = smoothstep(0.3, 0.45, wide[o]) * smoothstep(-9, -5, H[o]);
     // nothing is carved where a stop's camera, its animals or its props stand
@@ -163,8 +168,8 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
         const ux = new Float32Array(S * S), uz = new Float32Array(S * S), need = new Uint8Array(S * S);
         for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
             const x = x0 + i * v, z = z0 + j * v, c = j * S + i;
-            const g0 = lin(ox, x, z), g1 = lin(oz, x, z), gl = Math.hypot(g0, g1), k = lin(K, x, z), q = 1 / (gl + 0.12), dx = -g0 * q, dz = -g1 * q;
-            ux[c] = dx; uz[c] = dz; need[c] = lin(grown, x, z) > 0 ? 1 : 0;
+            const g0 = lin(ox, x, z), g1 = lin(oz, x, z), gl = Math.hypot(g0, g1), k = lin(K, x, z), q = lin(face, x, z) / (gl + 0.12), dx = -g0 * q, dz = -g1 * q;
+            ux[c] = dx; uz[c] = dz; need[c] = lin(grown, x, z) > 0 || k > 0.1 ? 1 : 0;
             // (the skin's hem lies a finger under the ground)
             const hem = 0.07 * (1 - smoothstep(0.0, 0.12, k)), here = hAt(i, j) - hem;
             const r = k > 0.004 ? REACH * k : 0;
@@ -208,7 +213,8 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
         // two never show a gap even where they are cut to different sizes)
         const q4 = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (flip) ind.push(a, b, c, b, d, c); else ind.push(a, c, b, b, c, d); };
         for (let y = 0; y < ny - 1; y++) for (let j = 0; j < C; j++) for (let i = 0; i < C; i++) {
-            if (!need[j * S + i]) continue;             // (here the ground lies over the skin anyway)
+            // (here the ground lies over the skin anyway; a wall may lean a cube or more out over such ground)
+            if (!need[j * S + i]) continue;
             const o = y * SS + j * S + i, id = (a, b, c) => (a < 0 || b < 0 || c < 0 ? -1 : idx[b * C * C + c * C + a]);
             const s = f[o] < 0;
             if (s !== (f[o + 1] < 0)) q4(id(i, y, j), id(i, y - 1, j), id(i, y, j - 1), id(i, y - 1, j - 1), s);
@@ -216,6 +222,19 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
             if (s !== (f[o + SS] < 0)) q4(id(i, y, j), id(i, y, j - 1), id(i - 1, y, j), id(i - 1, y, j - 1), s);
         }
         if (!ind.length) return;
+        // A chip that hangs in the air, joined to nothing, is a slip of the carving and not a rock: it is left out.
+        // (What touches the chunk's side may go on in the next one, and stays.)
+        const root = new Int32Array(pos.length / 3); for (let i = 0; i < root.length; i++) root[i] = i;
+        const find = (i) => { while (root[i] !== i) { root[i] = root[root[i]]; i = root[i]; } return i; };
+        for (let i = 0; i < ind.length; i += 3) { const a = find(ind[i]); root[find(ind[i + 1])] = a; root[find(ind[i + 2])] = a; }
+        const many = new Int32Array(root.length), open = new Uint8Array(root.length);
+        for (let i = 0; i < root.length; i++) {
+            const r = find(i), px = pos[i * 3] - x0, pz = pos[i * 3 + 2] - z0; many[r]++;
+            if (px < 1.5 * v || pz < 1.5 * v || px > SIDE - 0.5 * v || pz > SIDE - 0.5 * v) open[r] = 1;
+        }
+        let kept = 0;
+        for (let i = 0; i < ind.length; i += 3) { const r = find(ind[i]); if (many[r] < 90 && !open[r]) continue; ind[kept++] = ind[i]; ind[kept++] = ind[i + 1]; ind[kept++] = ind[i + 2]; }
+        ind.length = kept; if (!kept) return;
         tris += ind.length / 3;
         const key = Math.floor((x0 + HALF) / (SIDE * TILE) + 0.01) + 64 * Math.floor((z0 + HALF) / (SIDE * TILE) + 0.01);
         let t = tiles.get(key); if (!t) { t = { pos: [], nor: [], out: [], ind: [] }; tiles.set(key, t); }
