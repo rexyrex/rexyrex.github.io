@@ -10,6 +10,7 @@ import {
     positionWorld, cameraPosition, modelViewProjection, saturate, select, step, screenUV, positionView, viewportDepthTexture, perspectiveDepthToViewZ, cameraNear, cameraFar, If,
 } from 'three/tsl';
 import { smoothstep, grain } from './tsl.js';
+import { plumeShade } from './plume.js';
 import { dataTexture } from './textures.js';
 import { bakeCloudField, createClouds, TILE, BASE } from './clouds.js';
 
@@ -194,7 +195,7 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
         const q = P.xz.add(clouds.run.mul(float(BASE).sub(P.y))), k = texture(table.tex, q.add(clouds.uDrift).div(TILE)).level(0).a;
         return float(1).sub(k.oneMinus().mul(clouds.roomFor(q)).mul(uCloudShade).mul(step(P.y, BASE)));
     };
-    const cloudShadow = Fn(([P]) => shadeAt(P));
+    const smoke = plumeShade(sunDir), cloudShadow = Fn(([P]) => shadeAt(P).mul(smoke(P)));
     // the same shade for a point in the haze
     const cloudShadowAir = Fn(([P]) => shadeAt(P));
 
