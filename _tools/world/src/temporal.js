@@ -121,7 +121,7 @@ export class Temporal extends THREE.Node {
             const seen = ray.mul(z).toConst(), box = abs(this.inBox.mul(vec4(seen, 1)).xyz).toConst(), onBody = max(box.x, max(box.y, box.z)).lessThan(1).toConst();
             const rel = select(onBody, this.carry.mul(vec4(seen, 1)).xyz, seen.add(this.moved)).toConst(), fz = max(dot(rel, was.f), 1e-3);
             // (at an edge the nearer of the two sides says how it moved: its outline goes with it)
-            const own = step.sample(front).xy.toConst(), able = color.sample(front).a.lessThan(0.6).toConst();
+            const own = step.sample(front).xy.toConst(), told = color.sample(front).a.toConst(), able = told.lessThan(0.6).toConst();
             const kind = select(onBody.or(able.and(length(own.mul(this.outSize)).greaterThan(0.4))), float(2), select(able, float(1), float(0))).toConst();
             const old = vec2(dot(rel, was.r).div(fz.mul(was.t.x)), dot(rel, was.u).div(fz.mul(was.t.y)).negate()).mul(0.5).add(0.5).add(own).toConst();
             const speed = length(old.sub(screenUV).mul(this.outSize)).toConst();
@@ -133,7 +133,11 @@ export class Temporal extends THREE.Node {
             const taps = [[t12.x, t0.y, w12.x.mul(w0.y)], [t0.x, t12.y, w0.x.mul(w12.y)], [t12.x, t12.y, w12.x.mul(w12.y)], [t3.x, t12.y, w3.x.mul(w12.y)], [t12.x, t3.y, w12.x.mul(w3.y)]];
             const h = vec3(0).toVar(), hw = float(0).toVar();
             for (const [x, y, w] of taps) { const k = w.toConst(); h.addAssign(past.sample(vec2(x, y)).rgb.mul(k)); hw.addAssign(k); }
-            const hist = clamp(h.div(hw), vec3(-1), vec3(1)).toVar(), mark = past.sample(floor(old.mul(S)).add(0.5).div(S)).a.toConst(), known = mark.fract().mul(64).toVar();
+            const hist = clamp(h.div(hw), vec3(-1), vec3(1)).toVar(), mark = past.sample(floor(old.mul(S)).add(0.5).div(S)).a.toVar();
+            // (the body slides by parts of a pixel, and along its outline the nearest pixel of the old picture is now on it, now beside it:
+            // it has been known if any of the four round the place was)
+            If(onBody, () => { for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) mark.assign(max(mark, past.sample(c0.add(vec2(x, y)).div(S)).a)); });
+            const known = mark.fract().mul(64).toVar();
             // (the mark is the whole part, the count what is left: read from one pixel, for a blend of two marks is a third)
             const before = floor(mark).toConst(), swapped = abs(kind.sub(before)).greaterThan(1.5);
             // ---- the old colour has to be a colour that could be here now
@@ -141,7 +145,8 @@ export class Temporal extends THREE.Node {
             const off = hist.sub(mean).toConst(), r3 = abs(off).div(spread).toConst(), over = max(r3.x, max(r3.y, r3.z)).toConst();
             If(over.greaterThan(1), () => { hist.assign(mean.add(off.div(over))); known.mulAssign(mix(1.0, 0.5, saturate(over.sub(1).mul(0.5)))); });
             // (what moves changes its light and its shape as it goes: there the last few frames count)
-            known.assign(min(known, select(kind.greaterThan(0.5), float(14), float(64))));
+            // (and below nought is what flies with the body but is only light on what lies behind it, a jet: no place in the old picture is its own)
+            known.assign(min(known, select(told.lessThan(-0.1), float(1.5), select(kind.greaterThan(0.5), float(14), float(64)))));
             // ---- together
             const gone = lost.or(swapped).toConst(), n = gone.select(float(0), known).toConst();
             const floorA = mix(this.keep, this.keep.mul(2.2), saturate(speed.mul(0.25)));
