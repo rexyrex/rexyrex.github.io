@@ -13,6 +13,7 @@ import * as THREE from 'three/webgpu';
 import {
     Fn, If, vec2, vec3, vec4, float, uniform, texture, passTexture, screenUV, floor, max, min, mix, exp, dot, sqrt, abs, clamp, saturate, length, perspectiveDepthToViewZ, context,
 } from 'three/tsl';
+import { smoothstep } from './tsl.js';
 
 const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
 const PHASES = 32;
@@ -125,16 +126,32 @@ export class Temporal extends THREE.Node {
         return this.out;
     }
 
-    // the finished colour at a pixel, in the scene's own light, with the slight softness of the averaging taken out again
+    // The finished colour at a pixel, in the scene's own light, with the slight softness of the averaging taken out
+    // again. Where a picture has only just begun to gather (round a wing that beats, behind a head that turns) an
+    // edge still shows the steps of the few pixels it was drawn in: there it is smoothed along itself instead.
     resolved(sharp = 0.35) {
         const t = this.out, px = vec2(1).div(this.outSize), e = this.exposure;
-        const c = t.sample(screenUV).rgb.toConst();
+        const c4 = t.sample(screenUV).toConst(), c = c4.rgb.toVar(), young = smoothstep(10.0, 3.0, c4.a.mul(64)).toConst();
         const l = (x, y) => t.sample(screenUV.add(vec2(x, y).mul(px))).x;
         const a = l(1, 0).toConst(), b = l(-1, 0).toConst(), d = l(0, 1).toConst(), g = l(0, -1).toConst();
         const lo = min(c.x, min(min(a, b), min(d, g))), hi = max(c.x, max(max(a, b), max(d, g)));
         const y = clamp(c.x.add(c.x.mul(4).sub(a).sub(b).sub(d).sub(g).mul(sharp * 0.25)), mix(c.x, lo, 0.6), mix(c.x, hi, 0.6)).toConst();
-        const k = y.div(max(c.x, 1e-4));
-        return unsquash(clamp(fromY(vec3(y, c.yz.mul(k))), vec3(0), vec3(0.996)), e);
+        c.assign(vec3(y, c.yz.mul(y.div(max(c.x, 1e-4)))));
+        If(young.greaterThan(0.01), () => {
+            const step = max(this.outSize.x.div(this.inSize.x), 1.0).toConst(), h = step.mul(0.75).toConst();
+            const at = (o) => t.sample(screenUV.add(o.mul(px))).rgb;
+            const nw = at(vec2(-1, -1).mul(h)).x.toConst(), ne = at(vec2(1, -1).mul(h)).x.toConst(), sw = at(vec2(-1, 1).mul(h)).x.toConst(), se = at(vec2(1, 1).mul(h)).x.toConst();
+            const least = min(c4.x, min(min(nw, ne), min(sw, se))).toConst(), most = max(c4.x, max(max(nw, ne), max(sw, se))).toConst();
+            // along the edge: across it is where the light changes
+            const dir = vec2(nw.add(ne).sub(sw).sub(se), ne.add(se).sub(nw).sub(sw)).toVar();
+            const slack = max(nw.add(ne).add(sw).add(se).mul(0.03), 0.008);
+            dir.assign(clamp(dir.div(min(abs(dir.x), abs(dir.y)).add(slack)), vec2(-7), vec2(7)).mul(step));
+            const near = at(dir.mul(-1 / 6)).add(at(dir.mul(1 / 6))).mul(0.5).toConst();
+            const wide = near.mul(0.5).add(at(dir.mul(-0.5)).add(at(dir.mul(0.5))).mul(0.25)).toConst();
+            const along = wide.x.lessThan(least).or(wide.x.greaterThan(most)).select(near, wide);
+            c.assign(mix(c, along, young.mul(smoothstep(0.02, 0.08, most.sub(least)))));
+        });
+        return unsquash(clamp(fromY(c), vec3(0), vec3(0.996)), e);
     }
 
     dispose() { this.rtA.dispose(); this.rtB.dispose(); this.quad.material.dispose(); }
