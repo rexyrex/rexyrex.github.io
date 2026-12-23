@@ -22,7 +22,7 @@ import { surfaces } from './kit.js';
 import { createSkerry } from './skerry.js';
 import { createBanks, boxEdge } from './soil.js';
 import { createMegaliths, BURY } from './megaliths.js';
-import { Face } from './shove.js';
+import { facesOf } from './shove.js';
 
 const col = (h) => { const c = new THREE.Color(h); return vec3(c.r, c.g, c.b); };
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -173,7 +173,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         // the lens than the animal does would hide the head that pushes it: those it leaves alone unless they are asked for. A wide
         // page has its panel on the right, so there it begins on the left; an upright one has room for its head on the right)
         { const left = typeof innerWidth === 'number' && innerWidth < innerHeight ? -1 : 1, key = (i) => { const q = stones[i], a = Math.atan2(q.z - s.z, q.x - s.x) - toCam; return (Math.abs(Math.cos(a) + 0.35) * 4 | 0) * 2 + (Math.sin(a) * left > 0 ? 0 : 1); }, open = order.filter((i) => Math.cos(Math.atan2(stones[i].z - s.z, stones[i].x - s.x) - toCam) < 0.12); if (open.length) order.splice(0, n, ...open); order.sort((a, b) => key(a) - key(b)); }
-        const COIL = 0.52, faces = stones.map(() => null);                                   // (their triangles, picked out when one is first wanted)
+        const COIL = 0.52, faces = facesOf(cut.mesh.geometry, n);           // (COIL: how far from the stone the muzzle stops, before it goes for it)
         const run = (t, dt) => {
             for (const st of stones) {
                 let moved = false;
@@ -203,7 +203,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
                 const d = wrap(Math.atan2(st.x - rex.x, -(st.z - rex.z)) - rex.heading);
                 rex.turnTo(rex.heading + Math.sign(d) * Math.min(Math.abs(d), 1.75 * dt));
                 act.step += ((Math.abs(d) > 0.05 ? 1 : 0) - act.step) * Math.min(1, dt * 8);
-                if (Math.abs(d) < 0.02) { h.phase = 'lower'; h.t0 = t; h.hit = false; act.face = faces[h.target] || (faces[h.target] = new Face(cut.mesh.geometry, h.target)); act.face.aim(poseOf(st, st.alpha), rex.x, rex.z, rex.heading); act.near = COIL; act.follow = null; }
+                if (Math.abs(d) < 0.02) { h.phase = 'lower'; h.t0 = t; h.hit = false; act.face = faces[h.target]; act.face.aim(poseOf(st, st.alpha), rex.x, rex.z, rex.heading); act.near = COIL; act.follow = null; }
             } else if (h.phase === 'lower') {      // the head comes down in front of the stone, and the weight goes back on the hips
                 const u = (t - h.t0) / 0.85; act.step *= Math.pow(0.002, dt); act.lunge = plain ? 0 : ss(0, 1, u);
                 if (u >= (plain ? 0.2 : 1.1)) { h.phase = 'lunge'; h.t0 = t; }

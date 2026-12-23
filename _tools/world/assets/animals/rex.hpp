@@ -219,10 +219,9 @@ static void rexFolds(Sculpt& S) {
     line({{-1.7f, 3.32f, 0}, {-2.5f, 3.33f, 0}, {-3.4f, 3.33f, 0}, {-4.4f, 3.35f, 0}, {-5.4f, 3.40f, 0}}, {0.12f, 0.12f, 0.09f, 0.06f, 0.04f}, {0.f, -0.011f, -0.011f, -0.007f, 0.f}, 0);
     line({{1.00f, 3.58f, 0}, {1.40f, 3.54f, 0}, {1.80f, 3.52f, 0}, {2.15f, 3.52f, 0}}, {0.08f, 0.10f, 0.09f, 0.05f}, {0.f, -0.008f, -0.010f, 0.f}, 0);
     // The muscles of the neck part from one another down its whole side: the one that lifts the head along the top, under it
-    // the long one from behind the skull to the shoulder, below that the one from the corner of the jaw to the breast. Behind
-    // the skull they draw in, and the back of the head stands clear of them.
+    // the long one from behind the skull to the shoulder. Behind the skull they draw in, and the back of the head stands clear of
+    // them. (Between the lower one and the throat there is no line: with the chin tucked in, any there is becomes an open flap.)
     line({{3.53f, 4.33f, 0}, {3.30f, 4.17f, 0}, {3.00f, 3.96f, 0}, {2.66f, 3.76f, 0}, {2.28f, 3.60f, 0}}, {0.050f, 0.080f, 0.095f, 0.095f, 0.060f}, {0.f, -0.017f, -0.021f, -0.017f, 0.f}, 0, 3.2f);
-    line({{3.52f, 4.07f, 0}, {3.28f, 3.88f, 0}, {2.98f, 3.62f, 0}, {2.70f, 3.36f, 0}, {2.46f, 3.14f, 0}}, {0.038f, 0.055f, 0.065f, 0.060f, 0.045f}, {0.f, -0.012f, -0.013f, -0.010f, 0.f}, 0, 3.2f);
     line({{3.44f, 4.21f, 0}, {3.14f, 4.02f, 0}, {2.84f, 3.78f, 0}, {2.56f, 3.52f, 0}}, {0.050f, 0.070f, 0.080f, 0.060f}, {0.f, 0.016f, 0.018f, 0.f}, 0, 3.2f);
     line({{3.58f, 4.50f, 0}, {3.52f, 4.38f, 0}, {3.47f, 4.22f, 0}, {3.47f, 4.06f, 0}}, {0.050f, 0.075f, 0.075f, 0.050f}, {-0.006f, -0.017f, -0.016f, 0.f}, 0, 3.2f);
     // folds down the neck, deepest at the throat, no two alike: some long, some short, some running into the next
@@ -273,6 +272,7 @@ static Sculpt rex() {
     S.tube({{1.75f, 3.55f, 0.18f}, {2.35f, 3.78f, 0.20f}, {2.80f, 4.01f, 0.190f}, {3.12f, 4.185f, 0.150f}, {3.40f, 4.315f, 0.118f}, {3.62f, 4.42f, 0.115f}}, {0.08f, 0.165f, 0.178f, 0.144f, 0.106f, 0.080f}, O{.k = 0.09f});
     S.tube({{2.15f, 3.22f, 0.42f}, {2.62f, 3.54f, 0.400f}, {3.00f, 3.85f, 0.300f}, {3.32f, 4.08f, 0.218f}, {3.58f, 4.20f, 0.205f}}, {0.12f, 0.168f, 0.140f, 0.104f, 0.072f}, O{.k = 0.08f});
     S.tube({{2.46f, 2.80f, 0.34f}, {2.84f, 3.16f, 0.285f}, {3.14f, 3.48f, 0.215f}, {3.40f, 3.73f, 0.195f}, {3.62f, 3.87f, 0.225f}}, {0.18f, 0.205f, 0.185f, 0.155f, 0.110f}, O{.k = 0.22f});
+    S.tube({{3.50f, 4.02f, 0.195f}, {3.22f, 3.75f, 0.230f}, {2.94f, 3.46f, 0.280f}, {2.66f, 3.16f, 0.340f}}, {0.095f, 0.135f, 0.165f, 0.170f}, O{.k = 0.16f});          // (what fills the hollow between them, so that throat and neck are one mass)
     S.stroke({{1.9f, 3.93f, 0.f}, {2.35f, 4.02f, 0.f}, {2.80f, 4.24f, 0.f}, {3.14f, 4.42f, 0.f}, {3.42f, 4.50f, 0.f}}, {0.10f, 0.13f, 0.13f, 0.12f, 0.08f}, {0.f, -0.022f, -0.040f, -0.036f, -0.010f});
     // loose skin under the throat
     S.on("neck,neck2,neck3,head");

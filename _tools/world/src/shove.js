@@ -20,13 +20,15 @@ export function muzzle(animal, name, also) {
     return { bone, at: new Float32Array(out), n: best.length };
 }
 
-// One stone, as something to run into. `which` picks its triangles out of the ring's one mesh.
-export class Face {
-    constructor(geometry, which) {
-        const p = geometry.attributes.position, s = geometry.attributes.si, ix = geometry.index, n = ix ? ix.count : p.count, t = [];
-        for (let i = 0; i < n; i += 3) { const a = ix ? ix.getX(i) : i; if (Math.round(s.getX(a)) !== which) continue; for (let k = 0; k < 3; k++) { const j = ix ? ix.getX(i + k) : i + k; t.push(p.getX(j), p.getY(j), p.getZ(j)); } }
-        this.all = new Float32Array(t); this.use = new Float32Array(t.length); this.now = new Float32Array(t.length); this.n = 0;
-    }
+// The stones of a ring, each as something to run into: its triangles, picked out of the ring's one mesh while the world is being
+// built (in the middle of a walk it would cost a frame). Only one is ever being pushed, so what is worked out for it is kept once.
+export function facesOf(geometry, count) {
+    const p = geometry.attributes.position, s = geometry.attributes.si, ix = geometry.index, n = ix ? ix.count : p.count, t = Array.from({ length: count }, () => []);
+    for (let i = 0; i < n; i += 3) { const to = t[Math.round(s.getX(ix ? ix.getX(i) : i))]; if (to) for (let k = 0; k < 3; k++) { const j = ix ? ix.getX(i + k) : i + k; to.push(p.getX(j), p.getY(j), p.getZ(j)); } }
+    const most = Math.max(0, ...t.map((q) => q.length)), use = new Float32Array(most), now = new Float32Array(most); return t.map((q) => new Face(q, use, now));
+}
+class Face {
+    constructor(corners, use, now) { this.all = new Float32Array(corners); this.use = use; this.now = now; this.n = 0; }
     // from where, and which way: only what looks at the animal and lies in the head's path is kept
     aim(matrix, x, z, heading) {
         this.x = x; this.z = z; this.fx = Math.sin(heading); this.fz = -Math.cos(heading); this.use.set(this.all); this.n = this.all.length; this.pose(matrix);
