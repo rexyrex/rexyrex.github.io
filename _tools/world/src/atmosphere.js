@@ -237,7 +237,7 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
     // blurred copy of it is added once more. And the places are shaken a little by a fine noise, for an edge has detail smaller than a texel.)
     const mapped = (dir) => {
         const size = vec2(clouds.Q.mapW, clouds.Q.mapH), crisp = quality.post >= 1, uv0 = clouds.mapUV(dir).mul(size).sub(0.5).toConst();
-        const at = (crisp ? uv0.add(texture(noiseTex, uv0.div(43)).level(1).rg.sub(0.5).mul(2.7)).add(texture(noiseTex, uv0.div(13).add(0.3)).level(1).gb.sub(0.5).mul(1.0)) : uv0).toConst(), i = floor(at).toConst(), f = at.sub(i).toConst(), g = f.oneMinus().toConst();
+        const at = (crisp ? uv0.add(texture(noiseTex, uv0.div(size.x.div(48))).level(1).rg.sub(0.5).mul(2.7)).add(texture(noiseTex, uv0.div(size.x.div(158)).add(0.3)).level(1).gb.sub(0.5).mul(1.0)) : uv0).toConst(), i = floor(at).toConst(), f = at.sub(i).toConst(), g = f.oneMinus().toConst();
         const w0 = g.mul(g).mul(g).div(6).toConst(), w3 = f.mul(f).mul(f).div(6).toConst(), w1 = f.mul(f).mul(f.mul(0.5).sub(1)).add(2 / 3).toConst(), w2 = vec2(1).sub(w0).sub(w1).sub(w3).toConst();
         const lo = w0.add(w1).toConst(), hi = w2.add(w3).toConst(), a = i.sub(0.5).add(w1.div(lo)).div(size).toConst(), b = i.add(1.5).add(w3.div(hi)).div(size).toConst();
         const read = (m) => { const at = (x, y) => m.sample(vec2(x, y)).level(0).rgb; return mix(mix(at(a.x, a.y), at(b.x, a.y), hi.x), mix(at(a.x, b.y), at(b.x, b.y), hi.x), hi.y); };
@@ -328,14 +328,15 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
         // bright all the same: white walls stand round it on every side and light it. The march knows nothing of that, and would leave a
         // dark speck there. So what is darker than everything on a small ring round it gets the light of the darkest place on that ring.
         // (No edge and no grey base is ever that: from there some of the ring lies in the dark too. The ring is read off the small
-        // picture of the sky that the water mirrors.)
-        const lum = (c) => dot(c, vec3(0.25, 0.6, 0.15)), across = normalize(cross(dir, vec3(0, 1, 0.001))).toConst(), over = cross(across, dir).toConst(), wall = vec4(0, 0, 0, 1e6).toVar();
+        // picture of the sky that the water mirrors, and off a softened copy of it: that one is drawn plainly and has hard edges where this one has none.
+        // Only the brightness is taken from there. Beside the open sky the darkest place is the blue, and that has no business on a cloud.)
+        const lum = (c) => dot(c, vec3(0.25, 0.6, 0.15)), across = normalize(cross(dir, vec3(0, 1, 0.001))).toConst(), over = cross(across, dir).toConst(), wall = float(1e6).toVar(), own = max(lum(s.col), 1e-4).toConst();
         // (and in the open blue there is no cloud to have a pit)
-        If(s.open.lessThan(0.98), () => { for (let k = 0; k < 8; k++) {
-            const a = (k + 0.5) * Math.PI / 4, c = skyMirror(normalize(dir.add(across.mul(Math.cos(a) * PIT)).add(over.mul(Math.sin(a) * PIT))), 0).toConst(), l = lum(c).toConst();
-            wall.assign(select(l.lessThan(wall.w), vec4(c, l), wall));
+        If(s.open.lessThan(0.7), () => { for (let k = 0; k < 8; k++) {
+            const a = (k + 0.5) * Math.PI / 4, l = lum(skyMirror(normalize(dir.add(across.mul(Math.cos(a) * PIT)).add(over.mul(Math.sin(a) * PIT))), 1.2));
+            wall.assign(min(wall, l));
         } });
-        const lit = mix(s.col, wall.rgb, smoothstep(0.03, 0.2, float(1).sub(lum(s.col).div(max(wall.w, 1e-4)))).mul(select(wall.w.lessThan(1e5), 1, 0)));
+        const lit = s.col.mul(mix(1.0, clamp(wall.div(own), 1.0, 2.5), smoothstep(0.03, 0.2, float(1).sub(own.div(max(wall, 1e-4)))).mul(smoothstep(0.7, 0.25, s.open)).mul(select(wall.lessThan(1e5), 0.6, 0))));
         return vec4(lit.add(sunGlow(mu).mul(s.open)), 1);
     })();
     domeMat.toneMapped = true;
