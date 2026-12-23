@@ -35,9 +35,10 @@ export function createMegaliths({ count: n, surf, noiseTex, iconTex, cols, rows,
     for (let i = 0; i < n; i++) {
         const w = lerp(1.72, 2.1, rnd()), h = lerp(3.15, 4.15, rnd()) + BURY, d = lerp(0.62, 0.86, rnd()), iy = lerp(2.0, 2.2, rnd()), zf = lerp(0.27, 0.33, rnd());
         const slant = lerp(-0.42, 0.42, rnd()), peak = lerp(0.05, 0.5, rnd()), bow = lerp(-0.1, 0.1, rnd()), thin = lerp(0.62, 0.86, rnd()), twist = lerp(-0.12, 0.12, rnd());
-        const near = (x, y) => 1 - ss(0.075, 0.3, rr(x, y - iy));
+        // (level a whole cell of the stone's own net beyond the plate: a cell that lay half on it would rise over its corner)
+        const net = fine ? 0.1 : 0.32, near = (x, y) => 1 - ss(0.075 + net, 0.26 + net * 1.3, rr(x, y - iy));
         const g = block({
-            w, h, d, bury: BURY, seg: fine ? [15, 28, 8] : [7, 12, 4], seed: 300 + i * 17, round: 0.07, chips: 20, bite: 0.42, rough: 0.075, grain: 0.95, foot: true,
+            w, h, d, bury: BURY, seg: fine ? [15, 28, 8] : [8, 14, 4], seed: 300 + i * 17, round: 0.07, chips: 20, bite: 0.42, rough: 0.075, grain: 0.95, foot: true,
             shape(p, o) {
                 const v = clamp((p[1] + BURY) / h, 0, 1), u = p[0] / (w / 2);
                 const wide = lerp(1.06, thin, v * v) + 0.07 * perlin3(v * 3.2, u > 0 ? o : o + 9, 0.5) + 0.05 * Math.sin(v * 5 + o);
@@ -98,13 +99,17 @@ export function createMegaliths({ count: n, surf, noiseTex, iconTex, cols, rows,
     const q = vec2(pg.x.mul(sign(n0.z)), pg.y.sub(ic.w).negate()).div(ICON), inner = 236 / 256;
     const icon = texture(iconTex, vec2(ic.x, ic.y).add(q.add(0.5).mul(inner).add(10 / 256)).div(vec2(cols, rows))).rgb;
     const age = texture(noiseTex, q.mul(1.1).add(seed.mul(9.0))), fineN = texture(noiseTex, q.mul(4.3).add(seed.mul(3.0)));
-    const craze = smoothstep(0.05, 0.015, fineN.a).mul(smoothstep(0.45, 0.7, age.r)), chip = smoothstep(-0.05, -0.008, dist.add(age.g.sub(0.62).mul(0.16)).add(fineN.g.sub(0.5).mul(0.03)));
+    const craze = smoothstep(0.05, 0.015, fineN.a).mul(smoothstep(0.45, 0.7, age.r)), chip = smoothstep(-0.02, -0.004, dist.add(fineN.g.sub(0.72).mul(0.07)).add(age.g.sub(0.5).mul(0.03)));
+    // (what has brushed past it left thin scratches, a few long ones together, and where the sun and the rain come at the
+    // edge the colour has bleached and worn down to the pale ground coat, with no sharp border to it)
+    const hair = (a, k, s) => { const c = Math.cos(a), e = Math.sin(a), n = texture(noiseTex, vec2(q.x.mul(c).add(q.y.mul(e)).mul(k), q.y.mul(c).sub(q.x.mul(e)).mul(0.35)).add(seed.mul(s))); return smoothstep(0.62, 0.72, n.g).mul(smoothstep(0.45, 0.62, texture(noiseTex, q.mul(0.8).add(seed.mul(s + 2))).r)); };
+    const scratch = max(hair(0.5, 16.0, 11), hair(-0.9, 21.0, 5)).mul(0.5), bleach = smoothstep(-0.16, 0.0, dist.add(age.r.sub(0.5).mul(0.16)).add(fineN.r.sub(0.5).mul(0.05)));
     // It has hung in the weather for years: the colours have gone flat, dirt lies along the rim and has run down from it,
     // and mud has splashed the lower edge. It shines, and it is lit by nothing but the day
     const runs = texture(noiseTex, vec2(q.x.mul(2.6).add(seed.mul(5)), q.y.mul(0.22))).g, rimShade = smoothstep(-0.075, -0.004, dist);
     const dust = saturate(smoothstep(-0.13, 0.0, dist).mul(age.g.add(0.1)).mul(0.75).add(smoothstep(0.42, 0.72, runs).mul(smoothstep(0.5, -0.4, q.y)).mul(0.42)).add(smoothstep(0.24, 0.5, q.y).mul(age.g.add(0.15)).mul(0.5)).add(age.r.sub(0.45).max(0).mul(0.6)).add(0.07));
-    const flat = dot(icon, vec3(0.3, 0.59, 0.11)), glaze = mix(vec3(flat), icon, 0.86).mul(0.5).add(0.006);
-    const enamel = mix(mix(glaze.mul(mix(1.0, 0.6, craze)), vec3(0.105, 0.085, 0.058), dust), vec3(0.03, 0.022, 0.017), chip).mul(rimShade.mul(-0.45).add(1));
+    const flat = dot(icon, vec3(0.3, 0.59, 0.11)), glaze = mix(mix(mix(vec3(flat), icon, 0.86).mul(0.5).add(0.006), vec3(0.2, 0.19, 0.165), bleach.mul(0.5)), vec3(0.26, 0.25, 0.225), scratch);
+    const enamel = mix(mix(glaze.mul(mix(1.0, 0.6, craze)), vec3(0.105, 0.085, 0.058), dust), vec3(0.075, 0.05, 0.034), chip).mul(rimShade.mul(-0.35).add(1));
     const patina = smoothstep(0.45, 0.7, mid.r.add(fineN.g.sub(0.5).mul(0.5))), bronze = mix(vec3(0.33, 0.2, 0.09), vec3(0.09, 0.15, 0.115), patina);
     m.colorNode = mix(stone, mix(bronze.mul(mix(0.55, 1.15, fineN.g)), enamel, isEnamel), isPlate);
     m.roughnessNode = mix(float(0.92), mix(mix(0.38, 0.75, patina), mix(mix(0.14, 0.6, dust.mul(1.5).saturate()), 0.8, chip), isEnamel), isPlate);
