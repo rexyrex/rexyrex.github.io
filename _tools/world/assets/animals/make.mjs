@@ -19,7 +19,7 @@ for (const k of argv.slice(1).length ? argv.slice(1) : Object.keys(SIZE)) {
     run(join(work, 'make'), ['bake', k, dir, String(size || SIZE[k])]);
     let total = 0; for (const t of ['', '-half']) {
         const b = gzipSync(readFileSync(join(dir, `body${t}.bin`)), { level: 9 }); writeFileSync(join(out, `${k}${t}.body`), b); let sum = b.length;
-        for (const n of ['colour', 'relief', 'surface']) { const f = join(out, `${k}-${n}${t}.webp`); execFileSync('cwebp', ['-quiet', '-m', '6', '-q', String(Q[k][n] - (t ? (k === 'rex' ? 15 : 6) : 0)), join(dir, `${n}${t}.${n === 'colour' ? 'ppm' : 'pgm'}`), '-o', f]); sum += readFileSync(f).length; }
+        for (const n of ['colour', 'relief', 'surface']) { const f = join(out, `${k}-${n}${t}.webp`); execFileSync('cwebp', ['-quiet', '-m', '6', '-q', String(Q[k][n] - (t ? (k === 'rex' ? 17 : 6) : 0)), join(dir, `${n}${t}.${n === 'colour' ? 'ppm' : 'pgm'}`), '-o', f]); sum += readFileSync(f).length; }
         console.log(`${k}${t}: ${(sum / 1024).toFixed(0)} KB (points and triangles ${(b.length / 1024).toFixed(0)} KB)`);
     }
 }

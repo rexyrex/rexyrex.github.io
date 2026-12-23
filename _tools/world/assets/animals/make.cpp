@@ -60,6 +60,7 @@ static void stageBake(const Animal& A, const string& dir, int size) {
     for (int l = 0; l < 3; l++) order(idx[l], (int)O.size());
     { vector<int> id(O.size(), -1); vector<Out> R; for (int l = 2; l >= 0; l--) for (auto& i : idx[l]) if (id[i] < 0) { id[i] = (int)R.size(); R.push_back(O[i]); } for (int l = 0; l < 3; l++) for (auto& i : idx[l]) i = id[i]; O = R; }        // (the coarse versions' points first)
     for (auto& o : O) { oct(o.n, o.on); const V n = unoct(o.on); V a, b; frame(n, a, b); V t = o.t - n * dot(o.t, n); if (len(t) < 1e-9f) t = a; o.ta = (int8_t)(int)std::lround(std::atan2(dot(t, b), dot(t, a)) / 6.2831853f * 256); const float an = o.ta / 256.f * 6.2831853f; o.n = n; o.t = a * std::cos(an) + b * std::sin(an); }
+    for (auto& o : O) o.p.z = std::max(o.p.z, 0.f);            // (a claw may reach over the middle by a hair, and there is no room for less than nought)
     V lo{1e9f, 1e9f, 0}, hi{-1e9f, -1e9f, 0}; for (auto& o : O) { lo = {std::min(lo.x, o.p.x), std::min(lo.y, o.p.y), 0}; hi = {std::max(hi.x, o.p.x), std::max(hi.y, o.p.y), std::max(hi.z, o.p.z)}; } const float unitQ = std::max(hi.x - lo.x, std::max(hi.y - lo.y, hi.z - lo.z)) / 65535;
     // the file: planes of bytes, each value as its difference from the one before (which packs far better); see src/bodies.js.
     // (`l0`: the finest version in it. Small machines get a file without the first.)

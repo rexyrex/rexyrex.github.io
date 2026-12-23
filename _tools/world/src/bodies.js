@@ -7,7 +7,7 @@ import { texture, uv, uniform, vec2, vec3, float, normalize, sqrt, max, mix, len
 import { smoothstep } from './tsl.js';
 import { movesOnBones } from './motion.js';
 
-const VERSION = 5;
+const VERSION = 6;
 const KINDS = ['rex', 'hadro', 'trike', 'sauropod'];
 
 const inTime = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('late')), ms))]);
@@ -90,11 +90,13 @@ function skin(maps, quality, shadowBias, tone = 1) {
     // as large as a pixel and a half, or it would come and go.
     const up = vec3(0, 1, 0).transformDirection(cameraViewMatrix), V = positionViewDirection, lamp = normalize(V.add(up.mul(0.72)).add(normalize(cross(up, V)).mul(-0.34)));
     const R = reflect(V.negate(), normalViewGeometry), off = length(R.sub(lamp)), px = length(dFdx(normalViewGeometry)).add(length(dFdy(normalViewGeometry))), size = clamp(px.mul(1.0), 0.15, 0.40);
-    mat.emissiveNode = air.sky.mul(eye.mul(smoothstep(size, size.mul(0.80), off)).mul(3.4)).add(air.sky.mul(eye.mul(smoothstep(0.0, 0.7, dot(R, up)).mul(0.06))));
+    mat.emissiveNode = air.sky.mul(eye.mul(smoothstep(size, size.mul(0.80), off)).mul(3.4)).add(air.sky.mul(eye.mul(smoothstep(-0.2, 0.7, dot(R, up)).mul(0.11))));
     // Scales smaller than a pixel each catch the sun by chance, and sparkle. What the pixel would see of them all together
     // is a rougher surface, by as much as the slope changes from this pixel to the next. (Not the eye: it is wet and
-    // smooth, and its one highlight is what makes it alive.)
-    const nx = dFdx(n), ny = dFdy(n), spread = min(dot(nx, nx).add(dot(ny, ny)).mul(0.5), 0.2).mul(smoothstep(0.06, 0.14, rough)), r2 = clamp(rough, 0.04, 1).pow(2);
+    // smooth, and its one highlight is what makes it alive. And further off the picture of the scales has itself been evened out,
+    // so that no slope is left to measure: there the distance says how much was lost. Without it the hide went smooth as it went
+    // away, and wore one pale film of sun over all its colours.)
+    const nx = dFdx(n), ny = dFdy(n), spread = min(dot(nx, nx).add(dot(ny, ny)).mul(0.5), 0.2).add(smoothstep(6, 30, length(positionView)).mul(0.18)).mul(smoothstep(0.06, 0.14, rough)), r2 = clamp(rough, 0.04, 1).pow(2);
     mat.roughnessNode = min(r2.mul(r2).add(spread), 1).pow(0.25).mul(wet.mul(-0.5).add(1));
     // The sun's shadow is looked up a little way out along the normal, and three takes the normal the light sees: the one
     // with every scale on it. Each scale then read the shadow somewhere else, and a shadow's edge came out hatched. Step
@@ -119,18 +121,22 @@ function skin(maps, quality, shadowBias, tone = 1) {
     const model = mat.setupLightingModel.bind(mat);
     mat.setupLightingModel = (builder) => {
         const lm = model(builder), direct = lm.direct.bind(lm);
-        // (and against the light the dust along the outline passes the sun on toward the viewer)
-        const passed = graze.mul(graze).mul(eye.oneMinus()).mul(0.26);
-        lm.direct = (input, b) => { input.reflectedLight.directDiffuse.addAssign(input.lightColor.mul(vec3(1, 0.86, 0.68)).mul(passed.mul(smoothstep(-0.15, 0.45, dot(normalViewGeometry, input.lightDirection)).mul(smoothstep(0.5, -0.5, dot(V, input.lightDirection)))))); return direct({ ...input, lightColor: input.lightColor.mul(clamp(dot(n, input.lightDirection).add(open.mul(open).mul(2.2)).sub(0.62), 0, 1)).mul(smoothstep(-0.04, 0.2, dot(normalViewGeometry, input.lightDirection))) }, b); };
+        // (and against the light the dust along the outline passes the sun on toward the viewer: scale by scale, those that stand up
+        // and are turned to it, with the folds between them dark. The same all along, it is a line drawn round the animal)
+        const stands = open.mul(open), passed = graze.mul(graze).mul(eye.oneMinus()).mul(stands).mul(0.42);
+        lm.direct = (input, b) => { input.reflectedLight.directDiffuse.addAssign(input.lightColor.mul(vec3(1, 0.86, 0.68)).mul(passed.mul(smoothstep(0.05, 0.75, dot(n, input.lightDirection))).mul(smoothstep(-0.15, 0.45, dot(normalViewGeometry, input.lightDirection)).mul(smoothstep(0.5, -0.5, dot(V, input.lightDirection)))))); return direct({ ...input, lightColor: input.lightColor.mul(clamp(dot(n, input.lightDirection).add(open.mul(open).mul(2.2)).sub(0.62), 0, 1)).mul(smoothstep(-0.04, 0.2, dot(normalViewGeometry, input.lightDirection))) }, b); };
         const indirect = lm.indirect.bind(lm);
         lm.indirect = (b) => {
             indirect(b); const r = b.context.reflectedLight, down = normalWorld.y.mul(-0.5).add(0.5);
             r.indirectDiffuse.addAssign(diffuseColor.rgb.mul(ground.sub(air.land)).mul(down.mul(open).mul(ground.r.greaterThanEqual(0).select(1, 0)).mul(1 / Math.PI)));
+            // (whatever stands about it in the sun lights its shaded side as well, bushes, grass and water, and the scene's sky light knows
+            // nothing of what is that near)
+            r.indirectDiffuse.mulAssign(1.28);
             // Straight under the animal the ground lies in its own shadow: the belly is darkest along its middle.
             const star = ground.r.greaterThanEqual(0).select(1, 0).toVar(), above = down.oneMinus().mul(walls).mul(star).toVar();
-            r.indirectDiffuse.mulAssign(smoothstep(0.62, 1.0, down).mul(star).mul(-0.45).add(1).mul(above.mul(-0.7).add(1))); r.indirectDiffuse.addAssign(diffuseColor.rgb.mul(ground).mul(above.mul(open).mul(1 / Math.PI)));
+            r.indirectDiffuse.mulAssign(smoothstep(0.62, 1.0, down).mul(star).mul(-0.32).add(1).mul(above.mul(-0.7).add(1))); r.indirectDiffuse.addAssign(diffuseColor.rgb.mul(ground).mul(above.mul(open).mul(1 / Math.PI)));
             // (what looks down or into a groove mirrors the ground and the next scale, not the sky: without this a pale film lies over the shaded side)
-            r.indirectSpecular.mulAssign(open.mul(smoothstep(-0.9, 0.35, normalWorld.y)).mul(0.85).add(0.15).mul(mix(max(sheen, graze.mul(0.8)), 0.30, eye))); r.directSpecular.mulAssign(mix(sheen, 1.0, graze));
+            r.indirectSpecular.mulAssign(open.mul(smoothstep(-0.9, 0.35, normalWorld.y)).mul(0.85).add(0.15).mul(mix(max(sheen, graze.mul(0.8)), 0.30, eye))); r.directSpecular.mulAssign(mix(sheen, 1.0, graze.mul(stands)));
         };
         return lm;
     };

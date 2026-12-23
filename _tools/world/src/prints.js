@@ -59,7 +59,8 @@ export function createPrints(animal, island, noiseTex, cell = 0.5) {
         const cast = smoothstep(0.05, -0.04, min(near(p.add(sun.mul(0.10))), near(p.add(sun.mul(0.24))).add(0.035)));
         const foot = max(exp(under.mul(mix(-26, -50, sunny))).mul(0.74).add(exp(under.mul(-7)).mul(mix(0.20, 0.10, sunny))), cast.mul(0.62));
         const stands = max(open.mul(smoothstep(0.0, 0.05, d)).mul(foot.oneMinus()).sub(foot), -0.90).mul(mix(held.x, held.y, clamp(k.z, 0, 1)));
-        const say = mix(stands, open, old).mul(smoothstep(0.56, 0.26, d)).toVar();
+        // (an old print has slumped and the wind has been over it: drawn as sharply as a fresh one, a row of them is creased cloth)
+        const say = mix(stands, open.mul(0.5), old).mul(smoothstep(0.56, 0.26, d)).toVar();
         return vec4(land.mul(1.05 / Math.PI).mul(step(0.0, say)), abs(say));
     })();
     m.colorNode = look.rgb; m.opacityNode = look.a;
@@ -71,7 +72,7 @@ export function createPrints(animal, island, noiseTex, cell = 0.5) {
     const lay = (q, x0, z0, h, sd, who, dip, toSun, s) => {
         const fx = Math.sin(h), fz = -Math.cos(h), sx = toSun ? toSun[0] * fx + toSun[1] * fz : 1, sz = toSun ? (-toSun[0] * fz + toSun[1] * fx) * sd : 0, l = Math.hypot(sx, sz) || 1; island.normalAt(x0, z0, tilt, 0.8); const cx = x0 - tilt[0] * SOLE * s, cz = z0 - tilt[2] * SOLE * s;        // (on a slope the sole tips about the joint above it and comes down a little uphill)
         for (let i = 0, k = q * n; i < U; i++) for (let j = 0; j < V; j++, k++) {
-            const a = -0.55 + 2.05 * i / (U - 1), o = (j / (V - 1) * 2 - 1) * 0.95, x = cx + (fx * a - fz * o) * s, z = cz + (fz * a + fx * o) * s;
+            const a = -0.55 + 2.25 * i / (U - 1), o = (j / (V - 1) * 2 - 1) * 0.95, x = cx + (fx * a - fz * o) * s, z = cz + (fz * a + fx * o) * s;
             at.setXY(k, a, o * sd); lit.setXYZW(k, sx / l, sz / l, who, dip); pos.setXYZ(k, x, drawn(x, z) + (who < 2 ? 0.024 : 0.030), z);
         }
         at.needsUpdate = pos.needsUpdate = lit.needsUpdate = true;
