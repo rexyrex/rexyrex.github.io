@@ -11,7 +11,7 @@
 import * as THREE from 'three/webgpu';
 import {
     Fn, If, Loop, Break, Continue, texture3D, vec2, vec3, vec4, float, max, min, mix, exp, sqrt, inverseSqrt, pow, dot, length, normalize, saturate, clamp, select,
-    positionWorld, positionView, cameraPosition, cameraNear, cameraFar, screenUV, viewportDepthTexture, perspectiveDepthToViewZ, sin, abs,
+    positionWorld, positionView, cameraPosition, cameraNear, cameraFar, screenUV, viewportDepthTexture, perspectiveDepthToViewZ, sin, abs, log,
 } from 'three/tsl';
 import { smoothstep, time, grain } from './tsl.js';
 import { VOLCANO } from './island.js';
@@ -86,18 +86,21 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
     const threads = (ro, rd, t1) => {
         const sum = vec4(0).toVar(), crease = float(0).toVar(), all = float(1e-4).toVar(), flat = max(dot(rd.xz, rd.xz), 0.02).toConst(), more = min(inverseSqrt(flat), 2.2).toConst(), side = vec2(rd.z.negate(), rd.x).mul(inverseSqrt(flat)).toConst();
         THREADS.forEach(([x, z, r0, k], i) => {
-            const sway = (y) => vec2(x, z).add(vec2(sin(y.mul(0.15).sub(time.mul(0.5)).add(i * 2.1)).mul(0.12).add(y.mul(0.0022)), sin(y.mul(0.115).sub(time.mul(0.39)).add(i * 3.7 + 1)).mul(0.13)).mul(y));
+            const sway = (y) => vec2(x, z).add(vec2(sin(y.mul(0.19).sub(time.mul(0.5)).add(i * 2.1)).mul(0.17).add(sin(y.mul(0.083).sub(time.mul(0.27)).add(i * 1.3)).mul(0.2)).add(y.mul(0.0042)), sin(y.mul(0.155).sub(time.mul(0.39)).add(i * 3.7 + 1)).mul(0.2).add(sin(y.mul(0.071).sub(time.mul(0.21)).add(i * 0.9)).mul(0.2))).mul(y));
             const past = (at) => dot(at.sub(ro.xz), rd.xz).div(flat), y0 = clamp(ro.y.add(rd.y.mul(past(vec2(x, z)))), 0, rim).toConst(), at = sway(y0).toConst(), t = past(at).toConst(), q = ro.add(rd.mul(t)).toConst();
-            const wide = y0.mul(0.17).add(r0).toConst(), off = dot(q.xz.sub(at), side).div(wide).toConst();
-            If(abs(off).lessThan(2.4).and(q.y.greaterThan(0)).and(q.y.lessThan(rim * 0.95)).and(t.greaterThan(0)), () => {
-                // it curls as it goes up: the pattern pushes it to and fro, and tears it
-                // (it hangs together: a sheet drawn up and folded, dense along the folds and thin between them, and nowhere torn into puffs)
-                const climb = q.y.sub(time.mul(3.4)), n = texture3D(noise, vec3(q.x.div(58), climb.div(74), q.z.div(58)).add(i * 0.37), 0).toConst();
-                const m = fine ? texture3D(noise, vec3(q.x.div(27), climb.div(39), q.z.div(27)).add(n.a.sub(0.5).mul(0.9)).add(i * 0.61), 0).toConst() : n;
-                const bent = off.add(n.a.sub(0.5).mul(1.7)).add(m.a.sub(0.5).mul(0.8)).toConst(), folds = saturate(abs(m.a.sub(0.5).add(bent.mul(0.13))).mul(-3.4).add(1)).mul(0.65).add(m.r.mul(0.5)).toConst();
-                const veil = exp(bent.mul(bent).mul(-2.3)).mul(mix(0.22, 1.1, smoothstep(0.2, 1.0, folds))).mul(smoothstep(2.4, 1.5, abs(off)));
+            const wide = y0.mul(0.26).add(r0 * 0.36).toConst(), off = dot(q.xz.sub(at), side).div(wide).toConst();
+            If(abs(off).lessThan(3.4).and(q.y.greaterThan(0)).and(q.y.lessThan(rim * 0.95)).and(t.greaterThan(0)), () => {
+                // It curls as it goes up: the pattern pushes it to and fro, and tears it. The eddies are as large as the thread is wide
+                // wherever they are, small and quick at its foot, broad and slow further up: they are laid out by the logarithm of its
+                // width. And it has no sides: what bounds it is only where the pattern has pushed it to
+                const up = log(wide.div(r0 * 0.36)).toConst(), n = texture3D(noise, vec3(off.mul(0.07).add(i * 0.37), up.mul(0.31).sub(time.mul(0.016)), i * 0.23 + 0.1), 0).toConst();
+                const m = texture3D(noise, vec3(off.mul(0.17).add(n.a.mul(0.22)), up.mul(0.74).sub(time.mul(0.045)), time.mul(0.006).add(i * 0.61)), 0).toConst(), l = fine ? texture3D(noise, vec3(off.mul(0.42).add(m.a.mul(0.4)), up.mul(1.9).sub(time.mul(0.1)).add(m.r.mul(0.25)), i * 0.47 + 0.3), 0).toConst() : m;
+                const bent = off.add(n.a.sub(0.5).mul(3.4)).add(m.a.sub(0.5).mul(2.0)).add(l.a.sub(0.5).mul(0.7)).toConst(), folds = saturate(abs(m.a.sub(0.5).add(bent.mul(0.1)).add(l.a.sub(0.5).mul(0.35))).mul(-3.6).add(1)).mul(0.6).add(l.r.mul(0.55)).toConst();
+                // (at the source it is wisps, with clear air between them)
+                const torn = smoothstep(mix(0.5, 0.2, smoothstep(0.0, 20.0, q.y)), 0.8, folds).toConst();
+                const veil = exp(bent.mul(bent).mul(-1.5)).mul(torn.mul(1.15).add(smoothstep(4.0, 30.0, q.y).mul(0.1))).mul(smoothstep(3.4, 2.6, abs(off)));
                 crease.addAssign(veil.mul(folds)); all.addAssign(veil);
-                const tau = veil.mul(smoothstep(0.0, 5.0, q.y)).mul(exp(q.y.mul(-1.9 / rim))).mul(smoothstep(rim * 0.95, rim * 0.55, q.y)).mul(k).mul(more)
+                const tau = veil.mul(smoothstep(0.4, 6.0, q.y)).mul(exp(q.y.mul(-2.7 / rim))).mul(smoothstep(rim * 0.9, rim * 0.4, q.y)).mul(i ? k * 1.15 : 0.85).mul(more)
                     .mul(smoothstep(wide.negate(), wide, t1.sub(t))).mul(smoothstep(0.0, 12.0, t)).toConst();
                 sum.addAssign(vec4(tau, q.mul(tau).yxz));
             });
@@ -162,7 +165,7 @@ export function createPlume({ atmosphere, quality, at, rim, activity }) {
             const slant = max(sun.xz.length(), 1e-3), over = y.add(gas.z.mul(sun.x.negate()).sub(gas.w.mul(sun.z)).div(slant).add(VOLCANO.rim).mul(sun.y.div(slant))).sub(rim);
             const mu = dot(dir, uSunDir), lit = uSunColor.mul(hg(mu, float(0.6)).mul(0.6).add(0.05)).mul(smoothstep(-9.0, 9.0, over));
             // (and what has only just left the melt is hot and clear yet: there the sun finds little to whiten)
-            const c = lit.mul(1.1).mul(exp(y.div(-8)).mul(-0.8).add(1)).add(skyLookup(vec3(0, 1, 0)).mul(smoothstep(-4.0, 34.0, y).mul(0.2).add(0.035))).mul(vec3(0.84, 0.83, 0.82)).mul(mix(0.55, 1.15, lap)).add(vec3(1.0, 0.25, 0.04).mul(exp(y.div(-12)).mul(1.15).add(exp(y.div(-4)).mul(1.6))).mul(activity.mul(1.6).add(1.5)).mul(mix(1.25, 0.8, lap)));
+            const c = lit.mul(1.1).mul(exp(y.div(-8)).mul(-0.8).add(1)).add(skyLookup(vec3(0, 1, 0)).mul(smoothstep(-4.0, 34.0, y).mul(0.2).add(0.035))).mul(vec3(0.84, 0.83, 0.82)).mul(mix(0.55, 1.15, lap)).add(vec3(1.0, 0.25, 0.04).mul(exp(y.div(-16)).mul(0.3).add(exp(y.div(-4.5)).mul(1.7))).mul(activity.mul(1.6).add(1.5)).mul(mix(1.25, 0.8, lap)));
             // (the smoke above it is nearer or further by turns, and either is thin where both are seen)
             out.assign(out.add(vec4(c.mul(much), much).mul(out.a.oneMinus())));
         });
