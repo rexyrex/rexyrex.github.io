@@ -99,16 +99,16 @@ export function createCamp({ x: X, z: Z, look, atmosphere, ground, surf, kit, fl
             const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(idx); g.computeVertexNormals();
             CLOTH.add({ p, n: g.attributes.normal.array, idx }, M, { cl, edge, home });
         };
-        const PEGS = [-1, -0.6, -0.2, 0.2, 0.6, 1], ridge = (u) => y0 + h - 0.09 * sc * (1 - u * u), LEN = Math.hypot(w, h);
+        const PEGS = [-1, -0.6, -0.2, 0.2, 0.6, 1], ridge = (u) => y0 + h - 0.13 * sc * (1 - u * u), LEN = Math.hypot(w, h);
         const roof = (sd, u, t) => {
             let near = 9, fold = 0;
-            for (const k of PEGS) { const dx = (u - k) * l, dy = (1 - t) * LEN, r = Math.hypot(dx, dy); near = Math.min(near, Math.abs(u - k)); fold += 0.026 * Math.sin(Math.atan2(dx, dy + 0.02) * 9 + k * 5 + id) * Math.exp(-r * 1.6) * ss(0, 0.25, r) * ss(0, 0.08, dy); }
+            for (const k of PEGS) { const dx = (u - k) * l, dy = (1 - t) * LEN, r = Math.hypot(dx, dy); near = Math.min(near, Math.abs(u - k)); fold += 0.05 * Math.sin(Math.atan2(dx, dy + 0.02) * 8 + k * 5 + id) * Math.exp(-r * 1.25) * ss(0, 0.25, r) * ss(0, 0.08, dy); }
             const drawn = 1 - (1 - Math.min(1, near / 0.2)) ** 2, lx = sd * w * (0.02 + 0.98 * t) * (1 - 0.055 * drawn * t ** 5), lz = u * l * (1 + 0.03 * t), hem = G(lx, lz) - 0.03;
-            const hang = 0.1 * sc * Math.sin(P * Math.pow(t, 0.85)) * (0.55 + 0.45 * Math.cos(P * u / 2)), wr = (0.026 * perlin3(u * 3.1 + id * 3, t * 3 + sd * 5, id) + 0.013 * perlin3(u * 9, t * 3 + sd * 3, id + 4)) * ss(0, 0.12, 1 - t);
+            const belly = 0.55 + 0.45 * Math.cos(P * u / 2) + 0.22 * perlin3(u * 1.7 + id * 2, t * 1.3, sd * 3 + 9), hang = 0.165 * sc * Math.sin(P * Math.pow(t, 0.72)) * belly, wr = (0.026 * perlin3(u * 3.1 + id * 3, t * 3 + sd * 5, id) + 0.013 * perlin3(u * 9, t * 3 + sd * 3, id + 4)) * ss(0, 0.12, 1 - t);
             const q = hang - fold - wr, nx = sd * h / LEN, ny = w / LEN;                                          // in along the cloth's own normal
             return [lx - nx * q, lerp(ridge(u), hem, t) - ny * q, lz, lz, t * LEN * sd, Math.min(1 - t, 1) * LEN];
         };
-        const NU = HI ? 50 : 26, NV = HI ? 24 : 12;
+        const NU = HI ? 50 : 40, NV = HI ? 24 : 20;
         for (const sd of [1, -1]) sheet(NU, NV, (a, b) => { const u = (sd > 0 ? a : 1 - a) * 2 - 1, q = roof(sd, u, b); q[5] = Math.min(q[5], (1 - Math.abs(u)) * l); return q; }, [0, id], [sd, 1, 0]);
         // the back wall, and at the front two flaps tied back to the roof's edge: sewn to it, so they share its very points,
         // and let down to the ground wherever that is under them
@@ -147,7 +147,10 @@ export function createCamp({ x: X, z: Z, look, atmosphere, ground, surf, kit, fl
         const pucker = sin(cl.y.mul(75)).mul(exp(sx.mul(-28))).mul(0.5), foot = smoothstep(0.42, 0.0, edge.add(stain.r.sub(0.5).mul(0.35))), bleached = smoothstep(0.5, 0.0, abs(cl.y).add(stain.g.sub(0.5).mul(0.5))).mul(home.x.oneMinus());
         // creases: they run out of each peg and out of the two ends of the ridge, where the cloth is pulled hardest
         const big = mix(1.1, 1.02, home.y), gap = big.mul(0.4 * 2.05 * 1.015), peg = cl.x.div(gap), dx = fract(peg).sub(0.5).mul(gap), dy = big.mul(2.141).sub(abs(cl.y)).max(0), ex = big.mul(2.05).sub(abs(cl.x)).max(0), ey = abs(cl.y);
-        const fan = (u, v, n, ph, long) => { const d = length(vec2(u, v)); return pow(abs(sin(atan(u, v.add(0.02)).mul(n).add(ph).add(stain.g.mul(0.9)))).oneMinus(), 1.35).mul(d).mul(exp(d.mul(-long))).mul(smoothstep(0.02, 0.12, d)); };
+        // (with a rounded crest, rounder where a pixel is large: a relief is worked out over blocks of two pixels, and a
+        // sharp fold across them comes out as a flight of steps)
+        const SOFT = HI ? 0.006 : 0.035;
+        const fan = (u, v, n, ph, long) => { const d = length(vec2(u, v)); const w = sin(atan(u, v.add(0.02)).mul(n).add(ph).add(stain.g.mul(0.9))); return pow(w.mul(w).add(SOFT).sqrt().oneMinus().max(0), 1.35).mul(d).mul(exp(d.mul(-long))).mul(smoothstep(0.02, 0.12, d)); };
         const pull = max(fan(dx, dy, 4.6, floor(peg).mul(2.4), 1.7).mul(smoothstep(0.5, 0.3, abs(fract(peg).sub(0.5)))), fan(ex, ey, 5.5, cl.y.sign(), 1.25).mul(0.9)).mul(home.x.oneMinus()).toVar();
         // rain has run down it for years, and left its lines
         const run = texture(noiseTex, vec2(cl.x.mul(0.83).add(home.y.mul(0.37)), cl.y.mul(0.045))).g, wash = smoothstep(0.5, 0.8, run.mul(0.75).add(mould.g.mul(0.3))).mul(smoothstep(0.1, 0.9, abs(cl.y)));
