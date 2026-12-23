@@ -44,3 +44,14 @@ for k in range(int(os.environ.get('PACKS', '10'))):
         if inside and (best is None or used > best[0]): best = (used, out, (a < 0).sum())
 bpy.ops.object.mode_set(mode='OBJECT'); print('kept: used %.1f %% of the picture, flipped %d' % (100 * best[0], best[2]))
 best[1].astype(np.float32).tofile(d + '/uv.f32')
+# A piece laid down over itself gets the paint of both places, and nothing above would notice: count it.
+own = np.full((1024, 1024), -1, np.int32); twice = {}
+for f, t in enumerate(best[1].astype(np.float64) * 1024):
+    lo = np.maximum(np.floor(t.min(0)).astype(int), 0); hi = np.minimum(np.ceil(t.max(0)).astype(int), 1024); X, Y = np.meshgrid(np.arange(lo[0], hi[0]) + 0.5, np.arange(lo[1], hi[1]) + 0.5)
+    (ax, ay), (bx, by), (cx, cy) = t; D = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+    if X.size == 0 or abs(D) < 1e-9: continue
+    u = ((X - ax) * (cy - ay) - (Y - ay) * (cx - ax)) / D; v = ((bx - ax) * (Y - ay) - (by - ay) * (X - ax)) / D; m = (u > 0.02) & (v > 0.02) & (u + v < 0.98); y = Y[m].astype(int); x = X[m].astype(int)
+    for q in own[y, x]:
+        if q >= 0: twice[int(isle[f])] = twice.get(int(isle[f]), 0) + 1
+    own[y, x] = f
+print('laid over itself (texels of 1024 x 1024, by piece):', twice or 'nothing')

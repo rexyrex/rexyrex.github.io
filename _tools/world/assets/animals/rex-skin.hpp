@@ -7,22 +7,27 @@
 
 // a place on the head, in the skull's own measure (see rex.hpp)
 static V rexSkull(V p, float turn = HEAD_TURN) { const V q = (p - JAW_AT); const float c = std::cos(-turn), s = std::sin(-turn); return V{q.x * c - q.y * s, q.x * s + q.y * c, q.z} * (1 / HEAD) + SKULL0; }
+// The edges of the lips along the head (skull space; the jaw's with the mouth shut), and how near a point is to them.
+static float rexLip(V k, bool jaw) {
+    static const float U[][2] = {{0.42f, -0.150f}, {0.47f, -0.112f}, {0.55f, -0.072f}, {0.64f, -0.046f}, {0.74f, -0.036f}, {0.98f, -0.033f}, {1.22f, -0.020f}, {1.34f, -0.006f}, {1.44f, 0.010f}, {1.60f, 0.036f}}, D[][2] = {{0.44f, -0.196f}, {0.50f, -0.160f}, {0.58f, -0.126f}, {0.68f, -0.106f}, {0.80f, -0.098f}, {1.06f, -0.092f}, {1.18f, -0.084f}, {1.30f, -0.071f}, {1.40f, -0.057f}, {1.54f, -0.038f}};
+    const auto L = jaw ? D : U; float d = 9; for (int i = 0; i < 9; i++) d = std::min(d, segDist({k.x, k.y, 0}, {L[i][0], L[i][1], 0}, {L[i + 1][0], L[i + 1][1], 0})); return d;
+}
 static float rexHeadness(V p) { return ss(3.44f, 3.66f, p.x + 0.35f * (p.y - 4.0f) * (p.y > 4 ? -1 : 0.6f)); }
 static const V R_HIP{0, 3.05f, 0.36f}, R_KNEE{0.72f, 1.92f, 0.56f}, R_ANKLE{0.12f, 0.90f, 0.50f}, R_BALL{0.46f, 0.20f, 0.46f};
 static bool rexLeg(const Sculpt::Look& l, const Sculpt& S, float& leg, float& foot, float& arm, float& toe) { leg = foot = arm = toe = 0; for (auto& g : l.g) { const string& n = S.groups[g.first]; if (n.find("arm") != string::npos || n.find("fore") != string::npos || n.find("hand") != string::npos) { if (n.find("chest") == string::npos) arm += g.second; } else if (n.find("toe") != string::npos) { toe += g.second; foot += g.second; } else if (n.find("foot") != string::npos) foot += g.second; else if (n.find("shin") != string::npos || n == "thighL") leg += g.second; } return true; }
 
 static Hide rexHide(V p, V n, const Sculpt::Look& l, const Sculpt& S) {
     Hide h; float leg, foot, arm, toe; rexLeg(l, S, leg, foot, arm, toe); const float head = rexHeadness(p) * (1 - arm);
-    h.along = {1, 0, 0}; h.r = 0.0088f; h.rise = 0.0017f; h.big = 0.012f; h.bigr = 0.017f; h.crease = 0.0016f;
+    h.along = {1, 0, 0}; h.r = 0.0112f; h.rise = 0.0025f; h.big = 0.050f; h.bigr = 0.023f; h.crease = 0.0026f;
     const float under = ss(0.2f, -0.75f, n.y), top = ss(0.45f, 0.9f, n.y);
     // belly and the underside of the tail: broad flat scales that lie across; the back: coarser, with the largest along its middle
-    if (head < 0.5f && foot < 0.3f && arm < 0.3f) { h.r = mix(h.r, 0.0125f, under); h.along = unit(V{0.15f, 0.2f, 1}); h.stretch = 1 + 0.5f * under; h.rise = mix(h.rise, 0.0013f, under); h.r = mix(h.r, 0.0105f, top); const float mid = top * ss(0.10f, 0.03f, p.z); h.big += 0.10f * mid + 0.02f * top; h.bigr = mix(h.bigr, 0.026f, mid); }
+    if (head < 0.5f && foot < 0.3f && arm < 0.3f) { h.r = mix(h.r, 0.0145f, under); h.along = unit(V{0.15f, 0.2f, 1}); h.stretch = 1 + 0.5f * under; h.rise = mix(h.rise, 0.0021f, under); h.big *= 1 - under; const float back = ss(-0.05f, 0.7f, n.y); h.r = mix(h.r, 0.0142f, back); h.rise = mix(h.rise, 0.0031f, back); h.big += 0.07f * back; h.bigr = mix(h.bigr, 0.031f, back); const float mid = top * ss(0.10f, 0.03f, p.z); h.big += 0.10f * mid; h.bigr = mix(h.bigr, 0.040f, mid); }
     // the neck's side and the hollows of the limbs: finer, so that it can fold
-    const float neck = ss(2.45f, 2.9f, p.x) * (1 - head); h.r = mix(h.r, 0.0076f, neck * 0.7f); h.crease += 0.0030f * neck * ss(4.35f, 3.7f, p.y - (p.x - 3) * 0.9f);
+    const float neck = ss(2.45f, 2.9f, p.x) * (1 - head); h.r = mix(h.r, 0.0100f, neck * 0.7f); h.crease += 0.0046f * neck * ss(4.35f, 3.7f, p.y - (p.x - 3) * 0.9f);
     const float knee = ss(0.40f, 0.12f, len(p - R_KNEE)), ankle = ss(0.30f, 0.08f, len(p - R_ANKLE)), groin = ss(0.55f, 0.1f, len(p - V{1.05f, 2.62f, 0.45f})), pit = ss(0.42f, 0.1f, len(p - V{2.12f, 2.62f, 0.55f})), tailroot = ss(0.6f, 0.1f, len(p - V{-0.8f, 3.0f, 0.35f}));
-    h.crease += 0.0030f * std::max(knee, ankle) + 0.0032f * groin + 0.0030f * pit + 0.0014f * tailroot; h.r *= 1 - 0.18f * std::max(std::max(knee, pit), groin);
-    if (arm > 0.3f) { h.r = 0.0052f; h.big = 0.01f; h.bigr = 0.009f; h.rise = 0.0011f; h.crease = 0.0014f; h.stretch = 1; }
-    if (leg > 0.3f && p.y < 1.9f) { const float down = ss(1.9f, 0.9f, p.y); h.r = mix(h.r, 0.0105f, down); h.along = {0, 0, 1}; h.stretch = 1; }
+    h.crease += 0.0050f * std::max(knee, ankle) + 0.0050f * groin + 0.0050f * pit + 0.0024f * tailroot; h.r *= 1 - 0.12f * std::max(std::max(knee, pit), groin);
+    if (arm > 0.3f) { h.r = 0.0066f; h.big = 0.05f; h.bigr = 0.0115f; h.rise = 0.0016f; h.crease = 0.0024f; h.stretch = 1; }
+    if (leg > 0.3f && p.y < 1.9f) { const float down = ss(1.9f, 0.9f, p.y); h.r = mix(h.r, 0.0128f, down); h.along = {0, 0, 1}; h.stretch = 1; }
     // the foot: broad scutes across the front of it and along the top of each toe, small knobs under it
     if (foot > 0.3f) {
         const V ax = unit(R_BALL - R_ANKLE), side{0, 0, 1}; const bool on = p.y > 0.26f; const V fw = on ? unit(cross(side, ax)) * -1.f : V{0, 1, 0}; const float front = ss(0.25f, 0.75f, std::fabs(dot(n, fw)) * (dot(n, fw) * (on ? (fw.x > 0 ? 1 : -1) : 1) > 0 ? 1.f : 0.f));
@@ -32,13 +37,13 @@ static Hide rexHide(V p, V n, const Sculpt::Look& l, const Sculpt& S) {
     }
     // the head: fine round the eye and on the lips, coarse and rough along the nose and on the brow
     if (head > 0.02f) {
-        const V k = rexSkull(p); const float eye = ss(0.17f, 0.075f, len(k - EYE)), nose = ss(0.40f, 0.85f, n.y) * ss(0.35f, 0.6f, k.x), brow = ss(0.13f, 0.06f, segDist(k, {0.36f, 0.50f, 0.30f}, {0.62f, 0.55f, 0.21f})), cheek = ss(0.32f, 0.1f, k.x);
-        const V j = rexSkull(p, HEAD_TURN - JAW_REST); const bool low = p.y < JAW_AT.y + std::tan(HEAD_TURN - JAW_REST * 0.5f) * (p.x - JAW_AT.x); const float lip = low ? ss(0.055f, 0.02f, std::fabs(j.y + 0.075f)) * ss(0.45f, 0.6f, j.x) : ss(0.075f, 0.025f, std::fabs(k.y - 0.02f)) * ss(0.42f, 0.55f, k.x);
-        float r = low ? 0.0072f : 0.0066f, rise = 0.0013f, big = 0.02f, bigr = 0.0125f, crease = 0.0012f; r = mix(r, 0.0135f, std::max(nose, brow)); rise = mix(rise, 0.0030f, std::max(nose, brow)); big = mix(big, 0.07f, std::max(nose, brow)); bigr = mix(bigr, 0.021f, std::max(nose, brow));
-        r = mix(r, 0.0040f, std::max(eye * (1 - brow), lip * 0.7f)); rise = mix(rise, 0.0008f, std::max(eye * (1 - brow), lip * 0.6f)); big *= 1 - std::max(eye, lip); crease = mix(crease, 0.0026f, eye * (1 - brow)); crease = std::max(crease, 0.0022f * cheek);
-        h.r = mix(h.r, r, head); h.rise = mix(h.rise, rise, head); h.big = mix(h.big, big, head); h.bigr = mix(h.bigr, bigr, head); h.crease = mix(h.crease, crease, head); h.stretch = 1; h.along = lip > 0.4f ? V{0, 1, 0} : V{1, 0, 0}; if (lip > 0.4f) h.stretch = 1.5f;
+        const V k = rexSkull(p); const float eye = ss(0.17f, 0.075f, len(k - EYE)), nose = ss(0.40f, 0.85f, n.y) * ss(0.35f, 0.6f, k.x), brow = ss(0.13f, 0.06f, std::min(segDist(k, {0.34f, 0.53f, 0.30f}, {0.60f, 0.54f, 0.24f}), segDist(k, {0.60f, 0.54f, 0.24f}, {0.80f, 0.48f, 0.17f}))), cheek = ss(0.32f, 0.1f, k.x);
+        const V j = rexSkull(p, HEAD_TURN - JAW_REST); const bool low = p.y < JAW_AT.y + std::tan(HEAD_TURN - JAW_REST * 0.5f) * (p.x - JAW_AT.x); const float lip = std::max(ss(0.040f, 0.012f, rexLip(k, false)), ss(0.036f, 0.010f, rexLip(j, true)));
+        float r = low ? 0.0088f : 0.0080f, rise = 0.0019f, big = 0.05f, bigr = 0.0155f, crease = 0.0020f; r = mix(r, 0.0145f, std::max(nose, brow)); rise = mix(rise, 0.0038f, std::max(nose, brow)); big = mix(big, 0.11f, std::max(nose, brow)); bigr = mix(bigr, 0.025f, std::max(nose, brow));
+        r = mix(r, 0.0046f, eye * (1 - brow)); rise = mix(rise, 0.0011f, eye * (1 - brow)); r = mix(r, 0.0098f, lip); rise = mix(rise, 0.0030f, lip); big *= 1 - std::max(eye, lip); crease = mix(crease, 0.0036f, eye * (1 - brow)); crease = std::max(crease, 0.0040f * cheek);
+        h.r = mix(h.r, r, head); h.rise = mix(h.rise, rise, head); h.big = mix(h.big, big, head); h.bigr = mix(h.bigr, bigr, head); h.crease = mix(h.crease, crease, head); h.stretch = 1; h.along = lip > 0.4f ? V{0, 1, 0} : V{1, 0, 0}; if (lip > 0.4f) h.stretch = 1.35f;
     }
-    if (p.x < -1.2f) { const float t = ss(-1.2f, -6.8f, p.x); h.r = mix(h.r, 0.0055f, t); h.bigr = mix(h.bigr, 0.010f, t); h.rise *= 1 - 0.4f * t; }
+    if (p.x < -1.2f) { const float t = ss(-1.2f, -6.8f, p.x); h.r = mix(h.r, 0.0076f, t); h.bigr = mix(h.bigr, 0.015f, t); h.rise *= 1 - 0.4f * t; }
     return h;
 }
 
@@ -47,10 +52,10 @@ static const struct { const char* b; V ax; float every, drawn; } REX_FOLDS[] = {
     {"tail1", {1, 0, 0}, 0.070f, 3.4f}, {"tail2", {1, 0, 0}, 0.062f, 3.4f}, {"tail3", {1, 0, 0}, 0.055f, 3.2f}, {"tail4", {1, 0, 0}, 0.045f, 3.0f}, {"tail5", {1, 0, 0}, 0.036f, 3.0f}, {"tail6", {1, 0, 0}, 0.028f, 3.0f}};
 
 static vector<Bone> rexBones() {
-    return {{"root", "", {0, 3.15f, 0}, {1.0f, 3.15f, 0}}, {"chest", "root", {1.15f, 3.20f, 0}, {2.35f, 3.30f, 0}}, {"ribs", "chest", {1.70f, 3.10f, 0}, {2.0f, 3.05f, 0}}, {"neck", "chest", {2.42f, 3.36f, 0}, {2.82f, 3.66f, 0}}, {"neck2", "neck", {2.85f, 3.70f, 0}, {3.18f, 3.98f, 0}}, {"neck3", "neck2", {3.22f, 4.02f, 0}, {3.55f, 4.18f, 0}}, {"head", "neck3", {3.60f, 4.20f, 0}, {4.95f, 4.05f, 0}}, {"jaw", "head", JAW_AT, {4.72f, 3.46f, 0}},
-        {"lidL", "head", {}, {}}, {"tail1", "root", {-0.65f, 3.24f, 0}, {-1.6f, 3.28f, 0}}, {"tail2", "tail1", {-1.6f, 3.30f, 0}, {-2.6f, 3.34f, 0}}, {"tail3", "tail2", {-2.6f, 3.36f, 0}, {-3.6f, 3.38f, 0}}, {"tail4", "tail3", {-3.6f, 3.39f, 0}, {-4.6f, 3.40f, 0}}, {"tail5", "tail4", {-4.6f, 3.40f, 0}, {-5.6f, 3.39f, 0}}, {"tail6", "tail5", {-5.6f, 3.39f, 0}, {-6.95f, 3.36f, 0}},
-        {"thighL", "root", R_HIP, R_KNEE}, {"shinL", "thighL", R_KNEE, R_ANKLE}, {"footL", "shinL", R_ANKLE, R_BALL}, {"toeL", "footL", R_BALL, {0.60f, 0.14f, 0.46f}}, {"toeAL", "toeL", {0.66f, 0.13f, 0.37f}, {1.10f, 0.09f, 0.165f}}, {"toeBL", "toeL", {0.72f, 0.14f, 0.46f}, {1.27f, 0.10f, 0.46f}}, {"toeCL", "toeL", {0.66f, 0.13f, 0.555f}, {1.09f, 0.09f, 0.77f}},
-        {"armL", "chest", {2.36f, 2.74f, 0.50f}, {2.22f, 2.38f, 0.585f}}, {"foreL", "armL", {2.22f, 2.37f, 0.585f}, {2.45f, 2.19f, 0.53f}}, {"handL", "foreL", {2.45f, 2.19f, 0.53f}, {2.77f, 1.955f, 0.515f}}};
+    return {{"root", "", {0, 3.15f, 0}, {1.0f, 3.15f, 0}}, {"chest", "root", {1.15f, 3.20f, 0}, {2.35f, 3.30f, 0}}, {"ribs", "chest", {1.70f, 3.10f, 0}, {2.0f, 3.05f, 0}}, {"neck", "chest", {2.42f, 3.36f, 0}, {2.82f, 3.66f, 0}}, {"neck2", "neck", {2.85f, 3.70f, 0}, {3.18f, 3.98f, 0}}, {"neck3", "neck2", {3.22f, 4.02f, 0}, {3.55f, 4.18f, 0}}, {"head", "neck3", {3.60f, 4.20f, 0}, {5.24f, 4.04f, 0}}, {"jaw", "head", JAW_AT, {4.72f, 3.46f, 0}},
+        {"lidL", "head", {}, {}}, {"tail1", "root", {-0.65f, 3.24f, 0}, {-1.6f, 3.30f, 0}}, {"tail2", "tail1", {-1.6f, 3.30f, 0}, {-2.6f, 3.30f, 0}}, {"tail3", "tail2", {-2.6f, 3.30f, 0}, {-3.6f, 3.31f, 0}}, {"tail4", "tail3", {-3.6f, 3.31f, 0}, {-4.6f, 3.35f, 0}}, {"tail5", "tail4", {-4.6f, 3.35f, 0}, {-5.6f, 3.41f, 0}}, {"tail6", "tail5", {-5.6f, 3.41f, 0}, {-6.90f, 3.52f, 0}},
+        {"thighL", "root", R_HIP, R_KNEE}, {"shinL", "thighL", R_KNEE, R_ANKLE}, {"footL", "shinL", R_ANKLE, R_BALL}, {"toeL", "footL", R_BALL, {0.60f, 0.14f, 0.46f}}, {"toeAL", "toeL", {0.66f, 0.13f, 0.37f}, {1.13f, 0.09f, 0.140f}}, {"toeBL", "toeL", {0.72f, 0.14f, 0.46f}, {1.36f, 0.10f, 0.46f}}, {"toeCL", "toeL", {0.66f, 0.13f, 0.555f}, {1.11f, 0.09f, 0.82f}},
+        {"armL", "chest", REX_ARM + V{2.36f, 2.74f, 0.50f}, REX_ARM + V{2.22f, 2.38f, 0.585f}}, {"foreL", "armL", REX_ARM + V{2.22f, 2.37f, 0.585f}, REX_ARM + V{2.45f, 2.19f, 0.53f}}, {"handL", "foreL", REX_ARM + V{2.45f, 2.19f, 0.53f}, REX_ARM + V{2.79f, 1.945f, 0.520f}}};
 }
 
 static void rexPaint(Dab& d) {
@@ -61,34 +66,37 @@ static void rexPaint(Dab& d) {
         d.colour = mix(V{0.0035f, 0.003f, 0.003f}, iris, ss(0.255f, 0.275f, rr)); d.colour = mix(d.colour, V{0.022f, 0.013f, 0.008f}, ss(0.50f, 0.57f, rr)); d.colour = mix(d.colour, V{0.075f, 0.045f, 0.030f}, 0.7f * ss(0.62f, 0.8f, rr)); d.rough = 0.035f; return; }
     if (d.kind == LID) { const float f = 0.5f + 0.5f * vnoise({d.u * 5, d.w * 26, 2}, 8); d.colour = V{0.040f, 0.032f, 0.025f} * (0.75f + 0.5f * f); d.rough = 0.5f; return; }
     // ---- where on the animal. Colour goes by whole scales, so it is looked up at the middle of the scale one is on
-    const V s = d.edge > 0 ? mix(p, d.sp, 0.85f) : p; const float head = rexHeadness(p); float low = 0, arm = 0; for (auto& b : d.bones) { static const auto B = rexBones(); const string& m = B[b.first].name; if (m == "shinL" || m == "footL" || m.rfind("toe", 0) == 0) low += b.second; if (m == "armL" || m == "foreL" || m == "handL") arm += b.second; }
+    const V s = d.edge > 0 ? mix(p, d.sp, 0.85f) : p; const float head = rexHeadness(p); float low = 0, arm = 0, thigh = 0; for (auto& b : d.bones) { static const auto B = rexBones(); const string& m = B[b.first].name; if (m == "shinL" || m == "footL" || m.rfind("toe", 0) == 0) low += b.second; if (m == "armL" || m == "foreL" || m == "handL") arm += b.second; if (m == "thighL") thigh += b.second; }
     const float w1 = fbm(s * 1.3f, 3, 21), w2 = fbm(s * 4.2f, 3, 22), w3 = fbm(s * 13.f, 2, 23), one = d.srnd - 0.5f;
     // dark above, pale below: by which way the skin faces and how high it is on the body there
     float mid = p.x < 1.4f ? mix(3.36f, 3.02f, ss(-2.f, 1.4f, p.x)) : p.x < 3.5f ? mix(3.02f, 4.0f, ss(1.9f, 3.4f, p.x)) : 4.02f, girth = p.x < -0.5f ? mix(0.05f, 0.62f, ss(-7.f, -0.5f, p.x)) : p.x > 2.4f ? mix(0.8f, 0.45f, ss(2.4f, 3.4f, p.x)) : 0.85f;
-    const float up = cl(0.55f * n.y + 0.60f * (s.y - mid) / girth, -1.2f, 1.2f) + 0.24f * w1 + 0.12f * w2 + 0.10f * one;
-    const V back{0.031f, 0.026f, 0.0185f}, flank{0.090f, 0.064f, 0.037f}, warm{0.112f, 0.061f, 0.029f}, belly{0.215f, 0.166f, 0.107f};
-    V c = mix(belly, flank, ss(-0.95f, -0.18f, up)); c = mix(c, warm, 0.55f * ss(0.1f, 0.6f, w1 + 0.4f * w2 + 0.2f)); c = mix(c, back, ss(0.02f, 0.80f, up));
+    const float up = cl(0.55f * n.y + 0.60f * (s.y - mid) / girth, -1.2f, 1.2f) + 0.24f * w1 + 0.12f * w2 + 0.10f * one + (0.62f * thigh + 0.45f * low) * ss(-0.15f, 0.55f, n.z);            // (the outside of a leg is coloured as the flank over it is)
+    const V back{0.0215f, 0.0205f, 0.0180f}, flank{0.094f, 0.069f, 0.042f}, warm{0.122f, 0.070f, 0.035f}, belly{0.300f, 0.242f, 0.165f};
+    V c = mix(belly, flank, ss(-0.85f, -0.12f, up)); c = mix(c, warm, 0.50f * ss(0.1f, 0.6f, w1 + 0.4f * w2 + 0.2f)); c = mix(c, back, ss(0.00f, 0.66f, up));
     // the bars: bent, of uneven width, broken into patches, gone before the belly
-    if (head < 0.9f) { const float x = s.x + 0.20f * w1 + 0.07f * w2 + 0.22f * (s.y - mid) * (s.x > -0.6f ? 1 : 0.4f), f = 2.35f + 0.5f * ss(-1.f, -6.f, s.x), b = 0.5f + 0.5f * std::sin(x * f * 6.2831853f * 0.62f + 1.3f * vnoise({s.x * 0.9f, 3, 1}, 31)); const float bar = ss(0.52f, 0.80f, b + 0.32f * w2 + 0.16f * w3 + 0.12f * one) * ss(-0.55f, 0.15f, up) * (1 - head) * (1 - 0.85f * low) * (1 - arm); c = mix(c, V{0.018f, 0.015f, 0.011f}, 0.78f * bar); 
-        const float edge = ss(0.30f, 0.5f, b + 0.32f * w2) * ss(0.62f, 0.46f, b + 0.32f * w2) * ss(-0.6f, 0.f, up) * (1 - head); c = mix(c, V{0.140f, 0.098f, 0.055f}, 0.22f * edge); }
+    if (head < 0.9f) { const float x = s.x + 0.20f * w1 + 0.07f * w2 + 0.22f * (s.y - mid) * (s.x > -0.6f ? 1 : 0.4f), f = 2.35f + 0.5f * ss(-1.f, -6.f, s.x), b = 0.5f + 0.5f * std::sin(x * f * 6.2831853f * 0.62f + 1.3f * vnoise({s.x * 0.9f, 3, 1}, 31)); const float bar = ss(0.56f, 0.70f, b + 0.42f * w2 + 0.30f * w3 + 0.22f * one) * ss(-0.55f, 0.15f, up) * (1 - head) * (1 - 0.85f * low) * (1 - arm); c = mix(c, V{0.0150f, 0.0135f, 0.0115f}, 0.84f * bar); 
+        const float edge = ss(0.30f, 0.5f, b + 0.32f * w2) * ss(0.62f, 0.46f, b + 0.32f * w2) * ss(-0.6f, 0.f, up) * (1 - head); c = mix(c, V{0.168f, 0.122f, 0.074f}, 0.34f * edge); }
     // blotches and single odd scales
-    c = c * (1 + 0.26f * w2 + 0.22f * w3); c = mix(c, V{0.034f, 0.028f, 0.020f}, 0.55f * ss(0.38f, 0.62f, w3 + 0.25f * w2) * ss(-0.5f, 0.2f, up)); c = c * (1 + 0.42f * one); if (d.sr > 0.013f) c = mix(c, c * 0.62f, 0.6f * ss(-0.4f, 0.1f, up));
+    c = c * (1 + 0.26f * w2 + 0.22f * w3); c = mix(c, V{0.034f, 0.028f, 0.020f}, 0.55f * ss(0.38f, 0.62f, w3 + 0.25f * w2) * ss(-0.5f, 0.2f, up)); c = c * (1 + 0.62f * one); if (d.sr > 0.0185f) c = mix(c, d.srnd > 0.62f ? c * 1.55f : c * 0.50f, 0.7f * ss(-0.5f, 0.0f, up));
     // ---- the head
     float lipw = 0, eyew = 0, browk = 0;
     if (head > 0.01f) {
         const V k = rexSkull(s), k0 = rexSkull(p); const V j = rexSkull(p, HEAD_TURN - JAW_REST); const bool lowj = p.y < JAW_AT.y + std::tan(HEAD_TURN - JAW_REST * 0.5f) * (p.x - JAW_AT.x);
-        eyew = ss(0.150f, 0.070f, len((k0 - EYE) * 1.f) + 0.03f * w3); browk = ss(0.15f, 0.05f, segDist(k, {0.36f, 0.52f, 0.30f}, {0.70f, 0.54f, 0.18f}) + 0.03f * w2); lipw = lowj ? ss(0.060f, 0.020f, std::fabs(j.y + 0.070f)) * ss(0.42f, 0.6f, j.x) : ss(0.070f, 0.020f, std::fabs(k0.y - 0.015f)) * ss(0.40f, 0.55f, k0.x);
-        V f = lowj ? mix(V{0.190f, 0.143f, 0.092f}, V{0.094f, 0.067f, 0.041f}, ss(-0.28f, -0.06f, j.y + 0.05f * w2)) : mix(V{0.104f, 0.072f, 0.043f}, V{0.033f, 0.027f, 0.0195f}, ss(0.10f, 0.44f, k.y + 0.09f * w1 + 0.06f * w2 + 0.20f * std::max(0.f, n.y) - 0.10f * ss(0.7f, 1.3f, k.x)));
-        f = mix(f, V{0.118f, 0.052f, 0.025f}, 0.50f * browk * (1 - eyew)); f = mix(f, V{0.108f, 0.052f, 0.026f}, 0.40f * ss(0.12f, 0.03f, segDist(k, {0.62f, 0.44f, 0.2f}, {0.80f, 0.20f, 0.2f})));                    // rust on the brow, running down before the eye
+        eyew = ss(0.150f, 0.070f, len((k0 - EYE) * 1.f) + 0.03f * w3); browk = ss(0.12f, 0.04f, std::min(segDist(k, {0.34f, 0.53f, 0.30f}, {0.60f, 0.54f, 0.24f}), segDist(k, {0.60f, 0.54f, 0.24f}, {0.80f, 0.48f, 0.17f})) + 0.03f * w2); lipw = std::max(ss(0.034f, 0.010f, rexLip(k0, false)), ss(0.030f, 0.008f, rexLip(j, true)));
+        const float roof = ss(0.35f, 0.85f, n.y) * ss(0.4f, 0.7f, k.x), nostril = ss(0.13f, 0.055f, len(V{k0.x - 1.455f, k0.y - 0.30f, 0})) * ss(1.2f, 1.3f, k0.x);
+        V f = lowj ? mix(V{0.262f, 0.208f, 0.140f}, V{0.088f, 0.064f, 0.040f}, ss(-0.33f, -0.10f, j.y + 0.06f * w2 + 0.04f * w3)) : mix(V{0.102f, 0.073f, 0.045f}, V{0.0235f, 0.0215f, 0.0185f}, ss(0.08f, 0.40f, k.y + 0.09f * w1 + 0.06f * w2 + 0.20f * std::max(0.f, n.y) - 0.10f * ss(0.7f, 1.3f, k.x)));
+        f = mix(f, V{0.044f, 0.036f, 0.028f}, 0.55f * browk * (1 - eyew)); f = mix(f, V{0.120f, 0.062f, 0.034f}, 0.34f * ss(0.13f, 0.03f, segDist(k, {0.70f, 0.40f, 0.2f}, {0.96f, 0.20f, 0.19f}) + 0.05f * w2));                    // the brow in the hide's own dark; a breath of rust in the hollow before the eye
         const float bar = ss(0.10f, 0.02f, segDist(k, {0.50f, 0.36f, 0.27f}, {0.26f, 0.10f, 0.36f}) - 0.03f + 0.05f * w2); f = mix(f, V{0.030f, 0.024f, 0.018f}, 0.65f * bar);       // a dark stripe from the eye down the cheek
-        f = f * (1 + 0.30f * w2 + 0.24f * w3) * (1 + 0.36f * one); f = mix(f, V{0.026f, 0.021f, 0.017f}, 0.88f * eyew); f = mix(f, V{0.040f, 0.030f, 0.023f}, 0.45f * lipw); c = mix(c, f, head);
+        f = f * (1 + 0.30f * w2 + 0.24f * w3) * (1 + 0.36f * one); f = mix(f, V{0.026f, 0.021f, 0.017f}, 0.88f * eyew); f = mix(f, d.srnd > 0.55f ? V{0.100f, 0.074f, 0.052f} : V{0.036f, 0.028f, 0.022f}, 0.55f * lipw); f = mix(f, V{0.020f, 0.0175f, 0.0155f}, 0.75f * nostril); f = f * (1 + 0.16f * roof * w3); c = mix(c, f, head);
     }
     // ---- legs: darker toward the ground, then the dust and mud of it
-    c = mix(c, V{0.062f, 0.046f, 0.030f} * (1 + 0.3f * w2 + 0.3f * one), 0.72f * low); if (arm > 0) c = mix(c, V{0.088f, 0.063f, 0.039f} * (1 + 0.25f * w3 + 0.3f * one), 0.7f * arm);
-    const float groove = 1 - d.edge, mud = cl(ss(0.75f, 0.05f, p.y + 0.22f * w2 + 0.10f * w3) * (0.55f + 0.45f * groove + 0.3f * w3), 0, 1); c = mix(c, V{0.088f, 0.061f, 0.039f}, 0.80f * mud);
-    const float dust = cl(0.22f * ss(0.2f, 0.9f, n.y) + 0.30f * ss(2.2f, 0.7f, p.y) + 0.12f * ss(0.0f, 0.6f, w1), 0, 1) * (1 - head * 0.6f); c = mix(c, V{0.160f, 0.120f, 0.080f}, dust * (0.25f + 0.55f * groove) * (0.7f + 0.6f * w2));
+    c = mix(c, V{0.047f, 0.037f, 0.027f} * (1 + 0.3f * w2 + 0.5f * one), 0.80f * low); if (arm > 0) c = mix(c, V{0.088f, 0.063f, 0.039f} * (1 + 0.25f * w3 + 0.3f * one), 0.7f * arm);
+    const float groove = 1 - d.edge, mud = cl(ss(0.75f, 0.05f, p.y + 0.22f * w2 + 0.10f * w3) * (0.55f + 0.45f * groove + 0.3f * w3), 0, 1); c = mix(c, V{0.070f, 0.050f, 0.034f}, 0.72f * mud);
+    // mud that has dried on the shin and the foot: pale plates with a hard edge, cracked, gone where the skin bends
+    const float cake = ss(0.02f, 0.10f, fbm(p * 5.5f + V{3, 1, 7}, 4, 51) - 0.15f - 0.40f * ss(0.55f, 1.25f, p.y) + 0.10f * ss(0.4f, 0.15f, p.y)) * ss(1.45f, 1.0f, p.y) * ss(0.05f, 0.12f, p.y) * low * (1 - 0.7f * ss(0.03f, 0.10f, std::fabs(vnoise(p * 34.f, 52)) < 0.05f ? 0.2f : 0.f)); c = mix(c, V{0.135f, 0.106f, 0.077f} * (1 + 0.25f * w3), 0.75f * cake);
+    const float dust = cl(0.22f * ss(0.2f, 0.9f, n.y) + 0.13f * ss(2.2f, 0.7f, p.y) + 0.12f * ss(0.0f, 0.6f, w1), 0, 1) * (1 - head * 0.6f); c = mix(c, V{0.160f, 0.120f, 0.080f}, dust * (0.25f + 0.55f * groove) * (0.7f + 0.6f * w2));
     c = c * mix(1.f, 0.56f, groove * (1 - 0.6f * dust - 0.5f * mud) * 0.8f) * (1 - 0.45f * d.crease) * (1 + 0.16f * d.mid);
-    d.rough = 0.72f - 0.13f * d.mid + 0.14f * groove + 0.06f * w3 + 0.10f * mud; d.rough = mix(d.rough, 0.50f - 0.10f * d.mid, head * 0.6f); d.rough = mix(d.rough, 0.33f, 0.8f * std::max(lipw, eyew)); d.rough = mix(d.rough, 0.42f, 0.7f * browk * head);
+    d.rough = 0.66f - 0.15f * d.mid + 0.18f * groove + 0.06f * w3 + 0.10f * mud - 0.10f * ss(0.1f, 0.8f, n.y) * (1 - dust); d.rough = mix(d.rough, 0.46f - 0.12f * d.mid + 0.12f * groove, head * 0.6f); d.rough = mix(d.rough, 0.36f, 0.6f * lipw); d.rough = mix(d.rough, 0.28f, 0.8f * eyew); d.rough = mix(d.rough, 0.38f, 0.7f * browk * head); if (head > 0.5f) d.rough = mix(d.rough, 0.34f, 0.7f * ss(0.085f, 0.045f, len(V{rexSkull(p).x - 1.455f, rexSkull(p).y - 0.30f, 0}))); d.rough = mix(d.rough, 0.90f, cake);
     // ---- scars: old bites on the snout, a rake down the flank, healed pale
     static const struct { V a, b; float w; } scars[] = {{{4.42f, 4.30f}, {4.62f, 4.13f}, 0.008f}, {{4.47f, 4.32f}, {4.68f, 4.17f}, 0.006f}, {{4.53f, 4.33f}, {4.71f, 4.22f}, 0.005f}, {{0.62f, 3.02f}, {0.30f, 2.42f}, 0.012f}, {{0.72f, 2.96f}, {0.46f, 2.46f}, 0.009f}, {{-1.72f, 3.52f}, {-1.98f, 3.16f}, 0.010f}, {{1.92f, 3.42f}, {1.62f, 3.12f}, 0.009f}};
     float scar = 0; for (auto& q : scars) { const V a{q.a.x, q.a.y, 0}, b{q.b.x, q.b.y, 0}, r{p.x + 0.010f * w3 + 0.02f * w2, p.y, 0}; const float t = cl(dot(r - a, b - a) / dot(b - a, b - a), 0, 1), wd = q.w * (0.35f + 2.6f * t * (1 - t)); scar = std::max(scar, ss(wd, wd * 0.35f, len(r - (a + (b - a) * t)))); }
@@ -106,11 +114,11 @@ static Animal rexAnimal() {
         const auto& m = l.mat; if (m[2] + m[3] + m[4] > 0.5f) { const bool low = p.y < JAW_AT.y + std::tan(HEAD_TURN - JAW_REST * 0.5f) * (p.x - JAW_AT.x); return low ? 11 : 10; }
         float leg, foot, arm, toe; rexLeg(l, S, leg, foot, arm, toe); if (arm > 0.5f && p.x > 2.05f) return n.z > 0.1f ? 7 : 8; if (foot > 0.5f && p.y < 0.34f && !(p.x < 0.30f && p.z < 0.36f && p.y > 0.16f)) return n.y < -0.25f || n.x < -0.35f ? 5 : 4; if (p.y < 1.08f && p.x < 1.4f) return n.z > 0 ? 12 : 13;
         const float cut = 2.60f + 0.35f * std::fabs(p.x - 0.35f); if (p.y < cut && p.x < 1.12f && p.x > -0.9f && leg > 0.05f) return n.z > -0.05f ? 3 : 2;
-        const float hd = 3.52f - 0.16f * (p.y - 4.0f) * (p.y > 4 ? 1 : 0.3f); if (p.x > hd) return 6; return p.x < -1.35f ? 14 : 1; };
-    A.dense = [](int c) { return c < 0 ? 1.f : c == 6 ? 1.75f : c == 7 || c == 8 ? 1.5f : c == 4 ? 1.25f : c == 5 ? 0.6f : c == 2 || c == 13 ? 0.8f : c >= 10 && c <= 11 ? 0.9f : 1.f; };
+        const float hd = 3.52f - 0.16f * (p.y - 4.0f) * (p.y > 4 ? 1 : 0.3f); if (p.x > hd) { const V j = rexSkull(p, HEAD_TURN - JAW_REST); return p.y < JAW_AT.y + std::tan(HEAD_TURN - JAW_REST * 0.5f) * (p.x - JAW_AT.x) && j.x > 0.40f ? 15 : 6; } return p.x < -1.35f ? 14 : 1; };            // (the lower jaw on its own: left on the head it is a flap that comes to lie over the cheek)
+    A.dense = [](int c) { return c < 0 ? 1.f : c == 6 || c == 15 ? 1.75f : c == 7 || c == 8 ? 1.5f : c == 4 ? 1.25f : c == 5 ? 0.6f : c == 2 || c == 13 ? 0.8f : c >= 10 && c <= 11 ? 0.9f : 1.f; };
     A.soft = [](V p) { if (p.x > 3.75f) return 0.012f; if (p.x > 3.3f) return 0.05f; if (p.x > 2.1f && p.y < 2.75f && p.z > 0.38f) return 0.018f; if (p.y < 0.4f) return 0.022f; if (p.y < 2.3f && p.x < 1.4f) return 0.055f; return 0.11f; };
     A.hide = rexHide; A.throws = 5000000;
-    A.relief = [](Dab& d, V q) { static const auto B = rexBones(); const Hide& h = *d.hide; float r = 0, w = 0, f = 0; for (auto& b : d.bones) { const string& n = B[b.first].name; for (auto& e : REX_FOLDS) if (n == e.b) { f += b.second * folds(q, B[b.first].p, unit(e.ax), e.every, e.drawn, 50); w += b.second; } } if (w > 0) f /= w; const float skin = d.look.mat[0]; r -= f * h.crease * skin; d.crease = f * cl(h.crease / 0.004f, 0, 1) * skin;
+    A.relief = [](Dab& d, V q) { static const auto B = rexBones(); const Hide& h = *d.hide; float r = 0, w = 0, f = 0, g = 0; for (auto& b : d.bones) { const string& n = B[b.first].name; for (auto& e : REX_FOLDS) if (n == e.b) { f += b.second * folds(q, B[b.first].p, unit(e.ax), e.every, e.drawn, 50); g += b.second * folds(q, B[b.first].p, unit(e.ax), e.every * 2.3f, e.drawn * 0.8f, 60); w += b.second; } } if (w > 0) { f /= w; g /= w; } const float skin = d.look.mat[0]; r -= (f + 1.9f * g) * h.crease * skin; f = std::max(f, g); d.crease = f * cl(h.crease / 0.0055f, 0, 1) * skin;
         r += 0.0010f * fbm(q * 28.f, 2, 71) * skin; const float in = cl(d.look.mat[2] + d.look.mat[3] + d.look.mat[4], 0, 1); if (in > 0.01f) r += in * (0.0011f * vnoise(q * 95.f, 72) + 0.0016f * std::sin(q.x * 150 + 3 * vnoise(q * 14.f, 73)) * d.look.mat[2]); return r; };
     A.paint = rexPaint;
     // the rib cage breathes: what the chest carries there hangs on a bone of its own
