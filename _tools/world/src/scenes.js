@@ -800,7 +800,7 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
             // (oil, blown back in streaks from where the drive unit sits)
             tray = mix(tray, vec3(0.009, 0.008, 0.007), smoothstep(-0.75, -1.2, p.x).mul(smoothstep(0.5, 0.64, mudN.g.mul(0.7).add(mudF.mul(0.3)))).mul(0.8));
             c = mix(c, tray, floor);
-            paint.colorNode = c; paint.envMap = atmosphere.env.tex; paint.envMapIntensity = 0.2;      // (the coat has a mirror of its own: this is what the flakes gather. Without a map of its own a material takes the scene's strength, whatever is written here)
+            paint.colorNode = c; paint.envMap = atmosphere.env.tex; paint.envMapIntensity = 0.05;      // (the coat has a mirror of its own: this is what the flakes gather. Without a map of its own a material takes the scene's strength, whatever is written here)
             paint.roughnessNode = mix(mix(mix(float(0.31), float(0.2), max(lamp, lensR)), float(0.62), plastic), mix(mix(float(0.48), float(0.9), mud), float(0.9), tunnel), floor);
             paint.metalnessNode = mix(mix(mix(float(0.62), float(0.9), lamp), intake.mul(0.3), plastic), mix(mix(float(0.45), float(0.05), mud), float(0.0), tunnel), floor);
             paint.normalNode = reliefNormal(bolt.mul(0.004).sub(lines.mul(0.004)).sub(cup.sub(grip).mul(0.006)).mul(max(floor, coat)));
