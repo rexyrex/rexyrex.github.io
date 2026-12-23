@@ -247,7 +247,9 @@ export function shapeHeight(x, z) {
                 // the middle of the view)
                 + 19 * smoothstep(38, 16, Math.hypot(x - 430, (z - 484) * 0.8));
             const fan = (1.6 + 5 * smoothstep(-0.1, 0.5, fbm2(x / 26 + 8, z / 26, 2))) * smoothstep(wall - 11, wall - 1, dc) * bay;
-            h = lerp(h, Math.min(h, 3.2 + 0.9 * fbm2(x / 12, z / 12, 2) + 0.03 * dc + fan), m * smoothstep(wall + 9, wall - 4, dc));
+            // (and where the last flood ran it has left its bed, a man deep, now on one side of a bar and now on both)
+            const ran = 0.9 * smoothstep(3.4, 1.3, Math.abs(dc - 4.5 - 4.5 * perlin2(x / 23 + 7, z / 23)));
+            h = lerp(h, Math.min(h, 3.3 + 0.7 * fbm2(x / 12, z / 12, 2) + 0.03 * dc - ran + fan), m * smoothstep(wall + 9, wall - 4, dc));
             // the slope above the ledge comes up in low steps, where one bed after another crops out of its own gravel
             const rib = LOG_RIB(x, z);
             if (rib > 0) { const w = 1.3 * fbm2(x / 13 + 2, z / 13, 2), q2 = (h + w) / 2.8, g = q2 - Math.floor(q2); h = lerp(h, (Math.floor(q2) + smoothstep(0.55, 0.92, g)) * 2.8 - w - 0.5, rib); }
@@ -516,7 +518,7 @@ export function createIsland(N = 1024) {
 // how high a slope that rose evenly to `z` stands once its beds have weathered each at its own rate
 const RISE = (() => {
     const out = []; let z = 0;
-    for (let i = 0; i < SEDIMENT.length - 1 && SEDIMENT[i + 1][0] < 1e4; i++) { out.push([z, SEDIMENT[i][0]]); z += (SEDIMENT[i + 1][0] - SEDIMENT[i][0]) / (SEDIMENT[i][1] > 0.6 ? 2.3 : 0.42); }
+    for (let i = 0; i < SEDIMENT.length - 1 && SEDIMENT[i + 1][0] < 1e4; i++) { out.push([z, SEDIMENT[i][0]]); z += (SEDIMENT[i + 1][0] - SEDIMENT[i][0]) / (SEDIMENT[i][1] > 0.6 ? 2.7 : SEDIMENT[i + 1][0] - SEDIMENT[i][0] > 3 ? 0.5 : 0.42); }
     const y0 = out[0][1], k = (out[out.length - 1][1] - y0) / out[out.length - 1][0]; for (const r of out) r[0] = y0 + r[0] * k;
     return out;
 })();

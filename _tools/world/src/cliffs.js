@@ -58,8 +58,8 @@ function sediment(x, z, bend, back, noise) {
         const w = wander(x, z, y), a = w[0], b = w[1];
         if (i !== last) {
             const bed = SEDIMENT[i]; last = i; foot = bed[0]; head = SEDIMENT[i + 1] ? SEDIMENT[i + 1][0] : foot + 4; const thick = Math.min(head - foot, 12);
-            firm = smoothstep(0.35, 0.6, bed[1]); mid = foot + thick * 0.5; sheer = lerp(0.35, 1, firm) * back; size = blockSize(thick, i);
-            loose = 1 - 0.6 * smoothstep(MASS[2], MASS[3], noise(x / MASS[0] + i * MASS[1], z / MASS[0])); out = lerp(-1.35, 0.55 + 0.6 * bed[1], firm);
+            firm = smoothstep(0.35, 0.6, bed[1]); mid = foot + thick * 0.5; sheer = lerp(thick > 3 ? 0.08 : 0.35, 1, firm) * back; size = blockSize(thick, i);
+            loose = 1 - 0.6 * smoothstep(MASS[2], MASS[3], noise(x / MASS[0] + i * MASS[1], z / MASS[0])); out = lerp(thick > 3 ? -0.5 : -1.35, 0.55 + 0.6 * bed[1], firm);
         }
         // (a buttress has its edges in another place in every bed, or they would be ruled from top to foot)
         const slip = (hash2(i, 31, 4) - 0.5) * 2.2, big = swells + master(a + slip, b - slip, 12, 7, 2.6);
@@ -71,11 +71,11 @@ function sediment(x, z, bend, back, noise) {
             if (coarse > 1.1) cut *= 0.55;
         }
         // (a hard bed is worn round along its top and has lost its foot to the soft one under it)
-        const worn = firm * (0.95 * (1 - smoothstep(0, 1.15, head - yb)) ** 2 + 0.6 * (1 - smoothstep(0, 0.8, yb - foot)) ** 2);
+        const worn = firm * ((coarse > 1.1 ? 0.3 : 0.95) * (1 - smoothstep(0, 1.15, head - yb)) ** 2 + 0.6 * (1 - smoothstep(0, 0.8, yb - foot)) ** 2);
         // (and here and there a piece as big as a cart has dropped out of it, and left a hollow with an overhang)
         const lost = 1.6 * firm * smoothstep(0.08, 0.4, perlin2((x - z) * 0.17 + i * 5.7, (x + z) * 0.12 + y * 0.29));
         // (no wall is plumb: it leans a little out here and back there, and the courses it is laid in stand out by turns)
-        const course = yb / 1.7 + 0.5 * perlin2(x * 0.21, z * 0.21 + i), leans = (yb - mid) * 0.8 * perlin2((x - z) * 0.13 + i * 3.3, (x + z) * 0.13) + (coarse > 1.1 ? 0 : 0.75 * (hash2(Math.floor(course), i, 14) - 0.5));
+        const course = yb / 1.7 + 0.5 * perlin2(x * 0.21, z * 0.21 + i), leans = (yb - mid) * 0.8 * perlin2((x - z) * 0.13 + i * 3.3, (x + z) * 0.13) + (coarse > 1.1 ? 0 : 0.75 * (hash2(Math.floor(course), i, 14) - 0.5)) + 1.5 * perlin2((x - z) * 0.055 + 5, y * 0.1 + (x + z) * 0.03);
         proud = out - lost + leans + (cut - worn) * loose + (split(x, y, z, 2.1, 1.5 * firm) + split(x + 40, y, z, 1.2, 0.7 * firm) + chips(x, y, z)) * (0.4 + 0.6 * loose);
         return proud + (yb - mid) * sheer + big;
     };
