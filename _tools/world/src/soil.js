@@ -15,10 +15,11 @@ export function createBanks({ terrain, surf, noiseTex, tone = 0.45, moss = 0.5, 
     return {
         // x, z: middle; edge(a): how far out the thing's side is at that angle; wide, high: of the bank; n: how many steps round
         ring(x, z, edge, { wide = 0.4, high = 0.12, n = 26, rnd = Math.random, inner = 0.12, lean = 0 } = {}) {
-            const P = [], N = [], K = [], I = [], hi = rnd() * 6.28;
+            const P = [], N = [], K = [], I = [], hi = rnd() * 6.28, wave = (a, k) => Math.sin(a * 2 + hi * k) * 0.55 + Math.sin(a * 5 + hi * k * 2.3) * 0.45;
             for (let j = 0; j < n; j++) {
-                const a = (j / n) * Math.PI * 2, c = Math.cos(a), e = Math.sin(a), r = edge(a), out = wide * (0.6 + 0.8 * rnd()), up = high * (0.55 + 0.6 * rnd() + 0.45 * Math.cos(a - (lean || hi)));
-                for (const [o, h, m] of [[-inner, up * 1.2, 1], [0.08, up * 0.85, 0.85], [0.08 + out * 0.5, up * 0.32, 0.5], [0.08 + out, -0.015, 0]]) { P.push(x + c * (r + o), h, z + e * (r + o)); N.push(0, 1, 0); K.push(m); }
+                const a = (j / n) * Math.PI * 2, c = Math.cos(a), e = Math.sin(a), r = edge(a), out = wide * (0.6 + 0.8 * rnd()), up = high * (0.77 + 0.16 * rnd() + 0.26 * wave(a, 1.7) + 0.45 * Math.cos(a - (lean || hi)));
+                // (its height goes up and down in long waves: from one step to the next it would cut a hem of scallops into the thing)
+                for (const [o, h, m] of [[-inner, up * 1.1, 1], [0.08, up * 0.8, 0.85], [0.08 + out * 0.5, up * 0.32, 0.5], [0.08 + out, -0.015, 0]]) { P.push(x + c * (r + o), h, z + e * (r + o)); N.push(0, 1, 0); K.push(m); }
             }
             for (let j = 0; j < n; j++) for (let q = 0; q < 3; q++) { const a = j * 4 + q, d = ((j + 1) % n) * 4 + q; I.push(a, d, a + 1, d, d + 1, a + 1); }
             b.add({ p: P, n: N, idx: I }, null, { sk: K });
@@ -33,7 +34,9 @@ export function createBanks({ terrain, surf, noiseTex, tone = 0.45, moss = 0.5, 
                 const rot = lay(LAYER.soil, 1.9, 5); bed = over({ ...rot, rgb: rot.rgb.mul(vec3(0.5, 0.5, 0.52)) }, lay(LAYER.litter, 1.7, 4), smoothstep(0.95, 0.35, sk.add(nn.b.sub(0.5).mul(0.7))));
             }
             const look = over(bed, { ...ms, rgb: ms.rgb.mul(mix(vec3(0.3, 0.33, 0.7), vec3(0.75, 0.82, 1.7), nn.g)) }, smoothstep(0.66 - moss * 0.4, 0.86 - moss * 0.4, nn.r));
-            g.colorNode = look.rgb; g.roughnessNode = float(0.95); g.normalNode = toView(bent(vec3(0, 1, 0), look.bend, 0.9));
+            // (trodden and dripped on, the last hand's breadth is bare packed earth, and in the angle under the thing it is dark)
+            const near = sk.add(nn.b.sub(0.5).mul(0.25)), foot = smoothstep(0.78, 0.98, near);
+            g.colorNode = mix(look.rgb, e.rgb.mul(tone * 0.62), smoothstep(0.55, 0.85, near).mul(0.8)).mul(foot.mul(0.62).oneMinus()); g.aoNode = foot.mul(0.6).oneMinus(); g.roughnessNode = float(0.95); g.normalNode = toView(bent(vec3(0, 1, 0), look.bend, 0.9));
             g.maskNode = smoothstep(0.02, 0.5, sk.add(look.h.sub(0.55).mul(0.5))).greaterThan(grain());
             const m = new THREE.Mesh(b.geometry(), g); m.receiveShadow = true; m.name = 'banks'; m.userData.footprint = false; return m;
         },
