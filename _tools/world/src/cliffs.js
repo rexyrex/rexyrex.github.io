@@ -12,7 +12,7 @@
 import * as THREE from 'three/webgpu';
 import { attribute, varying } from 'three/tsl';
 import { WORLD, VOLCANO, STACKS, LOG_RIB } from './island.js';
-import { clamp, lerp, smoothstep, fbm2, hash2, perlin2 } from './noise.js';
+import { clamp, lerp, smoothstep, fbm2, hash2, perlin2, ridged2 } from './noise.js';
 import { blockAt, layerAt, blockSize, slabSize, swell, jog, wander, SLAB, HUGE, BROAD, MASS, inland, thrown, LEAN, SWAY } from './joints.js';
 import { SEDIMENT, LAVA, BEND, bedAt } from './beds.js';
 import { lavaBed, columnSize, columnTop, isColumned, dykeAt } from './volcano.js';
@@ -51,7 +51,8 @@ const split = (x, y, z, size, deep) => {
 const chips = (x, y, z) => (coarse > 1.2 ? 0 : 0.55 * perlin2((x + z) * 0.47 + 3, y * 0.6 + (x - z) * 0.31) + (coarse > 0.8 ? 0 : 0.34 * perlin2((x - z) * 1.1, y * 1.2 + (x + z) * 0.55)));
 
 function sediment(x, z, bend, back, noise) {
-    const swells = 1.1 * fbm2(x / 31 + 3, z / 31, 2);
+    // (gullies: water comes down a wall in the same places from its head to its foot, and there every bed has gone back)
+    const swells = 1.1 * fbm2(x / 31 + 3, z / 31, 2) - 3.4 * smoothstep(0.62, 0.86, ridged2(x / 37 + 4, z / 37, 2));
     let last = -1, mid = 0, out = 0, sheer = 0, firm = 0, foot = 0, head = 0, size = 1, loose = 1;
     return (y) => {
         const yb = y + bend, i = bedAt(SEDIMENT, yb);
@@ -350,6 +351,17 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
             }
             if (any) for (let c = 0; c < SS; c++) if (gone[c]) fall(base + c, c, y);
         }
+        // (Far off, where a cube is as large as a man, a niche one or two of them high is a square hole, and when the sun finds its back
+        // wall a bright tile. There it is filled.)
+        if (v > 1.3) for (let pass = 0; pass < 3; pass++) for (let j = 1; j < S - 1; j++) for (let i = 1; i < S - 1; i++) {
+            const c = j * S + i; if (!firm[c] || done[c]) continue;
+            for (let y = Math.max(1, from[c]), top = Math.min(ny - 3, to[c]); y <= top; y++) {
+                const o = c + y * SS; if (f[o] < 0 || f[o - SS] >= 0) continue;
+                const two = f[o + SS] >= 0; if (f[o + (two ? 2 : 1) * SS] >= 0) continue;
+                let wall = 0; for (const q of around) if (f[o + q] < 0) wall++;
+                if (wall > 3) for (const p of two ? [o, o + SS] : [o]) { f[p] = -0.5 * v; dd[p] = CUT; ty[p] = 0.5; ty[p - SS] = 0.5; }
+            }
+        }
         // And on the stack that is looked at no post is left standing by itself, thick as it may be: whatever is parted from
         // the rest at one level, and is no bigger than a few steps across, went with the stone that stood beside it.
         if (lookedAt(x0 + SIDE / 2, z0 + SIDE / 2)) {
@@ -458,11 +470,14 @@ export async function carveCliffs({ island, noiseTex, places, quality, pause = n
         const root = new Int32Array(pos.length / 3); for (let i = 0; i < root.length; i++) root[i] = i;
         const find = (i) => { while (root[i] !== i) { root[i] = root[root[i]]; i = root[i]; } return i; };
         for (let i = 0; i < ind.length; i += 3) { const a = find(ind[i]); root[find(ind[i + 1])] = a; root[find(ind[i + 2])] = a; }
-        const many = new Int32Array(root.length), open = new Uint8Array(root.length);
+        const many = new Int32Array(root.length), open = new Uint8Array(root.length), within = new Uint8Array(root.length);
         for (let i = 0; i < root.length; i++) {
             const r = find(i), px = pos[i * 3] - x0, pz = pos[i * 3 + 2] - z0; many[r]++;
             if (px < 1.5 * v || pz < 1.5 * v || px > SIDE - 0.5 * v || pz > SIDE - 0.5 * v) open[r] = 1;
+            if (px >= 0 && pz >= 0 && px <= SIDE && pz <= SIDE) within[r] = 1;
         }
+        // (One that lies in the strip beyond the side, all of it, is the next chunk's business, and was put there by nobody else.)
+        for (let i = 0; i < root.length; i++) if (!within[i]) open[i] = 0;
         let kept = 0;
         for (let i = 0; i < ind.length; i += 3) { const r = find(ind[i]); if (many[r] < 90 && !open[r]) continue; ind[kept++] = ind[i]; ind[kept++] = ind[i + 1]; ind[kept++] = ind[i + 2]; }
         ind.length = kept; if (!kept) return;
