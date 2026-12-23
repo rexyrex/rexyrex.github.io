@@ -342,8 +342,11 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
 
         // ---- arm and leg: skin over bone, pale where it faces down
         const bony = smoothstep(1.3, 2.0, abs(P.z));                              // the arm is furred like the back as far as the wrist; the finger is bare skin on bone
-        const limb = mix(mix(K('#6f5f4c'), K('#2f2822'), smoothstep(-0.5, 0.35, w)), mix(K('#8d7a63'), K('#54463a'), smoothstep(-0.4, 0.55, w)), bony).mul(mix(0.62, 1.22, fine.r)).mul(mix(0.80, 1.14, grain.b))
+        let limb = mix(mix(K('#6f5f4c'), K('#2f2822'), smoothstep(-0.5, 0.35, w)), mix(K('#8d7a63'), K('#54463a'), smoothstep(-0.4, 0.55, w)), bony).mul(mix(0.62, 1.22, fine.r)).mul(mix(0.80, 1.14, grain.b))
             .mul(mix(1.0, 0.62, fall(0.16, 0.04, abs(w.add(sin(abs(P.z).mul(5.0)).mul(0.25)).sub(0.1))).mul(fall(1.5, 1.2, abs(P.z)))));             // (a furrow winds along it between one muscle and the next)
+
+        // (over the crater the bare finger is as sooty as the skin it carries: pale, it reads as a border drawn round the wing)
+        if (glow) limb = limb.mul(mix(vec3(1.0, 0.96, 0.92), vec3(0.42, 0.36, 0.32), smoothstep(0.7, 2.2, abs(P.z))));
 
         // ---- membrane
         const chordV = saturate(w), gF = wb.z, span = saturate(abs(P.z).div(TIP));
@@ -381,8 +384,8 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
             const b = line(trunk(uB).sub(pow(tB, 0.8).mul(0.26)), mix(float(wide * 0.42), float(wide * 0.1), tB)).mul(smoothstep(0.0, 0.03, tB)).mul(fall(1.0, 0.75, tB));
             return max(main, max(a, b));
         };
-        let vein = vessels(0.74, 0.015, 1.0);
-        if (rich) vein = max(vein, vessels(0.29, 0.0045, 2.3).mul(smoothstep(0.18, 0.4, chordV)).mul(0.7));
+        let vein = vessels(0.74, 0.021, 1.0);
+        if (rich) vein = max(vein, vessels(0.29, 0.0065, 2.3).mul(smoothstep(0.18, 0.4, chordV)).mul(0.8));
         vein = vein.mul(smoothstep(0.02, 0.09, chordV)).mul(float(1).sub(fore));
         // how thick the skin is: muscle and tendon behind the arm, flesh near the body, a cord in the hem
         const thick = max(max(fall(0.3, 0.02, chordV).add(fall(0.9, 0.3, chordV).mul(0.22)), fall(0.9, 0.2, gF).mul(0.85)), max(smoothstep(0.92, 1.0, chordV).mul(0.8), fore.mul(mix(0.82, 1.0, fall(-0.8, -1.0, w)))));
@@ -394,8 +397,8 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         above = mix(above, K('#573e33'), smoothstep(0.1, 0.5, chordV).mul(fall(1.0, 0.7, chordV)).mul(0.6));
         above = mix(above, K('#2a1f1b'), smoothstep(0.5, 0.75, grain.r).mul(0.5));                          // clouded, the way hide is
         above = mix(above, K('#211c1a'), tipDark.mul(0.7));
-        above = mix(above, K('#261f1b'), max(fall(0.2, 0.0, chordV), smoothstep(0.9, 1.0, chordV)).mul(0.7));
-        above = mix(above, K('#2d221e'), fore.mul(0.6));
+        above = mix(above, K('#261f1b'), max(fall(0.2, 0.0, chordV).mul(0.45), smoothstep(0.95, 1.0, chordV)).mul(0.6));
+        above = mix(above, K('#33261f'), fore.mul(0.35));
         // below: paler, the colour of the flank it joins
         let below = mix(K('#6a5446'), K('#5c483c'), tint);
         below = mix(below, K('#33251f'), tipDark.mul(0.7));
@@ -403,9 +406,9 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         below = mix(below, K('#6b5443'), fall(0.16, 0.0, chordV).mul(0.4));
         let skin = mix(above, below, under).mul(mottle);
         skin = skin.mul(mix(1.0, ridge.mul(0.14).add(0.93), see));
-        skin = skin.mul(float(1).sub(vein.mul(mix(0.2, 0.5, under)))).mul(bundle.mul(under).mul(-0.25).add(1.0));
+        skin = skin.mul(float(1).sub(vein.mul(mix(0.48, 0.60, under)))).mul(bundle.mul(under).mul(-0.25).add(1.0));
         // (the crater's animals live over its smoke: soot settles in the folds behind the arm and along the fibres, in clouds)
-        if (glow) skin = mix(skin, vec3(dot(skin, vec3(0.3, 0.5, 0.2))).mul(vec3(1.0, 0.93, 0.87)), 0.62).mul(mix(0.5, 1.2, saturate(grain.r.mul(0.9).add(grainLay.mul(0.5)).sub(0.15))));
+        if (glow) skin = mix(skin, vec3(dot(skin, vec3(0.3, 0.5, 0.2))).mul(vec3(1.0, 0.93, 0.87)), 0.16).mul(vec3(1.06, 0.88, 0.76)).mul(mix(0.30, 0.86, saturate(grain.r.mul(0.9).add(grainLay.mul(0.5)).sub(0.15))));
         // what comes through it: thin skin lets the light through gold, thick skin a little of it and red; the
         // fibres, the vessels and the pigment of the tip hold it back
         let through = mix(vec3(0.150, 0.068, 0.028), vec3(0.016, 0.0034, 0.0015), pow(saturate(thick.add(mix(0.34, -0.10, grainLay)).add(fall(0.5, 0.1, chordV).mul(0.2))), 0.7));
@@ -413,7 +416,7 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         through = through.mul(mix(vec3(1.0), vec3(0.34, 0.07, 0.03), vein)).mul(mix(1.0, 0.35, tipDark)).mul(mix(0.8, 1.12, grain.g));
         // (soot stops most of it, and lies in clouds: the light finds the thin places between the fibres, and the fibres and
         // vessels stand dark against it)
-        if (glow) through = through.mul(vec3(0.62, 0.66, 0.74)).mul(mix(0.12, 1.0, pow(saturate(grain.g.mul(0.75).add(grain.r.mul(0.45)).add(grainLay.mul(0.35)).sub(0.32)), 1.5))).mul(mix(0.35, 1.0, smoothstep(0.12, 0.55, chordV)));
+        if (glow) through = through.mul(vec3(0.86, 0.84, 0.86)).mul(mix(0.34, 1.0, saturate(grain.g.mul(0.75).add(grain.r.mul(0.45)).add(grainLay.mul(0.35)).sub(0.32)))).mul(mix(0.28, 1.0, smoothstep(0.10, 0.60, chordV)));
         through = through.mul(mMem).add(K('#7a3a22').mul(mCrest).mul(smoothstep(0.25, 0.8, u)).mul(0.07)).mul(ax.w);
 
         let c = body;
@@ -475,7 +478,7 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
             const glance = pow(float(1).sub(saturate(dot(normalWorld, eye))), 4.0).mul(0.5).add(0.03);
             const mirror = saturate(bounce.y.negate().mul(1.5)).mul(glance);
             // (the lake is not one colour: its cracks are yellow-white, its crust red, and its smoke sends the day back down)
-            shine = shine.add(vec3(mix(gc.r, 1, 0.12), mix(gc.g, 0.62, 0.42), mix(gc.b, 0.42, 0.42)).mul(reach).mul((glow.strength || 1) * 0.80).mul(c.mul(facing).add(through.mul(farFacing).mul(1.15)).add(mirror)));
+            shine = shine.add(vec3(mix(gc.r, 1, 0.12), mix(gc.g, 0.62, 0.42), mix(gc.b, 0.42, 0.42)).mul(reach).mul((glow.strength || 1) * 0.92).mul(c.mul(facing).add(through.mul(farFacing).mul(1.9)).add(mirror)));
         }
         m.emissiveNode = shine;
         material = m;
