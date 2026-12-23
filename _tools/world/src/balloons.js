@@ -40,7 +40,7 @@ export function createBalloons({ island, places, quality, atmosphere, noiseTex }
         const c = TINTS[i % 3 ? Math.floor(rnd() * TINTS.length) : Math.floor(rnd() * 3)], k = lerp(0.85, 1.1, rnd()); T.set(c.map((v) => Math.min(0.97, v * k)), i * 3);
         list.push({ base: new THREE.Vector3(x, y, z), mesh: { position: new THREE.Vector3(x, y, z) }, r, seed, alive: true });
     }
-    const aB = new THREE.InstancedBufferAttribute(B, 4); aB.setUsage(THREE.DynamicDrawUsage);
+    const aB = new THREE.InstancedBufferAttribute(B, 4);
     const own = (geo) => { geo.setAttribute('bA', new THREE.InstancedBufferAttribute(A, 4)); geo.setAttribute('bB', aB); geo.setAttribute('bT', new THREE.InstancedBufferAttribute(T, 3)); geo.instanceCount = n; geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(pl.cam[0] + fx * 100, pl.cam[1], pl.cam[2] + fz * 100), 150); return geo; };
     const a = attribute('bA', 'vec4'), b = attribute('bB', 'vec4'), tint = varying(attribute('bT', 'vec3'));
     // where one is: it bobs and drifts, and leans the way it is going

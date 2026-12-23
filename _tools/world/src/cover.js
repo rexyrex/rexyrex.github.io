@@ -264,7 +264,7 @@ function clumps({ grove, group, amount, island, quality, terrain, noiseTex, foot
             const plant = grove.plants[name]; if (!plant) continue; const src = plant.lods[lod].leaf || plant.lods[0].leaf; if (!src) continue;
             const each = Math.ceil(per * many * B * B / Q), n = each * Q, g = new THREE.InstancedBufferGeometry(), all = new Uint16Array(n * 4);
             for (let q = 0, o = 0; q < Q; q++) for (let i = 0; i < each; i++) { all[o++] = ((q % SIDE) + rnd()) / SIDE * 65535; all[o++] = (Math.floor(q / SIDE) + rnd()) / SIDE * 65535; all[o++] = rnd() * 65535; all[o++] = rnd() * 65535; }
-            const seed = new THREE.InstancedBufferAttribute(all.slice(), 4, true); seed.setUsage(THREE.DynamicDrawUsage);
+            const seed = new THREE.InstancedBufferAttribute(all.slice(), 4, true);
             g.index = src.index; for (const k of Object.keys(src.attributes)) g.setAttribute(k, src.attributes[k]); g.setAttribute('seed', seed); g.instanceCount = n;
             const mesh = new THREE.Mesh(g, material(B, uMid, inner, uniform(new THREE.Vector4(lo, hi, shade, /moss|litter/.test(name) ? 1 : 0)), uniform(wide), float(/grass|sedge|tuft/.test(name) ? 1 : 0), /tuft/.test(name))); mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.name = 'cover ' + name; group.add(mesh); list.push({ mesh, all, each, seed });
             stats.blades += n; stats.tris += n * src.index.count / 3;

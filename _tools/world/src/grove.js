@@ -186,7 +186,7 @@ export function createGrove({ data, quality, noiseTex, sunDir, uEye, uWind, wind
         g.setAttribute('iA', A); g.setAttribute('iB', B); g.instanceCount = 1; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; group.add(m); return m;
     };
     const makeList = (k, lod, cap, mats, layer) => {
-        const P = typeof lod === 'number' ? k.plant.lods[Math.min(lod, k.plant.lods.length - 1)] : k.plant[lod] || k.plant.lods[lod === 'few' ? 2 : 1], A = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4), B = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); A.setUsage(THREE.DynamicDrawUsage); B.setUsage(THREE.DynamicDrawUsage);
+        const P = typeof lod === 'number' ? k.plant.lods[Math.min(lod, k.plant.lods.length - 1)] : k.plant[lod] || k.plant.lods[lod === 'few' ? 2 : 1], A = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4), B = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4);
         const L = { A, B, cap, n: 0, tris: P.tris, meshes: [], sum: 0 };
         for (const [g, m] of [[P.leaf, mats.leaf], [P.wood, mats.wood]]) if (g) {
             const mesh = instanced(g, A, B, m); L.meshes.push(mesh);
