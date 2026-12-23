@@ -101,7 +101,7 @@ export const MOOD = {
     top: { yaw: 0.50, neck: 0.34, nod: 0.02, tip: -0.10, jaw: 0.17, growl: 1, side: -0.09, twist: 0.07, low: 0.06, pitch: -0.03, tail: 1.3, feet: [0.10, -0.26] },
     typing: { yaw: -0.42, neck: 0.02, nod: 0.02, tip: 0.10, jaw: 0.13, growl: 0.6, side: 0.08, twist: -0.08, low: 0.12, pitch: -0.06, tail: -1.2, feet: [-0.34, 0.34] },
     balloons: { yaw: -0.10, neck: -0.10, nod: 0.18, tip: 0.10, jaw: 0.24, growl: 0.4, side: 0.07, twist: 0.05, low: 0, pitch: 0.05, tail: -1, feet: [0, 0.12] },
-    apps: { yaw: -0.40, neck: -0.16, nod: 0.02, tip: 0.06, jaw: 0.10, growl: 1, side: 0.05, twist: 0.05, low: 0.05, pitch: 0.05, tail: 0.6, feet: [0.12, -0.30], back: 0.22 },
+    apps: { yaw: -0.40, neck: -0.16, nod: 0.02, tip: 0.06, jaw: 0.10, growl: 1, side: 0.05, twist: 0.05, low: 0.05, pitch: 0.05, tail: 4.4, feet: [0.12, -0.30], back: 0.22 },
     tesla: { yaw: -0.16, neck: 0.30, nod: 0.06, tip: 0.08, jaw: 0.13, growl: 0.5, side: -0.11, twist: 0.12, low: 0.13, pitch: -0.02, tail: -1.1, feet: [0.26, -0.52] },
     music: { yaw: 0.05, neck: 0.12, nod: 0, tip: 0.10, jaw: 0.07, growl: 0, side: 0.09, twist: -0.06, low: 0.02, pitch: 0, tail: 1.2, feet: [0, 0.10] },
     log: { yaw: 0.30, neck: 0.10, nod: 0.04, tip: -0.12, jaw: 0.15, growl: 0.8, side: 0.07, twist: 0.08, low: 0.06, pitch: 0.02, tail: 1.1, feet: [0.12, -0.18] },
@@ -146,7 +146,7 @@ export function rexMove(a, t, dt) {
     }
     if (k > 0.001) {                                                   // reared up at a desk, tapping, its head on one side to see the screen
         r.rotation.z += 0.25 * k; r.position.y += 0.04 * k; r.position.x += 0.10 * k; B.tail1.rotation.z -= 0.13 * k; B.tail2.rotation.z -= 0.14 * k; B.tail3.rotation.z -= 0.02 * k; B.tail4.rotation.z += 0.08 * k;
-        const g = 0.05 * glance(t, 3.7, s + 5, 0.12); B.chest.rotation.z -= 0.05 * k; B.neck.rotation.set(0, lerp(B.neck.rotation.y, -0.36 + 0.02 * slow, k), lerp(B.neck.rotation.z, 0.21, k)); B.neck2.rotation.set(0.05 * k, lerp(B.neck2.rotation.y, -0.34 + 0.02 * slow2, k), lerp(B.neck2.rotation.z, 0.02, k)); B.neck3.rotation.set(0.08 * k, lerp(B.neck3.rotation.y, -0.16, k), lerp(B.neck3.rotation.z, -0.22, k)); B.head.rotation.set(0.16 * k, lerp(B.head.rotation.y, 0.62 + g, k), lerp(B.head.rotation.z, -0.61 + 0.4 * g, k));
+        const g = 0.05 * glance(t, 3.7, s + 5, 0.12); B.chest.rotation.z -= 0.05 * k; B.neck.rotation.set(0, lerp(B.neck.rotation.y, -0.52 + 0.02 * slow, k), lerp(B.neck.rotation.z, 0.21, k)); B.neck2.rotation.set(0.05 * k, lerp(B.neck2.rotation.y, -0.34 + 0.02 * slow2, k), lerp(B.neck2.rotation.z, 0.02, k)); B.neck3.rotation.set(0.08 * k, lerp(B.neck3.rotation.y, -0.16, k), lerp(B.neck3.rotation.z, -0.22, k)); B.head.rotation.set(0.16 * k, lerp(B.head.rotation.y, 0.98 + g, k), lerp(B.head.rotation.z, -0.57 + 0.4 * g, k));
         const tap = (o) => Math.pow(Math.max(0, Math.sin(t * 11 + o)), 2), tl = tap(0), tr = tap(2.4 + Math.sin(t * 1.7));
         for (const [sd, p] of [['L', tl], ['R', tr]]) { B['arm' + sd].rotation.z = lerp(B['arm' + sd].rotation.z, 0.62 + 0.05 * p, k); B['fore' + sd].rotation.z = lerp(B['fore' + sd].rotation.z, 0.12 + 0.10 * p, k); B['hand' + sd].rotation.z = lerp(B['hand' + sd].rotation.z, -0.62 - 0.26 * p, k); B['hand' + sd].rotation.y = (sd === 'L' ? -0.5 : 0.5) * k; B['arm' + sd].rotation.x = (sd === 'L' ? -0.34 : 0.34) * k; }            // (the elbows out and the hands turned in, so that from the lens arm, hand and both fingers are seen apart)
         jaw = lerp(jaw, 0.170 + 0.02 * g, k);
