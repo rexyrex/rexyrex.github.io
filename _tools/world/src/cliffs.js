@@ -52,7 +52,7 @@ const chips = (x, y, z) => (coarse > 1.2 ? 0 : 0.55 * perlin2((x + z) * 0.47 + 3
 
 function sediment(x, z, bend, back, noise) {
     // (gullies: water comes down a wall in the same places from its head to its foot, and there every bed has gone back)
-    const swells = 1.1 * fbm2(x / 31 + 3, z / 31, 2) - 3.4 * smoothstep(0.62, 0.86, ridged2(x / 37 + 4, z / 37, 2));
+    const swells = 1.1 * fbm2(x / 31 + 3, z / 31, 2) - 3.4 * smoothstep(0.62, 0.86, ridged2(x / 37 + 4, z / 37, 2)) * smoothstep(26, 46, Math.hypot(x - 312, z - 474));
     let last = -1, mid = 0, out = 0, sheer = 0, firm = 0, foot = 0, head = 0, size = 1, loose = 1;
     return (y) => {
         const yb = y + bend, i = bedAt(SEDIMENT, yb);
