@@ -3,7 +3,8 @@
 
    node caps.mjs <out-dir> [--only top,apps,j0,pair] [--tier ultra] [--bundle world] [--base http://localhost:8123]
                  [--w 2560 --h 1440 --dpr 1] [--mobile] [--webgl] [--q shafts:0,ao:0] [--jobs 4]
-                 [--views 'name=px,py,pz,tx,ty,tz;…'] [--fps]   (--fps: one Chrome, no vsync, frame times per stop)
+                 [--views 'name=px,py,pz,tx,ty,tz;…'] [--page /index.html] [--fps]   (--fps: one Chrome, no vsync, frame times per stop)
+   --page: the real page with its panels instead of the bare world; --only then names its sections
    Stops: top typing balloons apps games mac tesla music log index contact; j0…j4 are moments between stops;
    pair is the same view 0.2 s apart. Prints one line per picture that went wrong, and a summary. */
 import { mkdirSync, readFileSync, writeFileSync, rmSync, mkdtempSync } from 'node:fs';
@@ -20,8 +21,10 @@ const ids = ['top', 'typing', 'balloons', 'apps', 'games', 'mac', 'tesla', 'musi
 const AT = { tesla: 5.55, games: 12 };
 const J = [[0, 7, 0.25], [0, 7, 0.5], [0, 7, 0.75], [3, 4, 0.5], [8, 10, 0.4]];
 const all = [...ids, ...J.map((_, i) => 'j' + i), 'pair'];
-const only = opt('only', '') ? opt('only').split(',') : (opt('views', '') ? [] : all);
+const page = opt('page', ''), G = page ? 'rexWorld' : '__world';
+const only = page ? (opt('only', '') ? opt('only').split(',') : ids) : opt('only', '') ? opt('only').split(',') : (opt('views', '') ? [] : all);
 let jobs = only.map((n) => {
+    if (page) return [[`page-${n}`, `document.getElementById('${n}').scrollIntoView({behavior:'instant'})`]];
     if (n === 'pair') return [['pair-a', `w.setPlace(7);w.run(1,7)`], ['pair-b', `w.run(7,7.2)`]];
     if (/^j\d$/.test(n)) { const [a, b, u] = J[+n[1]]; return [[`${n}-${ids[a]}-${ids[b]}-${u * 100}`, `w.setJourney(${a},${b},${u});w.run(6,7)`]]; }
     const t = AT[n] || 7; if (fps) return [[n, `w.setPlace(${ids.indexOf(n)});w.run(${t - 0.2},${t},{tail:3})`]]; return [[`${String(ids.indexOf(n) + 1).padStart(2, '0')}-${n}`, `w.setPlace(${ids.indexOf(n)});w.run(${t - 6},${t})`]];
@@ -30,7 +33,7 @@ for (const v of opt('views', '').split(';').filter(Boolean)) { const [n, p] = v.
 const K = fps ? 1 : Math.min(+opt('jobs', 4), jobs.length);
 // (a second working copy that lives inside the first is served by the same server, from further down)
 const here = dirname(fileURLToPath(import.meta.url)), main = dirname(resolve(here, execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: here, encoding: 'utf8' }).trim())), sub = relative(main, resolve(here, '../..'));
-const q = opt('q', ''), url = `${base}/${sub ? sub + '/' : ''}_tools/world/dev.html?hud=0&tier=${opt('tier', 'ultra')}${flag('webgl') ? '&webgl=1' : ''}${q ? '&q=' + q : ''}&bundle=${opt('bundle', 'world')}${opt('extra', '')}`;
+const q = opt('q', ''), url = page ? `${base}/${sub ? sub + '/' : ''}${page.replace(/^\//, '')}?island=${opt('tier', 'ultra')}${flag('webgl') ? '&webgl=1' : ''}` : `${base}/${sub ? sub + '/' : ''}_tools/world/dev.html?hud=0&tier=${opt('tier', 'ultra')}${flag('webgl') ? '&webgl=1' : ''}${q ? '&q=' + q : ''}&bundle=${opt('bundle', 'world')}${opt('extra', '')}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const queue = jobs.slice(), done = [], bad = [], t0 = Date.now(), rates = {};
 
@@ -56,12 +59,13 @@ async function worker(k) {
         await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: DPR, mobile: flag('mobile') });
         if (flag('mobile')) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
         await send('Page.navigate', { url });
-        const t1 = Date.now(); let st = ''; while (!st && Date.now() - t1 < 120000) { await sleep(150); st = await ev('window.__error ? "E" + window.__error : window.__world ? "ok" : ""'); }
+        const t1 = Date.now(); let st = ''; while (!st && Date.now() - t1 < 120000) { await sleep(150); st = await ev(`window.__error || window.rexWorldError ? "E" + (window.__error || window.rexWorldError) : window.${G} ? "ok" : ""`); }
         if (st !== 'ok') { bad.push('load: ' + (st || 'timed out')); return; }
-        if (!k) console.log(`${await ev('__world.backend+" "+__world.quality.name')}, up in ${((Date.now() - t1) / 1000).toFixed(1)} s`);
-        await ev('__world.stop()');
+        if (!k) console.log(`${await ev(`${G}.backend+" "+${G}.quality.name`)}, up in ${((Date.now() - t1) / 1000).toFixed(1)} s`);
+        if (!page) await ev('__world.stop()'); else await sleep(1500);
         for (let job; (job = queue.shift());) for (const [name, js] of job) {
-            await ev(`(()=>{const w=__world;${js};return 1})()`);
+            await ev(`(()=>{const w=${G};${js};return 1})()`);
+            if (page) { await sleep(3200); const shot = await send('Page.captureScreenshot', { format: 'jpeg', quality: 92 }); writeFileSync(join(out, name + '.jpg'), Buffer.from(shot.data, 'base64')); done.push(name); continue; }
             await ev('(async()=>{const d=__world.renderer.backend.device;if(d)await d.queue.onSubmittedWorkDone();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return 1})()');
             if (fps) rates[name] = await ev(`(async()=>{const w=__world,d=w.renderer.backend.device,gl=d?null:w.renderer.backend.gl;const N=40;w.thaw();for(let i=0;i<8;i++)w.frame(1/60);const fin=async()=>{if(d)await d.queue.onSubmittedWorkDone();else{const p=new Uint8Array(4);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,p)}};await fin();const t=performance.now();let cpu=0;for(let i=0;i<N;i++){const c=performance.now();w.frame(1/60);cpu+=performance.now()-c;}await fin();const ms=(performance.now()-t)/N;w.frame(1/60);const n=w.info();return {ms:+ms.toFixed(2),cpu:+(cpu/N).toFixed(2),calls:n.calls,Mtris:+(n.tris/1e6).toFixed(2)}})()`);
             if (fps && !flag('keep')) continue;
