@@ -16,6 +16,9 @@ import { mulberry32, lerp, clamp as cl, catmull, smoothstep as ss } from './nois
 import { createFlock, wingStroke } from './pterosaur.js';
 import { paintScreens, paintKeys, SCREEN } from './screens.js';
 import { reliefNormal } from './fx.js';
+import { surfaces } from './kit.js';
+import { createBanks, boxEdge } from './soil.js';
+import { createMegaliths, BURY } from './megaliths.js';
 
 const col = (h) => { const c = new THREE.Color(h); return vec3(c.r, c.g, c.b); };
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -27,9 +30,9 @@ const loopAt = (pts, u, out) => {
     return out;
 };
 
-export function createScenes({ island, places, quality, atmosphere, terrain, noiseTex, rockTex, water, apps = [], skyLights = null, lava = null, footprints = null }) {
+export function createScenes({ island, places, quality, atmosphere, terrain, noiseTex, rockTex, kit = null, water, apps = [], skyLights = null, lava = null, footprints = null }) {
     const group = new THREE.Group(); group.name = 'scenes';
-    const rnd = mulberry32(90210);
+    const rnd = mulberry32(90210), surf = surfaces(kit, rockTex);
     const clear = [];            // [x, z, r] kept free of plants
     const sets = [];             // { x, z, range, show(near), run(t, dt, camera) }
     const systems = [];
@@ -125,72 +128,28 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const iconTex = new THREE.CanvasTexture(cv); iconTex.flipY = false; iconTex.colorSpace = THREE.SRGBColorSpace; iconTex.generateMipmaps = true; iconTex.minFilter = THREE.LinearMipmapLinearFilter; iconTex.anisotropy = 8;
         onIcon.push((i, img) => { if (i < n) { drawCell(i, img); iconTex.needsUpdate = true; } });
 
-        const SW = 1.62, SH = 3.25, SD = 0.52, BURY = 0.32, ICON = 1.16, ICON_Y = 2.12;
-        const geo = new RoundedBoxGeometry(SW, SH, SD, 9, 0.2); geo.translate(0, SH / 2, 0);
-        {
-            // a menhir, not a slab: shouldered, leaning into one corner, thick at the foot, its edges bitten
-            const p = geo.attributes.position, nz = (a, b2) => Math.sin(a * 2.3 + b2) * 0.5 + Math.sin(a * 5.1 + b2 * 1.7) * 0.3 + Math.sin(a * 11.3 + b2 * 0.6) * 0.2;
-            for (let i = 0; i < p.count; i++) {
-                const x = p.getX(i), y = p.getY(i), z = p.getZ(i), v = y / SH, u = x / (SW / 2), side = Math.max(0, Math.abs(u) - 0.72) / 0.28;
-                const wide = 1.04 + 0.08 * Math.sin(v * 2.6 + 0.4) - 0.3 * v * v * v;
-                const bite = 0.09 * nz(v * 3.0, u > 0 ? 1.0 : 4.0) * side;
-                const top = Math.max(0, v - 0.72) / 0.28;
-                p.setXYZ(i, x * wide + bite + 0.07 * Math.sin(v * 3.2),
-                    y + top * top * (0.26 * u - 0.2 * u * u) * SH * 0.3 + 0.03 * nz(u * 2.0, 2.0) * top,
-                    z * (1.32 - 0.5 * v) * (1 + 0.1 * nz(u * 1.5 + v * 2.0, 6.0) * side));
-            }
-        }
-        const sc = new Float32Array(n * 4);          // icon cell x, y, glow, seed
-        const scAttr = new THREE.InstancedBufferAttribute(sc, 4); scAttr.setUsage(THREE.DynamicDrawUsage);
-        geo.setAttribute('sc', scAttr);
-        const m = new THREE.MeshStandardNodeMaterial();
-        {
-            const a = attribute('sc', 'vec4'), pg = positionGeometry, ng = normalGeometry;
-            const tri = texture(rockTex, pg.xy.mul(0.42).add(a.w.mul(7.3))).b.mul(abs(ng.z)).add(texture(rockTex, pg.zy.mul(0.42).add(a.w.mul(3.1))).b.mul(abs(ng.x))).add(texture(rockTex, pg.xz.mul(0.42).add(a.w.mul(5.7))).b.mul(abs(ng.y)));
-            const grain = texture(noiseTex, pg.xy.mul(vec2(1.7, 0.45)).add(a.w.mul(11.0))).g;
-            const blotch = texture(noiseTex, pg.xy.mul(0.27).add(a.w.mul(4.0)));
-            let stone = col('#7f786b').mul(mix(0.5, 1.2, tri)).mul(mix(0.84, 1.1, grain));
-            stone = mix(stone, col('#b9b39f').mul(mix(0.7, 1.0, grain)), smoothstep(0.62, 0.8, blotch.g).mul(0.45));                 // lichen
-            stone = mix(stone, col('#465229').mul(mix(0.6, 1.1, grain)), smoothstep(0.5, 0.78, blotch.r).mul(smoothstep(1.7, 0.4, pg.y)).mul(0.7));   // moss low down
-            stone = mix(stone, col('#3c3126'), smoothstep(0.75, 0.3, pg.y).mul(0.7));                                              // soil at the foot
-            // the icon: a tile let into the face, the right way round from either side
-            const face = smoothstep(0.6, 0.9, abs(ng.z));
-            const q = vec2(pg.x.mul(sign(ng.z)).div(ICON), float(ICON_Y).sub(pg.y).div(ICON));
-            const b = abs(q).sub(0.5 - 0.2);
-            const dist = length(max(b, 0.0)).add(min(max(b.x, b.y), 0.0)).sub(0.2);
-            const inside = smoothstep(0.012, -0.012, dist).mul(face);
-            const recess = smoothstep(0.07, 0.0, abs(dist.sub(0.02))).mul(face);
-            const inner = (CELL - 2 * PAD) / CELL;
-            const iuv = vec2(a.x, a.y).add(q.add(0.5).mul(inner).add(PAD / CELL)).div(vec2(COLS, ROWS));
-            const icon = texture(iconTex, iuv).rgb.mul(mix(0.82, 1.0, grain));
-            m.colorNode = mix(stone.mul(float(1).sub(recess.mul(0.6))), icon, inside);
-            m.roughnessNode = mix(float(0.9), float(0.42), inside);
-            // hewn, not cast: the stone's own pits and the tile let a finger's depth into the face
-            // (only its broad dents: relief finer than a pixel, lit this way, breaks up into speckle)
-            m.normalNode = reliefNormal(texture(noiseTex, pg.xy.mul(0.085).add(a.w.mul(3.0))).r.mul(0.09).sub(inside.mul(0.025)));
-            m.emissiveNode = icon.mul(inside).mul(a.z.mul(1.1).add(0.15));
-        }
-        const inst = new THREE.InstancedMesh(geo, m, n); inst.frustumCulled = false; inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage); add(inst);
+        const cut = createMegaliths({ count: n, surf, noiseTex, iconTex, cols: COLS, rows: ROWS, quality, atmosphere, site: { x: s.x, y: ground(s.x, s.z), z: s.z } });
+        group.add(cut.mesh);
+        const banks = createBanks({ terrain, surf, noiseTex });
         // a horseshoe that opens toward the lens, so the icons on the far stones face it
         const R = 6.05, gap = 0.72, toCam = Math.atan2(pl.cam[2] - s.z, pl.cam[0] - s.x);
         const mM = new THREE.Matrix4(), mA = new THREE.Matrix4();
         const poseOf = (st, alpha) => mM.makeTranslation(st.x, st.y, st.z).multiply(mA.makeRotationY(st.phi)).multiply(mA.makeTranslation(0, BURY, st.hz)).multiply(mA.makeRotationX(alpha)).multiply(mA.makeTranslation(0, -BURY, -st.hz))
-            .multiply(mA.makeRotationY(st.twist)).multiply(mA.makeRotationZ(st.lean)).multiply(mA.makeScale(st.sx, st.sy, st.sz));
-        const setStone = (i) => { const st = stones[i]; inst.setMatrixAt(i, poseOf(st, st.alpha)); if (footprints && st.mover >= 0) footprints.setFall(st.mover, st.alpha / REST); };
+            .multiply(mA.makeRotationY(st.twist)).multiply(mA.makeRotationZ(st.lean));
+        const setStone = (i) => { const st = stones[i]; cut.setPose(i, poseOf(st, st.alpha)); if (footprints && st.mover >= 0) footprints.setFall(st.mover, st.alpha / REST); };
         const REST = 1.5;
-        inst.userData.footprint = false;                         // (each stone lays its own, upright and fallen: see below)
         for (let i = 0; i < n; i++) {
             const th = toCam + gap + ((i + 0.5) / n) * (Math.PI * 2 - 2 * gap), ox = Math.cos(th), oz = Math.sin(th);
             const x = s.x + ox * R, z = s.z + oz * R;
-            const sz = lerp(0.9, 1.15, rnd());
-            stones.push({ i, id: (apps[i] && apps[i].id) || '', x, z, y: Math.min(ground(x, z), ground(x + ox, z + oz), ground(x - ox, z - oz)) - BURY, ox, oz, phi: Math.PI / 2 - th, hz: SD * 0.5 * sz, alpha: 0, w: 0, state: 0, t: 0, rest: 0,
-                lean: (rnd() - 0.5) * 0.09, twist: (rnd() - 0.5) * 0.24 + (rnd() < 0.5 ? Math.PI : 0), sx: lerp(0.86, 1.14, rnd()), sy: lerp(0.82, 1.1, rnd()), sz, glow: 0, glowTo: 0 });
-            sc[i * 4] = i % COLS; sc[i * 4 + 1] = Math.floor(i / COLS); sc[i * 4 + 2] = 0; sc[i * 4 + 3] = rnd();
+            stones.push({ i, id: (apps[i] && apps[i].id) || '', x, z, y: Math.min(ground(x, z), ground(x + ox, z + oz), ground(x - ox, z - oz)) - BURY, ox, oz, phi: Math.PI / 2 - th, hz: cut.stones[i].depth * 0.5, alpha: 0, w: 0, state: 0, t: 0, rest: 0,
+                lean: (rnd() - 0.5) * 0.13, twist: (rnd() - 0.5) * 0.24 + (rnd() < 0.5 ? Math.PI : 0), glow: 0, glowTo: 0 });
+            banks.ring(x, z, boxEdge(cut.stones[i].w * 1.05, cut.stones[i].depth, stones[i].phi + stones[i].twist), { wide: 0.6, high: 0.2, n: 30, rnd });
             setStone(i);
             clear.push([x, z, 1.5], [x + ox * 2.2, z + oz * 2.2, 2.0]);
             // (its shade goes over with it, and the ground is kept bare where it stands and where it comes down)
-            { const st = stones[i]; st.mover = footprints ? footprints.mover(geo, poseOf(st, 0).clone(), poseOf(st, REST).clone()) : -1; }
+            { const st = stones[i]; st.mover = footprints ? footprints.mover(cut.stones[i].geometry, poseOf(st, 0).clone(), poseOf(st, REST).clone()) : -1; }
         }
+        group.add(banks.mesh());
         clear.push([s.x, s.z, R + 0.6]);
         const dust = sprites({ count: 96, life: 1.7, accel: [0, 0.5, 0], size0: 0.6, size1: 2.8, tint: '#b6a487', opacity: 0.34 });
         const standing = (i) => i >= 0 && i < n && stones[i].state === 0;
@@ -198,7 +157,6 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
         const thud = (st) => { for (let k = 0; k < 12; k++) { const d = lerp(1.2, 3.0, rnd()), l = (rnd() - 0.5) * 1.6; dust.spawn(st.x + st.ox * d - st.oz * l, st.y + BURY + 0.2, st.z + st.oz * d + st.ox * l, st.ox * lerp(0.4, 1.6, rnd()) - st.oz * l * 0.5, lerp(0.3, 1.0, rnd()), st.oz * lerp(0.4, 1.6, rnd()) + st.ox * l * 0.5, lerp(0.7, 1.2, rnd())); } };
         const order = stones.map((q) => q.i); for (let i = order.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; const t = order[i]; order[i] = order[j]; order[j] = t; }
         const run = (t, dt) => {
-            let any = false, glowed = false;
             for (const st of stones) {
                 let moved = false;
                 if (st.state === 1) {              // going over: a pendulum the wrong way up
@@ -206,11 +164,9 @@ export function createScenes({ island, places, quality, atmosphere, terrain, noi
                     if (st.alpha >= REST) { st.alpha = REST; if (st.w > 1.1) { st.w *= -0.2; thud(st); } else { st.w = 0; st.state = 2; st.t = t; st.rest = 5.5 + rnd() * 3; } }
                 } else if (st.state === 2) { if (t - st.t > st.rest) { st.state = 3; st.t = t; } }
                 else if (st.state === 3) { const u = (t - st.t) / 1.9; st.alpha = REST * (1 - ss(0, 1, u)); moved = true; if (u >= 1) { st.alpha = 0; st.state = 0; } }
-                if (moved) { setStone(st.i); any = true; }
-                if (Math.abs(st.glowTo - st.glow) > 0.002) { st.glow += (st.glowTo - st.glow) * Math.min(1, dt * 6); sc[st.i * 4 + 2] = st.glow; glowed = true; }
+                if (moved) setStone(st.i);
+                if (Math.abs(st.glowTo - st.glow) > 0.002) { st.glow += (st.glowTo - st.glow) * Math.min(1, dt * 6); cut.setGlow(st.i, st.glow); }
             }
-            if (any) inst.instanceMatrix.needsUpdate = true;
-            if (glowed) scAttr.needsUpdate = true;
             // the rex: picks a stone, turns to it, puts its head down and shoves
             const rex = fauna && fauna.rex, h = henge;
             if (!rex || fauna.rexPlace !== pl.index || !rex.act) { h.phase = 'idle'; h.until = 0; h.hit = false; return; }

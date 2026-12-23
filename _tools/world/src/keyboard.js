@@ -3,12 +3,13 @@
 // sun throws one wall's shadow on the other. A key that is struck lights up from the bottom of that cut.
 import * as THREE from 'three/webgpu';
 import {
-    Fn, attribute, uniformArray, texture, vec2, vec3, vec4, float, mix, max, min, abs, normalize, dot, exp, length, saturate, normalGeometry, positionGeometry, positionWorld, cameraPosition, varying, int,
+    Fn, attribute, uniformArray, texture, vec2, vec3, vec4, float, mix, max, min, abs, normalize, dot, exp, length, saturate, normalGeometry, positionWorld, cameraPosition, varying, int,
 } from 'three/tsl';
-import { smoothstep, grain } from './tsl.js';
+import { smoothstep } from './tsl.js';
 import { mulberry32, lerp } from './noise.js';
 import { SITES } from './island.js';
 import { block, bundle } from './stone.js';
+import { createBanks, boxEdge } from './soil.js';
 import { LICHEN, ROCK, MOSS, EARTH, pattern, over, bent, toView } from './kit.js';
 
 const LETTERS = 'QWERTYUIOPASDFGHJKLZXCVBNM ', COLS = 8, ROWS = 4;
@@ -44,7 +45,7 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
     rows.forEach((row, r) => { for (let i = 0; i < row.length; i++) list.push({ ch: row[i], lx: (i - (row.length - 1) / 2 + r * 0.22) * pitch, lz: (r - 1) * pitchZ, w: 1.62 }); });
     list.push({ ch: ' ', lx: 0, lz: 2 * pitchZ, w: 8.3 });
     const keys = [], fine = quality.post > 0, H = 1.15, UP = 0.62;            // a block's whole height, and how much of it stands out of the ground
-    const stones = bundle({ kp: 3, ka: 4, wear: 2 }), soil = bundle({ sk: 2 });
+    const stones = bundle({ kp: 3, ka: 4, wear: 2 }), banks = createBanks({ terrain, surf, noiseTex });
     const mt = new THREE.Matrix4(), ro = new THREE.Matrix4(), eu = new THREE.Euler();
     list.forEach((k, i) => {
         const x = s.x + k.lx * cy - k.lz * sy, z = s.z + k.lx * sy + k.lz * cy, long = k.w > 3;
@@ -62,17 +63,7 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
         stones.add(b, mt, { kp, ka: [gi % COLS, Math.floor(gi / COLS), i, rnd()], wear: b.wear });
         keys.push({ ch: k.ch, at: -1e6, x, y: low, z });
         clear.push([x, z, 1.6]);
-        // earth has washed up against it: a low bank all round, higher on one side
-        {
-            const n = long ? 64 : 28, P = [], N = [], K = [], I = [], hi = rnd() * 6.28;
-            for (let j = 0; j < n; j++) {
-                const a = (j / n) * Math.PI * 2, c = Math.cos(a), e = Math.sin(a), sq = Math.pow(Math.abs(c), 6) + Math.pow(Math.abs(e), 6), r = Math.pow(sq, -1 / 6), hx = c * r * w / 2, hz = e * r * d / 2;
-                const out = lerp(0.22, 0.52, rnd()), up = lerp(0.05, 0.16, rnd()) + 0.07 * Math.max(0, Math.cos(a - hi)), l = Math.hypot(hx, hz);
-                for (const [o, h, m] of [[-0.12, up * 1.25, 1], [0.1, up * 0.8, 0.8], [out * 0.55, up * 0.3, 0.45], [out, -0.01, 0]]) { const qx = hx + hx / l * o, qz = hz + hz / l * o; P.push(x + qx * cy - qz * sy, h, z + qx * sy + qz * cy); N.push(0, 1, 0); K.push(m, up); }
-            }
-            for (let j = 0; j < n; j++) for (let q = 0; q < 3; q++) { const a = j * 4 + q, b2 = ((j + 1) % n) * 4 + q; I.push(a, a + 1, b2, b2, a + 1, b2 + 1); }
-            soil.add({ p: P, n: N, idx: I }, null, { sk: K });
-        }
+        banks.ring(x, z, boxEdge(w, d, -yaw), { n: long ? 64 : 26, rnd });
     });
     clear.push([s.x, s.z, 12]);
 
@@ -134,15 +125,7 @@ export function createKeyboard({ island, terrain, atmosphere, quality, surf, noi
     m.emissiveNode = G.mul(lit).mul(bed.mul(bed).mul(7.5).add(inCut.mul(wash).mul(5.0)).add(exp(max(out, 0).mul(-11.0)).mul(top).mul(inCut.oneMinus()).mul(look.rgb).mul(2.4)));
     const mesh = new THREE.Mesh(stones.geometry(), m); mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'keys'; group.add(mesh);
 
-    // ---- the earth banked against them. It lies on the ground as it is drawn, and thins out into it
-    {
-        const sk = attribute('sk', 'vec2'), g = new THREE.MeshStandardNodeMaterial(), at2 = P.xz;
-        g.positionNode = vec3(positionGeometry.x, positionGeometry.y.add(terrain.groundHeight(positionGeometry.xz)), positionGeometry.z);
-        const e2 = surf.above(EARTH, at2, 0.8), ms = surf.above(MOSS, at2, 2.2), nn = texture(noiseTex, at2.mul(0.43)), look2 = over({ ...e2, rgb: e2.rgb.mul(0.45) }, { ...ms, rgb: ms.rgb.mul(0.8) }, smoothstep(0.46, 0.66, nn.r));
-        g.colorNode = look2.rgb; g.roughnessNode = float(0.95); g.normalNode = toView(bent(vec3(0, 1, 0), look2.bend, 0.9));
-        g.maskNode = smoothstep(0.02, 0.5, sk.x.add(look2.h.sub(0.55).mul(0.5))).greaterThan(grain());
-        const banks = new THREE.Mesh(soil.geometry(), g); banks.receiveShadow = true; banks.name = 'banks'; banks.userData.footprint = false; group.add(banks);
-    }
+    group.add(banks.mesh());
 
     // types a line by itself; real key presses light their stone too. Which stone glows when is worked out from
     // the island's clock alone, so a still taken at a given moment finds the same letters lit
