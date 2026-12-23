@@ -99,7 +99,8 @@ function slabs(x, z, sway, back, grow, noise) {
         }
         // the sea has cut a notch where it works, and left what is above it hanging
         proud = out;
-        return out + (Y - mid * SLAB) * grow * back + big - 2.2 * smoothstep(4.6, 2.4, y) * smoothstep(-1.5, 0.6, y);
+        // (and the face as a whole leans out here and back there: nothing the weather has been at is plumb from top to foot)
+        return out + (Y - mid * SLAB) * grow * back + big + 1.7 * perlin2((x - z) * 0.05 + 5, y * 0.085 + (x + z) * 0.02) - 2.2 * smoothstep(4.6, 2.4, y) * smoothstep(-1.5, 0.6, y);
     };
 }
 
