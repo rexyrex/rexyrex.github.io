@@ -84,10 +84,13 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
     const endOn = (x, z, rot) => stops.some((p) => { const dx = x - p.cam[0], dz = z - p.cam[2], d = Math.hypot(dx, dz); return d < 80 && Math.abs((dx * Math.sin(rot) + dz * Math.cos(rot)) / (d || 1)) < 0.5; });
     const trees = [];
     // (Two trunks out of one spot, a pole of a fir up through the arms of a broad crown, are two models that never met. Where
-    // it can be seen, whatever comes second keeps out from under a broad one.)
-    // (Nor behind it, a few strides back: from the stop's camera that is the same thing.)
-    const behind = (x, z, broad) => stops.some((p) => { const ax = x - p.cam[0], az = z - p.cam[2], d = Math.hypot(ax, az); return d < 110 && trees.some((t) => { const bx = t[0] - p.cam[0], bz = t[2] - p.cam[2], e = Math.hypot(bx, bz); return (broad || t[5]) && e < 120 && Math.abs(d - e) < 16 && Math.abs(ax * bz - az * bx) / (d * e) * Math.min(d, e) < 1.7 && ax * bx + az * bz > 0; }); });
-    const crowded = (x, z, broad) => behind(x, z, broad) || trees.some((t) => Math.hypot(t[0] - x, t[2] - z) < (t[5] || broad ? Math.min(5, 1.8 + 0.42 * t[3]) : 1.6));
+    // it can be seen, whatever comes second keeps out from under a broad one. Nor does it stand a few strides behind: from
+    // the stop's camera that is the same thing.)
+    const close = [], round = stops.map((p) => [p, []]);
+    const crowded = (x, z, broad) => close.some((t) => Math.hypot(t[0] - x, t[2] - z) < (t[5] || broad ? Math.min(5, 1.8 + 0.42 * t[3]) : 1.6)) || round.some(([p, seen]) => {
+        const ax = x - p.cam[0], az = z - p.cam[2], d = Math.hypot(ax, az); return d < 110 && seen.some(([t, bx, bz, e]) => (broad || t[5]) && Math.abs(d - e) < 16 && ax * bx + az * bz > 0 && Math.abs(ax * bz - az * bx) / Math.max(d, e) < 1.7);
+    });
+    const stood = (t) => { trees.push(t); if (nearCam(t[0], t[2], 180)) close.push(t); for (const [p, seen] of round) { const bx = t[0] - p.cam[0], bz = t[2] - p.cam[2], e = Math.hypot(bx, bz); if (e < 120) seen.push([t, bx, bz, e]); } };
     // From the wood to the beach the trees grow fewer and lower: salt, wind and sand.
     const salted = (x, z, h) => sstep(575, 655, Math.hypot(x * 0.93, z * 1.04) + 45 * fbm2(x / 60 + 5, z / 60 - 21, 2)) * sstep(20, 7, h);
     // the shade at the foot of whatever stands where a visitor looks: it is drawn into the ground with the stones' own
@@ -145,7 +148,7 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
             if (sunlight && SHAPE[name]) sunlight.addTree(x, z, SHAPE[name], tall, Rad(name) * s * 1.05);
             add(name, x, h - 0.12, z, s, r1 * 6.283 * 17 % 6.283, green(name, hue, x, z), lerp(0.84, 1.12, r3 * 7 % 1) * tone(name) * deepness(x, z), rocky || (bank > 0.3 && r1 * 41 % 1 < 0.5) ? leaning(x, z, r4) : r4);
             if (!rocky) footing(x, z, h, s, r1 * 173 % 1);
-            trees.push([x, h, z, Rad(name) * s, tall, broad]); shade(x, z, 0.7 * s);
+            stood([x, h, z, Rad(name) * s, tall, broad]); shade(x, z, 0.7 * s);
         }
     }
 
@@ -289,7 +292,8 @@ export function plantGrove({ grove, island, places, density, sunDir, sunlight, f
             if (nearRex(cx, cz, 3.6) || island.heightAt(cx, cz) < 0.4) continue; shade(cx, cz, wide * 0.8);
             for (let k = 0; k < n; k++) {
                 const a = k * 2.39996, d = wide * Math.sqrt((k + 0.3) / n), x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, r = rnd(), out = 1 - 0.45 * d / wide; if (pl.id !== 'tesla' && blocked(x, z, 0)) continue;          // (the car hovers: what is low may grow under it)
-                const name = far ? pick(k < 2 ? ['bush2', 'cycad1', 'willow1'] : ['bracken0', 'bracken1', 'willow0', 'bush1', 'money1'], r) : of === 'hay' ? (r < 0.6 ? 'grass' + Math.floor(rnd() * 4) : r < 0.85 ? 'sedge' + Math.floor(rnd() * 2) : 'dock1') : of === 'high' && k < 3 ? pick(['cycad0', 'willow1', 'bush2'], r) : r < 0.4 ? 'bracken' + Math.floor(rnd() * 2) : r < 0.65 ? 'sword' + Math.floor(rnd() * 4) : r < 0.8 ? 'dock' + Math.floor(rnd() * 3) : 'grass' + Math.floor(rnd() * 4);
+                // (of few kinds: each is a call of its own)
+                const name = far || pl.id === 'tesla' ? (k < 2 ? 'bush2' : r < 0.6 ? 'bracken0' : 'bush1') : of === 'hay' ? (r < 0.8 ? 'grass3' : 'sedge0') : of === 'high' && k < 2 ? 'cycad0' : r < 0.7 ? 'bracken' + (k % 2) : 'sword0';
                 add(name, x, island.heightAt(x, z) - 0.03, z, (of === 'hay' ? lerp(1.6, 2.4, rnd()) : of === 'high' ? lerp(0.8, 1.3, rnd()) : lerp(1.3, 1.9, rnd())) * out, rnd() * 6.283, of === 'hay' ? 1.35 + 0.5 * rnd() : 0.2 + 0.6 * rnd(), lerp(0.85, 1.1, rnd()), rnd());
             }
         }

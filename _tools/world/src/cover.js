@@ -194,10 +194,10 @@ const CLOTHS = {
     // (a phone's picture is small: a blade as slender as it should be would be thinner than one of its pixels. And of the
     // clumps with the fewest blades each blade is a broad stroke of paint: what stands close is pictures of tufts, cut into
     // blades, and between them a few clumps that have all of theirs)
-    // (no single broad leaves between the blades here: on a phone each is a grey-green smudge behind them)
+    // (no single broad leaves or fronds between the blades here: on a phone each is a grey-green smudge behind them)
     medium: [
-        [16, [['tuft0', 0, 10.5, 0.45, 1.2, 0, 0.9], ['tuft1', 0, 3.4, 0.5, 1.15, 0, 0.9], ['grass3', 1, 3.2, 0.55, 1.1, 0, 1.0], ['grass4', 1, 5, 0.8, 1.6, 0, 1.0], ['sword0', 1, 1.2, 0.6, 1.3, 0.8], ['litter0', 1, 0.6, 0.5, 1.2, 1]]],
-        [44, [['tuft0', 1, 10, 0.5, 1.0, 0, 0.8], ['tuft1', 1, 2.6, 0.5, 1.0, 0, 0.8], ['grass4', 2, 6.5, 1.1, 2.0, 0, 1.15], ['sword0', 2, 0.6, 0.8, 1.5, 0.8]]],
+        [16, [['tuft0', 0, 10.5, 0.45, 1.2, 0, 0.9], ['tuft1', 0, 3.4, 0.5, 1.15, 0, 0.9], ['grass3', 1, 3.2, 0.55, 1.1, 0, 1.0], ['grass4', 1, 5, 0.8, 1.6, 0, 1.0], ['litter0', 1, 0.6, 0.5, 1.2, 1]]],
+        [44, [['tuft0', 1, 10, 0.5, 1.0, 0, 0.8], ['tuft1', 1, 2.6, 0.5, 1.0, 0, 0.8], ['grass4', 2, 6.5, 1.1, 2.0, 0, 1.15]]],
         [120, [['tuft0', 1, 3.4, 0.8, 1.6, 0], ['tuft1', 1, 0.9, 0.8, 1.4, 0]]],
     ],
 };
