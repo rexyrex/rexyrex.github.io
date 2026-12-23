@@ -197,7 +197,7 @@ export function createAtmosphere({ sunDir, noiseTex, quality, salt = 0 }) {
     const shadeAt = (P) => {
         const q = P.xz.add(clouds.run.mul(float(BASE).sub(P.y))).toConst(), at = q.add(clouds.uDrift).toConst(), cast = (at) => texture(table.tex, at.div(TILE)).level(0).a.oneMinus();
         const here = quality.post ? smoothstep(1500.0, 750.0, length(P.xz)).toConst() : float(0), sea = cast(at).mul(clouds.roomFor(q)).mul(here.oneMinus());
-        const land = quality.post ? cast(at.add(vec2(4600, 9400))).mul(here).mul(smoothstep(170.0, 560.0, length(P.sub(cameraPosition)))).mul(1.5) : float(0);
+        const land = quality.post ? cast(at.add(vec2(4600, 9400))).mul(here).mul(smoothstep(170.0, 560.0, length(P.sub(cameraPosition)))).mul(1.32) : float(0);
         return float(1).sub(sea.add(land).mul(uCloudShade).mul(step(P.y, BASE)));
     };
     // (the smallest machines do without the shadow of the smoke: it would be worked out for everything that is lit)

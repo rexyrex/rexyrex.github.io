@@ -267,7 +267,10 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
         const down = smoothstep(0.14, 0.5, V.y).toConst(), aloft = smoothstep(0.25, 1.0, across).mul(0.78).mul(down).toConst();
         // (still more so the ones a tree long: each would show as a wave of its own, and make the island a model on a table)
         // (and from the air also out toward the horizon, where each would be a grey lens as long as a wood)
-        const calm = smoothstep(0.16, 0.62, across).mul(0.8).mul(max(down, smoothstep(50.0, 130.0, cameraPosition.y).mul(smoothstep(0.02, 0.1, V.y)))).toConst();
+        const calm = smoothstep(0.16, 0.62, across).mul(0.8).mul(max(down, smoothstep(50.0, 130.0, cameraPosition.y).mul(smoothstep(0.02, 0.1, V.y)))).toVar();
+        // (On small machines the waves as long as a tree come from a coarse picture read once. From a cliff they would lie on the sea as pale
+        // and green blots: so there more of them counts as roughness.)
+        if (!Q.twice) calm.assign(max(calm, smoothstep(35.0, 120.0, dist).mul(0.5)));
         const A = vec4(0).toVar();
         If(open.greaterThan(0.003), () => { A.assign(pair(0, xz, 37, 1.7)); });
         const B = pair(1, xz, -51, 1.31).toConst(), D = pair(2, xz, 23, 1.6).toConst();
@@ -520,7 +523,10 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             const along = vec2(dot(xz, wind), dot(xz, vec2(-WIND[1], WIND[0])));
             const streak = texture(foam.tex, along.div(vec2(190, 64)).sub(vec2(t.mul(0.0016), 0))).a.mul(smoothstep(4.0, 1.0, span)).toConst();
             const lace = mix(web.r.mul(0.72).add(web.g.mul(0.12)).add(wide.r.mul(0.16)), wide.r.mul(0.6).add(web.r.mul(0.4)), smoothstep(0.25, 1.4, foot)).toConst();
-            const fill = (much) => smoothstep(much.oneMinus().sub(0.13), much.oneMinus().add(0.13), lace);
+            // (From the clouds the web is finer than the eye can tell, and what is left of a breaker is a white line that thins out to both
+            // sides: torn there as it is close by, it would be crumbs of chalk.)
+            const whole = smoothstep(0.35, 1.3, foot).mul(down).toConst(), frayed = whole.mul(0.24).add(0.13).toConst();
+            const fill = (much) => smoothstep(much.oneMinus().sub(frayed), much.oneMinus().add(frayed), mix(lace, 0.5, whole.mul(0.55)));
             // breakers: solid white where the crest has just gone over, a web torn wider and wider behind it
             // (how far behind the crest a place lies is told by the depth: over a flat, where that hardly changes, the white of one
             // breaker would cover half a beach. There it is kept to the few metres it has elsewhere.)
@@ -529,7 +535,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
             // Only what runs in after that is white to the foot.)
             const lip = quality.post >= 1 ? frontOf(spentAt(s.off)).mul(spentAt(s.off).oneMinus()).mul(web.b.sub(0.5).mul(0.9).add(0.78)).toConst() : float(0);
             const fresh = exp(max(back.sub(lip.div(level)), 0).mul(-6.2)).mul(smoothstep(lip, lip.add(0.03), s.f)).mul(quality.post >= 1 ? 1.12 : 1.3), old = exp(back.mul(-2.1)).mul(quality.post >= 1 ? smoothstep(lip.mul(0.8), lip.add(0.01), s.f) : 1).mul(0.55);
-            const breakers = surf.mul(s.strong.mul(0.72).add(0.28)).mul(max(fresh, old));
+            const breakers = surf.mul(mix(s.strong.mul(0.72).add(0.28), s.strong.mul(0.45).add(0.85), whole)).mul(max(fresh, old));
             // The thin edge that runs up the sand, and the wash round anything that stands in the sea. From far off that edge
             // is narrower than the map of the ground can draw it: there the ground is asked a few metres to one side or the
             // other, as the foam happens to lie, and the band is made as wide as the eye can still tell.
