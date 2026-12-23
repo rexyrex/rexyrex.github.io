@@ -62,6 +62,7 @@ struct Prim {
     float capIn = 0;                    // … and how far before its last section the rounding begins (so that no edge shows where a tapering loft ends)
     float cap = 0;                      // how far a loft's ends are rounded out past their last section (0: as far as the section is wide)
     int group = -1; int mat = 0; float mt = 0.02f;                   // what it hangs on (skinning), what it is painted as
+    bool lining = false;                // (a hollow whose paint goes on every wall that faces into it, cut or not, and on none that faces out)
     V lo, hi; float reach = 0;
     // The curve between two of its points: which stretch is nearest, and how far along it. A point is measured against the
     // planes that stand square on the curve at either end of a stretch, so the measure runs on smoothly from one stretch to
@@ -200,10 +201,17 @@ struct Sculpt {
     }
     // which volumes the skin at q lies over, and by how much: for the bones it hangs on (by group) and what it is made of (by mat)
     struct Look { std::array<float, 8> mat{}; vector<std::pair<int, float>> g; };
+    float lined(const Prim& p, V q, float e) const {
+        if (e > 0.040f) return 0; const float s = 0.004f; const V n = unit(grad(q, 0.004f)), g = unit(V{loftDist(p, {q.x + s, q.y, q.z}) - loftDist(p, {q.x - s, q.y, q.z}), loftDist(p, {q.x, q.y + s, q.z}) - loftDist(p, {q.x, q.y - s, q.z}), loftDist(p, {q.x, q.y, q.z + s}) - loftDist(p, {q.x, q.y, q.z - s})});
+        const float t = cl((-dot(n, g) + 0.05f) / 0.35f, 0, 1); return cl((0.040f - e) / 0.012f, 0, 1) * t * t * (3 - 2 * t);
+    }
     Look look(V q) const {
         q.z = std::fabs(q.z); Look L; L.mat[0] = 1; const auto* B = bin(q); if (!B) return L; float d = 1e9f;
         for (uint16_t i : *B) { const Prim& p = P[i]; if (!in(p, q)) continue; if (p.op == RAISE) { d = apply(d, p, q); continue; } const float e = p.kind ? loftDist(p, q) : tubeDist(p, q), h = p.op == CUT ? cl(0.5f - 0.5f * (d + e) / p.k, 0, 1) : d > 1e8f ? 1 : 1 - cl(0.5f + 0.5f * (e - d) / p.k, 0, 1);
-            if (h > 0 && !(p.op == CUT && d > 1e8f)) { for (auto& m : L.mat) m *= 1 - h; L.mat[p.mat] += h; if (p.op == ADD) { for (auto& g : L.g) g.second *= 1 - h; bool had = false; for (auto& g : L.g) if (g.first == p.group) { g.second += h; had = true; } if (!had) L.g.push_back({p.group, h}); } }
+            // (what a piece is painted as ends within `mt` of it, however widely it melts into the rest: or the red of the mouth would come through the lip, which is thin)
+            const float hm = p.lining ? lined(p, q, e) : p.mat == 0 || (p.op == CUT && d > 1e8f) ? h : cl(0.5f - 0.5f * (p.op == CUT ? d + e : e - d) / std::min(p.k, p.mt), 0, 1);
+            if (hm > 0) { for (auto& m : L.mat) m *= 1 - hm; L.mat[p.mat] += hm; }
+            if (h > 0 && !(p.op == CUT && d > 1e8f)) { if (p.op == ADD) { for (auto& g : L.g) g.second *= 1 - h; bool had = false; for (auto& g : L.g) if (g.first == p.group) { g.second += h; had = true; } if (!had) L.g.push_back({p.group, h}); } }
             d = apply(d, p, q); }
         return L;
     }

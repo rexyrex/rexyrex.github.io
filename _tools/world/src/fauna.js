@@ -17,7 +17,7 @@ import { smoothstep } from './tsl.js';
 import { mulberry32, clamp as cl, lerp, smoothstep as sstep } from './noise.js';
 import { createFlock, wingStroke } from './pterosaur.js';
 import { buildBody, geometryOf, setFineness } from './bodies.js';
-import { rexSetup, rexMove, herdSetup, herdMove } from './gait.js';
+import { rexSetup, rexMove, herdSetup, herdMove, MOOD, rexStance } from './gait.js';
 
 const norm3 = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -1044,12 +1044,12 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
     const spawn = (key, scale, opt = {}) => { const a = new Animal(build(key), scale, rnd()); Object.assign(a, opt); group.add(a.mesh); group.add(a.blob); animals.push(a); return a; };
 
     // the rex: one animal, moved to wherever the visitor is going
-    const rex = spawn('rex', 1, { gait: 'idle', home: null });
+    const rex = spawn('rex', bodies.rex ? 1.14 : 1, { gait: 'idle', home: null });
     let rexPlace = -1;
     const setRex = (i) => {
         const p = places[i];
         if (!p || !p.rex) { rex.mesh.visible = false; rex.blob.visible = false; rexPlace = i; return; }
-        rex.mesh.visible = true; rex.blob.visible = true; rex.drop = 0; rex.act = { typing: p.pose === 'typing' ? 1 : 0, lunge: 0, step: 0, beat: p.id === 'music' ? 1 : 0 }; rex.place(island, p.rex.x, p.rex.z, p.rex.heading); rexPlace = i;
+        rex.mesh.visible = true; rex.blob.visible = true; rex.drop = 0; rex.act = { typing: p.pose === 'typing' ? 1 : 0, lunge: 0, step: 0, beat: p.id === 'music' ? 1 : 0, mood: p.id }; if (rex.feet) rexStance(rex, 0); rex.place(island, p.rex.x, p.rex.z, p.rex.heading); rexPlace = i;
     };
 
     // herds that walk a loop
@@ -1145,7 +1145,7 @@ export function createFauna({ island, places, quality, noiseTex, groundTex, site
     };
 
     // where the rex puts its feet at each stop, so that nothing grows up through them: [x, z, radius, no shade]
-    const standing = []; if (rex.feet) for (const p of places) if (p.rex) { const h = p.rex.heading, fx = Math.sin(h), fz = -Math.cos(h); for (const f of rex.feet.f) { const ah = f.home[0] + 0.12, ou = f.home[1] * f.sd; standing.push([p.rex.x + fx * ah - fz * ou, p.rex.z + fz * ah + fx * ou, 0.42, false]); } }
+    const standing = []; if (rex.feet) for (const p of places) if (p.rex) { const h = p.rex.heading, fx = Math.sin(h), fz = -Math.cos(h); for (const f of rex.feet.f) { const ah = (f.home[0] + 0.12 + (MOOD[p.id] && p.pose !== 'typing' ? MOOD[p.id].feet[f.sd < 0 ? 0 : 1] : 0)) * rex.scale, ou = f.home[1] * f.sd * rex.scale; standing.push([p.rex.x + fx * ah - fz * ou, p.rex.z + fz * ah + fx * ou, 0.42, false]); } }
 
     let tris = 0; for (const k of Object.keys(sp)) tris += sp[k].tris;
     return { group, update, setRex, rex, animals, standing, stats: { animals: animals.length, pterosaurs: NP, meshTris: tris, species: Object.fromEntries(Object.keys(sp).map((k) => [k, sp[k].tris])), buildMs: Object.fromEntries(Object.keys(sp).map((k) => [k, sp[k].ms])) }, get rexPlace() { return rexPlace; } };

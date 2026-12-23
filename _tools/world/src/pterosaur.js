@@ -72,23 +72,6 @@ function pterosaurGeometry(detail = 1) {
         }
         for (let i = 0; i < rings.length - 1; i++) band(rings[i], rings[i + 1], false);
 
-        // The coat: pterosaurs were covered in a short down. A few more skins, one outside the other, each laid back a
-        // little toward the tail and each with more of it missing, so that what is left stands up as tufts. How far out
-        // a skin is goes in the part's number, a third of it at most (see `coat` in the material).
-        if (detail >= 1) {
-            const COAT = 4, cs = 2, cn = 14, endT = 14;                   // (as far as the back of the skull)
-            const long = (x) => 0.052 * ease((x + 0.86) / 0.3) * (1 - 0.72 * ease((x - 0.82) / 0.2)) * (1 - ease((x - 1.08) / 0.14)) + 0.004;
-            for (let h = 1; h <= COAT; h++) {
-                const out = h / COAT, shell = [];
-                for (let i = 0; i <= endT * cs; i++) {
-                    const t = i / cs; catmull(SPINE, t, q); catmull(SPINE, t + 0.02, q1); let tx = q1[0] - q[0], ty = q1[1] - q[1]; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
-                    const len = long(q[0]) * out, u = (q[0] + 0.9) / 3.28, ring = [];
-                    for (let k = 0; k < cn; k++) { const a = (k / cn) * 6.2832, c = Math.cos(a), up = c * ((c > 0 ? q[2] : q[3]) + len); ring.push(v(q[0] - ty * up - tx * len * 0.9, q[1] + tx * up - ty * len * 0.9, Math.sin(a) * (q[4] + len), BODY + out * 0.3, u, c, 1)); }
-                    shell.push(ring);
-                }
-                for (let i = 0; i < shell.length - 1; i++) band(shell[i], shell[i + 1], false);
-            }
-        }
     }
 
     // ---- the crest: a long thin blade that carries the line of the skull up and back ---
@@ -99,8 +82,8 @@ function pterosaurGeometry(detail = 1) {
             const s = i / STEPS, a = 1 - s;
             const x = a * a * P0[0] + 2 * a * s * P1[0] + s * s * P2[0], y = a * a * P0[1] + 2 * a * s * P1[1] + s * s * P2[1];
             let tx = 2 * a * (P1[0] - P0[0]) + 2 * s * (P2[0] - P1[0]), ty = 2 * a * (P1[1] - P0[1]) + 2 * s * (P2[1] - P1[1]); const tl = Math.hypot(tx, ty); tx /= tl; ty /= tl;
-            const w = (0.062 + 0.056 * ease(s / 0.3)) * Math.pow(1 - Math.pow(s, 2.1), 0.85) + 0.004, th = 0.030 * (1 - 0.75 * Math.sqrt(s)) + 0.002, ring = [];
-            for (let k = 0; k < SIDES; k++) { const an = (k / SIDES) * 6.2832, c = Math.cos(an); ring.push(v(x - ty * c * w, y + tx * c * w, Math.sin(an) * th, CREST, s, c, 1)); }
+            const w = (0.070 + 0.060 * ease(s / 0.35)) * Math.pow(1 - Math.pow(s, 2.4), 0.85) + 0.004, th = 0.062 * Math.pow(1 - s, 0.8) + 0.007, ring = [];
+            for (let k = 0; k < SIDES; k++) { const an = (k / SIDES) * 6.2832, c = Math.cos(an); const e = Math.sign(c) * Math.pow(Math.abs(c), 0.8); ring.push(v(x - ty * e * w, y + tx * e * w, Math.sin(an) * th * (1 - 0.35 * c), CREST, s, e, 1)); }
             rings.push(ring);
         }
         for (let i = 0; i < rings.length - 1; i++) band(rings[i], rings[i + 1], false);
@@ -138,7 +121,7 @@ function pterosaurGeometry(detail = 1) {
 
     // ---- one side: arm, wing, leg. Built on the right (+z) and mirrored -------------
     const ARM_J = [[0.28, 0.1, 0.16], [0.22, 0.13, 0.66], [0.62, 0.15, 1.42], [0.66, 0.15, 2.02], [0.42, 0.13, 2.72], [0.05, 0.105, 3.28], [-0.38, 0.075, 3.68], [-0.8, 0.045, 3.92]];
-    const ARM_R = [0.075, 0.05, 0.04, 0.033, 0.027, 0.02, 0.013, 0.005];
+    const ARM_R = [0.085, 0.062, 0.056, 0.047, 0.032, 0.023, 0.015, 0.006];
     const boneAt = (z, out) => { let j = 0; while (j < ARM_J.length - 2 && ARM_J[j + 1][2] < z) j++; const a = ARM_J[j], b = ARM_J[j + 1], t = cl((z - a[2]) / (b[2] - a[2]), 0, 1); out[0] = lerp(a[0], b[0], t); out[1] = lerp(a[1], b[1], t); return out; };
     // the trailing edge: from the ankle out to the tip, hollowed the way a taut membrane is  [z, x, y]
     const TRAIL = [[0.06, -0.8, 0.0], [0.3, -1.18, -0.035], [0.62, -0.84, -0.005], [1.0, -0.56, 0.02], [1.5, -0.35, 0.04], [2.0, -0.26, 0.05], [2.6, -0.33, 0.05], [3.2, -0.53, 0.047], [3.7, -0.74, 0.045], [3.92, -0.8, 0.045]];
@@ -160,7 +143,7 @@ function pterosaurGeometry(detail = 1) {
     // stations along the arm: so many to a panel, and one at every joint so the skin keeps to the bone
     const GS = [];
     {
-        const per = detail >= 1.2 ? 4 : detail >= 1 ? 3 : 2, step = ARC / per, joints = [0.17, 0.3, 0.66, 1.42, 2.02, 2.72, 3.28, 3.68];
+        const per = detail >= 1.2 ? 6 : detail >= 1 ? 3 : 2, step = ARC / per, joints = [0.17, 0.3, 0.66, 1.42, 2.02, 2.72, 3.28, 3.68];
         for (let i = 0; i <= 13 * per; i++) { const g = ROOT + i * step; if (!joints.some((j) => Math.abs(j - g) < step * 0.3)) GS.push(g); }
         for (const j of joints) GS.push(j);
         GS.sort((p, q) => p - q); GS[GS.length - 1] = TIP;
@@ -180,8 +163,8 @@ function pterosaurGeometry(detail = 1) {
                 const chord = b[0] - tr[1], f = (z - ROOT) / (TIP - ROOT);
                 // it bellies upward under load, most just behind the arm
                 const B = Math.sin(Math.PI * Math.pow(u, 0.62)), dB = u > 0.02 ? Math.PI * 0.62 * Math.pow(u, -0.38) * Math.cos(Math.PI * Math.pow(u, 0.62)) : 0;
-                const belly = B * chord * 0.06 * (1 - 0.5 * f) + fr * fr * slack * 0.02 * chord * Math.pow(u, 1.5);
-                const scallop = fr * slack * 0.04 * chord * u * u * u;
+                const belly = B * chord * 0.085 * (1 - 0.5 * f) + fr * fr * slack * 0.045 * chord * Math.pow(u, 1.3);
+                const scallop = fr * slack * 0.045 * chord * u * u * u;
                 // (and near the body it does not answer the stroke: it is fast to the flank and the leg)
                 const free = ease((z - 0.2) / 0.8);
                 row.push(v(lerp(b[0], tr[1], u) + scallop, lerp(b[1], tr[2], u) + belly, z * sg, MEMBRANE, f, u, 0.72 + 0.28 * Math.min(1, z / 0.7),
@@ -202,17 +185,18 @@ function pterosaurGeometry(detail = 1) {
         // the arm and the wing finger
         { const [pts, radii] = chain(ARM_J, ARM_R, 0.42, N(5)); tube(pts.map(P), radii, N(10), ARM); }
         // the muscle of the upper arm and forearm
-        tube([[0.3, 0.1, 0.1], [0.27, 0.115, 0.3], [0.23, 0.13, 0.52], [0.24, 0.135, 0.7], [0.4, 0.145, 1.0], [0.6, 0.15, 1.38]].map(P), [0.12, 0.105, 0.075, 0.062, 0.05, 0.036], N(11), ARM);
+        tube([[0.3, 0.1, 0.1], [0.27, 0.115, 0.3], [0.23, 0.13, 0.52], [0.24, 0.135, 0.7], [0.4, 0.145, 1.0], [0.6, 0.15, 1.38]].map(P), [0.135, 0.135, 0.098, 0.092, 0.080, 0.054], N(11), ARM);
         // the pteroid: the small bone that points in from the wrist and holds the forward membrane taut
         tube([[0.635, 0.152, 1.4], [0.64, 0.153, 1.2], [0.62, 0.148, 1.02], [0.595, 0.142, 0.9]].map(P), [0.016, 0.013, 0.009, 0.003], N(5), ARM);
-        // three small clawed fingers where the hand ends and the wing finger begins
+        // three small fingers where the hand ends and the wing finger begins, each with its claw. The
+        // fingers are nearly as dark as the claws: in the hand's own colour they are lost against rock, and the claws look adrift
         for (let k = 0; k < 3; k++) {
-            const a = [0.67, 0.14, 1.98 + k * 0.03], m = [0.8 + k * 0.012, 0.12 - k * 0.006, 1.96 + k * 0.055], e = [0.9 + k * 0.015, 0.07 - k * 0.01, 1.95 + k * 0.075];
-            tube([a, m, e].map(P), [0.014, 0.011, 0.002], N(5), CLAW);
+            const a = [0.66, 0.145, 1.90 + k * 0.05], m = [0.79 + k * 0.012, 0.125 - k * 0.012, 1.88 + k * 0.085], e = [0.875 + k * 0.012, 0.085 - k * 0.014, 1.87 + k * 0.105], t = [0.95 + k * 0.008, 0.02 - k * 0.012, 1.865 + k * 0.115];
+            tube([a, m, e].map(P), [0.036, 0.027, 0.022], N(6), ARM, 0.42); tube([e, [(e[0] + t[0]) / 2 + 0.02, (e[1] + t[1]) / 2 + 0.012, (e[2] + t[2]) / 2], t].map(P), [0.022, 0.015, 0.002], N(5), CLAW);
         }
         // the leg trails behind and out; the membrane runs to its ankle
-        tube([[-0.42, -0.02, 0.09], [-0.56, -0.04, 0.24], [-0.68, -0.045, 0.37], [-0.92, -0.04, 0.345], [-1.18, -0.035, 0.3], [-1.3, -0.04, 0.3]].map(P), [0.085, 0.07, 0.048, 0.034, 0.024, 0.02], N(8), LEG);
-        for (let k = 0; k < 4; k++) tube([[-1.28, -0.04, 0.3], [-1.42, -0.045, 0.265 + k * 0.026], [-1.56, -0.05, 0.245 + k * 0.04]].map(P), [0.014, 0.01, 0.002], N(4), CLAW);
+        tube([[-0.42, -0.02, 0.09], [-0.56, -0.04, 0.24], [-0.68, -0.045, 0.37], [-0.92, -0.04, 0.345], [-1.18, -0.035, 0.3], [-1.3, -0.04, 0.3]].map(P), [0.115, 0.095, 0.062, 0.044, 0.031, 0.026], N(8), LEG);
+        for (let k = 0; k < 4; k++) tube([[-1.28, -0.04, 0.3], [-1.42, -0.045, 0.265 + k * 0.026], [-1.56, -0.05, 0.245 + k * 0.04]].map(P), [0.020, 0.014, 0.003], N(4), CLAW);
     };
     side(1); side(-1);
 
@@ -304,9 +288,9 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         const mMem = is(MEMBRANE), mCrest = is(CREST), mLimb = max(is(ARM), is(LEG)), mClaw = is(CLAW), mBody = is(BODY);
 
         // ---- body: dark along the back, pale underneath, the way most things that fly are
-        const back = mix(K('#3b342c'), K('#2a2622'), tint), flank = mix(K('#7d6d58'), K('#695c4b'), tint), belly = K('#c9baa0');
+        const back = mix(K('#3b342c'), K('#2a2622'), tint), flank = mix(K('#7d6d58'), K('#695c4b'), tint), belly = K('#8f7e66');
         const round = w.add(grain.g.sub(0.5).mul(0.5));
-        let body = mix(mix(belly, flank, smoothstep(-0.72, -0.1, round)), back, smoothstep(0.02, 0.7, round));
+        let body = mix(mix(belly, flank, smoothstep(-0.95, -0.35, round)), back, smoothstep(-0.1, 0.55, round));
         body = mix(body, back, smoothstep(0.55, 0.8, fine.a).mul(smoothstep(-0.5, 0.0, round)).mul(fall(0.6, 0.1, round)).mul(0.55));    // flecked where the back meets the flank
         // the head: a dark cap, a pale face, a dark line through the eye
         const head = smoothstep(0.84, 0.98, P.x);
@@ -314,11 +298,11 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         const eyeD = length(vec3(P.x, P.y, abs(P.z)).sub(vec3(1.06, 0.552, 0.087)));
         const stripe = fall(0.05, 0.02, abs(P.y.sub(0.556).add(P.x.sub(1.06).mul(0.16)))).mul(smoothstep(0.9, 0.99, P.x)).mul(fall(1.3, 1.16, P.x));
         body = mix(body, K('#26211d'), stripe.mul(0.9));
-        body = body.mul(mix(0.72, 1.15, fine.r)).mul(mix(0.86, 1.1, grain.b));
-        // the down: how far out this skin of it lies, and tufts drawn out toward the tail, darker at the root than at the tip
-        const coat = saturate(part.div(0.3)).mul(fall(0.45, 0.4, part)), around = clamp(w, -1, 1).acos(), tuft = rich ? noise(vec2(u.mul(3.9), around.mul(0.95).add(tint.mul(7.0)))).g.mul(0.62).add(noise(vec2(u.mul(6.3).add(0.37), around.mul(2.3))).g.mul(0.38)) : float(0.5);
+        body = body.mul(mix(0.88, 1.08, fine.r)).mul(mix(0.86, 1.1, grain.b));
+        // the down: short and dense, laid back along the body; hairs show as fine strokes, clumps of them as a soft unevenness
+        const around = clamp(w, -1, 1).acos(), hairs = rich ? noise(vec2(u.mul(5.2), around.mul(2.9).add(tint.mul(7.0)))).g : float(0.5), clumps = rich ? noise(vec2(u.mul(2.1).add(0.37), around.mul(0.55))).r : float(0.5);
         const furred = fall(1.2, 1.02, P.x);
-        if (rich) body = body.mul(mix(vec3(1.0), mix(vec3(0.50, 0.46, 0.42), vec3(1.22, 1.17, 1.08), coat.mul(0.75).add(tuft.sub(0.36).mul(1.5)).saturate()), furred));
+        if (rich) body = body.mul(mix(vec3(1.0), mix(vec3(0.80, 0.77, 0.74), vec3(1.14, 1.12, 1.08), hairs.mul(0.55).add(clumps.mul(0.45))), furred));
         // the eye: bare yellow skin round a dark lid, an amber iris, the pupil
         const bare = fall(0.07, 0.036, eyeD), lid = fall(0.039, 0.031, eyeD), iris = fall(0.03, 0.026, eyeD), pupil = fall(0.02, 0.015, eyeD);
         body = mix(body, K('#c9ad6a'), bare.mul(0.6));
@@ -338,12 +322,13 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
 
         // ---- crest: the one bright thing on the animal, streaked along its length and dark at the rim
         const streak = rich ? noise(vec2(u.mul(0.9), w.mul(2.3).add(tint))).r : sin(w.mul(17.0).add(sin(u.mul(7.0)).mul(1.5))).mul(0.2).add(0.5);
-        let crest = mix(K('#8e3a22'), K('#c08a4a'), fall(0.0, -0.95, w).mul(mix(0.45, 1.0, tint)));         // rust, running to ochre at its lower edge
-        crest = mix(K('#4a3528'), crest, smoothstep(0.0, 0.3, u)).mul(mix(0.5, 1.3, streak)).mul(sin(w.mul(26.0).add(sin(u.mul(8.0)).mul(2.0))).mul(0.1).add(0.95));
+        let crest = mix(K('#743325'), K('#9a7448'), fall(0.0, -0.95, w).mul(mix(0.45, 1.0, tint)));         // rust, running to ochre at its lower edge
+        crest = mix(K('#a08d6e'), crest, smoothstep(0.12, 0.42, u.add(streak.sub(0.5).mul(0.3)))).mul(mix(0.45, 1.35, streak)).mul(sin(w.mul(26.0).add(sin(u.mul(8.0)).mul(2.0))).mul(0.16).add(0.92));
         crest = mix(crest, K('#1d1512'), max(smoothstep(0.62, 1.0, w).mul(smoothstep(0.15, 0.6, u)), smoothstep(0.78, 1.0, u)).mul(0.85));
 
         // ---- arm and leg: skin over bone, pale where it faces down
-        const limb = mix(K('#8a7f72'), K('#5f5e5c'), smoothstep(-0.4, 0.55, w)).mul(mix(0.78, 1.12, fine.r));
+        const bony = smoothstep(1.3, 2.0, abs(P.z));                              // the arm is furred like the back as far as the wrist; the finger is bare skin on bone
+        const limb = mix(mix(K('#6f5f4c'), K('#2f2822'), smoothstep(-0.5, 0.35, w)), mix(K('#8d7a63'), K('#54463a'), smoothstep(-0.4, 0.55, w)), bony).mul(mix(0.78, 1.12, fine.r));
 
         // ---- membrane
         const chordV = saturate(w), gF = wb.z, span = saturate(abs(P.z).div(TIP));
@@ -388,40 +373,40 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
         const thick = max(max(fall(0.3, 0.02, chordV).add(fall(0.9, 0.3, chordV).mul(0.22)), fall(0.9, 0.2, gF).mul(0.85)), max(smoothstep(0.92, 1.0, chordV).mul(0.8), fore.mul(mix(0.82, 1.0, fall(-0.8, -1.0, w)))));
         const tipDark = smoothstep(0.5, 1.0, span);
         const mottle = mix(0.74, 1.18, grain.g).mul(mix(0.9, 1.08, fine.b)).mul(mix(0.76, 1.22, grainLay)).mul(bundle.mul(-0.12).add(1.0));
-        // above: leather, darker along the arm, at the hem and toward the tip (a warm grey, and no darker: seen
-        // from the crater's rim it is this side that has to stand off the dark red wall behind it)
-        let above = mix(K('#6f685d'), K('#5f5a52'), tint);
-        above = mix(above, K('#8f8778'), smoothstep(0.1, 0.5, chordV).mul(fall(1.0, 0.7, chordV)).mul(0.6));
-        above = mix(above, K('#46423b'), smoothstep(0.5, 0.75, grain.r).mul(0.5));                          // clouded, the way hide is
-        above = mix(above, K('#2c2a27'), tipDark.mul(0.7));
-        above = mix(above, K('#34312c'), max(fall(0.2, 0.0, chordV), smoothstep(0.9, 1.0, chordV)).mul(0.7));
-        above = mix(above, K('#3d3a34'), fore.mul(0.6));
+        // above: dark red-brown leather, darker still along the arm, at the hem and toward the tip (in full sun it is this
+        // side that is seen from the crater's rim, and anything paler reads as paper)
+        let above = mix(K('#46302a'), K('#3a2a25'), tint);
+        above = mix(above, K('#573e33'), smoothstep(0.1, 0.5, chordV).mul(fall(1.0, 0.7, chordV)).mul(0.6));
+        above = mix(above, K('#2a1f1b'), smoothstep(0.5, 0.75, grain.r).mul(0.5));                          // clouded, the way hide is
+        above = mix(above, K('#211c1a'), tipDark.mul(0.7));
+        above = mix(above, K('#261f1b'), max(fall(0.2, 0.0, chordV), smoothstep(0.9, 1.0, chordV)).mul(0.7));
+        above = mix(above, K('#2d221e'), fore.mul(0.6));
         // below: paler, the colour of the flank it joins
-        let below = mix(K('#85735f'), K('#766757'), tint);
-        below = mix(below, K('#4a3d33'), tipDark.mul(0.7));
-        below = mix(below, K('#5a4a3d'), smoothstep(0.92, 1.0, chordV).mul(0.6));
-        below = mix(below, K('#927d66'), fall(0.16, 0.0, chordV).mul(0.4));
+        let below = mix(K('#644839'), K('#573f33'), tint);
+        below = mix(below, K('#33251f'), tipDark.mul(0.7));
+        below = mix(below, K('#3c2c25'), smoothstep(0.92, 1.0, chordV).mul(0.6));
+        below = mix(below, K('#6b5443'), fall(0.16, 0.0, chordV).mul(0.4));
         let skin = mix(above, below, under).mul(mottle);
         skin = skin.mul(mix(1.0, ridge.mul(0.14).add(0.93), see));
         skin = skin.mul(float(1).sub(vein.mul(mix(0.16, 0.3, under))));
         // what comes through it: thin skin lets the light through gold, thick skin a little of it and red; the
         // fibres, the vessels and the pigment of the tip hold it back
-        let through = mix(vec3(0.66, 0.34, 0.185), vec3(0.075, 0.01, 0.003), saturate(thick));
+        let through = mix(vec3(0.088, 0.034, 0.0125), vec3(0.012, 0.0022, 0.001), pow(saturate(thick.add(mix(0.34, -0.10, grainLay)).add(fall(0.5, 0.1, chordV).mul(0.2))), 0.7));
         through = through.mul(mix(0.5, 1.28, grainLay)).mul(bundle.mul(-0.4).add(1.0)).mul(mix(1.0, ridge.mul(-0.3).add(1.15), see));
         through = through.mul(mix(vec3(1.0), vec3(0.34, 0.07, 0.03), vein)).mul(mix(1.0, 0.35, tipDark)).mul(mix(0.8, 1.12, grain.g));
-        through = through.mul(mMem).add(K('#9c4a24').mul(mCrest).mul(0.16)).mul(ax.w);
+        through = through.mul(mMem).add(K('#7a3a22').mul(mCrest).mul(smoothstep(0.25, 0.8, u)).mul(0.07)).mul(ax.w);
 
         let c = body;
         c = mix(c, crest, mCrest); c = mix(c, limb, mLimb); c = mix(c, K('#1c1713'), mClaw); c = mix(c, skin, mMem);
         c = c.mul(ax.w);
         m.colorNode = c;
         const eyeShine = iris.mul(mBody);
-        m.roughnessNode = mix(mix(mix(mix(mix(float(0.88), 0.4, horn.mul(mBody)), 0.5, mCrest), 0.4, mClaw), mix(float(0.58), 0.62, under).add(grainLay.sub(0.5).mul(0.16)), mMem), 0.06, eyeShine);
+        m.roughnessNode = mix(mix(mix(mix(mix(float(0.88), 0.4, horn.mul(mBody)), 0.5, mCrest), 0.4, mClaw), mix(float(0.70), 0.66, under).add(grainLay.sub(0.5).mul(0.16)), mMem), 0.06, eyeShine);
         m.metalnessNode = float(0);
-        m.specularIntensityNode = mix(float(0.5), 0.28, mMem);
+        m.specularIntensityNode = mix(float(0.5), 0.2, mMem);
         if (rich) {
-            // a little light catches in the fur along the edges of the body, and on the bloom of the skin
-            m.sheenNode = vec3(0.1, 0.085, 0.065).mul(mBody).mul(float(1).sub(bare)).mul(float(1).sub(horn)).add(vec3(0.014, 0.015, 0.017).mul(mMem));
+            // a little light catches in the fur along the edges of the body
+            m.sheenNode = vec3(0.1, 0.085, 0.065).mul(mBody).mul(float(1).sub(bare)).mul(float(1).sub(horn));
             m.sheenRoughnessNode = float(0.6);
         }
 
@@ -431,8 +416,10 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
             // (a height that exists only as a formula of the wing's own coordinates: see reliefNormal in fx.js)
             // (`see` fades the ridges by their size on the screen: it scales the slope, and is kept out of the height)
             const h = ridge.mul(0.0006).mul(mMem).mul(iA.w);
+            const wp1 = gF.mul(TAU * 5.3).add(chordV.mul(2.2)).add(grain.r.mul(6.0)).add(sin(chordV.mul(7.0).add(gF.mul(3.0))).mul(0.7)), seen = fall(1.4, 0.5, fwidth(wp1).mul(1.7));
+            const h2 = pow(sin(wp1).mul(0.5).add(0.5), 1.6).add(sin(wp1.mul(1.71).add(2.0)).mul(0.22)).mul(0.012).mul(smoothstep(0.04, 0.3, chordV)).mul(mMem).add(hairs.mul(0.006).mul(furred).mul(mBody)).add(streak.mul(0.010).mul(mCrest)).mul(iA.w);
             const dpdx = dFdx(positionView), dpdy = dFdy(positionView), r1 = cross(dpdy, nV), r2 = cross(nV, dpdx), det = dot(dpdx, r1);
-            nV = normalize(nV.mul(abs(det).add(1e-9)).sub(sign(det).mul(dFdx(h).mul(r1).add(dFdy(h).mul(r2))).mul(see)));
+            nV = normalize(nV.mul(abs(det).add(1e-9)).sub(sign(det).mul(dFdx(h).mul(r1).add(dFdy(h).mul(r2))).mul(see)).sub(sign(det).mul(dFdx(h2).mul(r1).add(dFdy(h2).mul(r2))).mul(seen)));
         }
         m.normalNode = nV;
 
@@ -446,7 +433,7 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
                     const { lightDirection, lightColor, reflectedLight } = input;
                     const far = saturate(dot(normalView, lightDirection).mul(-0.95).add(0.05));
                     const beam = pow(saturate(dot(positionViewDirection, lightDirection).negate()), 6.0);
-                    reflectedLight.directDiffuse.addAssign(lightColor.mul(through).mul(far.mul(beam.mul(2.4).add(1.0)).mul(1 / Math.PI)));
+                    reflectedLight.directDiffuse.addAssign(lightColor.mul(through).mul(far.mul(beam.mul(1.6).add(1.0)).mul(1 / Math.PI)));
                     direct(input, b);
                 };
                 return lm;
@@ -468,8 +455,6 @@ export function createFlock(count, { shadows = false, noiseTex = null, detail = 
             shine = shine.add(vec3(gc.r, gc.g, gc.b).mul(reach).mul(glow.strength || 1).mul(c.mul(facing).add(through.mul(farFacing).mul(0.34)).add(mirror)));
         }
         m.emissiveNode = shine;
-        // (each skin of the coat keeps only the tufts that reach it)
-        if (rich) m.maskNode = m.maskShadowNode = coat.lessThan(0.02).or(tuft.sub(0.36).mul(2.6).greaterThan(coat));
         material = m;
     }
     const mesh = new THREE.Mesh(g, material); mesh.castShadow = shadows; mesh.receiveShadow = false; mesh.frustumCulled = false; mesh.name = 'pterosaurs';
