@@ -295,7 +295,7 @@ export function createWater({ terrain, atmosphere, noiseTex, quality }) {
                 const ax = dFdx(xz).toConst(), ay = dFdy(xz).toConst(), ox = dFdx(S.off), oy = dFdy(S.off), det = ax.x.mul(ay.y).sub(ax.y.mul(ay.x)).toConst();
                 const out = vec2(ox.mul(ay.y).sub(oy.mul(ax.y)), oy.mul(ax.x).sub(ox.mul(ay.x))).div(select(abs(det).lessThan(1e-9), 1e-9, det)).toVar(); const fall = length(out).toConst(); out.mulAssign(min(float(1.6).div(max(fall, 1e-3)), 1));
                 const flat = max(length(V.xz), 1e-3).toConst(), rise = V.y.div(flat).toConst(), back = V.xz.div(flat).toConst(), per = dot(back, out).toConst();
-                const before = S.strongOf(S.id.sub(1)).toConst(), after = S.strongOf(S.id.add(1)).toConst(), good = smoothstep(2.3, 1.5, fall).mul(smoothstep(0.08, 0.3, fall)).mul(smoothstep(0.5, 0.2, steep)).mul(smoothstep(700.0, 400.0, dist)).mul(smoothstep(0.36, 0.2, rise)).mul(open).toConst();
+                const before = S.strongOf(S.id.sub(1)).toConst(), after = S.strongOf(S.id.add(1)).toConst(), good = smoothstep(3.0, 1.8, fall).mul(smoothstep(0.08, 0.3, fall)).mul(smoothstep(0.5, 0.2, steep)).mul(smoothstep(700.0, 400.0, dist)).mul(smoothstep(0.36, 0.2, rise)).mul(open).toConst();
                 // (a crest is no ruler: it is higher here, lower there, and where it has gone over its top is torn. Asked at the foot of the
                 // wave, so that the whole of it from front to back is one height.)
                 const foot = xz.sub(out.mul(S.f.mul(SURF.length))).toConst(), torn = texture(foam.tex, foot.div(26).add(S.id.mul(0.31))).level(0).toConst(), heap = torn.b.mul(0.9).add(torn.r.mul(0.35)).add(0.38).toConst();
