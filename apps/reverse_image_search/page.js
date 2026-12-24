@@ -6,7 +6,7 @@
       does it (lib/main.dart: pick → upload → searchEngines[0..3]).
       The timeline is a pure function of t, so pausing, resizing and
       reduced motion all just re-render a time.
-   3. The results tabs: four real captures stacked like the app's
+   3. The results tabs: three real captures stacked like the app's
       IndexedStack, switched instantly. */
 (() => {
     'use strict';
@@ -101,13 +101,15 @@
         const nodeIris = nodeResize.querySelector('.iris-blades');
         const cards = [...stage.querySelectorAll('[data-engine]')];
         const statuses = cards.map((c) => c.querySelector('[data-status]'));
+        const onOpen = cards.map((c) => c.hasAttribute('data-on-open'));
+        const autoCount = onOpen.filter((o) => !o).length;
         const readout = bench.querySelector('[data-readout]');
         const cue = bench.querySelector('[data-cue]');
 
         controls.hidden = false;
 
         // Timeline (ms). Loading times differ per sample so runs feel live;
-        // all four start together, as in the app.
+        // they start together, as in the app; TinEye waits for its tab.
         const T = { lock: 520, aStart: 260, aEnd: 980, irisStart: 520, irisEnd: 1200, bStart: 1080, bEnd: 1720, fanStart: 1820, fanEnd: 2480, load: 2380 };
         const DURATIONS = {
             lighthouse: [1500, 2500, 1950, 2900],
@@ -115,11 +117,11 @@
             teapot: [1750, 2650, 1500, 2250],
         };
         const LINES = {
-            resize: (label) => `Sample: ${label}. Resizing it so the longest side is at most 2048 px.`,
-            upload: 'Uploading it to a temporary image host, with a 24-hour expiry requested.',
-            fan: 'Sending the image link to Google Lens, TinEye, Yandex and Bing Visual Search, all at once.',
-            done: 'All four are ready. In the app you’d now flip between four real result pages.',
-            summary: (label) => `Sample: ${label}. Resized to at most 2048 px, uploaded with a 24-hour expiry requested, and sent to all four engines at once.`,
+            resize: (label) => `Sample: ${label}. Removing location data and making it ready to send.`,
+            upload: 'Sending the photo itself, with no public link.',
+            fan: 'It goes straight to Google Lens, Yandex and Bing Visual Search, all at once.',
+            done: 'Three are ready. In the app, TinEye starts when you open its tab, with a link that expires after 24 hours.',
+            summary: (label) => `Sample: ${label}. Location data removed, then sent straight to Google Lens, Yandex and Bing. TinEye starts when you open its tab.`,
         };
 
         let sample = radios.find((r) => r.checked)?.value || 'lighthouse';
@@ -264,6 +266,12 @@
             const pF = ease(seg(t, T.fanStart, T.fanEnd));
             let ready = 0;
             branches.forEach((b, i) => {
+                if (onOpen[i]) {
+                    setDraw(b, 0);
+                    setPhoton(b, 0, false);
+                    if (statuses[i].textContent !== 'Open its tab') statuses[i].textContent = 'Open its tab';
+                    return;
+                }
                 const fanDrawn = pF * b.len;
                 setDraw(b, fanDrawn);
                 const card = cards[i];
@@ -284,12 +292,12 @@
 
             if (t >= 0) {
                 if (reduced) say('summary');
-                else if (ready === cards.length) say('done');
+                else if (ready === autoCount) say('done');
                 else if (t >= T.fanStart) say('fan');
                 else if (t >= T.bStart) say('upload');
                 else say('resize');
             }
-            cue.classList.toggle('is-shown', t >= 0 && ready === cards.length);
+            cue.classList.toggle('is-shown', t >= 0 && ready === autoCount);
         }
 
         /* --- clock: runs only while on screen and the tab is visible --- */
@@ -433,10 +441,9 @@
         const imgs = [...panel.querySelectorAll('.app-device-screen > img')];
         const caption = panel.querySelector('[data-caption]');
         const CAPTIONS = [
-            'Google Lens names the lamp and where it’s sold.',
-            'TinEye found 0 matches for this photo. It happens, and it’s why there are three more.',
-            'Yandex suggests what it might be and lines up similar images.',
-            'Bing Visual Search names the lamp and lists visual matches.',
+            'Google Lens lists look-alikes and the shops that sell them.',
+            'Yandex lines up similar images, and lets you tap a part of the photo.',
+            'Bing Visual Search fills the screen with visual matches.',
         ];
         tablist.hidden = false;
 
