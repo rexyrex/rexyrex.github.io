@@ -1,0 +1,894 @@
+/* ============================================================
+   Recoil Range — /apps/recoil_range/
+   The top of the page is a working range: the app's own places,
+   guns and recordings. It stays dark in both themes, because it is
+   the app. Below it, the light theme is the concrete of the indoor
+   range and the dark one is the range with the lights down; the
+   orange line painted along the lanes runs through both.
+   Type: Russo One (display), Rajdhani (reading), Share Tech Mono
+   (readouts), the app's own three.
+   ============================================================ */
+
+:root {
+  color-scheme: dark;
+
+  --rr-bg: #0d0f12;
+  --rr-panel: #16191e;
+  --rr-plate: #3a3f47;
+  --rr-plate2: #20242b;
+  --rr-line: #2c313a;
+  --rr-ink: #f1ece1;
+  --rr-dim: #a9adb4;
+  --rr-brass: #e9b24c;
+  --rr-lane: #e0632f;
+
+  /* site chrome (top bar + status bar) */
+  --bg: #0d0f12;
+  --bg-raised: #16191e;
+  --bg-inset: #090a0d;
+  --bg-hover: #1d2127;
+  --line: #22262d;
+  --line-strong: #323741;
+  --fg: #f1ece1;
+  --fg-muted: #a9adb4;
+  --fg-faint: #7f848d;
+  --accent: #e9b24c;
+  --accent-strong: #ffcf6b;
+  --accent-ink: #14110a;
+  --accent-soft: rgba(233, 178, 76, 0.14);
+
+  --rr-display: "Russo One", "Rajdhani", system-ui, sans-serif;
+  --rr-text: "Rajdhani", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --rr-mono: "Share Tech Mono", ui-monospace, Menlo, monospace;
+  --rr-gutter: clamp(18px, 4vw, 44px);
+  --app-measure: 1280px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --rr-bg: #e6e8ea;
+    --rr-panel: #f5f6f7;
+    --rr-plate: #ffffff;
+    --rr-plate2: #d3d7db;
+    --rr-line: #c4c9cf;
+    --rr-ink: #171a1f;
+    --rr-dim: #4b525c;
+    --rr-brass: #7d5200;
+    --rr-lane: #c9481a;
+    --bg: #e6e8ea;
+    --bg-raised: #f5f6f7;
+    --bg-inset: #dadde0;
+    --bg-hover: #dadde0;
+    --line: #cfd3d8;
+    --line-strong: #b6bcc4;
+    --fg: #171a1f;
+    --fg-muted: #4b525c;
+    --fg-faint: #656c77;
+    --accent: #7d5200;
+    --accent-strong: #5f3e00;
+    --accent-ink: #ffffff;
+    --accent-soft: rgba(125, 82, 0, 0.1);
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --rr-bg: #e6e8ea;
+  --rr-panel: #f5f6f7;
+  --rr-plate: #ffffff;
+  --rr-plate2: #d3d7db;
+  --rr-line: #c4c9cf;
+  --rr-ink: #171a1f;
+  --rr-dim: #4b525c;
+  --rr-brass: #7d5200;
+  --rr-lane: #c9481a;
+  --bg: #e6e8ea;
+  --bg-raised: #f5f6f7;
+  --bg-inset: #dadde0;
+  --bg-hover: #dadde0;
+  --line: #cfd3d8;
+  --line-strong: #b6bcc4;
+  --fg: #171a1f;
+  --fg-muted: #4b525c;
+  --fg-faint: #656c77;
+  --accent: #7d5200;
+  --accent-strong: #5f3e00;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(125, 82, 0, 0.1);
+}
+
+/* ---------- Base ----------------------------------------------- */
+
+body.app-recoil_range {
+  background: var(--rr-bg);
+  color: var(--rr-ink);
+  font-family: var(--rr-text);
+  font-size: 1.2rem;
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-x: clip;
+}
+
+.app-recoil_range h1,
+.app-recoil_range h2 {
+  margin: 0;
+  font-family: var(--rr-display);
+  font-weight: 400;
+  color: inherit;
+  text-wrap: balance;
+}
+
+.app-recoil_range h2 {
+  font-size: clamp(1.9rem, 1.2rem + 2.4vw, 3.1rem);
+  line-height: 1.06;
+}
+
+.app-recoil_range main p {
+  margin: 0;
+}
+
+.app-recoil_range main a {
+  color: var(--rr-brass);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 0.2em;
+}
+
+.app-recoil_range main a:hover {
+  text-decoration-color: currentColor;
+}
+
+.app-recoil_range main :focus-visible,
+.app-recoil_range .app-foot :focus-visible {
+  outline: 2px solid var(--rr-brass);
+  outline-offset: 3px;
+}
+
+.app-recoil_range :where(fieldset) {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.app-recoil_range :where(legend) {
+  padding: 0;
+  font-weight: 600;
+}
+
+.rr-wrap {
+  max-width: var(--app-measure);
+  margin: 0 auto;
+  padding: 0 var(--rr-gutter);
+}
+
+/* ---------- The range ------------------------------------------ */
+
+.rr-range {
+  /* the app's own colours, whatever the theme */
+  --rr-ink: #f1ece1;
+  --rr-dim: #c3c5c9;
+  --rr-brass: #e9b24c;
+  --rr-line: rgba(241, 236, 225, 0.2);
+  color: var(--rr-ink);
+  background: #0d0f12;
+}
+
+.rr-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.rr-back {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.rr-back img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 62%;
+}
+
+/* dark where the words are, lit where the gun is */
+.rr-back::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, #0d0f12 0, rgba(13, 15, 18, 0.5) 7rem, transparent 14rem),
+    linear-gradient(96deg, rgba(13, 15, 18, 0.9) 8%, rgba(13, 15, 18, 0.7) 36%, rgba(13, 15, 18, 0.16) 66%, rgba(13, 15, 18, 0.34));
+}
+
+.rr-stage-grid {
+  display: grid;
+  grid-template:
+    "copy gun" 1fr
+    "guns trigger" auto / minmax(0, 0.86fr) minmax(0, 1.14fr);
+  column-gap: clamp(1rem, 3vw, 3rem);
+  min-height: min(600px, calc(100svh - 280px));
+  padding-top: clamp(1.5rem, 3vw, 2.5rem);
+  padding-bottom: 1.5rem;
+}
+
+.rr-copy {
+  grid-area: copy;
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 1px 14px rgba(13, 15, 18, 0.7);
+}
+
+.rr-crumb {
+  margin-bottom: 1.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--rr-dim);
+}
+
+.app-recoil_range .rr-crumb a {
+  text-decoration: none;
+}
+
+.rr-name {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--rr-display);
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.rr-name img {
+  width: 52px;
+  height: auto;
+  border-radius: 23%;
+}
+
+.app-recoil_range .rr-copy h1 {
+  margin: 1.35rem 0 1.1rem;
+  font-size: clamp(2.35rem, 1.1rem + 2.6vw, 3.5rem);
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.rr-copy h1 em {
+  display: block;
+  font-style: normal;
+  color: var(--rr-brass);
+}
+
+.rr-lede {
+  max-width: 31rem;
+  font-size: 1.28rem;
+  line-height: 1.4;
+}
+
+.app-recoil_range main .rr-soon {
+  margin-top: 1.1rem;
+  font-weight: 700;
+  color: var(--rr-brass);
+}
+
+.rr-gunbox {
+  grid-area: gun;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 1rem 7% 1rem 0;
+}
+
+.rr-gun {
+  --ratio: 3.05;
+  --mx: 99%;
+  --my: 27%;
+  --blast: 0.35;
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--ratio);
+  transform-origin: 26% 70%;
+  will-change: transform;
+  cursor: pointer;
+}
+
+.rr-gun[data-size="short"] { width: 56%; }
+.rr-gun[data-size="mid"] { width: 82%; }
+
+.rr-gun::before {
+  /* a pool of light, so that dark steel reads in dark places */
+  content: "";
+  position: absolute;
+  inset: -34% -8%;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgba(255, 240, 214, 0.34), rgba(255, 240, 214, 0.12) 55%, transparent);
+}
+
+.rr-gun img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.45));
+}
+
+.rr-gun [data-open],
+.rr-gun.is-open [data-rest] {
+  visibility: hidden;
+}
+
+.rr-gun.is-open [data-open] {
+  visibility: visible;
+}
+
+.rr-flash {
+  position: absolute;
+  left: var(--mx);
+  top: var(--my);
+  width: calc(var(--blast) * 100%);
+  aspect-ratio: 2;
+  transform: translate(-3%, -50%);
+  transform-origin: 0 50%;
+  background: url("/apps/recoil_range/img/flash.webp") 0 0 / 100% 400% no-repeat;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rr-flash.is-on {
+  animation: rr-flash 0.13s ease-out;
+}
+
+@keyframes rr-flash {
+  0% { opacity: 1; transform: translate(-3%, -50%) scale(0.72); }
+  35% { opacity: 0.95; transform: translate(-3%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-3%, -50%) scale(1.06); }
+}
+
+.rr-guns {
+  grid-area: guns;
+  align-self: end;
+  position: relative;
+  z-index: 1;
+  margin-top: 1.75rem;
+}
+
+.rr-guns > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+}
+
+.rr-pick {
+  position: relative;
+  cursor: pointer;
+}
+
+.rr-pick input,
+.rr-place input {
+  position: absolute;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.rr-pick span {
+  display: block;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--rr-line);
+  border-radius: 6px;
+  background: rgba(13, 15, 18, 0.62);
+  font-size: 1.08rem;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.rr-pick:hover span {
+  border-color: var(--rr-brass);
+}
+
+.rr-pick input:checked + span {
+  background: var(--rr-brass);
+  border-color: var(--rr-brass);
+  color: #14110a;
+}
+
+.rr-pick input:focus-visible + span,
+.rr-place input:focus-visible + span {
+  outline: 2px solid var(--rr-ink);
+  outline-offset: 2px;
+}
+
+.rr-trigger {
+  grid-area: trigger;
+  justify-self: end;
+  align-self: end;
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+}
+
+.app-recoil_range .rr-trigger p {
+  order: -1;
+  font-family: var(--rr-mono);
+  font-size: 1rem;
+  text-align: right;
+  text-shadow: 0 1px 10px #0d0f12;
+}
+
+.rr-trigger p span,
+.rr-trigger p b { display: block; }
+
+.rr-trigger p b {
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--rr-brass);
+}
+
+/* the app's own trigger: a round orange button */
+.rr-fire {
+  flex: none;
+  width: 118px;
+  height: 118px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #ff8c62, #dd4c2a 62%, #b93a1c);
+  box-shadow: 0 0 0 5px rgba(241, 236, 225, 0.2), 0 16px 30px -10px rgba(0, 0, 0, 0.8), inset 0 -6px 12px rgba(90, 16, 0, 0.45);
+  color: #fff;
+  font-family: var(--rr-display);
+  font-size: 1.55rem;
+  text-shadow: 0 1px 2px rgba(90, 16, 0, 0.7);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rr-fire:hover { filter: brightness(1.07); }
+.rr-fire.is-down { transform: scale(0.95); filter: brightness(0.92); }
+.rr-fire:disabled { filter: grayscale(1) brightness(0.7); cursor: default; }
+.app-recoil_range main .rr-fire:focus-visible { outline: 3px solid var(--rr-ink); outline-offset: 7px; }
+
+/* ---------- Under the range: echo and places ------------------- */
+
+.rr-rack {
+  padding-bottom: clamp(1.75rem, 3vw, 2.5rem);
+  border-bottom: 4px solid var(--rr-lane);
+}
+
+.rr-echo-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.75rem;
+  padding: 0.9rem 0 0.7rem;
+}
+
+.app-recoil_range main .rr-echo-top p {
+  flex: 1 1 18rem;
+  font-size: 1.28rem;
+  font-weight: 700;
+}
+
+.rr-from {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.rr-from legend {
+  float: left;
+  margin-right: 0.25rem;
+  white-space: nowrap;
+}
+
+.rr-vol {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-weight: 600;
+}
+
+.rr-vol input {
+  width: 116px;
+  accent-color: var(--rr-brass);
+}
+
+.rr-echo canvas {
+  display: block;
+  width: 100%;
+  height: 96px;
+}
+
+.app-recoil_range main .rr-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.3rem;
+  font-family: var(--rr-mono);
+  font-size: 0.86rem;
+  color: var(--rr-dim);
+}
+
+.rr-axis span { width: 0; white-space: nowrap; }
+.rr-axis span:not(:first-child) { display: flex; justify-content: center; }
+.rr-axis span:last-child { justify-content: flex-end; }
+
+.rr-places {
+  margin-top: 1.5rem;
+}
+
+.rr-places > div {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.rr-place {
+  position: relative;
+  min-width: 0;
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--rr-dim);
+  cursor: pointer;
+}
+
+.rr-place > span {
+  display: block;
+  border-radius: 6px;
+}
+
+.rr-place img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  margin-bottom: 0.35rem;
+  border-radius: 6px;
+  opacity: 0.72;
+}
+
+.rr-place:hover img { opacity: 1; }
+
+.rr-place input:checked + span { color: var(--rr-brass); }
+
+.rr-place input:checked + span img {
+  opacity: 1;
+  box-shadow: 0 0 0 2px #0d0f12, 0 0 0 4px var(--rr-brass);
+}
+
+.app-recoil_range main .rr-loud {
+  margin-top: 1.1rem;
+  font-size: 1.08rem;
+  color: var(--rr-dim);
+}
+
+/* ---------- Sections ------------------------------------------- */
+
+.rr-sec {
+  padding-top: clamp(4rem, 8vw, 7rem);
+}
+
+.rr-head {
+  max-width: 46rem;
+  margin-bottom: 2rem;
+}
+
+.app-recoil_range main .rr-head p {
+  margin-top: 0.9rem;
+  font-size: 1.28rem;
+  color: var(--rr-dim);
+}
+
+.app-recoil_range main .rr-note {
+  margin-top: 1.4rem;
+  font-size: 1.08rem;
+  color: var(--rr-dim);
+}
+
+/* ---------- Clips ---------------------------------------------- */
+
+.rr-clips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem 1.25rem;
+}
+
+.rr-clip {
+  margin: 0;
+  min-width: 0;
+}
+
+.rr-clip.is-wide {
+  grid-column: 1 / -1;
+}
+
+.rr-screen {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #0d0f12;
+}
+
+.rr-screen video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  cursor: pointer;
+}
+
+.rr-clip.is-wide video {
+  aspect-ratio: 2.1;
+}
+
+.rr-shoot {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  min-height: 44px;
+  padding: 0.35rem 1.15rem;
+  border: 0;
+  border-radius: 999px;
+  background: #d14a28;
+  color: #fff;
+  font-family: var(--rr-text);
+  font-size: 1.12rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rr-shoot:hover { background: #b93f20; }
+.rr-clip.is-playing .rr-shoot { background: rgba(13, 15, 18, 0.72); }
+.app-recoil_range main .rr-shoot:focus-visible { outline-color: #fff; }
+
+.rr-clip figcaption {
+  margin-top: 0.7rem;
+  max-width: 34rem;
+  color: var(--rr-dim);
+}
+
+.rr-clip figcaption b {
+  display: block;
+  font-size: 1.28rem;
+  font-weight: 700;
+  color: var(--rr-ink);
+}
+
+/* ---------- Reload --------------------------------------------- */
+
+.rr-reload {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: clamp(1.75rem, 4vw, 4rem);
+}
+
+.rr-reload dl {
+  margin: 1.6rem 0;
+}
+
+.rr-reload dl > div {
+  display: grid;
+  grid-template-columns: 6.2rem 1fr;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--rr-line);
+}
+
+.rr-reload dl > div:last-child {
+  border-bottom: 1px solid var(--rr-line);
+}
+
+.rr-reload dt {
+  font-weight: 700;
+  color: var(--rr-brass);
+}
+
+.rr-reload dd {
+  margin: 0;
+}
+
+.app-recoil_range main .rr-reload p {
+  color: var(--rr-dim);
+}
+
+/* ---------- Armory --------------------------------------------- */
+
+.rr-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 1.5rem;
+}
+
+.rr-tabs[hidden] { display: none; }
+
+.rr-tabs button {
+  min-height: 42px;
+  padding: 0.25rem 0.9rem;
+  border: 1px solid var(--rr-line);
+  border-radius: 6px;
+  background: none;
+  color: var(--rr-ink);
+  font-family: var(--rr-text);
+  font-size: 1.08rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rr-tabs i {
+  margin-left: 0.2rem;
+  font-family: var(--rr-mono);
+  font-size: 0.92em;
+  font-style: normal;
+  color: var(--rr-dim);
+}
+
+.rr-tabs button:hover { border-color: var(--rr-brass); }
+
+.rr-tabs [aria-pressed="true"] {
+  background: var(--rr-brass);
+  border-color: var(--rr-brass);
+  color: var(--accent-ink);
+}
+
+.rr-tabs [aria-pressed="true"] i { color: inherit; }
+
+.rr-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 176px), 1fr));
+  gap: 1.5rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rr-list li { min-width: 0; }
+.rr-list li[hidden] { display: none; }
+
+.rr-thumb {
+  display: grid;
+  place-items: center;
+  height: 112px;
+  margin-bottom: 0.55rem;
+  padding: 12px;
+  border-radius: 8px;
+  background: radial-gradient(120% 130% at 50% 34%, var(--rr-plate), var(--rr-plate2) 78%);
+}
+
+.rr-thumb img {
+  max-width: 100%;
+  max-height: 88px;
+  width: auto;
+  height: auto;
+}
+
+.rr-list b {
+  display: block;
+  font-size: 1.14rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.rr-list small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.55rem;
+  font-family: var(--rr-mono);
+  font-size: 0.95rem;
+  color: var(--rr-dim);
+}
+
+.rr-tag {
+  font-family: var(--rr-text);
+  font-size: 0.98rem;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--rr-ink);
+}
+
+.rr-tag.is-pro { color: var(--rr-brass); }
+
+/* ---------- Questions ------------------------------------------ */
+
+.rr-faq {
+  display: grid;
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+  gap: 1.5rem clamp(1.5rem, 4vw, 4rem);
+  padding-bottom: clamp(4rem, 8vw, 7rem);
+}
+
+.rr-faq details {
+  border-top: 1px solid var(--rr-line);
+}
+
+.rr-faq details:last-child {
+  border-bottom: 1px solid var(--rr-line);
+}
+
+.rr-faq summary {
+  padding: 0.85rem 0;
+  font-size: 1.24rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.app-recoil_range main .rr-faq p {
+  max-width: 42rem;
+  padding-bottom: 1.1rem;
+  color: var(--rr-dim);
+}
+
+/* ---------- Narrower ------------------------------------------- */
+
+@media (max-width: 1100px) {
+  .rr-places > div {
+    display: flex;
+    gap: 0.6rem;
+    margin-inline: calc(var(--rr-gutter) * -1);
+    padding: 5px var(--rr-gutter) 0.6rem;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #4a505b transparent;
+    overscroll-behavior-x: contain;
+  }
+
+  .rr-place { flex: 0 0 116px; }
+}
+
+@media (max-width: 820px) {
+  .rr-stage-grid {
+    grid-template:
+      "copy" auto
+      "gun" auto
+      "trigger" auto
+      "guns" auto / minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .rr-back img { object-position: 50% 50%; }
+
+  .rr-back::after {
+    background:
+      linear-gradient(to top, #0d0f12 0, transparent 13rem),
+      linear-gradient(to bottom, rgba(13, 15, 18, 0.86) 0, rgba(13, 15, 18, 0.74) 22rem, rgba(13, 15, 18, 0.18) 32rem);
+  }
+
+  .rr-crumb { margin-bottom: 1.1rem; }
+  .rr-gunbox { min-height: 150px; padding: 1.5rem 12% 1.25rem 0; }
+  .rr-gun[data-size="short"] { width: 58%; }
+  .rr-trigger { justify-self: stretch; justify-content: space-between; }
+  .app-recoil_range .rr-trigger p { text-align: left; }
+  .rr-fire { width: 104px; height: 104px; }
+  .rr-guns { margin-top: 1.25rem; }
+
+  .rr-pick span { padding-block: 0.5rem; }
+  .rr-from .rr-pick span { padding-inline: 0.6rem; }
+
+  .rr-clips { grid-template-columns: minmax(0, 1fr); }
+  .rr-clip.is-wide video { aspect-ratio: 16 / 9; }
+  .rr-reload,
+  .rr-faq { grid-template-columns: minmax(0, 1fr); }
+  .rr-list { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rr-flash { display: none; }
+}

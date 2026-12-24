@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Recoil Range: Gun Sounds — Rexyrex</title>
+    <meta name="description" content="A gun sound simulator with 45 guns in 3D, built from recorded gunfire. Pick a place, pull the trigger and hear how it answers. Coming to Android, iPhone and iPad.">
+    <meta name="color-scheme" content="dark light">
+    <link rel="icon" type="image/png" sizes="64x64" href="/apps/recoil_range/img/icon-64.png">
+    <link rel="canonical" href="https://rexyrex.github.io/apps/recoil_range/">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="apple-touch-icon" href="/apps/recoil_range/img/icon-180.png">
+    <meta name="theme-color" content="#0d0f12" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#e6e8ea" media="(prefers-color-scheme: light)">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="rexyrex.github.io">
+    <meta property="og:url" content="https://rexyrex.github.io/apps/recoil_range/">
+    <meta property="og:title" content="Recoil Range: Gun Sounds">
+    <meta property="og:description" content="45 guns, 14 places, real recorded sound. Pull the trigger on this page.">
+    <meta property="og:image" content="https://rexyrex.github.io/assets/og/apps/recoil_range.jpg">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="500">
+    <meta property="og:image:alt" content="Recoil Range: a steel revolver firing. 45 guns. Real recorded sound.">
+    <meta property="og:locale" content="en_US">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Recoil Range: Gun Sounds">
+    <meta name="twitter:description" content="45 guns, 14 places, real recorded sound. Pull the trigger on this page.">
+    <meta name="twitter:image" content="https://rexyrex.github.io/assets/og/apps/recoil_range.jpg">
+    <script>(function(){try{var t=localStorage.getItem('rex-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- IBM Plex stays for the site chrome. Russo One, Rajdhani and Share Tech Mono are the app's own three. -->
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Rajdhani:wght@500;600;700&family=Russo+One&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/index.css">
+    <link rel="stylesheet" href="/css/navbar.css">
+    <link rel="stylesheet" href="/css/app-page.css">
+    <link rel="stylesheet" href="/apps/recoil_range/page.css">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "Recoil Range: Gun Sounds",
+        "operatingSystem": "Android, iOS",
+        "applicationCategory": "GameApplication",
+        "description": "A gun sound simulator with 45 guns in 3D, built from recorded gunfire. Pick a place, pull the trigger and hear how it answers. Coming to Android, iPhone and iPad.",
+        "inLanguage": ["en", "ko"],
+        "url": "https://rexyrex.github.io/apps/recoil_range/",
+        "image": "https://rexyrex.github.io/apps/recoil_range/img/icon.webp",
+        "author": { "@type": "Person", "name": "Rexyrex", "url": "https://rexyrex.github.io/" },
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    }
+    </script>
+</head>
+
+<body class="app-page app-recoil_range">
+    <div id="nav-placeholder"></div>
+
+    <main id="main">
+
+        <!-- ============ The range: hero and demo in one. Sounds, guns and places are the app's own. ============ -->
+        <form class="rr-range" data-range aria-labelledby="rr-title">
+            <div class="rr-stage">
+                <div class="rr-back" aria-hidden="true"><img data-back src="/apps/recoil_range/img/place/canyon.webp" width="1600" height="968" alt="" fetchpriority="high"></div>
+                <div class="rr-wrap rr-stage-grid">
+                    <div class="rr-copy">
+                        <nav class="rr-crumb" aria-label="Breadcrumb"><a href="/apps/">/apps/</a><span aria-current="page">recoil_range/</span></nav>
+                        <p class="rr-name"><img src="/apps/recoil_range/img/icon.webp" width="256" height="256" alt=""><span>Recoil Range</span></p>
+                        <h1 id="rr-title">Same gun. <em>Fourteen echoes.</em></h1>
+                        <p class="rr-lede">Recoil Range is a gun sound simulator. Its 45 guns are built from recorded gunfire, and the place you shoot in changes what you hear.</p>
+                        <p class="rr-soon">Coming soon to Android, iPhone and iPad</p>
+                    </div>
+                    <div class="rr-gunbox" data-gunbox>
+                        <div class="rr-gun" data-gun>
+                            <img data-rest src="/apps/recoil_range/img/gun/ak47-0.webp" width="1208" height="395" alt="AK-47">
+                            <img data-open src="/apps/recoil_range/img/gun/ak47-1.webp" width="1208" height="395" alt="" aria-hidden="true">
+                            <span class="rr-flash" data-flash aria-hidden="true"></span>
+                        </div>
+                    </div>
+                    <fieldset class="rr-guns"><legend>Gun</legend>
+                        <div>
+                        <label class="rr-pick"><input type="radio" name="gun" value="m1911"><span>M1911A1</span></label>
+                        <label class="rr-pick"><input type="radio" name="gun" value="r500"><span>Big .500</span></label>
+                        <label class="rr-pick"><input type="radio" name="gun" value="mp5"><span>MP5</span></label>
+                        <label class="rr-pick"><input type="radio" name="gun" value="ak47" checked><span>AK-47</span></label>
+                        <label class="rr-pick"><input type="radio" name="gun" value="m870"><span>Pump-Action 12</span></label>
+                        <label class="rr-pick"><input type="radio" name="gun" value="mg42"><span>MG 42</span></label>
+                        <label class="rr-pick"><input type="radio" name="gun" value="m82"><span>M107 .50</span></label>
+                        </div>
+                    </fieldset>
+                    <div class="rr-trigger">
+                        <button type="button" class="rr-fire" data-fire disabled aria-describedby="rr-hint">Fire</button>
+                        <p id="rr-hint" data-hint>Needs JavaScript</p>
+                    </div>
+                </div>
+            </div>
+            <div class="rr-rack">
+                <div class="rr-wrap">
+                    <div class="rr-echo">
+                        <div class="rr-echo-top">
+                            <p data-echo-label>Echo in the canyon</p>
+                            <fieldset class="rr-from"><legend>Listen from</legend>
+                                <label class="rr-pick"><input type="radio" name="from" value="0" checked><span>the gun</span></label>
+                                <label class="rr-pick"><input type="radio" name="from" value="100"><span>100 m</span></label>
+                                <label class="rr-pick"><input type="radio" name="from" value="500"><span>500 m</span></label>
+                            </fieldset>
+                            <label class="rr-vol">Volume <input type="range" name="vol" min="0" max="100" value="45"></label>
+                        </div>
+                        <canvas data-trace height="96" role="img" aria-label="Loudness of the echo over six seconds"></canvas>
+                        <p class="rr-axis" aria-hidden="true"><span>0 s</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6 s</span></p>
+                    </div>
+                    <fieldset class="rr-places"><legend>Place</legend>
+                        <div>
+                        <label class="rr-place"><input type="radio" name="place" value="range"><span><img src="/apps/recoil_range/img/place/range-s.webp" width="256" height="144" alt="" decoding="async">Indoor range</span></label>
+                        <label class="rr-place"><input type="radio" name="place" value="warehouse"><span><img src="/apps/recoil_range/img/place/warehouse-s.webp" width="256" height="144" alt="" decoding="async">Warehouse</span></label>
+                        <label class="rr-place"><input type="radio" name="place" value="hangar"><span><img src="/apps/recoil_range/img/place/hangar-s.webp" width="256" height="144" alt="" decoding="async">Hangar</span></label>
+                        <label class="rr-place"><input type="radio" name="place" value="tunnel"><span><img src="/apps/recoil_range/img/place/tunnel-s.webp" width="256" height="144" alt="" decoding="async">Tunnel</span></label>
+                        <label class="rr-place"><input type="radio" name="place" value="garage"><span><img src="/apps/recoil_range/img/place/garage-s.webp" width="256" height="144" alt="" decoding="async">Parking garage</span></label>
+                        <label class="rr-place"><input type="radio" name="place" value="cellar"><span><img src="/apps/recoil_range/img/place/cellar-s.webp" width="256" height="144" alt="" decoding="async">Castle cellar</span></label>
+                        <label class="rr-place"><input type="radio" name="place" value="rooftop"><span><img src="/apps/recoil_range/img/place/rooftop-s.webp" width="256" height="144" alt="" decoding="async">Rooftop</span></label>
+                        <label class="rr-place"><input type="radio" name="place" value="forest"><span><img src="/apps/recoil_range/img/place/forest-s.webp" width="256" height="144" alt="" decoding="async">Forest</span></label>
+                        <label class="rr-place"><input type="radio" name="place" value="pines"><span><img src="/apps/recoil_range/img/place/pines-s.webp" width="256" height="144" alt="" decoding="async">Pine wood</span></label>
+                        <label class="rr-place"><input type="radio" name="place" value="snow"><span><img src="/apps/recoil_range/img/place/snow-s.webp" width="256" height="144" alt="" decoding="async">Snowfield</span></label>
+                        <label class="rr-place"><input type="radio" name="place" value="desert"><span><img src="/apps/recoil_range/img/place/desert-s.webp" width="256" height="144" alt="" decoding="async">Desert</span></label>
+                        <label class="rr-place"><input type="radio" name="place" value="savanna"><span><img src="/apps/recoil_range/img/place/savanna-s.webp" width="256" height="144" alt="" decoding="async">Night camp</span></label>
+                        <label class="rr-place"><input type="radio" name="place" value="canyon" checked><span><img src="/apps/recoil_range/img/place/canyon-s.webp" width="256" height="144" alt="" decoding="async">Canyon</span></label>
+                        <label class="rr-place"><input type="radio" name="place" value="quarry"><span><img src="/apps/recoil_range/img/place/quarry-s.webp" width="256" height="144" alt="" decoding="async">Quarry</span></label>
+                        </div>
+                    </fieldset>
+                    <p class="rr-loud">It is loud. If you are wearing earphones, turn the volume down first.</p>
+                </div>
+            </div>
+        </form>
+
+        <section class="rr-sec" aria-labelledby="break-title">
+            <div class="rr-wrap">
+                <div class="rr-head">
+                    <h2 id="break-title">Then shoot things to pieces</h2>
+                    <p>There are four set-ups. What you hit breaks, spills or rings, and one tap puts it all back.</p>
+                </div>
+                <div class="rr-clips">
+                    <figure class="rr-clip is-wide" data-clip data-go="Shoot" data-again="Set up again">
+                        <div class="rr-screen">
+                            <video src="/apps/recoil_range/clips/yard.mp4" poster="/apps/recoil_range/img/shots/yard-clip.webp" width="1120" height="630" preload="none" muted playsinline controls aria-label="The fuel yard in the desert: one shot into a fuel drum sets off the others, and crates, a TV and a melon fly apart"></video>
+                            <button type="button" class="rr-shoot" hidden>Shoot</button>
+                        </div>
+                        <figcaption><b>Fuel yard</b> Crates, a TV and fuel drums that set each other off.</figcaption>
+                    </figure>
+                    <figure class="rr-clip" data-clip data-go="Shoot" data-again="Set up again">
+                        <div class="rr-screen">
+                            <video src="/apps/recoil_range/clips/wall.mp4" poster="/apps/recoil_range/img/shots/wall-clip.webp" width="1120" height="630" preload="none" muted playsinline controls aria-label="A block wall in the quarry, gone after one round from the grenade launcher"></video>
+                            <button type="button" class="rr-shoot" hidden>Shoot</button>
+                        </div>
+                        <figcaption><b>Wall</b> Take it down block by block, or bring the grenade launcher.</figcaption>
+                    </figure>
+                    <figure class="rr-clip" data-clip data-go="Shoot" data-again="Set up again">
+                        <div class="rr-screen">
+                            <video src="/apps/recoil_range/clips/bench.mp4" poster="/apps/recoil_range/img/shots/bench-clip.webp" width="1120" height="630" preload="none" muted playsinline controls aria-label="A table of bottles, plates, melons, pumpkins and a water jug being shot to pieces one by one in the canyon"></video>
+                            <button type="button" class="rr-shoot" hidden>Shoot</button>
+                        </div>
+                        <figcaption><b>Bench</b> Bottles, plates, cans, melons, pumpkins and a water jug.</figcaption>
+                    </figure>
+                    <figure class="rr-clip" data-clip data-go="Shoot" data-again="Set up again">
+                        <div class="rr-screen">
+                            <video src="/apps/recoil_range/clips/steel.mp4" poster="/apps/recoil_range/img/shots/steel-clip.webp" width="1120" height="630" preload="none" muted playsinline controls aria-label="Steel targets in the quarry falling over and swinging as they are hit"></video>
+                            <button type="button" class="rr-shoot" hidden>Shoot</button>
+                        </div>
+                        <figcaption><b>Steel</b> Targets that drop, swing and ring.</figcaption>
+                    </figure>
+                </div>
+                <p class="rr-note">Recorded in the app. The clips have no sound, and the app's buttons are hidden.</p>
+            </div>
+        </section>
+
+        <section class="rr-sec" aria-labelledby="reload-title">
+            <div class="rr-wrap rr-reload">
+                <div>
+                    <h2 id="reload-title">Reload it your way</h2>
+                    <dl>
+                        <div><dt>Tap</dt><dd>Press reload and watch the gun do it.</dd></div>
+                        <div><dt>Shake</dt><dd>Shake the phone instead.</dd></div>
+                        <div><dt>By hand</dt><dd>Drop the magazine, push in a new one and rack the slide yourself. Bolts, levers and pumps work too, and shells go in one at a time.</dd></div>
+                    </dl>
+                    <p>Between shots you can turn a gun, zoom in, and pull its slide, bolt or magazine. Where the real one has them, there are suppressors, bursts and full auto.</p>
+                </div>
+                    <figure class="rr-clip" data-clip data-go="Reload" data-again="Reload again">
+                        <div class="rr-screen">
+                            <video src="/apps/recoil_range/clips/reload.mp4" poster="/apps/recoil_range/img/shots/reload-clip.webp" width="1120" height="630" preload="none" muted playsinline controls aria-label="The Single Action .45 being loaded one round at a time through its side gate"></video>
+                            <button type="button" class="rr-shoot" hidden>Reload</button>
+                        </div>
+                        <figcaption><b>Single Action .45</b> Six rounds, one at a time, through the side gate.</figcaption>
+                    </figure>
+            </div>
+        </section>
+
+        <section class="rr-sec" aria-labelledby="armory-title">
+            <div class="rr-wrap">
+                <div class="rr-head">
+                    <h2 id="armory-title">The armory</h2>
+                    <p>13 guns are ready from the start. 16 open for good with one short video each. The other 16 come with Pro, a single purchase that opens all 45 and removes every ad.</p>
+                </div>
+                <div class="rr-tabs" role="group" aria-label="Show" data-tabs hidden><button type="button" aria-pressed="true" data-cat="">All <i>45</i></button><button type="button" aria-pressed="false" data-cat="pistol">Pistols <i>8</i></button><button type="button" aria-pressed="false" data-cat="revolver">Revolvers <i>4</i></button><button type="button" aria-pressed="false" data-cat="smg">Submachine guns <i>7</i></button><button type="button" aria-pressed="false" data-cat="rifle">Rifles <i>9</i></button><button type="button" aria-pressed="false" data-cat="precision">Precision <i>6</i></button><button type="button" aria-pressed="false" data-cat="shotgun">Shotguns <i>4</i></button><button type="button" aria-pressed="false" data-cat="mg">Machine guns <i>5</i></button><button type="button" aria-pressed="false" data-cat="special">Special <i>2</i></button></div>
+                <ul class="rr-list" data-list>
+                    <li data-cat="pistol"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/m1911.webp" width="186" height="130" alt=""></span><b>M1911A1</b><small>.45 ACP</small></li>
+                    <li data-cat="pistol"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/p17.webp" width="181" height="130" alt=""></span><b>Duty 9</b><small>9×19 mm</small></li>
+                    <li data-cat="pistol"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/mk2.webp" width="246" height="130" alt=""></span><b>Target .22</b><small>.22 LR</small></li>
+                    <li data-cat="pistol"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/m9.webp" width="197" height="130" alt=""></span><b>M9</b><small>9×19 mm<em class="rr-tag">Video</em></small></li>
+                    <li data-cat="pistol"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/p08.webp" width="202" height="130" alt=""></span><b>P08</b><small>9×19 mm<em class="rr-tag">Video</em></small></li>
+                    <li data-cat="pistol"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/mp18.webp" width="151" height="130" alt=""></span><b>Duty 9 Auto</b><small>9×19 mm<em class="rr-tag is-pro">Pro</em></small></li>
+                    <li data-cat="pistol"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/de50.webp" width="210" height="130" alt=""></span><b>Hand Cannon .50</b><small>.50 AE<em class="rr-tag is-pro">Pro</em></small></li>
+                    <li data-cat="pistol"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/c96.webp" width="225" height="130" alt=""></span><b>C96 Broomhandle</b><small>7.63×25 mm<em class="rr-tag is-pro">Pro</em></small></li>
+                    <li data-cat="revolver"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/saa.webp" width="264" height="130" alt=""></span><b>Single Action .45</b><small>.45 Colt</small></li>
+                    <li data-cat="revolver"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/r357.webp" width="202" height="130" alt=""></span><b>.357 Magnum 4&quot;</b><small>.357 Magnum</small></li>
+                    <li data-cat="revolver"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/r44.webp" width="254" height="130" alt=""></span><b>.44 Magnum 6.5&quot;</b><small>.44 Magnum<em class="rr-tag">Video</em></small></li>
+                    <li data-cat="revolver"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/r500.webp" width="281" height="130" alt=""></span><b>Big .500</b><small>.500 Magnum<em class="rr-tag is-pro">Pro</em></small></li>
+                    <li data-cat="smg"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/mp5.webp" width="300" height="130" alt=""></span><b>MP5</b><small>9×19 mm</small></li>
+                    <li data-cat="smg"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/mp2.webp" width="222" height="130" alt=""></span><b>MP2</b><small>9×19 mm<em class="rr-tag">Video</em></small></li>
+                    <li data-cat="smg"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/m1928.webp" width="300" height="79" alt=""></span><b>M1928A1</b><small>.45 ACP<em class="rr-tag">Video</em></small></li>
+                    <li data-cat="smg"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/mp40.webp" width="300" height="115" alt=""></span><b>MP 40</b><small>9×19 mm<em class="rr-tag">Video</em></small></li>
+                    <li data-cat="smg"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/m10.webp" width="151" height="130" alt=""></span><b>M10</b><small>.45 ACP<em class="rr-tag">Video</em></small></li>
+                    <li data-cat="smg"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/ppsh.webp" width="300" height="87" alt=""></span><b>PPSh-41</b><small>7.62×25 mm<em class="rr-tag is-pro">Pro</em></small></li>
+                    <li data-cat="smg"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/pdw57.webp" width="283" height="130" alt=""></span><b>PDW 5.7</b><small>5.7×28 mm<em class="rr-tag is-pro">Pro</em></small></li>
+                    <li data-cat="rifle"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/m4a1.webp" width="300" height="110" alt=""></span><b>M4A1</b><small>5.56×45 mm</small></li>
+                    <li data-cat="rifle"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/ak47.webp" width="300" height="99" alt=""></span><b>AK-47</b><small>7.62×39 mm</small></li>
+                    <li data-cat="rifle"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/m14.webp" width="300" height="55" alt=""></span><b>M14</b><small>7.62×51 mm</small></li>
+                    <li data-cat="rifle"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/m16a1.webp" width="300" height="67" alt=""></span><b>M16A1</b><small>5.56×45 mm<em class="rr-tag">Video</em></small></li>
+                    <li data-cat="rifle"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/aks74u.webp" width="300" height="123" alt=""></span><b>AKS-74U</b><small>5.45×39 mm<em class="rr-tag">Video</em></small></li>
+                    <li data-cat="rifle"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/l1a1.webp" width="300" height="56" alt=""></span><b>L1A1</b><small>7.62×51 mm<em class="rr-tag">Video</em></small></li>
+                    <li data-cat="rifle"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/m1.webp" width="300" height="54" alt=""></span><b>M1 Rifle</b><small>.30-06<em class="rr-tag">Video</em></small></li>
+                    <li data-cat="rifle"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/stg44.webp" width="300" height="103" alt=""></span><b>StG 44</b><small>7.92×33 mm<em class="rr-tag is-pro">Pro</em></small></li>
+                    <li data-cat="rifle"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/f88.webp" width="300" height="114" alt=""></span><b>F88</b><small>5.56×45 mm<em class="rr-tag is-pro">Pro</em></small></li>
+                    <li data-cat="precision"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/kar98k.webp" width="300" height="54" alt=""></span><b>Karabiner 98k</b><small>7.92×57 mm</small></li>
+                    <li data-cat="precision"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/m1873.webp" width="300" height="52" alt=""></span><b>Lever-Action 1873</b><small>.44-40</small></li>
+                    <li data-cat="precision"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/m24.webp" width="300" height="95" alt=""></span><b>M24</b><small>7.62×51 mm<em class="rr-tag">Video</em></small></li>
+                    <li data-cat="precision"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/svd.webp" width="300" height="64" alt=""></span><b>SVD</b><small>7.62×54 mmR<em class="rr-tag">Video</em></small></li>
+                    <li data-cat="precision"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/l115.webp" width="300" height="96" alt=""></span><b>L115A3</b><small>.338 Magnum<em class="rr-tag is-pro">Pro</em></small></li>
+                    <li data-cat="precision"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/m82.webp" width="300" height="97" alt=""></span><b>M107 .50</b><small>.50 BMG<em class="rr-tag is-pro">Pro</em></small></li>
+                    <li data-cat="shotgun"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/m870.webp" width="300" height="57" alt=""></span><b>Pump-Action 12</b><small>12 gauge</small></li>
+                    <li data-cat="shotgun"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/coach.webp" width="300" height="63" alt=""></span><b>Coach Gun</b><small>12 gauge</small></li>
+                    <li data-cat="shotgun"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/combat12.webp" width="300" height="61" alt=""></span><b>Combat 12</b><small>12 gauge<em class="rr-tag is-pro">Pro</em></small></li>
+                    <li data-cat="shotgun"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/auto12.webp" width="300" height="106" alt=""></span><b>Auto 12</b><small>12 gauge<em class="rr-tag is-pro">Pro</em></small></li>
+                    <li data-cat="mg"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/m249.webp" width="300" height="120" alt=""></span><b>M249</b><small>5.56×45 mm<em class="rr-tag">Video</em></small></li>
+                    <li data-cat="mg"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/m60.webp" width="300" height="111" alt=""></span><b>M60</b><small>7.62×51 mm<em class="rr-tag">Video</em></small></li>
+                    <li data-cat="mg"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/mg42.webp" width="300" height="103" alt=""></span><b>MG 42</b><small>7.92×57 mm<em class="rr-tag is-pro">Pro</em></small></li>
+                    <li data-cat="mg"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/m2hb.webp" width="300" height="86" alt=""></span><b>M2HB</b><small>.50 BMG<em class="rr-tag is-pro">Pro</em></small></li>
+                    <li data-cat="mg"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/m134.webp" width="232" height="130" alt=""></span><b>M134</b><small>7.62×51 mm<em class="rr-tag is-pro">Pro</em></small></li>
+                    <li data-cat="special"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/flintlock.webp" width="300" height="107" alt=""></span><b>Sea Service Flintlock</b><small>.56 ball<em class="rr-tag">Video</em></small></li>
+                    <li data-cat="special"><span class="rr-thumb"><img loading="lazy" decoding="async" src="/apps/recoil_range/img/all/m79.webp" width="300" height="80" alt=""></span><b>M79</b><small>40×46 mm<em class="rr-tag is-pro">Pro</em></small></li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="rr-sec" aria-labelledby="faq-title">
+            <div class="rr-wrap rr-faq">
+                <h2 id="faq-title">Good to know</h2>
+                <div>
+                    <details><summary>What does it cost?</summary><p>It is free to start and shows ads. Pro is one purchase, not a subscription.</p></details>
+                    <details><summary>What do you shoot at?</summary><p>Bottles, fruit, blocks, crates, drums and steel. No people or animals are shot at, and there is no blood.</p></details>
+                    <details><summary>Can I turn the flashes off?</summary><p>Yes, the first time you open the app or later in Settings. On this page, the muzzle flash stays off if your device is set to reduce motion.</p></details>
+                    <details><summary>Is it about real weapons?</summary><p>Only their sound and movement. It does not teach you to build or use a real weapon, and it is not affiliated with any manufacturer.</p></details>
+                    <details><summary>What happens to my data?</summary><p>There is no account. Your unlocked guns and settings stay on your device. Usage statistics, crash reports and ads come from Google's services; the <a href="/apps/recoil_range/privacy-policy/">privacy policy</a> lists what each one receives.</p></details>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-foot">
+        <nav aria-label="About this app">
+            <a href="/apps/recoil_range/privacy-policy/">Privacy policy</a>
+            <a href="/support/">Support</a>
+            <a href="/#apps">More apps by Rexyrex</a>
+        </nav>
+        <p>Made by <a href="/">Rexyrex</a> · <code>/apps/recoil_range/</code></p>
+    </footer>
+
+    <script src="/js/common.js"></script>
+    <script src="/apps/recoil_range/page.js" defer></script>
+</body>
+</html>
