@@ -6,7 +6,7 @@
       does it (lib/main.dart: pick → upload → searchEngines[0..3]).
       The timeline is a pure function of t, so pausing, resizing and
       reduced motion all just re-render a time.
-   3. The results tabs: four real captures stacked like the app's
+   3. The results tabs: three real captures stacked like the app's
       IndexedStack, switched instantly. */
 (() => {
     'use strict';
@@ -441,10 +441,9 @@
         const imgs = [...panel.querySelectorAll('.app-device-screen > img')];
         const caption = panel.querySelector('[data-caption]');
         const CAPTIONS = [
-            'Google Lens names the lamp and where it’s sold.',
-            'TinEye found 0 matches for this photo. It happens, and it’s why there are three more.',
-            'Yandex suggests what it might be and lines up similar images.',
-            'Bing Visual Search names the lamp and lists visual matches.',
+            'Google Lens lists look-alikes and the shops that sell them.',
+            'Yandex lines up similar images, and lets you tap a part of the photo.',
+            'Bing Visual Search fills the screen with visual matches.',
         ];
         tablist.hidden = false;
 
