@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Reverse Image Search — Rexyrex</title>
-    <meta name="description" content="Search one photo on Google Lens, TinEye, Yandex and Bing at the same time. Pick or shoot an image and compare all four engines in one app.">
+    <meta name="description" content="Search one photo on Google Lens, TinEye, Yandex and Bing. Pick or shoot an image, or paste a link, and compare all four engines in one app.">
     <meta name="color-scheme" content="dark light">
     <link rel="icon" type="image/png" sizes="64x64" href="/apps/reverse_image_search/img/icon-64.png">
     <link rel="canonical" href="https://rexyrex.github.io/apps/reverse_image_search/">
@@ -17,7 +17,7 @@
     <meta property="og:site_name" content="rexyrex.github.io">
     <meta property="og:url" content="https://rexyrex.github.io/apps/reverse_image_search/">
     <meta property="og:title" content="Reverse Image Search">
-    <meta property="og:description" content="Search any image across Google Lens, TinEye, Yandex &amp; Bing in one tap.">
+    <meta property="og:description" content="Search any image across Google Lens, TinEye, Yandex &amp; Bing in one app.">
     <meta property="og:image" content="https://rexyrex.github.io/assets/og/apps/reverse_image_search.jpg">
     <meta property="og:image:width" content="1024">
     <meta property="og:image:height" content="500">
@@ -25,7 +25,7 @@
     <meta property="og:locale" content="en_US">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Reverse Image Search">
-    <meta name="twitter:description" content="Search any image across Google Lens, TinEye, Yandex &amp; Bing in one tap.">
+    <meta name="twitter:description" content="Search any image across Google Lens, TinEye, Yandex &amp; Bing in one app.">
     <meta name="twitter:image" content="https://rexyrex.github.io/assets/og/apps/reverse_image_search.jpg">
     <script>(function(){try{var t=localStorage.getItem('rex-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
     <script>document.documentElement.classList.add('js');</script>
@@ -43,7 +43,7 @@
         "name": "Reverse Image Search",
         "operatingSystem": "Android, iOS",
         "applicationCategory": "UtilitiesApplication",
-        "description": "Search any image across Google Lens, TinEye, Yandex & Bing in one tap.",
+        "description": "Search any image across Google Lens, TinEye, Yandex & Bing in one app.",
         "url": "https://rexyrex.github.io/apps/reverse_image_search/",
         "image": "https://rexyrex.github.io/apps/reverse_image_search/img/icon.webp",
         "author": { "@type": "Person", "name": "Rexyrex", "url": "https://rexyrex.github.io/" },
@@ -184,8 +184,8 @@
                 <p class="ris-path"><a href="/apps/reverse_image_search/">/apps/reverse_image_search/</a></p>
                 <img class="ris-icon" src="/apps/reverse_image_search/img/icon.webp" width="256" height="256" alt="Reverse Image Search app icon: a magnifying glass over a picture">
                 <h1 id="ris-title" class="ris-title"><span class="ris-title-text"><span class="ris-title-line">Reverse</span> <span class="ris-title-line">Image Search</span></span><span class="ris-lock" aria-hidden="true"></span></h1>
-                <p class="ris-lede">One photo, searched on Google&nbsp;Lens, TinEye, Yandex and Bing at the same time.</p>
-                <p class="ris-sub">Pick a picture from your gallery or take a new one. The app hands it to four visual search engines in one tap, then lets you flip between their results without anything reloading.</p>
+                <p class="ris-lede">One photo, searched on Google&nbsp;Lens, TinEye, Yandex and Bing in one app.</p>
+                <p class="ris-sub">Pick a picture from your gallery, take a new one or paste an image link. The app searches it on four visual search engines and lets you flip between their results without anything reloading.</p>
 
                 <div class="store-badges">
                     <a class="store-badge" href="https://play.google.com/store/apps/details?id=com.rexyrex.reverse_image_search" target="_blank" rel="noopener noreferrer">
@@ -264,17 +264,16 @@
                                     <circle class="iris-ring" r="34"/>
                                 </svg>
                             </span>
-                            <span class="node-label"><b>Resized</b><small>Longest side up to 2048&nbsp;px</small></span>
+                            <span class="node-label"><b>Prepared</b><small>Location data removed</small></span>
                         </div>
                         <div class="node node-link" data-node="link">
                             <span class="node-dot">
                                 <svg viewBox="0 0 40 40" aria-hidden="true" focusable="false" class="link-glyph">
-                                    <path d="M17 23l6-6"/>
-                                    <path d="M15 18l-3 3a4.2 4.2 0 0 0 6 6l3-3"/>
-                                    <path d="M25 22l3-3a4.2 4.2 0 0 0-6-6l-3 3"/>
+                                    <path d="M11 20h17"/>
+                                    <path d="M21 13l7 7-7 7"/>
                                 </svg>
                             </span>
-                            <span class="node-label"><b>Temporary link</b><small>24-hour expiry requested</small></span>
+                            <span class="node-label"><b>Sent directly</b><small>No link in between</small></span>
                         </div>
                     </div>
 
@@ -284,7 +283,7 @@
                             <p>Names objects, landmarks and products.</p>
                             <span class="engine-bar" aria-hidden="true"><i></i></span>
                         </li>
-                        <li class="engine" data-engine style="--beam: var(--beam-2)">
+                        <li class="engine" data-engine data-on-open style="--beam: var(--beam-2)">
                             <div class="engine-top"><h3>TinEye</h3><span class="engine-status" data-status></span></div>
                             <p>Finds where a photo is used online, and larger copies.</p>
                             <span class="engine-bar" aria-hidden="true"><i></i></span>
@@ -303,7 +302,7 @@
                 </div>
 
                 <div class="bench-foot">
-                    <p class="bench-readout" role="status" data-readout>The app resizes your photo, uploads it to a temporary image host and sends the link to all four engines at once.</p>
+                    <p class="bench-readout" role="status" data-readout>The app removes location data from your photo and sends it straight to Google Lens, Yandex and Bing. TinEye starts when you open its tab.</p>
                     <p class="bench-cue" data-cue>These samples are drawings and nothing is uploaded from this page. In the app it’s your own photo, and four real result pages. <a href="#get">Get the app</a></p>
                 </div>
             </div>
@@ -314,7 +313,7 @@
             <div class="ris-wrap ris-split">
                 <div class="ris-copy">
                     <h2 id="results-title">Switch engines without reloading</h2>
-                    <p>All four searches start together, each in its own built-in browser. Tap from one engine to the next and every page is exactly where you left it.</p>
+                    <p>Google Lens, Yandex and Bing start together, each in its own built-in browser, and TinEye starts when you open its tab. Tap from one engine to the next and every page is exactly where you left it.</p>
                     <p>Back, refresh and forward work in each one, so you can follow a match as far as it goes without leaving the app.</p>
                     <p class="ris-note">Engines disagree, and that’s the point of asking four. Try the tabs: these are real screens from the iPhone app, searching a photo of a table lamp.</p>
                 </div>
@@ -345,8 +344,8 @@
         <section class="ris-pick" aria-labelledby="pick-title">
             <div class="ris-wrap ris-split ris-split-flip">
                 <div class="ris-copy">
-                    <h2 id="pick-title">Gallery or camera. That’s the whole setup.</h2>
-                    <p>Tap Choose an Image, then pick a photo from your library or take a new one. The search starts as soon as the photo is ready.</p>
+                    <h2 id="pick-title">Gallery, camera or a link. That’s the whole setup.</h2>
+                    <p>Pick a photo from your library, take a new one or paste the address of an image. The search starts as soon as the photo is ready. You can also share photos from other apps, and crop one to search just a part of it.</p>
                     <p>There’s no account, no sign-in and nothing to configure.</p>
                 </div>
                 <figure class="app-device ris-pick-device">
@@ -366,21 +365,21 @@
                     <li>
                         <span class="route-node" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="3.5" width="10" height="17" rx="2.5"/><path d="M10.5 6.5h3"/></svg></span>
                         <h3>On your phone</h3>
-                        <p>The photo you choose is resized so its longest side is at most 2048&nbsp;px.</p>
+                        <p>The app removes data stored in the photo file, such as where it was taken, and makes large photos smaller. Copies of your recent searches stay on your phone until you clear them.</p>
+                    </li>
+                    <li>
+                        <span class="route-node" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12l13.5-6.5M4 12h13.5M4 12l13.5 6.5"/><circle cx="19.2" cy="5" r="1.4"/><circle cx="19.2" cy="12" r="1.4"/><circle cx="19.2" cy="19" r="1.4"/></svg></span>
+                        <h3>Google, Yandex and Bing</h3>
+                        <p>When you search, the photo goes straight to Google Lens, Yandex Images and Bing Visual Search. Their pages open in built-in browsers, where they see the photo, your IP address and browser details, and may set cookies and show their own ads.</p>
                     </li>
                     <li>
                         <span class="route-node" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 14l4-4"/><path d="M8.6 10.6l-2 2a2.9 2.9 0 0 0 4.1 4.1l2-2"/><path d="M15.4 13.4l2-2a2.9 2.9 0 0 0-4.1-4.1l-2 2"/></svg></span>
-                        <h3>A temporary image host</h3>
-                        <p>It’s uploaded to Litterbox (by Catbox), or to ImgBB if that upload fails, with a 24-hour expiry requested. The host returns a public link, and anyone who has that link can open the image while it’s up.</p>
-                    </li>
-                    <li>
-                        <span class="route-node" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12l13.5-6.5M4 12l13.5-2M4 12l13.5 2M4 12l13.5 6.5"/><circle cx="19.2" cy="5" r="1.4"/><circle cx="19.2" cy="9.8" r="1.4"/><circle cx="19.2" cy="14.2" r="1.4"/><circle cx="19.2" cy="19" r="1.4"/></svg></span>
-                        <h3>Four search engines</h3>
-                        <p>The link goes to Google Lens, TinEye, Yandex Images and Bing Visual Search. Their pages open in built-in browsers, where they see the link, your IP address and browser details, and may set cookies and show their own ads.</p>
+                        <h3>TinEye, if you open its tab</h3>
+                        <p>TinEye takes only links, so the app uploads the photo to Litterbox (by Catbox), which deletes it after 24 hours, and gives TinEye the public link. Anyone who has that link can open the image while it’s up. Yandex gets such a link only if it refuses the photo itself.</p>
                     </li>
                 </ol>
                 <div class="route-aside">
-                    <p>Rexyrex runs no image server and keeps no copy of your uploads. The 24-hour setting can’t control copies a search provider keeps, so choose only photos you’re comfortable sharing with these services.</p>
+                    <p>Rexyrex runs no image server and keeps no copy of your uploads. The 24-hour limit can’t control copies a search provider keeps, so choose only photos you’re comfortable sharing with these services.</p>
                     <p>The app is free and shows ads from Google AdMob, never on your first search. On iOS it asks before allowing tracking, and uses Firebase Analytics and Crashlytics, whose events don’t include your photos, image links or searches.</p>
                     <p><a class="ris-link" href="/apps/reverse_image_search/privacy-policy/">Read the privacy policy</a></p>
                 </div>
