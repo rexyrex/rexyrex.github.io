@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>TossUp — Rexyrex</title>
+    <meta name="description" content="Type in your choices and let a physics simulation pick one: a claw machine, marble races, dice, a prize wheel and more. Coming to Android, iPhone and iPad.">
+    <meta name="color-scheme" content="dark light">
+    <link rel="icon" type="image/png" sizes="64x64" href="/apps/toss_up/img/icon-64.png">
+    <link rel="canonical" href="https://rexyrex.github.io/apps/toss_up/">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="apple-touch-icon" href="/apps/toss_up/img/icon-180.png">
+    <meta name="theme-color" content="#1d1510" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#efe9dc" media="(prefers-color-scheme: light)">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="rexyrex.github.io">
+    <meta property="og:url" content="https://rexyrex.github.io/apps/toss_up/">
+    <meta property="og:title" content="TossUp">
+    <meta property="og:description" content="Type in your choices and let physics pick one. Ten deciders, and you can play them on this page.">
+    <meta property="og:image" content="https://rexyrex.github.io/assets/og/apps/toss_up.jpg">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="500">
+    <meta property="og:image:alt" content="TossUp. Let physics decide. A red die, a gold coin and a teal marble.">
+    <meta property="og:locale" content="en_US">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="TossUp">
+    <meta name="twitter:description" content="Type in your choices and let physics pick one. Ten deciders, and you can play them on this page.">
+    <meta name="twitter:image" content="https://rexyrex.github.io/assets/og/apps/toss_up.jpg">
+    <script>(function(){try{var t=localStorage.getItem('rex-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- IBM Plex stays for the site chrome. Rubik is the app's own typeface. -->
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/index.css">
+    <link rel="stylesheet" href="/css/navbar.css">
+    <link rel="stylesheet" href="/css/app-page.css">
+    <link rel="stylesheet" href="/apps/toss_up/page.css">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "TossUp",
+        "operatingSystem": "Android, iOS",
+        "applicationCategory": "EntertainmentApplication",
+        "description": "Type in your choices and let a physics simulation pick one: a claw machine, marble races, dice, a prize wheel and more. Coming to Android, iPhone and iPad.",
+        "url": "https://rexyrex.github.io/apps/toss_up/",
+        "image": "https://rexyrex.github.io/apps/toss_up/img/icon.webp",
+        "author": { "@type": "Person", "name": "Rexyrex", "url": "https://rexyrex.github.io/" }
+    }
+    </script>
+</head>
+
+<body class="app-page app-toss_up">
+    <div id="nav-placeholder"></div>
+
+    <main id="main">
+
+        <!-- ============ The table: hero and demo in one. The frame runs the app's own simulation. ============ -->
+        <form class="tu-table" data-table aria-labelledby="tu-title" autocomplete="off">
+            <div class="tu-wrap tu-top">
+                <div class="tu-copy">
+                    <nav class="tu-crumb" aria-label="Breadcrumb"><a href="/apps/">/apps/</a><span aria-current="page">toss_up/</span></nav>
+                    <p class="tu-name"><img src="/apps/toss_up/img/icon.webp" width="256" height="256" alt=""><span>TossUp</span></p>
+                    <h1 id="tu-title">Type in your choices. Let physics pick one.</h1>
+                    <p class="tu-lede">Try it here. The phone runs the app's own simulation, and every choice has the same chance.</p>
+                    <p class="tu-soon">Coming soon to Android, iPhone and iPad</p>
+                </div>
+
+                <fieldset class="tu-options">
+                    <legend>Your choices</legend>
+                    <ol data-options>
+                        <li><b style="--c:#ff5a5f">1</b><input type="text" maxlength="16" value="Pizza" aria-label="Choice 1"></li>
+                        <li><b style="--c:#ffb400">2</b><input type="text" maxlength="16" value="Sushi" aria-label="Choice 2"></li>
+                        <li><b style="--c:#3ddc97">3</b><input type="text" maxlength="16" value="Tacos" aria-label="Choice 3"></li>
+                        <li><b style="--c:#2ec4f1">4</b><input type="text" maxlength="16" value="Burgers" aria-label="Choice 4"></li>
+                        <li><b style="--c:#9b5de5">5</b><input type="text" maxlength="16" value="" placeholder="Add a choice" aria-label="Choice 5"></li>
+                        <li><b style="--c:#f15bb5">6</b><input type="text" maxlength="16" value="" placeholder="Add a choice" aria-label="Choice 6"></li>
+                    </ol>
+                    <p class="tu-odds" data-odds aria-live="polite">Each choice has exactly a 1 in 4 chance.</p>
+                </fieldset>
+
+                <figure class="app-device is-android tu-phone">
+                    <div class="app-device-screen" data-screen>
+                        <img data-poster src="/apps/toss_up/img/claw.webp" width="660" height="1467" alt="The Claw Machine in TossUp: a chrome claw lifts a pink capsule out of a cabinet full of capsules" fetchpriority="high">
+                        <div class="tu-stage" data-stage>
+                            <p class="tu-chip" data-chip>Claw Machine</p>
+                            <button type="button" class="tu-sound" data-sound aria-pressed="false" hidden>Sound</button>
+                            <div class="tu-dock">
+                                <div class="tu-result" data-result hidden>
+                                    <p class="tu-slab"><small data-lead></small><span><i data-num></i><strong data-winner></strong></span></p>
+                                    <button type="button" class="tu-without" data-without></button>
+                                </div>
+                                <button type="button" class="tu-go" data-go disabled>Needs JavaScript</button>
+                            </div>
+                        </div>
+                    </div>
+                    <figcaption class="app-visually-hidden" data-status role="status"></figcaption>
+                </figure>
+            </div>
+
+            <fieldset class="tu-wrap tu-deciders">
+                <legend>Ten ways to settle it</legend>
+                <div>
+                    <label><input type="radio" name="decider" value="claw" checked><span><img src="/apps/toss_up/img/cards/claw.webp" width="360" height="468" alt="">Claw Machine</span></label>
+                    <label><input type="radio" name="decider" value="race"><span><img src="/apps/toss_up/img/cards/race.webp" width="360" height="468" alt="">Marble Race</span></label>
+                    <label><input type="radio" name="decider" value="wheel"><span><img src="/apps/toss_up/img/cards/wheel.webp" width="360" height="468" alt="">Prize Wheel</span></label>
+                    <label><input type="radio" name="decider" value="plinko"><span><img src="/apps/toss_up/img/cards/plinko.webp" width="360" height="468" alt="">Plinko</span></label>
+                    <label><input type="radio" name="decider" value="sumo"><span><img src="/apps/toss_up/img/cards/sumo.webp" width="360" height="468" alt="">Knockout Arena</span></label>
+                    <label><input type="radio" name="decider" value="lottery"><span><img src="/apps/toss_up/img/cards/lottery.webp" width="360" height="468" alt="">Lottery Drum</span></label>
+                    <label><input type="radio" name="decider" value="darts"><span><img src="/apps/toss_up/img/cards/darts.webp" width="360" height="468" alt="">Darts</span></label>
+                    <label><input type="radio" name="decider" value="bottle"><span><img src="/apps/toss_up/img/cards/bottle.webp" width="360" height="468" alt="">Spin the Bottle</span></label>
+                    <label><input type="radio" name="decider" value="coin"><span><img src="/apps/toss_up/img/cards/coin.webp" width="360" height="468" alt="">Coin Flip</span></label>
+                    <label><input type="radio" name="decider" value="dice"><span><img src="/apps/toss_up/img/cards/dice.webp" width="360" height="468" alt="">Dice Roll</span></label>
+                </div>
+            </fieldset>
+        </form>
+
+        <section class="tu-sec" aria-labelledby="fair-title">
+            <div class="tu-wrap tu-fair">
+                <h2 id="fair-title">You can't cheat it</h2>
+                <div>
+                    <p>In the claw machine you steer, and you choose when to drop. The names go into the capsules after you let go, so nobody can aim for one.</p>
+                    <p>The other nine work to the same rule. Throw hard, spin slowly or swipe sideways: it changes what you see, never the odds. With six choices, each has exactly a 1 in 6 chance.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="tu-sec" aria-labelledby="group-title">
+            <div class="tu-wrap">
+                <h2 id="group-title">For the arguments you actually have</h2>
+                <div class="tu-shots">
+                    <figure>
+                        <div class="app-device is-android"><span class="app-device-screen"><img loading="lazy" decoding="async" src="/apps/toss_up/img/lottery.webp" width="660" height="1467" alt="The Lottery Drum after a draw: ball 2, Sushi, with a button for the next round without Sushi"></span></div>
+                        <figcaption><b>Who goes first, second, third</b> Leave the winner out and draw again until everyone has a place.</figcaption>
+                    </figure>
+                    <figure>
+                        <div class="app-device is-android"><span class="app-device-screen"><img loading="lazy" decoding="async" src="/apps/toss_up/img/coin.webp" width="660" height="1467" alt="Coin Flip, round 1 of a first to 2 series: the coin landed on Yes, and Yes has one win"></span></div>
+                        <figcaption><b>Best of three</b> Play a series: first to 2, 3 or 5 wins. The score stays on the screen.</figcaption>
+                    </figure>
+                    <figure>
+                        <div class="app-device is-android"><span class="app-device-screen"><img loading="lazy" decoding="async" src="/apps/toss_up/img/race.webp" width="660" height="1467" alt="A Marble Race in progress: numbered marbles roll past bumpers while a leaderboard shows the order"></span></div>
+                        <figcaption><b>The same lunch question, daily</b> Save the list once and open it again tomorrow. The race course is new each time.</figcaption>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <section class="tu-sec" aria-labelledby="faq-title">
+            <div class="tu-wrap tu-faq">
+                <h2 id="faq-title">Good to know</h2>
+                <div>
+                    <details><summary>How many choices can I add?</summary><p>Up to 20 in most deciders, 16 around the bottle and two on a coin. The dice go from d4 to d20, up to six at once.</p></details>
+                    <details><summary>Can I share a result?</summary><p>Yes. TossUp makes a picture of the winning moment and opens your phone's share menu.</p></details>
+                    <details><summary>Is it gambling?</summary><p>No. There is nothing to bet, win or buy. It picks between things you typed in.</p></details>
+                    <details><summary>What happens to my data?</summary><p>There is no account, and your choices and results stay on your phone. The app sends usage counts and crash reports to Google Firebase, without anything you typed. The <a href="/apps/toss_up/privacy-policy/">privacy policy</a> has the details. What you type on this page stays in your browser.</p></details>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-foot">
+        <nav aria-label="About this app">
+            <a href="/apps/toss_up/privacy-policy/">Privacy policy</a>
+            <a href="/support/">Support</a>
+            <a href="/#apps">More apps by Rexyrex</a>
+        </nav>
+        <p>Made by <a href="/">Rexyrex</a> · <code>/apps/toss_up/</code></p>
+    </footer>
+
+    <script src="/js/common.js"></script>
+    <script src="/apps/toss_up/page.js" defer></script>
+</body>
+</html>
