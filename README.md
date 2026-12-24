@@ -274,7 +274,7 @@ Every app that is public on Google Play or the App Store has its own page at `/a
 | `/apps/deadly_balloons/` | Deadly Balloons: Bullet Hell | Play · App Store |
 | `/apps/visual_metronome/` | Visual Metronome | Play · App Store |
 | `/apps/kakaoparser/` | 카톡 정밀 분석기 | Play · App Store |
-| `/apps/kakao_love_analyzer/` | 카카오톡 연애 분석기 | Play · App Store |
+| `/apps/kakao_love_analyzer/` | 연애 대화 분석기 | Play · App Store |
 | `/apps/katalk_keeper/` | 슬쩍 | Play |
 | `/apps/saju/` | 사주 분석기 | Play |
 | `/apps/alba_pay/` | 알바수첩 - 알바 급여·주휴수당 계산기 | Play · App Store |
