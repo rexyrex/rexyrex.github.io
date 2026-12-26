@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Foam Bay: Car Wash Simulator — Rexyrex</title>
+    <meta name="description" content="A hands-on car wash game: rinse, foam, scrub and polish, collect 60 cars and race them. Try the pressure washer here. Coming soon to Android and iOS.">
+    <meta name="color-scheme" content="dark light">
+    <link rel="icon" type="image/png" sizes="64x64" href="/apps/wash_bay/img/icon-64.png">
+    <link rel="canonical" href="https://rexyrex.github.io/apps/wash_bay/">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="apple-touch-icon" href="/apps/wash_bay/img/icon-180.png">
+    <meta name="theme-color" content="#0e1216" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#edf2f4" media="(prefers-color-scheme: light)">
+    <!-- On release: <meta name="apple-itunes-app" content="app-id=6852461972"> -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="rexyrex.github.io">
+    <meta property="og:url" content="https://rexyrex.github.io/apps/wash_bay/">
+    <meta property="og:title" content="Foam Bay: Car Wash Simulator">
+    <meta property="og:description" content="Blast off mud, foam, scrub and polish. Collect 60 cars and race them. Coming soon.">
+    <meta property="og:image" content="https://rexyrex.github.io/apps/wash_bay/img/og.jpg">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="500">
+    <meta property="og:image:alt" content="Foam Bay: a car covered in foam in a neon-lit wash bay, beside the game’s name">
+    <meta property="og:locale" content="en_US">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Foam Bay: Car Wash Simulator">
+    <meta name="twitter:description" content="Blast off mud, foam, scrub and polish. Collect 60 cars and race them. Coming soon.">
+    <meta name="twitter:image" content="https://rexyrex.github.io/apps/wash_bay/img/og.jpg">
+    <script>(function(){try{var t=localStorage.getItem('rex-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- IBM Plex stays: the site chrome (top bar, status bar) is set in it. -->
+    <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,700;1,500&family=Russo+One&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/index.css">
+    <link rel="stylesheet" href="/css/navbar.css">
+    <link rel="stylesheet" href="/css/app-page.css">
+    <link rel="stylesheet" href="/apps/wash_bay/page.css">
+    <!-- On release: add "offers" (price 0) and "sameAs" (the two store URLs) here. -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "Foam Bay: Car Wash Simulator",
+        "alternateName": "폼 베이: 세차 시뮬레이터",
+        "operatingSystem": "Android, iOS",
+        "applicationCategory": "GameApplication",
+        "genre": ["Simulation", "Racing"],
+        "playMode": "SinglePlayer",
+        "description": "A hands-on car wash game: rinse, foam, scrub, dry and polish every car yourself, collect 60 models and race them on the drag strip.",
+        "inLanguage": ["en", "ko"],
+        "url": "https://rexyrex.github.io/apps/wash_bay/",
+        "image": "https://rexyrex.github.io/apps/wash_bay/img/icon.webp",
+        "author": { "@type": "Person", "name": "Rexyrex", "url": "https://rexyrex.github.io/" }
+    }
+    </script>
+</head>
+
+<body class="app-page app-foambay">
+    <div id="nav-placeholder"></div>
+
+    <main id="main">
+
+        <!-- ============ The bay: wash the car ============ -->
+        <section class="fb-bay" data-bay aria-labelledby="fb-title">
+            <div class="fb-copy">
+                <nav class="fb-crumb" aria-label="Breadcrumb"><a href="/apps/">/apps/</a><span aria-current="page">wash_bay/</span></nav>
+                <p class="fb-name"><img src="/apps/wash_bay/img/icon.webp" width="256" height="256" alt=""><span>Foam Bay</span></p>
+                <h1 id="fb-title">“Weekend rally. Do your best.”</h1>
+                <!-- Store buttons go here on release (copy them from _tools/app-page/skeleton.html). -->
+                <p class="fb-soon">Coming soon to Google Play and the App Store</p>
+            </div>
+
+            <div class="fb-window">
+                <div class="fb-scene">
+                    <img src="/apps/wash_bay/img/bay-clean.webp" width="2000" height="900" fetchpriority="high" alt="The wash bay in the game: an orange rally car with the number 27 on a wet, dark floor under strips of light">
+                    <canvas class="fb-car" data-car width="1140" height="640" tabindex="0" hidden aria-label="A muddy rally car to wash. Drag over it, or use the arrow keys."></canvas>
+                    <canvas class="fb-spray" data-spray width="2000" height="900" aria-hidden="true"></canvas>
+                </div>
+            </div>
+
+            <div class="fb-bar" data-bar hidden>
+                <fieldset class="fb-tools">
+                    <legend class="app-visually-hidden">Tool</legend>
+                    <label><input type="radio" name="tool" value="washer" checked><span>Washer</span></label>
+                    <label><input type="radio" name="tool" value="foam"><span>Foam</span></label>
+                    <label><input type="radio" name="tool" value="mitt"><span>Mitt</span></label>
+                </fieldset>
+                <p class="fb-say" data-say role="status"></p>
+                <div class="fb-meter"><span>Clean</span><b data-number>0%</b><i><em data-meter></em></i></div>
+                <div class="fb-more">
+                    <button type="button" data-sound aria-pressed="false">Sound</button>
+                    <button type="button" data-again>Muddy it again</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ What people bring in ============ -->
+        <section class="fb-wrap fb-dirt" aria-labelledby="dirt-title">
+            <div class="fb-dirt-head">
+                <h2 id="dirt-title">What people drive through</h2>
+                <p>Every customer has a story, and every kind of dirt wants its own answer. New kinds turn up as your bay grows.</p>
+            </div>
+            <table>
+                <thead><tr><th scope="col">What they say</th><th scope="col">What it is</th><th scope="col">What you do</th></tr></thead>
+                <tbody>
+                    <tr><td>“That red dirt from the building site is everywhere.”</td><th scope="row">Red clay</th><td>Mud softener, then the washer</td></tr>
+                    <tr><td>“It has been standing in the sun like this for a month.”</td><th scope="row">Baked mud</th><td>Mud softener, a tight jet and some patience</td></tr>
+                    <tr><td>“Night drive along the river. Poor bugs.”</td><th scope="row">Bugs</th><td>Bug remover, wait, wipe</td></tr>
+                    <tr><td>“The pigeons love my parking spot.”</td><th scope="row">Droppings</th><td>Bug remover works here too</td></tr>
+                    <tr><td>“They were laying a new road, and I was in a hurry.”</td><th scope="row">Tar</th><td>Tar remover. Suds do next to nothing</td></tr>
+                    <tr><td>“I will check every panel with a torch.”</td><th scope="row">A collector</th><td>Wax, polish, and look for swirls with your own lamp first</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- ============ Showcase ============ -->
+        <section class="fb-drawer" aria-labelledby="drawer-title">
+            <div class="fb-drawer-copy">
+                <h2 id="drawer-title">Wash it well and you keep one</h2>
+                <p>A good wash puts a model of the car in your showcase for good. There are ten cars in six colors each, from a small hatchback to a supercar, and the cleaner the wash, the better the finish: bronze, silver, gold or mirror.</p>
+                <p>Every model also raises what your customers pay.</p>
+            </div>
+            <img src="/apps/wash_bay/img/showcase.webp" width="1440" height="663" loading="lazy" decoding="async" alt="The showcase in the game: a drawer with four models of the Vortex supercar in yellow, orange, red and black, and two empty places">
+        </section>
+
+        <!-- ============ Strip ============ -->
+        <section class="fb-strip" aria-labelledby="strip-title">
+            <figure><img src="/apps/wash_bay/img/race.webp" width="1440" height="663" loading="lazy" decoding="async" alt="A drag race at night: two cars with nitro flames between neon lights and a crowd, with a rev counter, a Shift button and the word Perfect"></figure>
+            <div class="fb-wrap fb-strip-copy">
+                <h2 id="strip-title">A cleaner car carries more nitro</h2>
+                <div>
+                    <p>Take a car you have washed to the drag strip. Hold the revs for the launch, shift in the green, then fire the nitro. There are 24 rivals to beat, and every fourth one is a boss who hands over a car for your showcase.</p>
+                    <p>After the last boss a night league begins, and it never ends.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Workshop and customers ============ -->
+        <section class="fb-wrap fb-shop" aria-labelledby="shop-title">
+            <figure><img src="/apps/wash_bay/img/customers.webp" width="1440" height="663" loading="lazy" decoding="async" alt="The bay between two jobs: today’s customers with their cars, what they expect and what they pay"></figure>
+            <div>
+                <h2 id="shop-title">From a backyard to a Living Legend</h2>
+                <p>Customers write reviews. A good rating brings nicer cars and people who look closer. Seven ranks lie between your first hatchback and the top, and each promotion brings a new power, such as an arch that foams the whole car at one tap.</p>
+            </div>
+            <figure><img src="/apps/wash_bay/img/workshop.webp" width="1440" height="663" loading="lazy" decoding="async" alt="The workshop: engine, transmission, exhaust, tyres, weight and nitro, with sliders for gear lengths, tyre pressure and nitro shot"></figure>
+        </section>
+
+        <!-- ============ Plain facts ============ -->
+        <section class="fb-wrap fb-faq" id="faq" aria-labelledby="faq-title">
+            <h2 id="faq-title">Small print, in normal size</h2>
+            <div>
+                <details open>
+                    <summary>Are there ads?</summary>
+                    <p>Only if you choose one. After a wash or a race you can watch a video to double what it paid. Nothing ever interrupts you, and there are no banners.</p>
+                </details>
+                <details>
+                    <summary>What can I buy?</summary>
+                    <p>Nothing you need. A VIP pass doubles every payout for good, without videos, and there are packs of money and parts. What is inside is shown before you buy. Everything in the game can also be earned by playing.</p>
+                </details>
+                <details>
+                    <summary>Do I need an account?</summary>
+                    <p>No. There is no sign-in, and your progress stays on your device.</p>
+                </details>
+                <details>
+                    <summary>What does the game send?</summary>
+                    <p>A few usage counts and crash reports go to Google Firebase, and the videos come from Google AdMob. The <a href="/apps/wash_bay/privacy-policy/">privacy policy</a> has the details.</p>
+                </details>
+                <details>
+                    <summary>When and where can I get it?</summary>
+                    <p>There is no release date yet. It is coming to Google Play and the App Store in English and Korean, and this page will link to both.</p>
+                </details>
+                <details>
+                    <summary>Who do I write to?</summary>
+                    <p>Write to <a href="mailto:rexyrex.dev@gmail.com?subject=Foam%20Bay">rexyrex.dev@gmail.com</a>, or see the <a href="/support/">support page</a>.</p>
+                </details>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-foot">
+        <nav aria-label="About this app">
+            <a href="/apps/wash_bay/privacy-policy/">Privacy policy</a>
+            <a href="/support/">Support</a>
+            <a href="/#apps">More apps by Rexyrex</a>
+        </nav>
+        <p>Made by <a href="/">Rexyrex</a> · <code>/apps/wash_bay/</code></p>
+    </footer>
+
+    <script src="/js/common.js"></script>
+    <script src="/apps/wash_bay/page.js" defer></script>
+</body>
+</html>
