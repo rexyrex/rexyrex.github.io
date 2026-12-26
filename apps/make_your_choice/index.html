@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Make Your Choice: Funny Story — Rexyrex</title>
+    <meta name="description" content="Pick your move, watch it go wrong, rewind and try again. A comedy in short animated scenes, with 11 chapters and 290 endings. Free on Android, iPhone and iPad.">
+    <meta name="color-scheme" content="dark light">
+    <link rel="icon" type="image/png" sizes="64x64" href="/apps/make_your_choice/img/icon-64.png">
+    <link rel="canonical" href="https://rexyrex.github.io/apps/make_your_choice/">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="apple-touch-icon" href="/apps/make_your_choice/img/icon-180.png">
+    <meta name="theme-color" content="#4a1bb4" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#5b23d6" media="(prefers-color-scheme: light)">
+    <meta name="apple-itunes-app" content="app-id=6835825146">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="rexyrex.github.io">
+    <meta property="og:url" content="https://rexyrex.github.io/apps/make_your_choice/">
+    <meta property="og:title" content="Make Your Choice: Funny Story">
+    <meta property="og:description" content="An exam. A company dinner. Meeting the parents. Pick your move and see how badly it goes.">
+    <meta property="og:image" content="https://rexyrex.github.io/assets/og/apps/make_your_choice.jpg">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="500">
+    <meta property="og:image:alt" content="Make Your Choice. Pick your move, rewind disasters and collect hilarious endings.">
+    <meta property="og:locale" content="en_US">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Make Your Choice: Funny Story">
+    <meta name="twitter:description" content="An exam. A company dinner. Meeting the parents. Pick your move and see how badly it goes.">
+    <meta name="twitter:image" content="https://rexyrex.github.io/assets/og/apps/make_your_choice.jpg">
+    <script>(function(){try{var t=localStorage.getItem('rex-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- IBM Plex stays: the site chrome (top bar, status bar) is set in it. M PLUS Rounded 1c stands in for the game's Arial Rounded. -->
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/index.css">
+    <link rel="stylesheet" href="/css/navbar.css">
+    <link rel="stylesheet" href="/css/app-page.css">
+    <link rel="stylesheet" href="/apps/make_your_choice/page.css">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": ["VideoGame", "SoftwareApplication"],
+        "name": "Make Your Choice: Funny Story",
+        "operatingSystem": "Android, iOS",
+        "applicationCategory": "GameApplication",
+        "genre": "Comedy",
+        "playMode": "SinglePlayer",
+        "inLanguage": ["en", "ko"],
+        "description": "An exam. A company dinner. Meeting the parents. Pick your move and see how badly it goes.",
+        "url": "https://rexyrex.github.io/apps/make_your_choice/",
+        "image": "https://rexyrex.github.io/apps/make_your_choice/img/icon.webp",
+        "author": { "@type": "Person", "name": "Rexyrex", "url": "https://rexyrex.github.io/" },
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "sameAs": ["https://play.google.com/store/apps/details?id=com.rexyrex.make_your_choice_game", "https://apps.apple.com/app/id6835825146"]
+    }
+    </script>
+</head>
+
+<body class="app-page app-make_your_choice">
+    <div id="nav-placeholder"></div>
+
+    <main id="main">
+
+        <!-- ============ Hero: the first scene of the game, playable. Clips are the game's own stage, rendered from its source. ============ -->
+        <section class="mc-hero" aria-labelledby="mc-title">
+            <div class="mc-wrap mc-hero-grid">
+                <header class="mc-id">
+                    <nav class="mc-crumb" aria-label="Breadcrumb"><a href="/apps/">/apps/</a><span aria-current="page">make_your_choice/</span></nav>
+                    <h1 id="mc-title"><img src="/apps/make_your_choice/img/icon.webp" width="256" height="256" alt=""><span class="mc-chunk">Make Your Choice</span></h1>
+                    <p>A comedy about ordinary days. You pick what happens next, and it usually goes wrong. Try the first scene here.</p>
+                </header>
+
+                <div class="mc-game" data-game role="group" aria-label="Exam Day, the first scene">
+                    <div class="mc-bar">
+                        <span class="mc-chunk mc-bar-name">Exam Day</span>
+                        <ol class="mc-track" data-track aria-hidden="true"><li class="is-now"></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li></ol>
+                        <span class="mc-fails" data-fails>0 fails</span>
+                    </div>
+                    <div class="mc-stage" data-stage>
+                        <div class="mc-screen">
+                            <img data-still src="/apps/make_your_choice/img/stage.webp" width="880" height="880" alt="Your bedroom in the morning: you hover over the bed, half awake, next to a ringing alarm clock" fetchpriority="high">
+                            <canvas data-freeze width="880" height="880" hidden></canvas>
+                            <video data-video width="880" height="880" muted playsinline preload="none" aria-hidden="true"></video>
+                            <span class="mc-stamp" data-stamp aria-hidden="true" hidden></span>
+                        </div>
+                        <button type="button" class="mc-round mc-replay" data-replay hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2.2a.6.6 0 0 0-1-.45L6.9 5.5a.7.7 0 0 0 0 1L11 10.3a.6.6 0 0 0 1-.45V7a5.5 5.5 0 1 1-5.4 6.6 1 1 0 1 0-2 .4A7.5 7.5 0 1 0 12 5z"/></svg><span class="app-visually-hidden" data-replay-label>Skip</span></button>
+                        <button type="button" class="mc-round mc-sound" data-sound aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5a1 1 0 0 0 1 1h2.6l4.7 3.8a.7.7 0 0 0 1.2-.55V5.25a.7.7 0 0 0-1.2-.55L7.6 8.5H5a1 1 0 0 0-1 1z"/><path class="mc-on" d="M16 8.6a5 5 0 0 1 0 6.8M18.4 6a8.6 8.6 0 0 1 0 12"/><path class="mc-off" d="M16.2 9.6l4.8 4.8M21 9.6l-4.8 4.8"/></svg><span class="app-visually-hidden">Sound</span></button>
+                    </div>
+                    <div class="mc-panel" data-panel>
+                        <p class="mc-say" data-say>8:40 AM. Exam at 9. You're asleep.</p>
+                        <ul class="mc-choices" data-choices>
+                        <li><button type="button" class="mc-choice" disabled><i aria-hidden="true">🪟</i><span>Shortcut: out the window</span></button></li>
+                        <li><button type="button" class="mc-choice" disabled><i aria-hidden="true">🚿</i><span>Quick shower first</span></button></li>
+                        <li><button type="button" class="mc-choice" disabled><i aria-hidden="true">🏃</i><span>Run now. Pants later.</span></button></li>
+                        <li><button type="button" class="mc-choice" disabled><i aria-hidden="true">📱</i><span>Text: &#x27;Running late!&#x27;</span></button></li>
+                        </ul>
+                        <div class="mc-report" data-report hidden></div>
+                    </div>
+                    <p class="app-visually-hidden" data-live aria-live="polite"></p>
+                </div>
+
+                <div class="store-badges mc-get">
+                    <a class="store-badge" href="https://play.google.com/store/apps/details?id=com.rexyrex.make_your_choice_game" target="_blank" rel="noopener noreferrer">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></svg>
+                        <span><small>GET IT ON</small><b>Google Play</b></span>
+                    </a>
+                    <a class="store-badge" href="https://apps.apple.com/app/id6835825146" target="_blank" rel="noopener noreferrer">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
+                        <span><small>Download on the</small><b>App Store</b></span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Chapters: a real ending from each ============ -->
+        <section class="mc-sec" aria-labelledby="mc-ch-title">
+            <div class="mc-wrap">
+                <div class="mc-grid mc-open">
+                    <div class="mc-intro">
+                        <h2 id="mc-ch-title">Eleven chapters, and one way each of them goes wrong</h2>
+                        <p>School, work, then love. Every chapter is one story with eight or nine decisions. These five are open from the start.</p>
+                    </div>
+                    <ul class="mc-row">
+                <li class="mc-card" style="--tone: #f2b233; --stamp: #9b5cff">
+                    <figure class="mc-pic" data-clip="/apps/make_your_choice/clips/exam-fail.mp4">
+                        <img src="/apps/make_your_choice/img/exam.webp" width="640" height="640" loading="lazy" decoding="async" alt="You alone at your desk in the exam room, two empty chairs beside you">
+                        <button type="button" class="mc-play" aria-label="Play the clip: Exam Day, evacuated"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg></button>
+                        <span class="mc-stamp" aria-hidden="true">Evacuated</span>
+                        <figcaption>You held it so hard the room shook. The whole school evacuated. Except you.</figcaption>
+                    </figure>
+                    <div class="mc-card-text">
+                        <h3><b>1</b>Exam Day</h3>
+                        <p>Final exam at 9 AM. You did not study.</p>
+                    </div>
+                </li>
+                <li class="mc-card" style="--tone: #48c4e8; --stamp: #9b5cff">
+                    <figure class="mc-pic" data-clip="/apps/make_your_choice/clips/group-fail.mp4">
+                        <img src="/apps/make_your_choice/img/group.webp" width="640" height="640" loading="lazy" decoding="async" alt="Four teammates in a cafe, each holding a quarter of your laptop">
+                        <button type="button" class="mc-play" aria-label="Play the clip: Group Project, quartered"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg></button>
+                        <span class="mc-stamp" aria-hidden="true">Quartered</span>
+                        <figcaption>They split it evenly. The laptop. Into four.</figcaption>
+                    </figure>
+                    <div class="mc-card-text">
+                        <h3><b>2</b>Group Project</h3>
+                        <p>Presentation at 9 AM. Three teammates. Zero help.</p>
+                    </div>
+                </li>
+                <li class="mc-card" style="--tone: #5aa9ff; --stamp: #9b5cff">
+                    <figure class="mc-pic" data-clip="/apps/make_your_choice/clips/interview-fail.mp4">
+                        <img src="/apps/make_your_choice/img/interview.webp" width="640" height="640" loading="lazy" decoding="async" alt="You and the three interviewers in sunglasses under a disco ball">
+                        <button type="button" class="mc-play" aria-label="Play the clip: Job Interview, crew formed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg></button>
+                        <span class="mc-stamp" aria-hidden="true">Crew formed</span>
+                        <figcaption>You moonwalked in. The panel moonwalked out. You are a dance crew now.</figcaption>
+                    </figure>
+                    <div class="mc-card-text">
+                        <h3><b>3</b>Job Interview</h3>
+                        <p>Three interviewers. One chair. Zero chill.</p>
+                    </div>
+                </li>
+                <li class="mc-card" style="--tone: #34b8a8; --stamp: #ff5fc8">
+                    <figure class="mc-pic" data-clip="/apps/make_your_choice/clips/office-fail.mp4">
+                        <img src="/apps/make_your_choice/img/office.webp" width="640" height="640" loading="lazy" decoding="async" alt="You at the office microwave in a cloud of green steam while two coworkers recoil">
+                        <button type="button" class="mc-play" aria-label="Play the clip: First Day, humiliated"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg></button>
+                        <span class="mc-stamp" aria-hidden="true">Humiliated</span>
+                        <figcaption>The whole floor evacuated. Your name is Fish Guy now.</figcaption>
+                    </figure>
+                    <div class="mc-card-text">
+                        <h3><b>4</b>First Day</h3>
+                        <p>Your first day at a real job. Make it to 5 PM.</p>
+                    </div>
+                </li>
+                <li class="mc-card" style="--tone: #ec7aa6; --stamp: #ff8a3c">
+                    <figure class="mc-pic" data-clip="/apps/make_your_choice/clips/date-fail.mp4">
+                        <img src="/apps/make_your_choice/img/date.webp" width="640" height="640" loading="lazy" decoding="async" alt="A lobster hanging from your nose at a candlelit dinner">
+                        <button type="button" class="mc-play" aria-label="Play the clip: First Date, pinched"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg></button>
+                        <span class="mc-stamp" aria-hidden="true">Pinched</span>
+                        <figcaption>It was very much alive. And it chose your nose.</figcaption>
+                    </figure>
+                    <div class="mc-card-text">
+                        <h3><b>8</b>First Date</h3>
+                        <p>Dinner somewhere fancy. Be normal. Be NORMAL.</p>
+                    </div>
+                </li>
+                    </ul>
+                </div>
+                <h3 class="mc-more">Six more, each opened for good by one video ad</h3>
+                <ul class="mc-grid mc-row">
+                <li class="mc-card" style="--tone: #f27d3d; --stamp: #9b5cff">
+                    <figure class="mc-pic" data-clip="/apps/make_your_choice/clips/dinner-fail.mp4">
+                        <img src="/apps/make_your_choice/img/dinner.webp" width="640" height="640" loading="lazy" decoding="async" alt="You asleep on your feet, your boss asleep on your shoulder, a week later">
+                        <button type="button" class="mc-play" aria-label="Play the clip: Company Dinner, moved in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg></button>
+                        <span class="mc-stamp" aria-hidden="true">Moved in</span>
+                        <figcaption>&#x27;Last train? I&#x27;ll come too!&#x27; He&#x27;s been on your sofa a week.</figcaption>
+                    </figure>
+                    <div class="mc-card-text">
+                        <h3><b>5</b>Company Dinner</h3>
+                        <p>&#x27;Just one drink,&#x27; says the boss. Survive the night.</p>
+                    </div>
+                </li>
+                <li class="mc-card" style="--tone: #8e9bd6; --stamp: #3d7bff">
+                    <figure class="mc-pic" data-clip="/apps/make_your_choice/clips/ex-fail.mp4">
+                        <img src="/apps/make_your_choice/img/ex.webp" width="640" height="640" loading="lazy" decoding="async" alt="A police officer shouts Freeze as your newspaper disguise falls">
+                        <button type="button" class="mc-play" aria-label="Play the clip: The Ex, unmasked"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg></button>
+                        <span class="mc-stamp" aria-hidden="true">Unmasked</span>
+                        <figcaption>Shades. Fake mustache. Newspaper with eye holes. Police came. So did your ex.</figcaption>
+                    </figure>
+                    <div class="mc-card-text">
+                        <h3><b>6</b>The Ex</h3>
+                        <p>You ran into your ex. Leave with your dignity.</p>
+                    </div>
+                </li>
+                <li class="mc-card" style="--tone: #ff8f7a; --stamp: #7d8cc4">
+                    <figure class="mc-pic" data-clip="/apps/make_your_choice/clips/blind-fail.mp4">
+                        <img src="/apps/make_your_choice/img/blind.webp" width="640" height="640" loading="lazy" decoding="async" alt="You alone in a dark cafe with hearts in your eyes, still showing cat photos">
+                        <button type="button" class="mc-play" aria-label="Play the clip: Blind Date, still swiping"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg></button>
+                        <span class="mc-stamp" aria-hidden="true">Still swiping</span>
+                        <figcaption>One cat photo became 3,000. They left at photo 40. You are still swiping.</figcaption>
+                    </figure>
+                    <div class="mc-card-text">
+                        <h3><b>7</b>Blind Date</h3>
+                        <p>Your friend set you up. Don&#x27;t make them regret it.</p>
+                    </div>
+                </li>
+                <li class="mc-card" style="--tone: #a98bff; --stamp: #9b5cff">
+                    <figure class="mc-pic" data-clip="/apps/make_your_choice/clips/confess-fail.mp4">
+                        <img src="/apps/make_your_choice/img/confess.webp" width="640" height="640" loading="lazy" decoding="async" alt="Pigeons grab you under the cherry blossoms while your crush watches">
+                        <button type="button" class="mc-play" aria-label="Play the clip: The Confession, airlifted"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg></button>
+                        <span class="mc-stamp" aria-hidden="true">Airlifted</span>
+                        <figcaption>You fed one pigeon. Fifty came. They took you home.</figcaption>
+                    </figure>
+                    <div class="mc-card-text">
+                        <h3><b>9</b>The Confession</h3>
+                        <p>Cherry blossoms. Moonlight. One love letter. Gulp.</p>
+                    </div>
+                </li>
+                <li class="mc-card" style="--tone: #7cc85a; --stamp: #9b5cff">
+                    <figure class="mc-pic" data-clip="/apps/make_your_choice/clips/parents-fail.mp4">
+                        <img src="/apps/make_your_choice/img/parents.webp" width="640" height="640" loading="lazy" decoding="async" alt="Dad hugs the fried chicken on the porch while you look on">
+                        <button type="button" class="mc-play" aria-label="Play the clip: Meet the Parents, chicken won"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg></button>
+                        <span class="mc-stamp" aria-hidden="true">Chicken won</span>
+                        <figcaption>Dad loved the chicken. It got invited in. You didn&#x27;t.</figcaption>
+                    </figure>
+                    <div class="mc-card-text">
+                        <h3><b>10</b>Meet the Parents</h3>
+                        <p>Dinner at their parents&#x27;. Dad is watching.</p>
+                    </div>
+                </li>
+                <li class="mc-card" style="--tone: #e84f7a; --stamp: #9b5cff">
+                    <figure class="mc-pic" data-clip="/apps/make_your_choice/clips/propose-fail.mp4">
+                        <img src="/apps/make_your_choice/img/propose.webp" width="640" height="640" loading="lazy" decoding="async" alt="You and your partner in tears as a squirrel takes the ring">
+                        <button type="button" class="mc-play" aria-label="Play the clip: The Proposal, squirreled"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg></button>
+                        <span class="mc-stamp" aria-hidden="true">Squirreled</span>
+                        <figcaption>The ring flew out of your shoe. A squirrel caught it. It said yes.</figcaption>
+                    </figure>
+                    <div class="mc-card-text">
+                        <h3><b>11</b>The Proposal</h3>
+                        <p>Tonight you pop the question. Don&#x27;t drop it.</p>
+                    </div>
+                </li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- ============ Around the scenes ============ -->
+        <section class="mc-sec mc-sec-phones" aria-labelledby="mc-ph-title">
+            <div class="mc-wrap">
+                <h2 id="mc-ph-title">Getting it wrong is most of the game</h2>
+                <ul class="mc-phones">
+                <li>
+                    <figure class="app-device mc-phone"><span class="app-device-screen"><img src="/apps/make_your_choice/img/report.webp" width="660" height="1434" loading="lazy" decoding="async" alt="The report after a wrong choice in Exam Day: stamped Accomplice, titled Getaway Car, with a pro tip that real taxis say taxi on top"></span></figure>
+                    <h3>Rewind the disaster</h3>
+                    <p>Every wrong turn gets a report and a tip. Then you go back to the same choice, with the bad ones marked.</p>
+                </li>
+                <li>
+                    <figure class="app-device mc-phone"><span class="app-device-screen"><img src="/apps/make_your_choice/img/album.webp" width="660" height="1434" loading="lazy" decoding="async" alt="The Fail Album with 56 of 290 endings found: cards for Running Late, Shortcut, Soap Opera, Kickflip, Getaway Car and Mom Mode"></span></figure>
+                    <h3>Fill the Fail Album</h3>
+                    <p>There are 290 endings to find. The album keeps the ones you have and gives a hint for the ones you are missing.</p>
+                </li>
+                <li>
+                    <figure class="app-device mc-phone"><span class="app-device-screen"><img src="/apps/make_your_choice/img/pick.webp" width="660" height="1434" loading="lazy" decoding="async" alt="Who are you? The choice between playing as a boy or a girl, each in a small spotlight"></span></figure>
+                    <h3>Be the star</h3>
+                    <p>Play as a boy or a girl. You can switch in Settings whenever you like.</p>
+                </li>
+                </ul>
+                <p class="mc-secret"><b>One more thing.</b> Every chapter hides a secret choice. It stays locked until you find the right ending in a different chapter.</p>
+            </div>
+        </section>
+
+        <section class="mc-sec" aria-labelledby="mc-faq-title">
+            <div class="mc-wrap mc-faq">
+                <div>
+                    <h2 id="mc-faq-title">Good to know</h2>
+                    <div class="store-badges">
+                        <a class="store-badge" href="https://play.google.com/store/apps/details?id=com.rexyrex.make_your_choice_game" target="_blank" rel="noopener noreferrer">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></svg>
+                            <span><small>GET IT ON</small><b>Google Play</b></span>
+                        </a>
+                        <a class="store-badge" href="https://apps.apple.com/app/id6835825146" target="_blank" rel="noopener noreferrer">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
+                            <span><small>Download on the</small><b>App Store</b></span>
+                        </a>
+                    </div>
+                </div>
+                <div class="mc-qa">
+                    <details><summary>Is it free?</summary><p>Yes, and there is nothing to buy. Five chapters are open from the start. The other six each open for good after one video ad, and those are the only ads in the game.</p></details>
+                    <details><summary>Is there a lot to read?</summary><p>No. The scenes play out in pictures, with one line under each. The game is in English and Korean.</p></details>
+                    <details><summary>Can I play offline?</summary><p>Yes. You only need a connection to watch the ad that opens a chapter.</p></details>
+                    <details><summary>Is it for kids?</summary><p>It is not made for children under 13. Expect cartoon slapstick, a lot of dating, and a company dinner where people drink. Each store shows the age rating for your country.</p></details>
+                    <details><summary>What happens to my data?</summary><p>There is no account, and your progress stays on your phone. The app uses Google services for ads, usage statistics and crash reports. The <a href="/apps/make_your_choice/privacy-policy/">privacy policy</a> has the details.</p></details>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-foot">
+        <nav aria-label="About this app">
+            <a href="/apps/make_your_choice/privacy-policy/">Privacy policy</a>
+            <a href="/support/">Support</a>
+            <a href="/#apps">More apps by Rexyrex</a>
+        </nav>
+        <p>Made by <a href="/">Rexyrex</a> · <code>/apps/make_your_choice/</code></p>
+    </footer>
+
+    <script src="/js/common.js"></script>
+    <script src="/apps/make_your_choice/page.js" defer></script>
+</body>
+</html>

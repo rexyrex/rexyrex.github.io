@@ -112,13 +112,17 @@ APPS = [
          keys='redline garage engine sounds simulator rev revving car motorcycle v8 v10 v12 rotary turbo exhaust tuning drag strip racing tachometer',
          tint=('#ff7a2e', '#b23f00'),
          shots=[('rev.webp', 660, 1431)], policy='/apps/redline_garage/privacy-policy/'),
+    dict(id='make_your_choice', name='Make Your Choice: Funny Story', lang='en', stores=[P, A], game=True,
+         line='A comedy about ordinary days: pick your move, watch it go wrong, rewind and try again.',
+         keys='make your choice funny story comedy decisions choices endings interactive animated exam group project interview office dinner ex blind date confession parents proposal fail album 선택 게임 엔딩',
+         tint=('#ff7dbb', '#c2186b'),
+         shots=[('report.webp', 660, 1434)], policy='/apps/make_your_choice/privacy-policy/'),
 ]
 
 # Policies on this site for apps that aren't on the stores yet.
 TESTING = [
     ('dm_analyzer', 'DMA - DM Analyzer'),
     ('get_out_alive', 'Get Out Alive'),
-    ('make_your_choice', 'Make Your Choice'),
     ('rex_remote', 'Rex Remote: Server Monitor'),
     ('talk_the_talk', 'Talk the Talk'),
     ('voice_warp', 'Voice Warp: Voice Changer'),
