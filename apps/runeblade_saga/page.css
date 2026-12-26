@@ -1,0 +1,434 @@
+/* ============================================================
+   Runeblade: Offline Pixel RPG, /apps/runeblade_saga/
+   The page opens on the painting behind the game's title screen;
+   every colour comes from it: sunset, dusk violet, pine and ink.
+   Light theme: the paper the sky would leave, same accents.
+   Type: Pixelify Sans for headings, Alegreya Sans for reading.
+   The fight on the page is page.js, with sprites from the game.
+   ============================================================ */
+
+:root {
+  color-scheme: dark;
+
+  --rb-page: #17182c;
+  --rb-panel: #21223d;
+  --rb-ink: #fbeed8;
+  --rb-muted: #b9b2c9;
+  --rb-rule: #3b3a5e;
+  --rb-gold: #f5b45e;
+  --rb-gold-ink: #17182c;
+  --rb-rune: #8fe0ea;
+
+  /* the sky stays the same in both themes */
+  --rb-night: #17182c;
+
+  /* site chrome (top bar + status bar) */
+  --bg: #17182c;
+  --bg-raised: #21223d;
+  --bg-inset: #101122;
+  --bg-hover: #2b2c4c;
+  --line: #2e2e4e;
+  --line-strong: #4a4972;
+  --fg: #fbeed8;
+  --fg-muted: #b9b2c9;
+  --fg-faint: #928ba8;
+  --accent: #f5b45e;
+  --accent-strong: #ffca80;
+  --accent-ink: #17182c;
+  --accent-soft: rgba(245, 180, 94, 0.16);
+
+  --rb-display: "Pixelify Sans", "Alegreya Sans", system-ui, sans-serif;
+  --rb-body: "Alegreya Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --gutter: clamp(20px, 4.5vw, 56px);
+  --app-measure: 1200px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --rb-page: #f6e7cf;
+    --rb-panel: #fff6e6;
+    --rb-ink: #241f3a;
+    --rb-muted: #5d5372;
+    --rb-rule: #d9c1a3;
+    --rb-gold: #a8480f;
+    --rb-gold-ink: #fff6e6;
+    --rb-rune: #1d6f83;
+    --bg: #f6e7cf;
+    --bg-raised: #fff6e6;
+    --bg-inset: #ecd9bb;
+    --bg-hover: #efdcbf;
+    --line: #dfc9aa;
+    --line-strong: #c3a680;
+    --fg: #241f3a;
+    --fg-muted: #5d5372;
+    --fg-faint: #756a86;
+    --accent: #a8480f;
+    --accent-strong: #863708;
+    --accent-ink: #fff6e6;
+    --accent-soft: rgba(168, 72, 15, 0.12);
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --rb-page: #f6e7cf;
+  --rb-panel: #fff6e6;
+  --rb-ink: #241f3a;
+  --rb-muted: #5d5372;
+  --rb-rule: #d9c1a3;
+  --rb-gold: #a8480f;
+  --rb-gold-ink: #fff6e6;
+  --rb-rune: #1d6f83;
+  --bg: #f6e7cf;
+  --bg-raised: #fff6e6;
+  --bg-inset: #ecd9bb;
+  --bg-hover: #efdcbf;
+  --line: #dfc9aa;
+  --line-strong: #c3a680;
+  --fg: #241f3a;
+  --fg-muted: #5d5372;
+  --fg-faint: #756a86;
+  --accent: #a8480f;
+  --accent-strong: #863708;
+  --accent-ink: #fff6e6;
+  --accent-soft: rgba(168, 72, 15, 0.12);
+}
+
+.app-runeblade {
+  background: var(--rb-page);
+  color: var(--rb-ink);
+  font-family: var(--rb-body);
+  font-size: 1.1875rem;
+  line-height: 1.55;
+}
+
+.app-runeblade main { display: block; overflow-x: clip; }
+.app-runeblade h1,
+.app-runeblade h2,
+.app-runeblade h3 {
+  color: inherit;
+  font-family: var(--rb-display);
+  font-weight: 600;
+  letter-spacing: 0;
+  margin: 0;
+  text-wrap: balance;
+}
+/* This face draws its "fi" ligature like an A. */
+.app-runeblade { font-variant-ligatures: no-common-ligatures; }
+.app-runeblade h2 { font-size: clamp(1.9rem, 1.3rem + 2.2vw, 3rem); line-height: 1.08; }
+.app-runeblade h3 { font-size: 1.65rem; line-height: 1.1; }
+.app-runeblade main p { margin: 0; }
+.app-runeblade a { color: var(--rb-gold); }
+.app-runeblade :focus-visible { outline: 3px solid var(--rb-rune); outline-offset: 3px; }
+
+.rb-wrap {
+  max-width: var(--app-measure);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.rb-copy { max-width: 38rem; }
+.rb-copy > * + * { margin-top: 1rem !important; }
+
+/* ---------- Opening ------------------------------------------- */
+
+.rb-open {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-top: var(--nav-h);
+  color: var(--rb-night);
+  background: linear-gradient(90deg, #e08268 0%, #cf7a72 28%, #b57480 52%, #8d6a92 78%, #75608f 100%);
+}
+
+.rb-vista {
+  display: block;
+  position: relative;
+  z-index: -1;
+  width: 100%;
+  min-width: 760px;
+  height: auto;
+  margin-top: clamp(-9rem, -8vw, -4rem);
+  image-rendering: pixelated;
+  -webkit-mask-image: linear-gradient(transparent, #000 16%);
+  mask-image: linear-gradient(transparent, #000 16%);
+}
+
+.rb-open { display: flex; flex-direction: column; }
+.rb-open-copy {
+  order: -1;
+  width: 100%;
+  max-width: var(--app-measure);
+  margin-inline: auto;
+  padding: clamp(1.5rem, 4vw, 3rem) var(--gutter) 0;
+}
+
+.rb-crumb { font-family: var(--font-mono); font-size: 0.85rem; }
+.rb-crumb a { color: inherit; }
+.rb-crumb span { opacity: 0.8; }
+
+.rb-name {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.5rem !important;
+  font-family: var(--rb-display);
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+.rb-name img { width: 52px; height: 52px; border-radius: 12px; }
+
+.rb-open h1 {
+  max-width: 14ch;
+  margin-top: 1rem;
+  font-size: clamp(2.7rem, 1.4rem + 5.4vw, 5.4rem);
+  line-height: 0.98;
+}
+
+.rb-lede { max-width: 34rem; margin-top: 1.1rem !important; font-size: 1.3125rem; font-weight: 500; line-height: 1.42; }
+.rb-soon {
+  display: inline-block;
+  margin-top: 1.4rem !important;
+  padding: 0.6rem 1.1rem;
+  background: var(--rb-night);
+  color: #fbeed8;
+  font-weight: 700;
+  box-shadow: 0 4px 0 #0a0a18;
+}
+
+/* ---------- The fight ------------------------------------------ */
+
+.rb-fight {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: 1.5rem clamp(1.5rem, 4vw, 3.5rem);
+  align-items: center;
+  padding-block: clamp(4rem, 9vw, 7rem);
+}
+
+.rb-arena {
+  border: 4px solid var(--rb-gold);
+  background: #0e0f20;
+  box-shadow: 0 0 0 4px #0e0f20, 0 22px 50px -24px rgba(0, 0, 0, 0.7);
+}
+.rb-arena-still,
+.rb-arena canvas { display: block; width: 100%; height: auto; }
+.rb-arena canvas { image-rendering: pixelated; touch-action: none; cursor: crosshair; }
+.rb-arena [hidden] { display: none; }
+
+.rb-arena-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 76px;
+  padding: 0.75rem 0.9rem;
+  background: #17182c;
+  color: #fbeed8;
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+.rb-arena-bar[hidden] { display: none; }
+
+.rb-btn {
+  flex: none;
+  min-height: 48px;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 0;
+  background: #f5b45e;
+  color: #17182c;
+  font: 600 1.2rem/1 var(--rb-display);
+  font-variant-ligatures: no-common-ligatures;
+  box-shadow: 0 4px 0 #9c5a1c;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.rb-btn:hover { background: #ffca80; }
+.rb-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #9c5a1c; }
+.rb-btn-dash { background: #8fe0ea; box-shadow: 0 4px 0 #2f7f92; user-select: none; -webkit-user-select: none; }
+.rb-btn-dash:hover { background: #b6f0f6; }
+.rb-btn-dash:active { box-shadow: 0 1px 0 #2f7f92; }
+
+.rb-pick { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.4rem 0 0; padding: 0; border: 0; }
+.rb-pick[hidden] { display: none; }
+.rb-pick legend { padding: 0 0 0.5rem; color: var(--rb-muted); font-weight: 500; }
+.rb-pick label { position: relative; cursor: pointer; }
+.rb-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.rb-pick span {
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  padding: 0 1rem;
+  border: 2px solid var(--rb-rule);
+  background: var(--rb-panel);
+  font-weight: 700;
+}
+.rb-pick input:checked + span { border-color: var(--rb-gold); background: var(--rb-gold); color: var(--rb-gold-ink); }
+.rb-pick input:focus-visible + span { outline: 3px solid var(--rb-rune); outline-offset: 3px; }
+
+.rb-fine { grid-column: 1 / -1; color: var(--rb-muted); font-size: 1rem; max-width: 46rem; }
+
+/* ---------- Classes -------------------------------------------- */
+
+.rb-classes { padding-block: clamp(2rem, 5vw, 4rem) clamp(4rem, 9vw, 7rem); }
+.rb-sub { max-width: 42rem; margin-top: 1rem !important; color: var(--rb-muted); }
+
+.rb-class-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1.25rem, 3vw, 2.25rem);
+  margin-top: 2.5rem;
+}
+.rb-class { background: var(--rb-panel); }
+.rb-class > img { display: block; width: 100%; height: auto; }
+.rb-class > div { position: relative; padding: 1.4rem 1.5rem 1.6rem; }
+.rb-class p { margin-top: 0.5rem !important; }
+.rb-class dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.2rem 1rem;
+  margin: 1rem 0 0;
+}
+.rb-class dt { color: var(--rb-muted); }
+.rb-class dd { margin: 0; font-weight: 700; color: var(--rb-gold); }
+
+.rb-hero {
+  --s: 2;
+  position: absolute;
+  right: 1rem;
+  top: calc(-31px * var(--s));
+  width: calc(64px * var(--s));
+  height: calc(64px * var(--s));
+  background-size: calc(1920px * var(--s)) calc(256px * var(--s));
+  background-position: calc(-64px * var(--s)) 0;
+  image-rendering: pixelated;
+  animation: rb-walk 0.62s steps(8) infinite;
+}
+.rb-hero[data-hero="soldier"] { background-image: url("/apps/runeblade_saga/img/sprites/soldier.webp"); }
+.rb-hero[data-hero="archer"] { background-image: url("/apps/runeblade_saga/img/sprites/archer.webp"); }
+.rb-hero[data-hero="mage"] { background-image: url("/apps/runeblade_saga/img/sprites/mage.webp"); }
+.rb-hero[data-hero="rogue"] { background-image: url("/apps/runeblade_saga/img/sprites/rogue.webp"); }
+@keyframes rb-walk { to { background-position-x: calc(-576px * var(--s)); } }
+
+/* ---------- The road ------------------------------------------- */
+
+.rb-road { padding-block: clamp(3.5rem, 7vw, 5.5rem); background: #1d3029; color: #f3ecd6; }
+.rb-road-copy h2 { max-width: 20ch; }
+.rb-road-copy p { max-width: 42rem; margin-top: 1rem !important; color: #c9d3c0; }
+.rb-lands {
+  display: flex;
+  margin: 2.5rem 0 0;
+  padding: 0 0 0.75rem;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-color: #6f8a72 transparent;
+  scrollbar-width: thin;
+}
+.rb-lands li { position: relative; flex: none; width: clamp(210px, 22vw, 300px); }
+.rb-lands img { display: block; width: 100%; height: auto; }
+.rb-lands span {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  padding: 0.2rem 0.6rem;
+  background: rgba(16, 17, 34, 0.88);
+  color: #fbeed8;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+/* ---------- Companions, camp ----------------------------------- */
+
+.rb-shot { margin: 0; }
+.rb-shot img { display: block; width: 100%; height: auto; border: 4px solid var(--rb-rule); }
+
+.rb-pets {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 2rem clamp(1.5rem, 4vw, 3.5rem);
+  align-items: center;
+  padding-block: clamp(4rem, 9vw, 7rem);
+}
+.rb-pets h2 + p { margin-top: 1rem; }
+.rb-pet-list { margin: 1.5rem 0 0; padding: 0; list-style: none; }
+.rb-pet-list li {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  column-gap: 0.9rem;
+  align-items: center;
+  min-height: 78px;
+}
+.rb-pet-list b { font-family: var(--rb-display); font-size: 1.35rem; font-weight: 600; align-self: end; line-height: 1.1; }
+.rb-pet-list span { grid-column: 2; align-self: start; color: var(--rb-muted); }
+.rb-pet {
+  --w: 40px;
+  --f: 0.95s;
+  grid-row: 1 / 3;
+  justify-self: center;
+  width: calc(var(--w) * 1.9);
+  height: calc(var(--w) * 1.9);
+  background-size: calc(var(--w) * 1.9 * 6) 100%;
+  image-rendering: pixelated;
+  animation: rb-pet var(--f) steps(6) infinite;
+}
+.rb-pet.is-fox { --w: 44px; --f: 1.2s; background-image: url("/apps/runeblade_saga/img/sprites/pet_fox.webp"); }
+.rb-pet.is-rock { background-image: url("/apps/runeblade_saga/img/sprites/pet_rock.webp"); }
+.rb-pet.is-wisp { background-image: url("/apps/runeblade_saga/img/sprites/pet_wisp.webp"); }
+.rb-pet.is-owl { --f: 0.5s; background-image: url("/apps/runeblade_saga/img/sprites/pet_owl.webp"); }
+@keyframes rb-pet { to { background-position-x: calc(var(--w) * 1.9 * -6); } }
+
+.rb-camp {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1.25rem, 3vw, 2.25rem);
+  padding-block: 0 clamp(4rem, 9vw, 7rem);
+}
+.rb-camp .rb-copy { grid-column: 1 / -1; }
+
+/* ---------- FAQ ------------------------------------------------ */
+
+.rb-faq {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 1.5rem clamp(1.5rem, 4vw, 3.5rem);
+  padding-block: 0 clamp(4rem, 8vw, 6rem);
+}
+.rb-faq details { border-bottom: 2px solid var(--rb-rule); }
+.rb-faq summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 56px;
+  padding: 0.85rem 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+  list-style: none;
+}
+.rb-faq summary::-webkit-details-marker { display: none; }
+.rb-faq summary::after { content: "+"; font-family: var(--rb-display); color: var(--rb-gold); }
+.rb-faq details[open] summary::after { content: "\2212"; }
+.rb-faq details p { max-width: 42rem; padding-bottom: 1.2rem; color: var(--rb-muted); }
+
+/* ---------- Smaller screens ------------------------------------ */
+
+@media (max-width: 860px) {
+  .rb-fight,
+  .rb-pets,
+  .rb-faq { grid-template-columns: minmax(0, 1fr); }
+  .rb-class-grid { grid-template-columns: minmax(0, 1fr); }
+  .rb-camp { grid-template-columns: minmax(0, 1fr); }
+  .rb-vista { margin-top: -2.5rem; margin-left: 0; }
+}
+
+@media (max-width: 480px) {
+  .rb-arena-bar { flex-wrap: wrap; }
+  .rb-arena-bar p { flex: 1 1 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rb-hero,
+  .rb-pet { animation: none; }
+}

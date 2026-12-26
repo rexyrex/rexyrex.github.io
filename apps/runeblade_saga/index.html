@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Runeblade: Offline Pixel RPG — Rexyrex</title>
+    <meta name="description" content="A pixel action RPG with four classes, 12 boss fights and one long story. Plays with no internet and no ads. Coming soon to Google Play and the App Store.">
+    <meta name="color-scheme" content="dark light">
+    <link rel="icon" type="image/png" sizes="64x64" href="/apps/runeblade_saga/img/icon-64.png">
+    <link rel="canonical" href="https://rexyrex.github.io/apps/runeblade_saga/">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="apple-touch-icon" href="/apps/runeblade_saga/img/icon-180.png">
+    <meta name="theme-color" content="#17182c" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f6e7cf" media="(prefers-color-scheme: light)">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="rexyrex.github.io">
+    <meta property="og:url" content="https://rexyrex.github.io/apps/runeblade_saga/">
+    <meta property="og:title" content="Runeblade: Offline Pixel RPG">
+    <meta property="og:description" content="Four classes, 12 boss fights and one long story. No internet needed, no ads. Coming soon.">
+    <meta property="og:image" content="https://rexyrex.github.io/apps/runeblade_saga/img/og.jpg">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="500">
+    <meta property="og:image:alt" content="Runeblade, with its icon: a pale blade over a ring of runes">
+    <meta property="og:locale" content="en_US">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Runeblade: Offline Pixel RPG">
+    <meta name="twitter:description" content="Four classes, 12 boss fights and one long story. No internet needed, no ads. Coming soon.">
+    <meta name="twitter:image" content="https://rexyrex.github.io/apps/runeblade_saga/img/og.jpg">
+    <script>(function(){try{var t=localStorage.getItem('rex-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- IBM Plex stays: the site chrome (top bar, status bar) is set in it. -->
+    <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Pixelify+Sans:wght@500..700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/index.css">
+    <link rel="stylesheet" href="/css/navbar.css">
+    <link rel="stylesheet" href="/css/app-page.css">
+    <link rel="stylesheet" href="/apps/runeblade_saga/page.css">
+    <!-- On release: add "offers" (price 0) and "sameAs" (the two store URLs) here, and <meta name="apple-itunes-app"> above. -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "Runeblade: Offline Pixel RPG",
+        "operatingSystem": "Android, iOS",
+        "applicationCategory": "GameApplication",
+        "genre": ["Action RPG", "Role-playing game"],
+        "playMode": "SinglePlayer",
+        "description": "A pixel action RPG with four classes, 12 boss fights and one long story. Plays with no internet and no ads.",
+        "inLanguage": ["en", "ko"],
+        "url": "https://rexyrex.github.io/apps/runeblade_saga/",
+        "image": "https://rexyrex.github.io/apps/runeblade_saga/img/icon.webp",
+        "author": { "@type": "Person", "name": "Rexyrex", "url": "https://rexyrex.github.io/" }
+    }
+    </script>
+</head>
+
+<body class="app-page app-runeblade">
+    <div id="nav-placeholder"></div>
+
+    <main id="main">
+
+        <!-- ============ Opening: the title screen's own painting ============ -->
+        <section class="rb-open" aria-labelledby="rb-title">
+            <img class="rb-vista" src="/apps/runeblade_saga/img/title.webp" width="1536" height="780" fetchpriority="high" alt="">
+            <div class="rb-open-copy">
+                <nav class="rb-crumb" aria-label="Breadcrumb"><a href="/apps/">/apps/</a><span aria-current="page">runeblade_saga/</span></nav>
+                <p class="rb-name"><img src="/apps/runeblade_saga/img/icon.webp" width="256" height="256" alt=""><span>Runeblade</span></p>
+                <h1 id="rb-title">The road east needs no signal</h1>
+                <p class="rb-lede">An action RPG in pixels. Pick a class, leave the outpost where you grew up, and find out why a kingdom fell on the night you were found.</p>
+                <!-- Store buttons go here on release (copy them from _tools/app-page/skeleton.html). -->
+                <p class="rb-soon">Coming soon to Google Play and the App Store</p>
+            </div>
+        </section>
+
+        <!-- ============ The fight: playable ============ -->
+        <section class="rb-wrap rb-fight" aria-labelledby="fight-title">
+            <div class="rb-copy">
+                <h2 id="fight-title">Fight the Hollow Sentinel</h2>
+                <p>He guards the summit of Frostfang Pass. Watch the ground: a red line means he is about to charge, a red circle means get out. A dash passes through anything.</p>
+                <fieldset class="rb-pick" data-pick hidden>
+                    <legend>Fight as</legend>
+                    <label><input type="radio" name="job" value="soldier" checked><span>Soldier</span></label>
+                    <label><input type="radio" name="job" value="archer"><span>Archer</span></label>
+                    <label><input type="radio" name="job" value="mage"><span>Mage</span></label>
+                    <label><input type="radio" name="job" value="rogue"><span>Rogue</span></label>
+                </fieldset>
+            </div>
+            <div class="rb-arena" data-arena>
+                <img class="rb-arena-still" src="/apps/runeblade_saga/img/soldier.webp" width="1280" height="720" loading="lazy" decoding="async" alt="The game itself: a red-haired soldier and a small rock companion fight the Hollow Sentinel on a snowy summit">
+                <canvas width="400" height="240" tabindex="0" hidden data-stage aria-label="A small playable fight against the Hollow Sentinel. Arrow keys walk, Space dashes, and your hero strikes when close enough."></canvas>
+                <div class="rb-arena-bar" data-bar hidden>
+                    <button type="button" class="rb-btn" data-start>Start the fight</button>
+                    <button type="button" class="rb-btn rb-btn-dash" data-dash hidden>Dash</button>
+                    <p data-say role="status">Hold and drag to walk, or use the arrow keys. Space dashes.</p>
+                </div>
+            </div>
+            <p class="rb-fine" data-note hidden>A small sample with the game’s own art, and its wind-up times for the charge, the ice ring and the blast. In the game you also have skills, potions and a companion at your side.</p>
+        </section>
+
+        <!-- ============ Classes ============ -->
+        <section class="rb-wrap rb-classes" aria-labelledby="classes-title">
+            <h2 id="classes-title">Four ways to hold a rune</h2>
+            <p class="rb-sub">The story is the same for everyone. The fights are not. Each class has three branches of talents, and each branch ends in a skill you can’t get anywhere else.</p>
+            <div class="rb-class-grid">
+                <article class="rb-class">
+                    <img src="/apps/runeblade_saga/img/soldier.webp" width="1280" height="720" loading="lazy" decoding="async" alt="A soldier trades blows with the Hollow Sentinel in the snow">
+                    <div><i class="rb-hero" data-hero="soldier" aria-hidden="true"></i>
+                    <h3>Soldier</h3>
+                    <p>Shrugs off part of every blow, spins through crowds and throws waves of rune-light.</p>
+                    <dl><dt>Bulwark</dt><dd>Titan Slam</dd><dt>Berserker</dt><dd>Rampage</dd><dt>Runeblade</dt><dd>Sigil of Ruin</dd></dl></div>
+                </article>
+                <article class="rb-class">
+                    <img src="/apps/runeblade_saga/img/archer.webp" width="1280" height="720" loading="lazy" decoding="async" alt="An archer’s shot crosses the old highway and hits three foes in a line">
+                    <div><i class="rb-hero" data-hero="archer" aria-hidden="true"></i>
+                    <h3>Archer</h3>
+                    <p>Fights from afar. Every third arrow pierces, and a fan of five clears the road.</p>
+                    <dl><dt>Deadeye</dt><dd>Deadeye Snipe</dd><dt>Trapper</dt><dd>Thornfield</dd><dt>Stormcaller</dt><dd>Arrow Storm</dd></dl></div>
+                </article>
+                <article class="rb-class">
+                    <img src="/apps/runeblade_saga/img/mage.webp" width="1280" height="720" loading="lazy" decoding="async" alt="A mage drops a meteor on a group of hollow knights in the ruins of Aldermere">
+                    <div><i class="rb-hero" data-hero="mage" aria-hidden="true"></i>
+                    <h3>Mage</h3>
+                    <p>Fragile but devastating. Bolts seek their mark, frost holds foes still, fire does the rest.</p>
+                    <dl><dt>Frost</dt><dd>Blizzard</dd><dt>Pyromancer</dt><dd>Meteor</dd><dt>Arcanist</dt><dd>Arcane Torrent</dd></dl></div>
+                </article>
+                <article class="rb-class">
+                    <img src="/apps/runeblade_saga/img/rogue.webp" width="1280" height="720" loading="lazy" decoding="async" alt="A rogue whirls between drowned sailors on the Glass Reef">
+                    <div><i class="rb-hero" data-hero="rogue" aria-hidden="true"></i>
+                    <h3>Rogue</h3>
+                    <p>Quick and slippery. Steps out of the shadows behind a foe, always for a critical hit.</p>
+                    <dl><dt>Assassin</dt><dd>Thousand Cuts</dd><dt>Venomblade</dt><dd>Plaguebloom</dd><dt>Dancer</dt><dd>Tempest Dance</dd></dl></div>
+                </article>
+            </div>
+        </section>
+
+        <!-- ============ The road ============ -->
+        <section class="rb-road" aria-labelledby="road-title">
+            <div class="rb-wrap rb-road-copy">
+                <h2 id="road-title">Four acts, sixteen places, one ending worth reaching</h2>
+                <p>Eighteen main quests carry the story from the Thornwild to the sea floor, and 24 side quests wait along the way. Some choices come back to you later. Eight hidden memories open the true ending.</p>
+            </div>
+            <ol class="rb-lands" tabindex="0" aria-label="Some of the places on the road">
+                <li><img src="/apps/runeblade_saga/img/land-briarwood.webp" width="360" height="360" loading="lazy" decoding="async" alt=""><span>Briarwood Outpost</span></li>
+                <li><img src="/apps/runeblade_saga/img/land-thornwild.webp" width="360" height="360" loading="lazy" decoding="async" alt=""><span>Thornwild Road</span></li>
+                <li><img src="/apps/runeblade_saga/img/land-highway.webp" width="360" height="360" loading="lazy" decoding="async" alt=""><span>The Old Highway</span></li>
+                <li><img src="/apps/runeblade_saga/img/land-emberfall.webp" width="360" height="360" loading="lazy" decoding="async" alt=""><span>Emberfall</span></li>
+                <li><img src="/apps/runeblade_saga/img/land-marsh.webp" width="360" height="360" loading="lazy" decoding="async" alt=""><span>Mirelight Marsh</span></li>
+                <li><img src="/apps/runeblade_saga/img/land-frostpeak.webp" width="360" height="360" loading="lazy" decoding="async" alt=""><span>Frostfang Pass</span></li>
+                <li><img src="/apps/runeblade_saga/img/land-sunspire.webp" width="360" height="360" loading="lazy" decoding="async" alt=""><span>Sunspire Keep</span></li>
+                <li><img src="/apps/runeblade_saga/img/land-aldermere.webp" width="360" height="360" loading="lazy" decoding="async" alt=""><span>Ruins of Aldermere</span></li>
+                <li><img src="/apps/runeblade_saga/img/land-coast.webp" width="360" height="360" loading="lazy" decoding="async" alt=""><span>Saltmere Coast</span></li>
+                <li><img src="/apps/runeblade_saga/img/land-reef.webp" width="360" height="360" loading="lazy" decoding="async" alt=""><span>The Glass Reef</span></li>
+            </ol>
+        </section>
+
+        <!-- ============ Companions ============ -->
+        <section class="rb-wrap rb-pets" aria-labelledby="pets-title">
+            <figure class="rb-shot"><img src="/apps/runeblade_saga/img/companion.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Bramble the fox pounces on a Gloomcap mushroom beside a hooded rogue in the Thornwild"></figure>
+            <div>
+                <h2 id="pets-title">Nobody walks it alone</h2>
+                <p>Four companions are out there to be found. They fight beside you, grow up to level 10 and now and then dig up something useful.</p>
+                <ul class="rb-pet-list">
+                    <li><i class="rb-pet is-fox" aria-hidden="true"></i><b>Bramble</b><span>Fox kit. More gold from every foe.</span></li>
+                    <li><i class="rb-pet is-rock" aria-hidden="true"></i><b>Pebble</b><span>Baby rockling. Hardens your guard.</span></li>
+                    <li><i class="rb-pet is-wisp" aria-hidden="true"></i><b>Lumen</b><span>Lantern wisp. Brings your magic back.</span></li>
+                    <li><i class="rb-pet is-owl" aria-hidden="true"></i><b>Skye</b><span>Snow owlet. Sharpens your eye.</span></li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- ============ Between fights ============ -->
+        <section class="rb-wrap rb-camp" aria-labelledby="camp-title">
+            <div class="rb-copy">
+                <h2 id="camp-title">Eat first, then fight</h2>
+                <p>Pick herbs and berries on the road and cook ten meals over a campfire. Take ore to Hilde’s forge and temper your gear up to +5.</p>
+            </div>
+            <figure class="rb-shot"><img src="/apps/runeblade_saga/img/campfire.webp" width="1280" height="720" loading="lazy" decoding="async" alt="The campfire screen: seven recipes, with Hunter’s Skewer open and its two ingredients"></figure>
+            <figure class="rb-shot"><img src="/apps/runeblade_saga/img/forge.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Hilde’s Forge: a Tidewrought Runeblade about to be tempered from +2 to +3"></figure>
+        </section>
+
+        <!-- ============ Plain facts ============ -->
+        <section class="rb-wrap rb-faq" id="faq" aria-labelledby="faq-title">
+            <h2 id="faq-title">Before you pack</h2>
+            <div>
+                <details open>
+                    <summary>Does it really play offline?</summary>
+                    <p>Yes. The whole game starts, plays and saves with no connection. Only buying something needs one.</p>
+                </details>
+                <details>
+                    <summary>Are there ads?</summary>
+                    <p>No, none at all.</p>
+                </details>
+                <details>
+                    <summary>What can I buy in it?</summary>
+                    <p>Nothing you need. The story can be finished without a purchase. There are hero skins that change looks only, two lasting boosts (more EXP, more gold) and supplies that show exactly what is inside before you buy.</p>
+                </details>
+                <details>
+                    <summary>Do I need an account?</summary>
+                    <p>No. There is no sign-in. Your three save slots live on your device.</p>
+                </details>
+                <details>
+                    <summary>What does the game send?</summary>
+                    <p>When you are online, it sends a few usage counts, such as which boss was beaten, and crash reports to Google Firebase. It does not use your advertising ID. The <a href="/apps/runeblade_saga/privacy-policy/">privacy policy</a> has the details.</p>
+                </details>
+                <details>
+                    <summary>How hard is it?</summary>
+                    <p>You choose. Story is gentle, Normal and Hard ask more, and Nightmare opens once you have finished the game. After the ending, New Game+ sends your hero back out against stronger foes.</p>
+                </details>
+                <details>
+                    <summary>When and where can I get it?</summary>
+                    <p>There is no release date yet. It is coming to Google Play and the App Store, in English and Korean, and this page will link to both.</p>
+                </details>
+                <details>
+                    <summary>Who do I write to?</summary>
+                    <p>Write to <a href="mailto:rexyrex.dev@gmail.com?subject=Runeblade">rexyrex.dev@gmail.com</a>, or see the <a href="/support/">support page</a>.</p>
+                </details>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-foot">
+        <nav aria-label="About this app">
+            <a href="/apps/runeblade_saga/privacy-policy/">Privacy policy</a>
+            <a href="/support/">Support</a>
+            <a href="/#apps">More apps by Rexyrex</a>
+        </nav>
+        <p>Made by <a href="/">Rexyrex</a> · <code>/apps/runeblade_saga/</code></p>
+    </footer>
+
+    <script src="/js/common.js"></script>
+    <script src="/apps/runeblade_saga/page.js" defer></script>
+</body>
+</html>
