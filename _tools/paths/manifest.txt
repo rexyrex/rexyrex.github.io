@@ -109,18 +109,6 @@ apps/concentrate/index.html
 apps/concentrate/page.css
 apps/concentrate/page.js
 apps/concentrate/privacy-policy/index.html
-apps/date_planner_2/img/builder.webp
-apps/date_planner_2/img/details.webp
-apps/date_planner_2/img/icon-180.png
-apps/date_planner_2/img/icon-64.png
-apps/date_planner_2/img/icon.webp
-apps/date_planner_2/img/loading.webp
-apps/date_planner_2/img/meet.webp
-apps/date_planner_2/img/result.webp
-apps/date_planner_2/img/search.webp
-apps/date_planner_2/index.html
-apps/date_planner_2/page.css
-apps/date_planner_2/page.js
 apps/deadly_balloons/img/ability-wiki.webp
 apps/deadly_balloons/img/achievements.webp
 apps/deadly_balloons/img/boss-battle.webp
@@ -810,7 +798,6 @@ assets/og/apps/backtalk.jpg
 assets/og/apps/battery_health.jpg
 assets/og/apps/chat_recap.jpg
 assets/og/apps/concentrate.jpg
-assets/og/apps/date_planner_2.jpg
 assets/og/apps/deadly_balloons.jpg
 assets/og/apps/exif.jpg
 assets/og/apps/grabby.jpg
