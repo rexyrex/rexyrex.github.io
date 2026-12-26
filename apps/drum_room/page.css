@@ -1,0 +1,276 @@
+/* ============================================================
+   Drum Room, /apps/drum_room/
+   The top of the page is the app's stage: its own kit, room and
+   recordings, playable. It stays dark in both themes, because it is
+   the app. Below it, the dark theme is the app's black gear with
+   ivory lettering, and the light one is a drum head: ivory with
+   black print. Ember marks what was hit, as in the app
+   (lib/ui/theme.dart).
+   Type: Barlow Condensed (display, labels) and Barlow (reading),
+   the app's own two.
+   ============================================================ */
+
+:root {
+  color-scheme: dark;
+
+  --dr-bg: #0e0d0c;
+  --dr-panel: #1a1816;
+  --dr-line: #322e2a;
+  --dr-ink: #f4eee2;
+  --dr-dim: #b9b0a2;
+  --dr-ember: #ff7a33;
+
+  /* site chrome (top bar + status bar) */
+  --bg: #0e0d0c;
+  --bg-raised: #1a1816;
+  --bg-inset: #090807;
+  --bg-hover: #24211e;
+  --line: #26231f;
+  --line-strong: #3a3530;
+  --fg: #f4eee2;
+  --fg-muted: #b9b0a2;
+  --fg-faint: #8b8377;
+  --accent: #ff7a33;
+  --accent-strong: #ff9a62;
+  --accent-ink: #190a02;
+  --accent-soft: rgba(255, 122, 51, 0.14);
+
+  --dr-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --dr-text: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --dr-gutter: clamp(18px, 4vw, 48px);
+  --app-measure: 1240px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --dr-bg: #f1eade;
+    --dr-panel: #fbf7ef;
+    --dr-line: #d5cab8;
+    --dr-ink: #1b1714;
+    --dr-dim: #5d5449;
+    --dr-ember: #b3430a;
+    --bg: #f1eade;
+    --bg-raised: #fbf7ef;
+    --bg-inset: #e6ddcd;
+    --bg-hover: #e6ddcd;
+    --line: #dcd2c1;
+    --line-strong: #c4b8a4;
+    --fg: #1b1714;
+    --fg-muted: #5d5449;
+    --fg-faint: #776d60;
+    --accent: #b3430a;
+    --accent-strong: #8a3105;
+    --accent-ink: #ffffff;
+    --accent-soft: rgba(179, 67, 10, 0.1);
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --dr-bg: #f1eade;
+  --dr-panel: #fbf7ef;
+  --dr-line: #d5cab8;
+  --dr-ink: #1b1714;
+  --dr-dim: #5d5449;
+  --dr-ember: #b3430a;
+  --bg: #f1eade;
+  --bg-raised: #fbf7ef;
+  --bg-inset: #e6ddcd;
+  --bg-hover: #e6ddcd;
+  --line: #dcd2c1;
+  --line-strong: #c4b8a4;
+  --fg: #1b1714;
+  --fg-muted: #5d5449;
+  --fg-faint: #776d60;
+  --accent: #b3430a;
+  --accent-strong: #8a3105;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(179, 67, 10, 0.1);
+}
+
+/* ---------- Base ----------------------------------------------- */
+
+body.app-drum_room {
+  background: var(--dr-bg);
+  color: var(--dr-ink);
+  font-family: var(--dr-text);
+  font-size: 1.12rem;
+  line-height: 1.55;
+  overflow-x: clip;
+}
+
+.app-drum_room main :is(h1, h2, h3, p, ul, figure) { margin: 0; }
+.app-drum_room main :is(h1, h2, h3) { font-family: var(--dr-display); font-weight: 600; line-height: 1.02; color: inherit; text-wrap: balance; }
+.app-drum_room h2 { font-size: clamp(2.1rem, 1.4rem + 2.4vw, 3.4rem); letter-spacing: -0.005em; }
+.app-drum_room main p { max-width: 56ch; text-wrap: pretty; }
+.app-drum_room main button { font: inherit; color: inherit; }
+.app-drum_room main :is(a, button, summary):focus-visible { outline: 2px solid var(--dr-ember); outline-offset: 3px; }
+
+.dr-wrap { max-width: var(--app-measure); margin-inline: auto; padding-inline: var(--dr-gutter); }
+.dr-copy { display: grid; gap: 1rem; align-content: center; }
+.dr-copy p { color: var(--dr-dim); }
+
+/* ---------- The stage ------------------------------------------- */
+
+/* Always dark: it is the app. */
+.dr-open {
+  --dr-ember: #ff7a33;
+  color: #f4eee2;
+  background: #0e0d0c;
+  padding-block: clamp(5rem, 9vh, 6.5rem) 1.6rem;
+}
+
+.dr-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 1rem clamp(1.5rem, 5vw, 5rem);
+  align-items: end;
+  padding-bottom: 1.4rem;
+}
+
+.dr-crumb { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 0.82rem; color: #a49b8d; }
+.dr-crumb a { color: inherit; }
+.dr-name { display: flex; align-items: center; gap: 0.7rem; margin-block: 0.9rem 0.5rem !important; font-family: var(--dr-display); font-weight: 600; font-size: 1.5rem; }
+.dr-name img { width: 46px; height: 46px; border-radius: 11px; }
+.dr-open h1 { font-size: clamp(2.9rem, 1.6rem + 5vw, 5.4rem); letter-spacing: -0.012em; line-height: 0.96; }
+.dr-lede { display: grid; gap: 0.7rem; font-size: 1.16rem; color: #d9d0c1; }
+.dr-soon { font-family: var(--dr-display); font-weight: 600; font-size: 1.3rem; color: var(--dr-ember); }
+
+.dr-stage {
+  position: relative;
+  width: min(100%, calc((100svh - 150px) * 2200 / 1010));
+  min-width: min(100%, 700px);
+  margin-inline: auto;
+  aspect-ratio: 2200 / 1010;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dr-stage picture, .dr-kit { display: block; width: 100%; height: 100%; }
+.dr-kit { object-fit: cover; pointer-events: none; }
+.dr-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(#0e0d0c, transparent 9% 90%, #0e0d0c),
+    linear-gradient(90deg, #0e0d0c, transparent 6% 94%, #0e0d0c);
+}
+.dr-stage.is-live { cursor: pointer; }
+/* On the drums a finger plays; the page still scrolls from the room around them. */
+.dr-stage.is-live [data-drum] { touch-action: none; }
+
+.dr-hang, .dr-marks { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dr-hang { pointer-events: none; }
+.dr-hang img { position: absolute; display: block; will-change: transform; }
+
+.dr-marks { z-index: 1; }
+.dr-marks .hit { fill: transparent; }
+.dr-marks .glow { fill: #fff3dc; opacity: 0; mix-blend-mode: soft-light; pointer-events: none; }
+.dr-marks .slice { fill: transparent; stroke: rgba(40, 32, 24, 0.55); stroke-width: 1.2; vector-effect: non-scaling-stroke; pointer-events: none; transition: fill 0.2s; }
+.dr-marks .slice.is-lit { fill: rgba(255, 122, 51, 0.5); transition: none; }
+.dr-names { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.dr-names span {
+  position: absolute;
+  translate: -50% -50%;
+  padding: 0.1em 0.45em;
+  border-radius: 4px;
+  background: #f4eee2;
+  color: #1b1714;
+  font-family: var(--dr-display);
+  font-weight: 600;
+  font-size: clamp(0.66rem, 0.4rem + 0.75vw, 1.05rem);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.dr-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.7rem 1.5rem; padding-top: 1.1rem; }
+.dr-last { font-family: var(--dr-display); font-weight: 600; font-size: 1.6rem; line-height: 1.1; }
+.dr-tools { display: flex; gap: 0.6rem; }
+.dr-tools[hidden], .dr-keys[hidden] { display: none; }
+.dr-tools button {
+  min-height: 46px;
+  padding: 0.4rem 1.2rem;
+  border: 1px solid #55504a;
+  border-radius: 8px;
+  background: #1a1816;
+  font-family: var(--dr-display);
+  font-weight: 600;
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+.dr-tools button:hover { border-color: #8b8377; }
+.dr-tools button[aria-pressed="true"] { background: #f4eee2; border-color: #f4eee2; color: #1b1714; }
+.dr-keys { padding-top: 0.8rem; font-size: 0.95rem; color: #a49b8d; }
+.dr-keys p { max-width: none !important; }
+.dr-keys kbd { display: inline-block; min-width: 1.7em; padding: 0 0.4em; border: 1px solid #55504a; border-radius: 4px; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 0.82em; text-align: center; color: #f4eee2; }
+
+/* ---------- Rows with a picture --------------------------------- */
+
+.dr-row {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  gap: clamp(1.6rem, 4vw, 4rem);
+  align-items: center;
+  padding-top: clamp(4rem, 9vw, 7.5rem);
+}
+.dr-row.is-flipped .dr-copy { order: 2; }
+.dr-row.is-flipped { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); }
+
+.dr-shot { border-radius: 18px; overflow: hidden; background: #0e0d0c; border: 6px solid #050505; box-shadow: 0 0 0 1px color-mix(in srgb, var(--dr-ink) 18%, transparent), 0 30px 60px -30px rgba(0, 0, 0, 0.6); }
+.dr-shot img { display: block; width: 100%; height: auto; }
+
+/* ---------- Kits ------------------------------------------------- */
+
+.dr-kits { padding-top: clamp(4rem, 9vw, 7.5rem); display: grid; gap: 1.8rem; }
+.dr-six { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6rem 1.1rem; }
+.dr-six img { display: block; width: 100%; height: auto; border-radius: 12px; }
+.dr-six h3 { padding-top: 0.55rem; font-size: 1.35rem; }
+.dr-more { color: var(--dr-dim); max-width: 75ch !important; }
+
+/* ---------- What is free ---------------------------------------- */
+
+.dr-cost { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(1.6rem, 4vw, 4rem); align-items: center; padding-top: clamp(4rem, 9vw, 7.5rem); }
+.dr-tablebox { display: grid; gap: 1rem; }
+.dr-tablebox p { color: var(--dr-dim); font-size: 1rem; }
+.dr-cost table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.dr-cost :is(th, td) { padding: 0.7rem 0.5rem; text-align: left; border-bottom: 1px solid var(--dr-line); font-weight: 500; }
+.dr-cost thead th { font-family: var(--dr-display); font-weight: 600; font-size: 1.15rem; vertical-align: bottom; line-height: 1.1; }
+.dr-cost tbody th { font-family: var(--dr-display); font-weight: 600; font-size: 1.35rem; }
+.dr-cost tbody td { font-family: var(--dr-display); font-weight: 600; font-size: 1.6rem; }
+
+/* ---------- Questions, end --------------------------------------- */
+
+.dr-faq { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.4rem clamp(1.6rem, 4vw, 4rem); padding-top: clamp(4rem, 9vw, 7.5rem); }
+.dr-faq details { border-bottom: 1px solid var(--dr-line); }
+.dr-faq summary { padding-block: 0.95rem; font-family: var(--dr-display); font-weight: 600; font-size: 1.35rem; line-height: 1.2; cursor: pointer; }
+.dr-faq details p { padding-bottom: 1.1rem; color: var(--dr-dim); }
+
+.dr-end { display: grid; gap: 0.7rem; justify-items: center; text-align: center; padding-block: clamp(4.5rem, 10vw, 8rem); }
+
+@media (max-width: 899.98px) {
+  .dr-head, .dr-row, .dr-row.is-flipped, .dr-cost, .dr-faq { grid-template-columns: minmax(0, 1fr); }
+  .dr-row.is-flipped .dr-copy { order: 0; }
+  .dr-six { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dr-head { align-items: start; }
+}
+
+@media (max-width: 699.98px) {
+  .dr-stage { width: 100%; min-width: 0; aspect-ratio: 1200 / 1080; }
+  .dr-open { padding-top: 4.6rem; }
+  .dr-shot { border-width: 4px; border-radius: 12px; margin-inline: calc(var(--dr-gutter) * -0.5); }
+  .dr-keys { display: none; }
+}
+
+@media (max-width: 480px) {
+  .dr-six { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dr-marks .slice { transition: none; }
+}

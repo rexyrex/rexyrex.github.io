@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Drum Room: Real Drum Kit · Rexyrex</title>
+    <meta name="description" content="A real drum kit you play with your fingers: 16 kits, 14 rooms, ten songs to play along with and 49 lessons. Try the kit here. Coming soon to Google Play and the App Store.">
+    <meta name="color-scheme" content="dark light">
+    <link rel="icon" type="image/png" sizes="64x64" href="/apps/drum_room/img/icon-64.png">
+    <link rel="canonical" href="https://rexyrex.github.io/apps/drum_room/">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="apple-touch-icon" href="/apps/drum_room/img/icon-180.png">
+    <meta name="theme-color" content="#0e0d0c" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f1eade" media="(prefers-color-scheme: light)">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="rexyrex.github.io">
+    <meta property="og:url" content="https://rexyrex.github.io/apps/drum_room/">
+    <meta property="og:title" content="Drum Room: Real Drum Kit">
+    <meta property="og:description" content="A real drum kit you play with your fingers. 16 kits, 14 rooms, ten songs and 49 lessons. Coming soon.">
+    <meta property="og:image" content="https://rexyrex.github.io/apps/drum_room/img/card.jpg">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="500">
+    <meta property="og:image:alt" content="Drum Room: a maple drum kit on a rug in a recording studio, seen from the drummer's seat">
+    <meta property="og:locale" content="en_US">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Drum Room: Real Drum Kit">
+    <meta name="twitter:description" content="A real drum kit you play with your fingers. 16 kits, 14 rooms, ten songs and 49 lessons. Coming soon.">
+    <meta name="twitter:image" content="https://rexyrex.github.io/apps/drum_room/img/card.jpg">
+    <script>(function(){try{var t=localStorage.getItem('rex-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- IBM Plex stays: the site chrome (top bar, status bar) is set in it. Barlow and Barlow Condensed are the app's own two faces. -->
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/index.css">
+    <link rel="stylesheet" href="/css/navbar.css">
+    <link rel="stylesheet" href="/css/app-page.css">
+    <link rel="stylesheet" href="/apps/drum_room/page.css">
+    <link rel="preload" as="image" href="/apps/drum_room/img/kit/wide.webp" type="image/webp" media="(min-width: 700px)">
+    <link rel="preload" as="image" href="/apps/drum_room/img/kit/tall.webp" type="image/webp" media="(max-width: 699.98px)">
+    <!-- On release: add "offers" (price 0) and "sameAs" (the two store URLs) here, and <meta name="apple-itunes-app" content="app-id=6852461831"> above. -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Drum Room: Real Drum Kit",
+        "operatingSystem": "Android, iOS",
+        "applicationCategory": "MultimediaApplication",
+        "description": "A real drum kit you play with your fingers, with 16 kits, 14 rooms, ten songs to play along with and 49 lessons.",
+        "inLanguage": "en",
+        "url": "https://rexyrex.github.io/apps/drum_room/",
+        "image": "https://rexyrex.github.io/apps/drum_room/img/icon.webp",
+        "author": { "@type": "Person", "name": "Rexyrex", "url": "https://rexyrex.github.io/" }
+    }
+    </script>
+</head>
+
+<body class="app-page app-drum_room">
+    <div id="nav-placeholder"></div>
+
+    <main id="main">
+
+        <!-- ============ The kit: the app's own pictures and sounds, playable ============ -->
+        <section class="dr-open" aria-labelledby="dr-title">
+            <div class="dr-wrap dr-head">
+                <div>
+                    <nav class="dr-crumb" aria-label="Breadcrumb"><a href="/apps/">/apps/</a><span aria-current="page">drum_room/</span></nav>
+                    <p class="dr-name"><img src="/apps/drum_room/img/icon.webp" width="256" height="256" alt=""><span>Drum Room</span></p>
+                    <h1 id="dr-title">Go on, hit something</h1>
+                </div>
+                <div class="dr-lede">
+                    <p>Drum Room is a real drum kit you play with your fingers. This is one of its 16 kits. The drums and cymbals are recordings of real ones.</p>
+                    <!-- STORE BUTTONS GO HERE once the app is public. Replace the paragraph below with
+                         <div class="store-badges">…</div>, copied from _tools/app-page/skeleton.html
+                         (Google Play id com.rexyrex.drum_room, App Store id 6852461831). Then do the same with
+                         the second .dr-soon at the foot of the page, and update the first question,
+                         the description meta tags and the JSON-LD. -->
+                    <p class="dr-soon">Coming soon to Google Play and the App&nbsp;Store</p>
+                </div>
+            </div>
+
+            <div class="dr-stage" data-stage>
+                <picture>
+                    <source media="(max-width: 699.98px)" srcset="/apps/drum_room/img/kit/tall.webp" width="1200" height="1080">
+                    <img class="dr-kit" src="/apps/drum_room/img/kit/wide.webp" width="2200" height="1010" alt="A maple drum kit on a rug in a recording studio, seen from the drummer's seat: snare, two toms, floor tom, kick, hi-hat, two crashes, a ride and a splash" draggable="false">
+                </picture>
+                <!-- page.js hangs the cymbals here, draws the hits and takes the fingers. -->
+                <div class="dr-hang" data-hang aria-hidden="true"></div>
+                <svg class="dr-marks" data-marks aria-hidden="true" preserveAspectRatio="none"></svg>
+            </div>
+
+            <div class="dr-wrap dr-bar">
+                <p class="dr-last" data-last role="status">Tap a drum. Sound on.</p>
+                <div class="dr-tools" data-tools hidden>
+                    <button type="button" data-beat aria-pressed="false">Play a beat</button>
+                    <button type="button" data-hints aria-pressed="false">Hints</button>
+                </div>
+            </div>
+            <div class="dr-wrap dr-keys" data-keys hidden>
+                <p>Keyboard: <kbd>Space</kbd> kick, <kbd>S</kbd> snare, <kbd>A</kbd> hi-hat, <kbd>Q</kbd> open hi-hat, <kbd>D</kbd> <kbd>F</kbd> <kbd>G</kbd> toms, <kbd>W</kbd> <kbd>R</kbd> crashes, <kbd>J</kbd> ride, <kbd>K</kbd> bell, <kbd>E</kbd> splash</p>
+            </div>
+            <noscript><p class="dr-wrap">Playing the kit here needs JavaScript. The rest of the page does not.</p></noscript>
+        </section>
+
+        <!-- ============ Every spot ============ -->
+        <section class="dr-wrap dr-row" aria-labelledby="spot-title">
+            <div class="dr-copy">
+                <h2 id="spot-title">Where you hit is what you hear</h2>
+                <p>The snare has its middle, a rimshot and a cross-stick. The ride has a ping, a bell and a crash. Hold a cymbal and it stops.</p>
+                <p>Not sure where to go? Hints writes the names on the drums. Try the button above.</p>
+            </div>
+            <figure class="dr-shot"><img src="/apps/drum_room/img/hints.webp" width="1434" height="660" loading="lazy" decoding="async" alt="The kit in the app with Hints on: the snare is divided into Snare, Cross-stick and Rimshot, the hi-hat into Closed, Half open and Open"></figure>
+        </section>
+
+        <!-- ============ Kits ============ -->
+        <section class="dr-wrap dr-kits" aria-labelledby="kits-title">
+            <div class="dr-copy">
+                <h2 id="kits-title">16 kits, and a room for each</h2>
+                <p>Pick a kit, then play it in a garage, a concert hall, a cathedral or a subway tunnel. Swap any drum for another, drag it where you want it, tune it and set its level.</p>
+            </div>
+            <ul class="dr-six">
+                <li><img src="/apps/drum_room/img/kits/garage.webp" width="1000" height="460" loading="lazy" decoding="async" alt="A black oyster kit with a cowbell in a dark garage"><h3>Garage Rock</h3></li>
+                <li><img src="/apps/drum_room/img/kits/jazz.webp" width="1000" height="460" loading="lazy" decoding="async" alt="A small kit with one tom in a basement club"><h3>Blue Hour</h3></li>
+                <li><img src="/apps/drum_room/img/kits/eight.webp" width="1000" height="460" loading="lazy" decoding="async" alt="Ten electronic pads with glowing rings in a dry booth"><h3>Eight-O</h3></li>
+                <li><img src="/apps/drum_room/img/kits/latin.webp" width="1000" height="460" loading="lazy" decoding="async" alt="Congas, bongos, timbales, cowbells and claves on a city rooftop at night"><h3>Latin Percussion</h3></li>
+                <li><img src="/apps/drum_room/img/kits/swirl.webp" width="1000" height="460" loading="lazy" decoding="async" alt="A kit with see-through orange, red and blue swirled shells"><h3>Vintage Swirl</h3></li>
+                <li><img src="/apps/drum_room/img/kits/world.webp" width="1000" height="460" loading="lazy" decoding="async" alt="A gong, bell tree, cajon, djembe and frame drum in a desert canyon"><h3>World Tour</h3></li>
+            </ul>
+            <p class="dr-more">And Studio Standard, Pocket Funk, Forge, Soft Brushes, Dusty Breaks, Warehouse Nine, Trap Lab, Unruly, Symphony and Scrapyard.</p>
+        </section>
+
+        <!-- ============ Songs ============ -->
+        <section class="dr-wrap dr-row is-flipped" aria-labelledby="songs-title">
+            <div class="dr-copy">
+                <h2 id="songs-title">Ten songs missing a drummer</h2>
+                <p>They were written without drums, so the drums are yours: blues rock, lo-fi, funk, reggae, bossa nova, jazz swing and more. Notes fall onto the drums, and you hit them as they land.</p>
+                <p>Start on Easy, slow a song down, or loop the part that will not sit yet. You can add music of your own too.</p>
+            </div>
+            <figure class="dr-shot"><img src="/apps/drum_room/img/song.webp" width="1434" height="660" loading="lazy" decoding="async" alt="A song in the app: notes falling onto the drums of the kit"></figure>
+        </section>
+
+        <!-- ============ Lessons ============ -->
+        <section class="dr-wrap dr-row" aria-labelledby="learn-title">
+            <div class="dr-copy">
+                <h2 id="learn-title">Never played? Start with one beat</h2>
+                <p>49 short lessons go from your first beat to fills, shuffles, jazz and ghost notes. Watch it, practice it slowly, then play it for stars. Practice can wait until you hit the right drum.</p>
+                <p>Or let the drummer play: beats, fills and whole parts, with every hit shown on the drums. In a song you can take over in the middle.</p>
+            </div>
+            <figure class="dr-shot"><img src="/apps/drum_room/img/lesson.webp" width="1434" height="660" loading="lazy" decoding="async" alt="A lesson in the app, with the drums to hit marked on the kit"></figure>
+        </section>
+
+        <!-- ============ What it costs ============ -->
+        <section class="dr-wrap dr-cost" aria-labelledby="cost-title">
+            <div class="dr-copy">
+                <h2 id="cost-title">What is free</h2>
+                <p>Many things open for good with one short video each. Drum Room Pro is one purchase, not a subscription. It opens everything, adds WAV and MIDI export and removes all ads.</p>
+            </div>
+            <div class="dr-tablebox">
+                <table>
+                    <thead><tr><td></td><th scope="col">Free</th><th scope="col">One video each</th><th scope="col">With Pro</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">Kits</th><td>4</td><td>6</td><td>all 16</td></tr>
+                        <tr><th scope="row">Rooms</th><td>5</td><td>5</td><td>all 14</td></tr>
+                        <tr><th scope="row">Songs</th><td>3</td><td>3</td><td>all 10</td></tr>
+                        <tr><th scope="row">Lessons</th><td>17</td><td>20</td><td>all 49</td></tr>
+                    </tbody>
+                </table>
+                <p>There are no ads on the drums, in a song, in a lesson or while you record.</p>
+            </div>
+        </section>
+
+        <!-- ============ Questions ============ -->
+        <section class="dr-wrap dr-faq" aria-labelledby="faq-title">
+            <h2 id="faq-title">Questions</h2>
+            <div>
+                <details name="dr-faq" open><summary>When can I get it?</summary><p>Soon, on Google Play for Android phones and tablets and on the App Store for iPhone and iPad.</p></details>
+                <details name="dr-faq"><summary>Does it need the internet?</summary><p>No. Kits, songs and lessons are in the app and work offline. Videos and the purchase need a connection.</p></details>
+                <details name="dr-faq"><summary>Does it listen through the microphone?</summary><p>No. Recording keeps which drums you hit and when, so you can fix the timing or hear the same take on another kit.</p></details>
+                <details name="dr-faq"><summary>Can I play it with headphones?</summary><p>Yes, wired ones are best. Bluetooth headphones play every sound a little late.</p></details>
+                <details name="dr-faq"><summary>I am left-handed. Can I turn the kit around?</summary><p>Yes. The whole kit can be mirrored, and any drum can be dragged somewhere else.</p></details>
+            </div>
+        </section>
+
+        <section class="dr-wrap dr-end" aria-labelledby="end-title">
+            <h2 id="end-title">Your seat is ready</h2>
+            <p class="dr-soon">Coming soon to Google Play and the App&nbsp;Store</p>
+        </section>
+    </main>
+
+    <footer class="app-foot">
+        <nav aria-label="About this app">
+            <a href="/apps/drum_room/privacy-policy/">Privacy policy</a>
+            <a href="/support/">Support</a>
+            <a href="/#apps">More apps by Rexyrex</a>
+        </nav>
+        <p>Made by <a href="/">Rexyrex</a> · <code>/apps/drum_room/</code></p>
+    </footer>
+
+    <script src="/js/common.js"></script>
+    <script src="/apps/drum_room/stage.js" defer></script>
+    <script src="/apps/drum_room/page.js" defer></script>
+</body>
+</html>
