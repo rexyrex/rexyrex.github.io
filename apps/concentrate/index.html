@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Concentrate: Focus &amp; Memory · Rexyrex</title>
+    <meta name="description" content="Eight short 3D exercises in staying with one thing, an hourglass for real work and a guide to habits that help. Coming soon to Google Play and the App Store.">
+    <meta name="color-scheme" content="dark light">
+    <link rel="icon" type="image/png" sizes="64x64" href="/apps/concentrate/img/icon-64.png">
+    <link rel="canonical" href="https://rexyrex.github.io/apps/concentrate/">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="apple-touch-icon" href="/apps/concentrate/img/icon-180.png">
+    <meta name="theme-color" content="#0f2b23" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#e8efe6" media="(prefers-color-scheme: light)">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="rexyrex.github.io">
+    <meta property="og:url" content="https://rexyrex.github.io/apps/concentrate/">
+    <meta property="og:title" content="Concentrate: Focus &amp; Memory">
+    <meta property="og:description" content="Eight short 3D exercises in staying with one thing, an hourglass for real work and a guide to habits that help. Coming soon.">
+    <meta property="og:image" content="https://rexyrex.github.io/assets/og/apps/concentrate.jpg">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="500">
+    <meta property="og:image:alt" content="Concentrate, focus practice for the short video age: three cups on green felt, one lifted off a red ball">
+    <meta property="og:locale" content="en_US">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Concentrate: Focus &amp; Memory">
+    <meta name="twitter:description" content="Eight short 3D exercises in staying with one thing, an hourglass for real work and a guide to habits that help. Coming soon.">
+    <meta name="twitter:image" content="https://rexyrex.github.io/assets/og/apps/concentrate.jpg">
+    <script>(function(){try{var t=localStorage.getItem('rex-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- IBM Plex stays: the site chrome (top bar, status bar) is set in it. Bricolage Grotesque and Figtree are the app's own two faces. -->
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700..800&family=Figtree:wght@400..700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/index.css">
+    <link rel="stylesheet" href="/css/navbar.css">
+    <link rel="stylesheet" href="/css/app-page.css">
+    <link rel="stylesheet" href="/apps/concentrate/page.css">
+    <link rel="preload" as="image" href="/apps/concentrate/img/cups/copper.webp" type="image/webp">
+    <!-- On release: add "offers" (price 0) and "sameAs" (the two store URLs) here, and <meta name="apple-itunes-app"> above. -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Concentrate: Focus & Memory",
+        "operatingSystem": "Android, iOS",
+        "applicationCategory": "LifestyleApplication",
+        "description": "Eight short 3D exercises in staying with one thing, an hourglass for real work and a guide to habits that help.",
+        "inLanguage": "en",
+        "url": "https://rexyrex.github.io/apps/concentrate/",
+        "image": "https://rexyrex.github.io/apps/concentrate/img/icon.webp",
+        "author": { "@type": "Person", "name": "Rexyrex", "url": "https://rexyrex.github.io/" }
+    }
+    </script>
+</head>
+
+<body class="app-page app-concentrate">
+    <div id="nav-placeholder"></div>
+
+    <main id="main">
+
+        <!-- ============ The table: Cup Shuffle, playable ============ -->
+        <section class="cc-felt cc-open" aria-labelledby="cc-title">
+            <div class="cc-wrap cc-open-grid">
+                <div class="cc-head">
+                    <nav class="cc-crumb" aria-label="Breadcrumb"><a href="/apps/">/apps/</a><span aria-current="page">concentrate/</span></nav>
+                    <p class="cc-name"><img src="/apps/concentrate/img/icon.webp" width="256" height="256" alt=""><span>Concentrate</span></p>
+                    <h1 id="cc-title">Keep your eye on the ball</h1>
+                </div>
+
+                <div class="cc-game" data-game role="group" aria-label="Cup Shuffle, a playable sample">
+                    <div class="cc-hud" data-hud hidden>
+                        <span data-round>Round 1 of 5</span>
+                        <i aria-hidden="true"><b data-bar></b></i>
+                    </div>
+                    <div class="cc-stage">
+                        <div class="cc-note" data-note aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M6 17v-6a6 6 0 0 1 12 0v6l1.6 1.6H4.4L6 17ZM10 21h4M12 5V3"/></svg>
+                            <span><b data-note-title>Leo</b><span data-note-text>are you there??</span></span>
+                        </div>
+                        <div class="cc-world" data-world>
+                            <span class="cc-phone" data-phone aria-hidden="true"></span>
+                            <!-- The table at rest, as on the app's store picture. page.js takes over from here. -->
+                            <span class="cc-shadow" style="--x:-1.42;--z:-.75" data-rest></span>
+                            <span class="cc-shadow" style="--x:-.12;--z:-.12;--f:4" data-rest></span>
+                            <span class="cc-shadow" style="--x:1.4;--z:-.7" data-rest></span>
+                            <span class="cc-ballshadow" style="--x:.1;--z:.3" data-ballshadow></span>
+                            <span class="cc-cup is-cream" style="--x:-1.42;--z:-.75;z-index:125" data-rest></span>
+                            <span class="cc-cup is-steel" style="--x:1.4;--z:-.7;z-index:130" data-rest></span>
+                            <span class="cc-cup is-copper" style="--x:-.12;--z:-.12;--y:.98;--f:5;--r:-13deg;z-index:188" data-rest></span>
+                            <span class="cc-ball" style="--x:.1;--z:.3;--y:.27;--bf:7;z-index:231" data-ball></span>
+                        </div>
+                    </div>
+                    <div class="cc-dock">
+                        <p class="cc-say" data-say role="status">Cup Shuffle, one of eight</p>
+                        <div class="cc-controls">
+                            <button type="button" class="cc-go" data-go hidden>Start the shuffle</button>
+                            <label class="cc-switch" data-switch hidden><input type="checkbox" role="switch" checked data-distract><i aria-hidden="true"></i><span>Distractions</span></label>
+                        </div>
+                        <p class="cc-sub" data-sub>Five rounds, about a minute. Every time you are right, the next round is harder.</p>
+                        <noscript><p class="cc-sub">Playing it here needs JavaScript. The rest of the page does not.</p></noscript>
+                    </div>
+                </div>
+
+                <div class="cc-lede">
+                    <p>Short videos hand you something new every few seconds. Concentrate is practice at the opposite: staying with one thing.</p>
+                    <!-- STORE BUTTONS GO HERE once the app is public. Replace the paragraph below with
+                         <div class="store-badges">…</div>, copied from _tools/app-page/skeleton.html
+                         (Google Play id com.rexyrex.concentrate). Then do the same with the second
+                         .cc-soon at the foot of the page, and update the first FAQ answer, the
+                         description meta tags and the JSON-LD. -->
+                    <p class="cc-soon">Coming soon to Google Play and the App&nbsp;Store</p>
+                    <p class="cc-fine">No ads, no account, nothing to buy. Works offline.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Eight exercises ============ -->
+        <section class="cc-wrap cc-sec" id="exercises" aria-labelledby="ex-title">
+            <div class="cc-intro">
+                <h2 id="ex-title">Eight exercises, a minute or two each</h2>
+                <p>Each one asks for a different kind of attention: following, remembering, resisting, or just staying.</p>
+            </div>
+            <ul class="cc-eight">
+                <li><img src="/apps/concentrate/img/ex/cups.webp" width="560" height="560" loading="lazy" decoding="async" alt="Two copper cups on a table and a third lifted off a red ball"><h3>Cup Shuffle <small>Follow</small></h3><p>One ball, many cups, and a shuffle that speeds up towards the end.</p></li>
+                <li><img src="/apps/concentrate/img/ex/marbles.webp" width="560" height="560" loading="lazy" decoding="async" alt="Ten marbles rolling in a round wooden tray lined with green felt"><h3>Marble Watch <small>Follow</small></h3><p>Keep hold of several rolling marbles at once.</p></li>
+                <li><img src="/apps/concentrate/img/ex/lanterns.webp" width="560" height="560" loading="lazy" decoding="async" alt="Nine paper lanterns floating on a pond at night, one of them lit"><h3>Lantern Path <small>Remember</small></h3><p>Repeat an order of lights that gets longer every time.</p></li>
+                <li><img src="/apps/concentrate/img/ex/shelf.webp" width="560" height="560" loading="lazy" decoding="async" alt="A table with a clock, headphones, books, a mug, a plant and other small things"><h3>What Changed <small>Remember</small></h3><p>Really look at a table, then find what moved.</p></li>
+                <li><img src="/apps/concentrate/img/ex/cards.webp" width="560" height="560" loading="lazy" decoding="async" alt="A card with a red flower dealt from a deck on green felt"><h3>Two Back <small>Remember</small></h3><p>Match the card from two cards ago.</p></li>
+                <li><img src="/apps/concentrate/img/ex/coins.webp" width="560" height="560" loading="lazy" decoding="async" alt="A gold coin with a sun on it, lying on dark stone"><h3>Hold Back <small>Resist</small></h3><p>Tap for every sun. When it is the moon, do nothing at all.</p></li>
+                <li><img src="/apps/concentrate/img/ex/flame.webp" width="560" height="560" loading="lazy" decoding="async" alt="A candle burning on a dark table beside a small hourglass"><h3>Steady Flame <small>Stay</small></h3><p>Stay alert while a candle burns, and tap when it flickers.</p></li>
+                <li><img src="/apps/concentrate/img/ex/breath.webp" width="560" height="560" loading="lazy" decoding="async" alt="A red ball inside thin brass rings, floating over still water"><h3>Nine Breaths <small>Stay</small></h3><p>Count your breaths to nine without losing your place.</p></li>
+            </ul>
+        </section>
+
+        <!-- ============ Three a day ============ -->
+        <section class="cc-wrap cc-three" aria-labelledby="three-title">
+            <div class="cc-copy">
+                <h2 id="three-title">Three cups a day</h2>
+                <p>Every day the app sets out three short exercises under three cups, each from a different kind. Finish one and the ball is yours. All three take about four minutes, and then you are done.</p>
+            </div>
+            <figure class="app-device no-notch cc-device cc-rising"><span class="app-device-screen">
+                <img src="/apps/concentrate/img/home.webp" width="540" height="1170" loading="lazy" decoding="async" alt="The home screen: three cups on a table, labeled Two Back, Hold Back and Steady Flame, above a red button that says Start today's three">
+            </span></figure>
+        </section>
+
+        <!-- ============ Distractions ============ -->
+        <section class="cc-night" aria-labelledby="pull-title">
+            <div class="cc-wrap cc-night-grid">
+                <div class="cc-pull">
+                    <ul class="cc-pings" aria-hidden="true">
+                        <li><b>Mia</b> omg you HAVE to see this</li>
+                        <li><b>Clips</b> 14 new videos you might like</li>
+                        <li><b>Shopping</b> Only 9 minutes left</li>
+                        <li><b>Family group</b> 38 new messages</li>
+                    </ul>
+                    <figure class="app-device no-notch cc-device"><span class="app-device-screen">
+                        <img src="/apps/concentrate/img/flame.webp" width="660" height="1434" loading="lazy" decoding="async" alt="Steady Flame during play: a candle to watch, and a pretend message from Leo at the top that says: are you there??">
+                    </span></figure>
+                </div>
+                <div class="cc-copy">
+                    <h2 id="pull-title">Something will try to pull you away</h2>
+                    <p>Phones light up, birds fly by, balls bounce past and messages ping while you play, because real life does that too. None of it touches the exercise. No cup is moved and no marble is hidden.</p>
+                    <p>Prefer quiet? One switch in Settings turns all of it off. Another, Calm motion, stops the camera from moving or shaking.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Results ============ -->
+        <section class="cc-wrap cc-sec" aria-labelledby="result-title">
+            <div class="cc-result">
+                <div class="cc-copy">
+                    <h2 id="result-title">A result you can read</h2>
+                    <p>“7 lights” says little on its own. Where researchers have given many people a similar test, the app shows how your run compares and names the study.</p>
+                    <p>Three exercises have no such test: Cup Shuffle, What Changed and Steady Flame. They give you a fact from a study instead of a made-up percentage.</p>
+                </div>
+                <div class="cc-pair">
+                    <figure class="app-device no-notch cc-device"><span class="app-device-screen">
+                        <img src="/apps/concentrate/img/lanterns.webp" width="660" height="1434" loading="lazy" decoding="async" alt="Lantern Path during play: nine lanterns on dark water, one glowing, and the words Watch the order">
+                    </span></figure>
+                    <figure class="app-device no-notch cc-device"><span class="app-device-screen">
+                        <img src="/apps/concentrate/img/result.webp" width="660" height="1434" loading="lazy" decoding="async" alt="A sample result for Lantern Path: Better than 6 in 10 people in their early twenties, with a scale that shows 7 lights next to the averages of two age groups and the name of the study">
+                    </span></figure>
+                </div>
+            </div>
+            <div class="cc-table">
+                <table>
+                    <caption>Who you are compared with</caption>
+                    <thead><tr><th scope="col">Exercise</th><th scope="col">People in the study</th><th scope="col">Study</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">Lantern Path</th><td>107, in their early twenties or over 50</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4151195/" target="_blank" rel="noopener noreferrer">Brunetti and others, 2014</a></td></tr>
+                        <tr><th scope="row">Two Back</th><td>834 adults, around 30</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6070228/" target="_blank" rel="noopener noreferrer">Varriano and others, 2018</a></td></tr>
+                        <tr><th scope="row">Marble Watch</th><td>636 adults, online</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8298746/" target="_blank" rel="noopener noreferrer">Treviño and others, 2021</a></td></tr>
+                        <tr><th scope="row">Hold Back</th><td>115 adults, aged 18 to 81</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11253940/" target="_blank" rel="noopener noreferrer">Hanzal and others, 2024</a></td></tr>
+                        <tr><th scope="row">Nine Breaths</th><td>116, in their early twenties</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6153891/" target="_blank" rel="noopener noreferrer">Wong and others, 2018</a></td></tr>
+                    </tbody>
+                </table>
+                <p>The app’s exercises are similar to these tests, not the same. Take a comparison as a rough guide. It is not a medical test.</p>
+            </div>
+        </section>
+
+        <!-- ============ The hourglass ============ -->
+        <section class="cc-wrap cc-glass" aria-labelledby="glass-title">
+            <figure class="app-device no-notch cc-device"><span class="app-device-screen">
+                <img src="/apps/concentrate/img/timer.webp" width="660" height="1434" loading="lazy" decoding="async" alt="The focus timer: an hourglass on a table with a phone lying face down beside it, 14:00 left and the task, Finish the report">
+            </span></figure>
+            <div class="cc-copy">
+                <h2 id="glass-title">Then turn the glass and do the real thing</h2>
+                <p>Name one thing, pick a glass and turn it.</p>
+                <ul class="cc-lengths" aria-label="Lengths in minutes"><li>10</li><li>15</li><li>25</li><li>45 <small>minutes</small></li></ul>
+                <p>If you leave the app, it welcomes you back when you return, and the sand has kept going. Coming back is the skill.</p>
+                <p>You can also put the phone away. If you allow it, one notification tells you when the sand has run out.</p>
+            </div>
+        </section>
+
+        <!-- ============ Seven days ============ -->
+        <section class="cc-red" aria-labelledby="week-title">
+            <div class="cc-wrap cc-red-grid">
+                <div class="cc-copy">
+                    <h2 id="week-title">Seven days off the feed</h2>
+                    <p>The guide starts with one small step a day.</p>
+                    <ol class="cc-week">
+                        <li><b>Look at the number</b> Find out how long you spent on short videos this week.</li>
+                        <li><b>Silence the callers</b> Keep notifications for people, not for feeds.</li>
+                        <li><b>Move the door</b> Take video apps off your home screen.</li>
+                        <li><b>Choose the end first</b> Say when you will stop before you start.</li>
+                        <li><b>One bored wait</b> Leave the phone in your pocket in one queue.</li>
+                        <li><b>Sleep apart</b> Charge the phone outside the bedroom.</li>
+                        <li><b>Watch something long</b> One film, all the way through.</li>
+                    </ol>
+                    <p>After that come about twenty habits for work, study, memory, sleep and rest. Each one says why it may help, how strong the evidence is and where it comes from.</p>
+                </div>
+                <figure class="app-device no-notch cc-device"><span class="app-device-screen">
+                    <img src="/apps/concentrate/img/guide.webp" width="660" height="1434" loading="lazy" decoding="async" alt="The guide: day 1 of Seven days off the feed, called Look at the number, above tips such as Turn off almost every notification">
+                </span></figure>
+            </div>
+        </section>
+
+        <!-- ============ What it does not do ============ -->
+        <section class="cc-wrap cc-plain" aria-labelledby="plain-title">
+            <figure class="app-device no-notch cc-device"><span class="app-device-screen">
+                <img src="/apps/concentrate/img/progress.webp" width="660" height="1434" loading="lazy" decoding="async" alt="The progress screen with sample data: seven days of minutes in exercises and the focus timer, and the best result of each exercise">
+            </span></figure>
+            <div>
+                <div class="cc-copy">
+                    <h2 id="plain-title">What it does not promise</h2>
+                    <p>Practice makes you better at these exercises. Concentrate does not claim to raise your IQ or treat any condition. It is a calm place to practice staying put, with simple habits to take along.</p>
+                </div>
+                <div class="cc-copy">
+                    <h2>Your progress stays on your phone</h2>
+                    <p>Results, your streak and whatever you type into the timer are kept on the phone. There is no account.</p>
+                    <p>The app does send anonymous usage counts, such as which exercises get played, and crash reports to Google Firebase. They never include what you type. One switch in Settings, “Anonymous usage reports”, turns both off.</p>
+                    <p><a href="/apps/concentrate/privacy-policy/">Read the privacy policy</a></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ FAQ ============ -->
+        <section class="cc-wrap cc-faq" id="faq" aria-labelledby="faq-title">
+            <h2 id="faq-title">Good to know</h2>
+            <div>
+                <details>
+                    <summary>When can I get it?</summary>
+                    <p>There is no release date yet. Concentrate is coming to Google Play and the App Store, for Android phones and iPhone, and this page will link to both.</p>
+                </details>
+                <details>
+                    <summary>What does it cost?</summary>
+                    <p>There are no ads, no subscription and nothing to buy inside the app.</p>
+                </details>
+                <details>
+                    <summary>Does it need the internet?</summary>
+                    <p>No. The exercises, the timer and the guide all work offline.</p>
+                </details>
+                <details>
+                    <summary>Can I play without sound?</summary>
+                    <p>Yes. Sound, background sound, vibration, distractions and camera movement each have their own switch in Settings.</p>
+                </details>
+                <details>
+                    <summary>Is the game on this page the real one?</summary>
+                    <p>It is a small version of it, with the app’s own cups and its rules for how many there are, how often they move and how fast. In the app the table is fully 3D, there is sound, and more goes on around you.</p>
+                </details>
+                <details>
+                    <summary>Which languages does it speak?</summary>
+                    <p>English for now.</p>
+                </details>
+                <details>
+                    <summary>Who do I write to?</summary>
+                    <p>Write to <a href="mailto:rexyrex.dev@gmail.com?subject=Concentrate">rexyrex.dev@gmail.com</a>, or see the <a href="/support/">support page</a>.</p>
+                </details>
+            </div>
+        </section>
+
+        <!-- ============ Closing ============ -->
+        <section class="cc-felt cc-close" aria-labelledby="close-title">
+            <div class="cc-wrap">
+                <div>
+                    <h2 id="close-title">One thing at a time</h2>
+                    <p class="cc-soon">Coming soon to Google Play and the App&nbsp;Store</p>
+                    <p class="cc-fine"><a href="#cc-title">Play another round while you wait</a></p>
+                </div>
+                <div class="cc-still" aria-hidden="true">
+                    <span class="cc-shadow" style="--x:-.3;--z:0"></span>
+                    <span class="cc-ballshadow" style="--x:.75;--z:.35"></span>
+                    <span class="cc-cup is-copper" style="--x:-.3;--z:0;z-index:1"></span>
+                    <span class="cc-ball" style="--x:.75;--z:.35;--y:.27;--bf:7;z-index:2"></span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-foot">
+        <nav aria-label="About this app">
+            <a href="/apps/concentrate/privacy-policy/">Privacy policy</a>
+            <a href="/support/">Support</a>
+            <a href="/#apps">More apps by Rexyrex</a>
+        </nav>
+        <p>Made by <a href="/">Rexyrex</a> · <code>/apps/concentrate/</code></p>
+    </footer>
+
+    <script src="/js/common.js"></script>
+    <script src="/apps/concentrate/page.js" defer></script>
+</body>
+</html>

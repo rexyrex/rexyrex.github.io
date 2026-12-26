@@ -1,0 +1,624 @@
+/* ============================================================
+   Concentrate: Focus & Memory, /apps/concentrate/
+   The colours are the app's: deep green, bone, the red of the
+   ball and brass. The page opens on its felt table, with a round
+   of Cup Shuffle to play. The candle section and the seven days
+   sit on colours from those two screens. Light theme: the felt
+   stays, the paper around it turns pale.
+   Type: Bricolage Grotesque and Figtree, the app's own faces.
+   ============================================================ */
+
+@property --span {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 4.5;
+}
+
+:root {
+  color-scheme: dark;
+
+  --cc-page: #0f2b23;
+  --cc-ink: #f0e8d8;
+  --cc-muted: #a8baae;
+  --cc-rule: #2c5a4b;
+  --cc-brass: #d9ab58;
+
+  /* the felt and the red stay the same in both themes */
+  --cc-felt: #1f5540;
+  --cc-felt-lit: #28664d;
+  --cc-felt-dim: #143a2c;
+  --cc-bone: #f0e8d8;
+  --cc-soft: #d3dccf;
+  --cc-red: #c8321d;
+  --cc-on-red: #fff6e8;
+
+  /* site chrome (top bar + status bar) */
+  --bg: #0f2b23;
+  --bg-raised: #16392f;
+  --bg-inset: #0b211b;
+  --bg-hover: #1f4a3d;
+  --line: #24493d;
+  --line-strong: #3a6a5a;
+  --fg: #f0e8d8;
+  --fg-muted: #a8baae;
+  --fg-faint: #8ba195;
+  --accent: #d9ab58;
+  --accent-strong: #f3c56b;
+  --accent-ink: #0f2b23;
+  --accent-soft: rgba(217, 171, 88, 0.16);
+
+  --cc-display: "Bricolage Grotesque", "Figtree", system-ui, sans-serif;
+  --cc-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --gutter: clamp(20px, 4.5vw, 56px);
+  --app-measure: 1240px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --cc-page: #e8efe6;
+    --cc-ink: #0f2b23;
+    --cc-muted: #435f54;
+    --cc-rule: #bccdbf;
+    --cc-brass: #7a560f;
+    --bg: #e8efe6;
+    --bg-raised: #f6f9f4;
+    --bg-inset: #dbe5da;
+    --bg-hover: #d5e1d5;
+    --line: #cbd8cb;
+    --line-strong: #a5b9aa;
+    --fg: #0f2b23;
+    --fg-muted: #435f54;
+    --fg-faint: #587266;
+    --accent: #7a560f;
+    --accent-strong: #5c3f06;
+    --accent-ink: #f6f9f4;
+    --accent-soft: rgba(122, 86, 15, 0.12);
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --cc-page: #e8efe6;
+  --cc-ink: #0f2b23;
+  --cc-muted: #435f54;
+  --cc-rule: #bccdbf;
+  --cc-brass: #7a560f;
+  --bg: #e8efe6;
+  --bg-raised: #f6f9f4;
+  --bg-inset: #dbe5da;
+  --bg-hover: #d5e1d5;
+  --line: #cbd8cb;
+  --line-strong: #a5b9aa;
+  --fg: #0f2b23;
+  --fg-muted: #435f54;
+  --fg-faint: #587266;
+  --accent: #7a560f;
+  --accent-strong: #5c3f06;
+  --accent-ink: #f6f9f4;
+  --accent-soft: rgba(122, 86, 15, 0.12);
+}
+
+/* ---------- Base ----------------------------------------------- */
+
+body.app-concentrate {
+  background: var(--cc-page);
+  color: var(--cc-ink);
+  font-family: var(--cc-body);
+  font-size: 1.125rem;
+  line-height: 1.55;
+  overflow-x: clip;
+}
+
+.app-concentrate h1,
+.app-concentrate h2,
+.app-concentrate h3 {
+  margin: 0;
+  color: inherit;
+  font-family: var(--cc-display);
+  text-wrap: balance;
+}
+
+.app-concentrate h1,
+.app-concentrate h2 {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.02;
+}
+
+.app-concentrate h1 { font-size: clamp(2.7rem, 1.5rem + 5vw, 5.4rem); }
+.app-concentrate h2 { font-size: clamp(2rem, 1.4rem + 2.2vw, 3.3rem); line-height: 1.06; }
+
+.app-concentrate main p { margin: 0; text-wrap: pretty; }
+.app-concentrate main ul,
+.app-concentrate main ol { margin: 0; padding: 0; list-style: none; }
+
+.app-concentrate main a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.app-concentrate main a:hover { text-decoration-thickness: 2px; }
+
+.app-concentrate main :is(a, button, summary, input):focus-visible {
+  outline: 3px solid var(--cc-brass);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.cc-wrap {
+  max-width: var(--app-measure);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.cc-sec { padding-block: clamp(4.5rem, 9vw, 8rem); }
+
+.cc-copy { max-width: 33rem; }
+.app-concentrate main .cc-copy > * + * { margin-top: 1.1rem; }
+.app-concentrate main .cc-copy > h2 + * { margin-top: 1.4rem; }
+
+.cc-device {
+  --device-w: 292px;
+  --device-radius: 48px;
+  --device-frame: #0a0d0c;
+}
+
+/* ---------- The table ------------------------------------------ */
+
+.cc-felt {
+  position: relative;
+  color: var(--cc-bone);
+  background: radial-gradient(90% 120% at 68% 34%, var(--cc-felt-lit), var(--cc-felt) 46%, var(--cc-felt-dim));
+  overflow: clip;
+}
+
+.cc-open-grid {
+  display: grid;
+  padding-block: clamp(1.1rem, 2.4vw, 2rem) clamp(2.5rem, 5vw, 4rem);
+}
+
+.cc-crumb {
+  display: flex;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  color: var(--cc-soft);
+}
+.app-concentrate main .cc-crumb a { text-decoration: none; padding-block: 0.6rem; }
+.app-concentrate main .cc-crumb a:hover { text-decoration: underline; }
+.cc-crumb span { padding-block: 0.6rem; }
+
+.app-concentrate main .cc-name {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 0.6rem;
+  font-family: var(--cc-display);
+  font-weight: 700;
+  font-size: 1.35rem;
+  letter-spacing: -0.01em;
+}
+.cc-name img { width: 46px; height: 46px; border-radius: 11px; }
+
+.app-concentrate .cc-head h1 { margin-top: 0.9rem; }
+
+.cc-lede { max-width: 30rem; }
+.cc-lede > p:first-child { font-size: 1.2rem; }
+
+.app-concentrate main .cc-soon {
+  margin-top: 1.5rem;
+  font-family: var(--cc-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+.app-concentrate main .cc-fine { margin-top: 0.4rem; color: var(--cc-soft); font-size: 1rem; }
+
+/* ---- the game ---- */
+
+.cc-game { position: relative; margin-inline: calc(var(--gutter) * -1); }
+
+.cc-stage { position: relative; container-type: inline-size; }
+
+/* --u is one of the app's world units: a cup is one of them wide.
+   Everything on the table is placed in units (x to the right, z towards
+   you, y up) and flattened as a camera 33 degrees up would see it. */
+.cc-world,
+.cc-still { --sin: 0.545; --cos: 0.839; position: relative; }
+
+.cc-world {
+  --u: min(100cqw / var(--span), 158px);
+  height: calc(min(100cqw / 4.5, 158px) * 3.5);
+  transition: --span 0.6s cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+.cc-world > *,
+.cc-still > * {
+  position: absolute;
+  left: 50%;
+  top: calc(min(100cqw / 4.5, 158px) * 2.62);
+  transform:
+    translate(calc(var(--x, 0) * var(--u)), calc((var(--z, 0) * var(--sin) - var(--y, 0) * var(--cos)) * var(--u)))
+    rotate(var(--r, 0deg)) scale(calc(2 - var(--sq, 1)), var(--sq, 1));
+  background-repeat: no-repeat;
+}
+
+/* seven pictures side by side, from standing to tipped back */
+.cc-cup {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  width: calc(1.004 * var(--u));
+  height: calc(1.356 * var(--u));
+  margin: calc(-1.089 * var(--u)) 0 0 calc(-0.502 * var(--u));
+  transform-origin: 50% 82%;
+  background-color: transparent;
+  background-size: 700% 100%;
+  background-position: calc(var(--f, 0) * 100% / 6) 0;
+}
+.cc-cup.is-copper { background-image: url("img/cups/copper.webp"); }
+.cc-cup.is-steel { background-image: url("img/cups/steel.webp"); }
+.cc-cup.is-cream { background-image: url("img/cups/cream.webp"); }
+
+.cc-shadow {
+  width: calc(5 * var(--u));
+  height: calc(2.8 * var(--u));
+  margin: calc(-1.509 * var(--u)) 0 0 calc(-3.4 * var(--u));
+  background-image: url("img/cups/shadow.webp");
+  background-size: 700% 100%;
+  background-position: calc(var(--f, 0) * 100% / 6) 0;
+  pointer-events: none;
+}
+
+.cc-ball {
+  width: calc(0.6 * var(--u));
+  height: calc(0.6 * var(--u));
+  margin: calc(-0.3 * var(--u)) 0 0 calc(-0.3 * var(--u));
+  background-image: url("img/cups/ball.webp");
+  background-size: 1600% 100%;
+  background-position: calc(var(--bf, 0) * 100% / 15) 0;
+  pointer-events: none;
+}
+
+.cc-ballshadow {
+  width: calc(1.6 * var(--u));
+  height: calc(1 * var(--u));
+  margin: calc(-0.5 * var(--u)) 0 0 calc(-1 * var(--u));
+  background-image: url("img/cups/ball-shadow.webp");
+  background-size: 100% 100%;
+  pointer-events: none;
+}
+
+/* the app's own loud phone: four pretend clips of three pictures each */
+.cc-phone {
+  visibility: hidden;
+  width: calc(1.7 * var(--u));
+  height: calc(2.6 * var(--u));
+  margin: calc(-2.265 * var(--u)) 0 0 calc(-0.85 * var(--u));
+  background-size: 1200% 100%;
+  background-position: calc(var(--f, 0) * 100% / 11) 0;
+  pointer-events: none;
+}
+.cc-phone.is-ready { background-image: url("img/cups/phone.webp"); }
+.cc-phone.is-on { visibility: visible; }
+.cc-phone.is-left { scale: -1 1; }
+
+button.cc-cup { cursor: default; }
+.is-asking button.cc-cup { cursor: pointer; }
+.is-asking button.cc-cup:hover { filter: brightness(1.18); }
+.app-concentrate main button.cc-cup:focus-visible { outline: 3px solid var(--cc-bone); outline-offset: 2px; border-radius: 14px; }
+
+/* the ring of light on the table when the ball is found or put down */
+.cc-ring {
+  width: calc(2.6 * var(--u));
+  height: calc(2.6 * var(--u) * var(--sin));
+  margin: calc(-1.3 * var(--u) * var(--sin)) 0 0 calc(-1.3 * var(--u));
+  border: 3px solid #f3c56b;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.cc-ring.is-on { animation: cc-ring 0.9s cubic-bezier(0.16, 0.8, 0.3, 1); }
+@keyframes cc-ring {
+  from { opacity: 1; scale: 0.2; }
+  60% { opacity: 0.75; }
+  to { opacity: 0; scale: 1; }
+}
+
+/* top line and dock, as in the app */
+.cc-hud {
+  position: absolute;
+  z-index: 3;
+  inset: 0 var(--gutter) auto;
+  display: grid;
+  gap: 0.5rem;
+  font-weight: 600;
+  font-size: 1rem;
+}
+.cc-hud[hidden] { display: none; }
+.cc-hud i { height: 3px; border-radius: 2px; background: rgba(240, 232, 216, 0.24); overflow: hidden; }
+.cc-hud b { display: block; height: 100%; background: var(--cc-bone); transform-origin: 0 50%; transform: scaleX(0); transition: transform 0.35s ease-out; }
+
+.cc-note {
+  position: absolute;
+  z-index: 1000;
+  inset: 0 var(--gutter) auto;
+  max-width: 25rem;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.7rem 1rem;
+  border-radius: 18px;
+  background: #f5f1e8;
+  color: #17332a;
+  font-size: 1rem;
+  line-height: 1.3;
+  box-shadow: 0 16px 34px -14px rgba(0, 0, 0, 0.6);
+  visibility: hidden;
+  translate: 0 -28px;
+  opacity: 0;
+  transition: translate 0.28s cubic-bezier(0.2, 1.3, 0.4, 1), opacity 0.2s, visibility 0s 0.28s;
+  pointer-events: none;
+}
+.cc-note.is-on { visibility: visible; translate: 0 0; opacity: 1; transition-delay: 0s; }
+.cc-note svg { width: 24px; height: 24px; flex: none; fill: none; stroke: #d93b25; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.cc-note b { display: block; font-weight: 700; }
+
+.cc-dock {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.35rem;
+  min-height: 15rem;
+  padding-inline: var(--gutter);
+  text-align: center;
+}
+.app-concentrate main .cc-say { font-family: var(--cc-display); font-weight: 700; font-size: clamp(1.3rem, 5.4vw, 1.6rem); line-height: 1.15; letter-spacing: -0.01em; min-height: 1.15em; }
+.app-concentrate main .cc-say.is-good { color: #f7cf7d; }
+.app-concentrate main .cc-sub { max-width: 31rem; text-wrap: balance; font-size: 1rem; line-height: 1.45; color: var(--cc-soft); }
+.app-concentrate main .cc-sub:empty { display: none; }
+
+.cc-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 1.4rem; margin-block: 0.8rem 0.7rem; }
+
+.cc-go {
+  min-height: 54px;
+  padding: 0.5rem 1.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cc-red);
+  color: var(--cc-on-red);
+  font: 700 1.125rem/1.2 var(--cc-body);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.cc-go:hover { background: #b22914; }
+.cc-go.is-quiet { background: rgba(11, 33, 27, 0.55); color: var(--cc-bone); }
+.cc-go.is-quiet:hover { background: rgba(11, 33, 27, 0.8); }
+.app-concentrate main .cc-go:focus-visible { outline-color: var(--cc-bone); border-radius: 999px; }
+.cc-go[hidden], .cc-switch[hidden] { display: none; }
+
+.cc-switch { position: relative; display: inline-flex; align-items: center; gap: 0.6rem; min-height: 44px; font-weight: 600; font-size: 1rem; cursor: pointer; }
+.cc-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.cc-switch i { width: 46px; height: 27px; border-radius: 99px; background: rgba(11, 33, 27, 0.6); position: relative; transition: background-color 0.18s; }
+.cc-switch i::after { content: ""; position: absolute; inset: 4px auto 4px 4px; aspect-ratio: 1; border-radius: 50%; background: var(--cc-bone); transition: translate 0.18s; }
+.cc-switch input:checked + i { background: #d93b25; }
+.cc-switch input:checked + i::after { translate: 19px 0; }
+.cc-switch input:focus-visible + i { outline: 3px solid var(--cc-bone); outline-offset: 3px; }
+
+@media (min-width: 960px) {
+  .cc-open-grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(1rem, 3vw, 3rem);
+    min-height: min(100svh - 86px, 860px);
+    align-items: start;
+  }
+  .cc-head { grid-area: 1 / 1; }
+  .cc-lede { grid-area: 2 / 1; margin-top: 1.8rem; }
+  .cc-game { grid-area: 1 / 2 / span 2; margin-inline: 0; align-self: center; }
+  .app-concentrate main .cc-name { margin-top: clamp(1.8rem, 8vh, 5.5rem); }
+  .cc-hud, .cc-note { inset-inline: 0; }
+  .cc-dock { padding-inline: 0; min-height: 12.4rem; }
+}
+
+@media (max-width: 959.98px) {
+  .cc-lede { margin-top: 1.6rem; }
+  .cc-game { margin-top: 0.6rem; }
+}
+
+@media (max-width: 480px) {
+  .cc-controls { column-gap: 1rem; }
+  .cc-go { padding-inline: 1.4rem; }
+}
+
+/* ---------- Eight exercises ------------------------------------ */
+
+.cc-intro { max-width: 46rem; }
+.app-concentrate main .cc-intro p { margin-top: 1rem; color: var(--cc-muted); font-size: 1.2rem; max-width: 34rem; }
+
+.app-concentrate main .cc-eight {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.4rem clamp(1rem, 2vw, 1.7rem);
+  margin-top: clamp(2rem, 4vw, 3.2rem);
+}
+@media (min-width: 900px) { .app-concentrate main .cc-eight { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.cc-eight img { display: block; width: 100%; height: auto; border-radius: 16px; }
+.app-concentrate .cc-eight h3 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.6rem; margin-top: 0.85rem; font-weight: 700; font-size: 1.3rem; line-height: 1.2; letter-spacing: -0.01em; }
+.cc-eight small { font: 600 0.95rem/1.3 var(--cc-body); letter-spacing: 0; color: var(--cc-brass); }
+.app-concentrate main .cc-eight p { margin-top: 0.3rem; color: var(--cc-muted); font-size: 1.02rem; line-height: 1.45; }
+
+/* ---------- Three a day ---------------------------------------- */
+
+.cc-three { display: grid; gap: 2.6rem; justify-items: center; overflow: clip; }
+.cc-rising { --device-w: 316px; margin-bottom: -150px; }
+
+@media (min-width: 820px) {
+  .cc-three { grid-template-columns: 1fr auto; column-gap: clamp(2rem, 8vw, 8rem); align-items: center; justify-items: start; }
+  .cc-rising { margin-right: clamp(0px, 7vw, 6rem); margin-bottom: -210px; }
+  .cc-three .cc-copy { padding-bottom: 5rem; }
+}
+
+/* ---------- Distractions: the candle's room --------------------- */
+
+.cc-night {
+  position: relative;
+  color: var(--cc-bone);
+  background: radial-gradient(70% 90% at 27% 42%, #4a2410, #251109 52%, #160b07);
+  overflow: clip;
+}
+.cc-night-grid { display: grid; gap: 3rem; padding-block: clamp(4rem, 8vw, 7rem); }
+
+/* the app's own pretend messages, crowding the candle */
+.cc-pull { position: relative; display: grid; justify-items: center; }
+.app-concentrate main .cc-pings { position: absolute; inset: 0; z-index: 1; font-size: 1rem; line-height: 1.3; }
+.cc-pings li {
+  position: absolute;
+  padding: 0.7rem 1.1rem;
+  border-radius: 16px;
+  background: #f5f1e8;
+  color: #17332a;
+  box-shadow: 0 18px 34px -16px rgba(0, 0, 0, 0.75);
+}
+.cc-pings b { display: block; font-weight: 700; }
+.cc-pings li:nth-child(1) { right: calc(50% + 96px); top: 17%; rotate: -4deg; }
+.cc-pings li:nth-child(2) { left: calc(50% + 92px); top: 30%; rotate: 3deg; }
+.cc-pings li:nth-child(3) { right: calc(50% + 104px); top: 66%; rotate: 3deg; }
+.cc-pings li:nth-child(4) { left: calc(50% + 100px); top: 78%; rotate: -3deg; }
+@media (max-width: 639.98px) { .app-concentrate main .cc-pings { display: none; } }
+
+@media (min-width: 900px) {
+  .cc-night-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); align-items: center; column-gap: clamp(2rem, 5vw, 5rem); }
+}
+
+/* ---------- Results -------------------------------------------- */
+
+.cc-result { display: grid; gap: 3rem; }
+.cc-pair { display: flex; justify-content: center; align-items: flex-start; }
+.cc-pair .cc-device { --device-w: min(292px, 57vw); --device-radius: min(48px, 9.5vw); }
+.cc-pair .cc-device:first-child { margin-right: max(-56px, -27vw); }
+@media (max-width: 639.98px) { .cc-pair .cc-device:first-child { margin-right: -27vw; } }
+.cc-pair .cc-device:last-child { margin-top: 3.4rem; z-index: 1; }
+
+@media (min-width: 900px) {
+  .cc-result { grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); align-items: center; }
+}
+
+.cc-table { margin-top: clamp(3rem, 6vw, 5rem); }
+.app-concentrate .cc-table table { display: table; width: 100%; margin: 0; border: 0; border-collapse: collapse; text-align: left; font-size: inherit; }
+.cc-table caption { text-align: left; font-family: var(--cc-display); font-weight: 700; font-size: 1.45rem; letter-spacing: -0.01em; padding-bottom: 0.9rem; }
+.app-concentrate .cc-table :is(th, td) { padding: 0.8rem 1.4rem 0.8rem 0; border: 0; background: none; color: inherit; font-family: inherit; font-size: inherit; letter-spacing: 0; text-align: left; text-transform: none; vertical-align: baseline; }
+.app-concentrate .cc-table thead th { padding-block: 0 0.5rem; font-weight: 600; font-size: 1rem; color: var(--cc-muted); }
+.app-concentrate .cc-table tbody tr { border-top: 1px solid var(--cc-rule); }
+.app-concentrate .cc-table tbody th { font-weight: 700; white-space: nowrap; }
+.app-concentrate main .cc-table > p { padding-top: 1.1rem; border-top: 1px solid var(--cc-rule); color: var(--cc-muted); font-size: 1rem; }
+
+@media (max-width: 699.98px) {
+  .cc-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .app-concentrate .cc-table :is(table, tbody, caption) { display: block; }
+  .cc-table tbody tr { display: grid; padding-block: 0.85rem; }
+  .app-concentrate .cc-table tbody :is(th, td) { padding: 0; }
+  .cc-table td a { display: inline-block; padding-block: 0.3rem; }
+}
+
+/* ---------- The hourglass -------------------------------------- */
+
+.cc-glass { display: grid; gap: 2.8rem; justify-items: center; padding-bottom: clamp(5rem, 9vw, 8rem); }
+.cc-glass .cc-device { --device-w: 330px; }
+
+.app-concentrate main .cc-lengths { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.5rem; font-family: var(--cc-display); font-weight: 800; font-size: clamp(2.6rem, 2rem + 2.4vw, 3.9rem); line-height: 1.05; letter-spacing: -0.03em; color: var(--cc-brass); }
+.cc-lengths small { font: 600 1.05rem/1 var(--cc-body); letter-spacing: 0; color: var(--cc-muted); }
+
+@media (min-width: 820px) {
+  .cc-glass { grid-template-columns: auto 1fr; align-items: center; justify-items: start; column-gap: clamp(3rem, 9vw, 9rem); }
+  .cc-glass .cc-device { margin-left: clamp(0px, 5vw, 4rem); }
+}
+
+/* ---------- Seven days ----------------------------------------- */
+
+.cc-red { background: #7c2317; color: #f6ecdb; }
+.cc-red-grid { display: grid; gap: 3rem; justify-items: center; padding-block: clamp(4rem, 8vw, 7rem); }
+.cc-red .cc-copy { max-width: 38rem; }
+
+.app-concentrate main .cc-week { counter-reset: day; margin-block: 1.8rem; }
+.cc-week li {
+  counter-increment: day;
+  position: relative;
+  padding: 0.68rem 0 0.68rem 3.2rem;
+  border-top: 1px solid rgba(246, 236, 219, 0.22);
+  line-height: 1.4;
+}
+.cc-week li:last-child { border-bottom: 1px solid rgba(246, 236, 219, 0.22); }
+.cc-week li::before { content: counter(day); position: absolute; left: 0.2rem; top: 0.42rem; font: 800 1.6rem/1.3 var(--cc-display); color: #f3c56b; }
+.cc-week b { display: block; font-family: var(--cc-display); font-weight: 700; font-size: 1.18rem; }
+
+@media (min-width: 900px) {
+  .cc-red-grid { grid-template-columns: 1fr auto; column-gap: clamp(3rem, 8vw, 8rem); align-items: center; justify-items: start; }
+  .cc-red .cc-device { --device-w: 330px; }
+}
+
+/* ---------- What it does not promise --------------------------- */
+
+.cc-plain { display: grid; gap: 3rem; justify-items: center; padding-block: clamp(4.5rem, 9vw, 8rem) clamp(3rem, 6vw, 5rem); }
+.cc-plain .cc-copy + .cc-copy { margin-top: 3rem; }
+.app-concentrate .cc-plain h2 { font-size: clamp(1.8rem, 1.4rem + 1.4vw, 2.5rem); }
+
+@media (min-width: 820px) {
+  .cc-plain { grid-template-columns: auto 1fr; align-items: center; justify-items: start; column-gap: clamp(3rem, 9vw, 9rem); }
+}
+
+/* one column: what it is about first, then the picture */
+@media (max-width: 819.98px) { :is(.cc-glass, .cc-plain) > .cc-device { order: 1; } }
+@media (max-width: 899.98px) { .cc-night .cc-pull { order: 1; } }
+
+/* ---------- FAQ ------------------------------------------------ */
+
+.cc-faq { padding-block: clamp(2rem, 4vw, 3rem) clamp(5rem, 9vw, 8rem); display: grid; gap: 2rem; }
+.cc-faq details { border-top: 1px solid var(--cc-rule); }
+.cc-faq details:last-child { border-bottom: 1px solid var(--cc-rule); }
+.cc-faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 60px;
+  padding-block: 0.7rem;
+  font-weight: 600;
+  font-size: 1.15rem;
+  cursor: pointer;
+  list-style: none;
+}
+.cc-faq summary::-webkit-details-marker { display: none; }
+.cc-faq summary::after { content: ""; flex: none; width: 13px; height: 13px; margin-right: 4px; background: linear-gradient(currentColor 0 0) center / 100% 2px no-repeat, linear-gradient(currentColor 0 0) center / 2px 100% no-repeat; }
+.cc-faq details[open] summary::after { background-size: 100% 2px, 0 0; }
+.app-concentrate main .cc-faq details p { padding-bottom: 1.3rem; max-width: 40rem; color: var(--cc-muted); }
+
+@media (min-width: 900px) {
+  .cc-faq { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
+}
+
+/* ---------- Closing -------------------------------------------- */
+
+.cc-close > .cc-wrap { display: grid; align-items: center; gap: 1rem; padding-block: clamp(3.5rem, 6vw, 5rem); }
+.cc-still { --u: 128px; height: 210px; width: min(100%, 420px); }
+.cc-still > * { top: 160px; }
+.app-concentrate main .cc-close .cc-fine a { display: inline-block; padding-block: 0.6rem; }
+@media (min-width: 760px) {
+  .cc-close > .cc-wrap { grid-template-columns: 1fr auto; }
+  .cc-still { --u: 150px; width: 460px; height: 250px; }
+  .cc-still > * { top: 190px; }
+}
+
+.app-concentrate .app-foot { margin-top: 0; }
+
+/* ---------- Reduced motion ------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-world, .cc-note, .cc-hud b, .cc-switch i, .cc-switch i::after, .cc-go { transition: none; }
+  .cc-ring.is-on { animation: none; }
+}
