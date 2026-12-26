@@ -117,11 +117,15 @@ APPS = [
          keys='make your choice funny story comedy decisions choices endings interactive animated exam group project interview office dinner ex blind date confession parents proposal fail album 선택 게임 엔딩',
          tint=('#ff7dbb', '#c2186b'),
          shots=[('report.webp', 660, 1434)], policy='/apps/make_your_choice/privacy-policy/'),
+    dict(id='dm_analyzer', name='DMA: DM Analyzer', lang='en', stores=[P],
+         line='Your exported Instagram DMs as an inbox ranking, chat stats and a playful love report, all on your phone.',
+         keys='dma dm analyzer instagram direct messages chat stats statistics reply speed love report chemistry reactions reels words quiz recap 디엠 분석기',
+         tint=('#9b8dff', '#4b3cc6'),
+         shots=[('love.webp', 660, 1290)], policy='/apps/dm_analyzer/privacy-policy/'),
 ]
 
 # Policies on this site for apps that aren't on the stores yet.
 TESTING = [
-    ('dm_analyzer', 'DMA - DM Analyzer'),
     ('get_out_alive', 'Get Out Alive'),
     ('rex_remote', 'Rex Remote: Server Monitor'),
     ('talk_the_talk', 'Talk the Talk'),
