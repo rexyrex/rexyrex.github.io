@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script>
+// The app's pages in the stores. While one is empty its button is hidden: fill them in when the app is out.
+var STORES = {
+  play: '',
+  appStore: ''
+};
+var APP = { scheme: 'shiftcal', androidPackage: 'com.rexyrex.shift_calendar' };
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1015" media="(prefers-color-scheme: dark)">
+<!-- What a chat shows under the link. The same for everybody: nothing about the person reaches a server. -->
+<title>번갈아 근무표</title>
+<meta name="description" content="누르면 근무표가 바로 보여요. 앱이 없어도 괜찮아요.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="번갈아">
+<meta property="og:title" content="근무표를 보냈어요">
+<meta property="og:description" content="누르면 근무표가 바로 보여요. 앱이 없어도 괜찮아요.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cg transform='rotate(-45)'%3E%3Ccircle r='50' fill='%2337438f'/%3E%3Cpath d='M-50 0A50 50 0 0 1 50 0A25 25 0 0 0 0 0A25 25 0 0 1-50 0Z' fill='%23ffd35c'/%3E%3Ccircle cx='-25' r='11.75' fill='%23f2703f'/%3E%3Ccircle cx='25' r='13' fill='%23fff3d0'/%3E%3Ccircle cx='32.6' cy='1.3' r='11.25' fill='%2337438f'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root {
+  --page: #f4f6f9; --card: #fff; --sunk: #edf0f5; --line: #e1e6ed;
+  --ink: #161b26; --soft: #586273; --faint: #a3adbb;
+  --brand: #3f4c9b; --on-brand: #fff; --brand-soft: #e9ebf9;
+  --sunday: #c92a3b; --saturday: #2463c2;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0e1015; --card: #171a21; --sunk: #20242d; --line: #2a2f3a;
+    --ink: #f1f3f7; --soft: #a3adbd; --faint: #626c7b;
+    --brand: #afb9ff; --on-brand: #141a3d; --brand-soft: #252a4a;
+    --sunday: #ff8a94; --saturday: #8fbbff;
+  }
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  background: var(--page); color: var(--ink);
+  font: 400 15px/1.5 Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', Roboto, sans-serif;
+  font-variant-numeric: tabular-nums; letter-spacing: -.01em;
+  word-break: keep-all; overflow-wrap: anywhere;
+}
+main {
+  max-width: 480px; margin: 0 auto;
+  padding: calc(20px + env(safe-area-inset-top)) 16px calc(36px + env(safe-area-inset-bottom));
+}
+.mark { display: flex; align-items: center; gap: 7px; color: var(--soft); font-weight: 700; font-size: 14px; }
+.mark svg { width: 20px; height: 20px; }
+h1 { font-size: 28px; line-height: 1.25; font-weight: 700; letter-spacing: -.03em; margin: 18px 4px 2px; unicode-bidi: isolate; }
+.range { color: var(--soft); font-size: 16px; margin: 0 4px 18px; }
+.panel { background: var(--card); border-radius: 20px; padding: 18px; margin-bottom: 12px; }
+.now { display: flex; align-items: center; gap: 14px; }
+.now + .now { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; }
+.now small { display: block; color: var(--soft); font-size: 13px; font-weight: 600; }
+.now b { display: block; font-size: 18px; line-height: 1.35; letter-spacing: -.02em; }
+.now .when { color: var(--brand); font-weight: 600; font-size: 14px; }
+.shift {
+  background: var(--f); color: var(--i); font-weight: 700; line-height: 1.1;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  overflow: hidden; white-space: nowrap; unicode-bidi: isolate;
+}
+.shift.bare, .shift.none { box-shadow: inset 0 0 0 1px var(--line); }
+@media (prefers-color-scheme: dark) { .shift { background: var(--fd); color: var(--id); } }
+/* --e is how wide a code is, in its own font size: long ones get smaller letters. */
+.badge { flex: none; width: 46px; height: 46px; border-radius: 14px; font-size: min(18px, calc(35px / var(--e, 1))); }
+h2 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin-bottom: 12px; }
+table { width: calc(100% + 8px); margin: 0 -4px; border-collapse: separate; border-spacing: 4px 0; table-layout: fixed; }
+th { font-size: 12px; font-weight: 600; color: var(--soft); padding-bottom: 8px; text-align: center; }
+td { padding: 0 0 7px; vertical-align: top; text-align: center; }
+tr:last-child td { padding-bottom: 0; }
+.date { display: inline-block; min-width: 22px; font-size: 12px; font-weight: 600; line-height: 18px; margin-bottom: 2px; border-radius: 9px; }
+.sun { color: var(--sunday); } .sat { color: var(--saturday); }
+.today .date { background: var(--ink); color: var(--card); }
+.today .shift { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink); }
+.past .shift { opacity: .45; }
+td .shift { height: 38px; border-radius: 11px; font-size: min(15px, calc(28px / var(--e, 1))); }
+.kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 14px 12px; list-style: none; padding: 0; }
+.kinds li { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.kinds .badge { width: 36px; height: 36px; border-radius: 11px; font-size: min(14px, calc(27px / var(--e, 1))); }
+.kinds b { display: block; font-size: 14px; line-height: 1.35; unicode-bidi: isolate; }
+.kinds span { color: var(--soft); font-size: 13px; white-space: nowrap; }
+.kinds div:last-child { min-width: 0; }
+.button {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; padding: 12px 18px;
+  border: 0; border-radius: 16px; background: var(--brand); color: var(--on-brand);
+  font: inherit; font-weight: 600; font-size: 16px; text-decoration: none; cursor: pointer; text-align: center;
+}
+.button.quiet { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.button + .button { margin-top: 8px; }
+.button:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.app p { color: var(--soft); margin-bottom: 14px; }
+.app b { font-size: 17px; letter-spacing: -.02em; }
+.hint { margin: 14px 0 0 !important; font-size: 14px; }
+.foot { color: var(--soft); font-size: 13px; padding: 8px 4px 0; }
+.empty { text-align: center; padding: 40px 22px; }
+.empty b { display: block; font-size: 20px; letter-spacing: -.02em; margin-bottom: 6px; }
+.empty p { color: var(--soft); }
+</style>
+</head>
+<body>
+<main>
+  <div class="mark">
+    <svg viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(-45)"><circle r="50" fill="#37438f"/><path d="M-50 0A50 50 0 0 1 50 0A25 25 0 0 0 0 0A25 25 0 0 1-50 0Z" fill="#ffd35c"/><circle cx="-25" r="11.75" fill="#f2703f"/><circle cx="25" r="13" fill="#fff3d0"/><circle cx="32.6" cy="1.3" r="11.25" fill="#37438f"/></g></svg>
+    <span id="brand">번갈아</span>
+  </div>
+  <div id="calendar"></div>
+  <section class="panel app" id="app" hidden>
+    <b id="appTitle"></b>
+    <p id="appText"></p>
+    <a class="button" id="open" hidden></a>
+    <a class="button quiet" id="play" rel="noopener" hidden>Google Play</a>
+    <a class="button quiet" id="appStore" rel="noopener" hidden>App Store</a>
+    <p class="hint" id="hint" role="status" hidden></p>
+    <button class="button quiet" id="copy" type="button" hidden style="margin-top:12px"></button>
+  </section>
+  <p class="foot" id="foot"></p>
+  <noscript><p class="panel">근무표를 보려면 자바스크립트를 켜 주세요.<br>Please turn on JavaScript to see the shifts.</p></noscript>
+</main>
+
+<script id="decoder">
+'use strict';
+// Reads what `SharedCalendar.encode` in the app wrote (lib/domain/share_link.dart), and refuses what the app would refuse.
+// Anyone can make such a link, so nothing here is trusted: only numbers in range and short texts come out.
+var MAX_DAYS = 186;
+
+function base64UrlBytes(code) {
+  if (code.length % 4 === 1) throw new Error('length');
+  var alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  var out = [], bits = 0, held = 0;
+  for (var i = 0; i < code.length; i++) {
+    held = held << 6 | alphabet.indexOf(code[i]);
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      out.push(held >> bits & 255);
+      held &= (1 << bits) - 1;
+    }
+  }
+  if (held !== 0) throw new Error('padding');
+  return new Uint8Array(out);
+}
+
+function parseDay(iso) {
+  if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  var ms = Date.parse(iso + 'T00:00:00Z');
+  return isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== iso ? null : Math.round(ms / 86400000);
+}
+
+function decodeCalendar(text) {
+  var match = /#([A-Za-z0-9_-]{16,})/.exec(text) || /^([A-Za-z0-9_-]{16,})$/.exec(text.trim());
+  if (!match || match[1].length > 20000) return null;
+  try {
+    var j = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(base64UrlBytes(match[1])));
+    if (!Array.isArray(j) || j[0] !== 1 || !Array.isArray(j[3]) || !Array.isArray(j[4])) return null;
+    var short = function (v, max) {
+      if (typeof v !== 'string') throw new Error('text');
+      return Array.from(v.trim()).slice(0, max).join('');
+    };
+    var time = function (v) { return Number.isInteger(v) && v >= 0 && v < 1440 ? v : null; };
+    var types = j[3].map(function (t) {
+      if (!Array.isArray(t) || t.length < 6 || !Number.isInteger(t[2]) || !(t[3] === 0 || t[3] === 1 || t[3] === 2)) {
+        throw new Error('kind');
+      }
+      return {
+        code: short(t[0], 4), name: short(t[1], 20), color: Math.min(99, Math.max(0, t[2])),
+        kind: t[3], start: time(t[4]), end: time(t[5])
+      };
+    });
+    var days = j[4].slice(0, MAX_DAYS).map(function (d) {
+      return Number.isInteger(d) && d >= 0 && d < types.length ? d : null;
+    });
+    var from = parseDay(j[2]);
+    if (from === null || days.length === 0) return null;
+    return { name: short(j[1], 20), from: from, types: types, days: days };
+  } catch (e) {
+    return null;
+  }
+}
+</script>
+
+<script>
+'use strict';
+(function () {
+  // Fill, ink, fill in the dark, ink in the dark: lib/ui/shift_palette.dart, in its order.
+  var PALETTE = [
+    ['ffd35c', '3b2b00', 'f2c24b', '2a1f00'],
+    ['8ccbff', '062b49', '6db4ec', '04213a'],
+    ['ff9b7a', '46150a', 'f08763', '33100a'],
+    ['3f4c9b', 'ffffff', '5c6bc8', 'ffffff'],
+    ['e3e8ee', '455261', '2c333d', 'c3ccd8'],
+    ['ffb3c6', '4d0a20', 'e893aa', '3a0718'],
+    ['8fe0c0', '05382a', '6cc9a5', '032a1f'],
+    ['b5db6e', '223300', '9dc556', '1b2800'],
+    ['c3a6ff', '260a57', 'ab8deb', '1d0745'],
+    ['3e8e96', 'ffffff', '4e9da5', 'ffffff'],
+    ['ffb04d', '3d2000', 'ef9c36', '2e1800'],
+    ['c9414e', 'ffffff', 'd35763', 'ffffff'],
+    ['8b6a54', 'ffffff', '9a7860', 'ffffff'],
+    ['1f2a44', 'ffffff', '7c8aae', '0b1122'],
+    ['f1ee7a', '343200', 'ddda62', '292700'],
+    ['f08fd0', '45062f', 'd978b9', '330522'],
+    ['5b6472', 'ffffff', '6c7685', 'ffffff'],
+    ['ffffff', '4a5563', '1c2027', 'c3ccd8']
+  ];
+  var REST = 4, PAPER = 17;
+
+  var ko = /^ko/i.test(navigator.language || '');
+  var W = ko ? {
+    title: '번갈아 근무표', brand: '번갈아',
+    whose: function (n) { return n + '의 근무표'; }, nameless: '근무표',
+    today: '오늘', nextOff: '다음 쉬는 날', tomorrow: '내일', away: function (n) { return n + '일 뒤'; },
+    row: function (n) { return n + '일 연속'; }, blank: '들어 있는 근무가 없어요',
+    noOff: '이 근무표에는 더 없어요',
+    over: function (d) { return d + '에 끝난 근무표예요.'; }, starts: function (d) { return d + '에 시작해요'; },
+    before: '지난 달도 보기', kinds: '근무 종류',
+    appTitle: '내 근무와 겹쳐 보기', appText: '번갈아 앱에 더하면 같이 쉬는 날을 바로 찾아 드려요.',
+    open: '앱에서 보기', copy: '링크 복사', copied: '복사했어요',
+    hintStore: '앱이 열리지 않으면 먼저 설치한 다음, 받은 링크를 다시 눌러 주세요.',
+    hint: '앱이 열리지 않나요? 링크를 복사해서 앱의 "받은 링크로 더하기"에 붙여 넣어도 돼요.',
+    foot: '근무는 이 링크 안에만 들어 있어요. 어느 서버에도 저장되지 않아요.',
+    badTitle: '근무표를 읽지 못했어요',
+    badText: '링크 끝이 잘렸을 수 있어요. 받은 메시지에서 링크를 다시 누르거나, 보낸 사람에게 한 번 더 부탁해 주세요.',
+    emptyTitle: '여기는 근무표를 보는 곳이에요', emptyText: '받은 근무표 링크를 누르면 여기에서 열려요.'
+  } : {
+    title: 'Byturn shifts', brand: 'Byturn',
+    whose: function (n) { return n + '’s shifts'; }, nameless: 'Shifts',
+    today: 'Today', nextOff: 'Next day off', tomorrow: 'tomorrow', away: function (n) { return 'in ' + n + ' days'; },
+    row: function (n) { return n + ' days in a row'; }, blank: 'Nothing entered',
+    noOff: 'None left in this calendar',
+    over: function (d) { return 'These shifts ended on ' + d + '.'; }, starts: function (d) { return 'Starts on ' + d; },
+    before: 'Show earlier months', kinds: 'Kinds of shift',
+    appTitle: 'See it with your own shifts', appText: 'Add this to the Byturn app and find the days you both have off.',
+    open: 'Open in the app', copy: 'Copy the link', copied: 'Copied',
+    hintStore: 'If the app does not open, install it first, then tap the link you got again.',
+    hint: 'The app does not open? Copy the link and paste it in the app under “From a link”.',
+    foot: 'The shifts are only in this link. No server stores them.',
+    badTitle: 'These shifts could not be read',
+    badText: 'The end of the link may be missing. Tap the link in the message again, or ask for it once more.',
+    emptyTitle: 'This is where shared shifts open', emptyText: 'Tap a link someone sent you and the shifts show up here.'
+  };
+  var locale = ko ? 'ko-KR' : 'en-US';
+
+  function byId(id) { return document.getElementById(id); }
+
+  /// Text only ever goes in through textContent.
+  function el(tag, className, text) {
+    var e = document.createElement(tag);
+    if (className) e.className = className;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  /// Without characters that are not seen but turn the text around them.
+  function clean(s) { return s.replace(/[\u0000-\u001f\u007f-\u009f\u200b\u200c\u200e\u200f\u2028-\u202e\u2066-\u2069]/g, ''); }
+
+  function dateOf(day) { return new Date(day * 86400000); }
+  function format(day, options) {
+    options.timeZone = 'UTC';
+    return new Intl.DateTimeFormat(locale, options).format(dateOf(day));
+  }
+  function longDay(day) { return format(day, { month: 'long', day: 'numeric', weekday: ko ? 'short' : 'long' }); }
+  function shortDay(day) { return format(day, { month: ko ? 'long' : 'short', day: 'numeric' }); }
+  function monthOf(day) { var d = dateOf(day); return d.getUTCFullYear() * 12 + d.getUTCMonth(); }
+  function firstOf(month) { return Date.UTC(Math.floor(month / 12), month % 12, 1) / 86400000; }
+  /// 0 = Sunday, the first column.
+  function weekday(day) { return ((day + 4) % 7 + 7) % 7; }
+  function todayDay() { var n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 86400000; }
+
+  function two(n) { return n < 10 ? '0' + n : '' + n; }
+  function clock(m) { return two(Math.floor(m / 60)) + ':' + two(m % 60); }
+  function times(t) { return t.kind !== 0 || t.start === null || t.end === null ? '' : clock(t.start) + ' – ' + clock(t.end); }
+
+  function shift(type, className) {
+    if (!type) return el('div', className + ' shift none');
+    var code = clean(type.code), index = type.color < PALETTE.length ? type.color : REST, c = PALETTE[index];
+    var ems = Array.from(code).reduce(function (n, ch) { return n + (ch > '\u02ff' ? .92 : .7); }, 0);
+    var e = el('div', className + ' shift' + (index === PAPER ? ' bare' : ''), code);
+    e.style.setProperty('--e', String(Math.max(1, ems)));
+    e.style.setProperty('--f', '#' + c[0]);
+    e.style.setProperty('--i', '#' + c[1]);
+    e.style.setProperty('--fd', '#' + c[2]);
+    e.style.setProperty('--id', '#' + c[3]);
+    return e;
+  }
+
+  function line(mark, label, main, when) {
+    var row = el('div', 'now'), text = el('div');
+    row.appendChild(mark);
+    text.appendChild(el('small', '', label));
+    text.appendChild(el('b', '', main));
+    if (when) text.appendChild(el('span', 'when', when));
+    row.appendChild(text);
+    return row;
+  }
+
+  function monthPanel(cal, month, today) {
+    var first = firstOf(month), last = firstOf(month + 1) - 1, end = cal.from + cal.days.length - 1;
+    var panel = el('section', 'panel'), table = el('table'), head = el('tr'), body = el('tbody');
+    panel.appendChild(el('h2', '', format(first, { year: 'numeric', month: 'long' })));
+    for (var w = 0; w < 7; w++) {
+      var th = el('th', w === 0 ? 'sun' : w === 6 ? 'sat' : '', format(3 + w, { weekday: 'short' }));
+      th.scope = 'col';
+      head.appendChild(th);
+    }
+    var thead = el('thead');
+    thead.appendChild(head);
+    table.appendChild(thead);
+    for (var d = first - weekday(first); d <= last; d += 7) {
+      var row = el('tr'), any = false;
+      for (var i = 0; i < 7; i++) {
+        var day = d + i, cell = el('td');
+        // Weeks outside the shared dates are left away; single days outside them stay without a shift.
+        if (day >= first && day <= last) {
+          var inside = day >= cal.from && day <= end;
+          var type = inside && cal.days[day - cal.from] !== null ? cal.types[cal.days[day - cal.from]] : null;
+          any = any || inside;
+          // What is over steps back, unless everything is.
+          cell.className = day === today ? 'today' : day < today && today <= end ? 'past' : '';
+          cell.appendChild(el('span', 'date' + (i === 0 ? ' sun' : i === 6 ? ' sat' : ''), String(dateOf(day).getUTCDate())));
+          if (inside) cell.appendChild(shift(type, ''));
+          if (type) cell.title = longDay(day) + ' ' + clean(type.name) + ' ' + times(type);
+        }
+        row.appendChild(cell);
+      }
+      if (any) body.appendChild(row);
+    }
+    table.appendChild(body);
+    panel.appendChild(table);
+    return panel;
+  }
+
+  function kindsPanel(cal) {
+    var panel = el('section', 'panel'), list = el('ul', 'kinds');
+    panel.setAttribute('aria-label', W.kinds);
+    cal.types.forEach(function (t, i) {
+      if (cal.days.indexOf(i) < 0) return;
+      var item = el('li'), text = el('div');
+      item.appendChild(shift(t, 'badge'));
+      text.appendChild(el('b', '', clean(t.name)));
+      if (times(t)) text.appendChild(el('span', '', times(t)));
+      item.appendChild(text);
+      list.appendChild(item);
+    });
+    panel.appendChild(list);
+    return panel;
+  }
+
+  /// Today's shift and the next day off, the two things people open this for.
+  function nowPanel(cal, today) {
+    var end = cal.from + cal.days.length - 1, panel = el('section', 'panel');
+    var at = function (day) {
+      var i = day >= cal.from && day <= end ? cal.days[day - cal.from] : null;
+      return i === null ? null : cal.types[i];
+    };
+    if (today > end) {
+      panel.appendChild(el('p', '', W.over(shortDay(end))));
+      return panel;
+    }
+    if (today >= cal.from) {
+      var t = at(today);
+      panel.appendChild(line(shift(t, 'badge'), W.today, t ? clean(t.name) : W.blank, t ? times(t) : ''));
+    }
+    var off = function (day) { var t = at(day); return t !== null && t.kind !== 0; };
+    var next = Math.max(today + 1, cal.from);
+    while (next <= end && !off(next)) next++;
+    var found = next <= end, length = 1;
+    while (found && off(next + length)) length++;
+    var when = [];
+    if (found && next === today + 1) when.push(W.tomorrow);
+    else if (found) when.push(W.away(next - today));
+    if (length > 1) when.push(W.row(length));
+    panel.appendChild(line(shift(found ? at(next) : null, 'badge'), W.nextOff, found ? longDay(next) : W.noOff, when.join(', ')));
+    return panel;
+  }
+
+  function message(title, text) {
+    var panel = el('section', 'panel empty');
+    panel.style.marginTop = '18px';
+    panel.appendChild(el('b', '', title));
+    panel.appendChild(el('p', '', text));
+    return panel;
+  }
+
+  var ua = navigator.userAgent;
+  var android = /Android/i.test(ua);
+  var ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+
+  /// Android's browsers, chat apps' own ones included, open an app from an intent link and take the fallback when it is not
+  /// there. Everywhere else the app's own scheme does it.
+  function appLink(code) {
+    if (!android) return APP.scheme + '://s#' + code;
+    var back = STORES.play || location.origin + location.pathname + '?app=none#' + code;
+    return 'intent://s#' + code + '#Intent;scheme=' + APP.scheme + ';package=' + APP.androidPackage +
+      ';S.browser_fallback_url=' + encodeURIComponent(back) + ';end';
+  }
+
+  function hint() {
+    byId('hint').textContent = STORES.play || STORES.appStore ? W.hintStore : W.hint;
+    byId('hint').hidden = false;
+    byId('copy').hidden = false;
+  }
+
+  function copyLink() {
+    var done = function () { byId('copy').textContent = W.copied; };
+    var byHand = function () {
+      var area = el('textarea');
+      area.value = location.href;
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      try { if (document.execCommand('copy')) done(); } finally { area.remove(); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(location.href).then(done, byHand);
+    } else {
+      byHand();
+    }
+  }
+
+  function appPanel(code) {
+    // On a computer there is nothing to open, only the stores once they are there.
+    byId('app').hidden = !(android || ios || STORES.play || STORES.appStore);
+    byId('appTitle').textContent = W.appTitle;
+    byId('appText').textContent = W.appText;
+    byId('copy').textContent = W.copy;
+    byId('copy').onclick = copyLink;
+    var open = byId('open');
+    open.hidden = !(android || ios);
+    open.textContent = W.open;
+    open.href = appLink(code);
+    open.onclick = function () {
+      // Still here after a moment: the app is not installed, or this browser does not let links leave.
+      setTimeout(function () { if (!document.hidden) hint(); }, 1800);
+    };
+    [['play', !ios], ['appStore', !android]].forEach(function (s) {
+      var url = STORES[s[0]];
+      byId(s[0]).hidden = !(url && s[1]);
+      if (url) byId(s[0]).href = url;
+    });
+    if (/[?&]app=none\b/.test(location.search)) hint();
+  }
+
+  function show() {
+    var place = byId('calendar'), hash = location.hash;
+    place.textContent = '';
+    byId('app').hidden = true;
+    byId('hint').hidden = true;
+    byId('copy').hidden = true;
+    byId('foot').textContent = '';
+    if (hash.length < 2) return place.appendChild(message(W.emptyTitle, W.emptyText));
+    var cal = decodeCalendar(hash);
+    if (!cal) return place.appendChild(message(W.badTitle, W.badText));
+
+    var today = todayDay(), end = cal.from + cal.days.length - 1, name = clean(cal.name);
+    place.appendChild(el('h1', '', name ? W.whose(name) : W.nameless));
+    place.appendChild(el('p', 'range', shortDay(cal.from) + ' – ' + shortDay(end)));
+    place.appendChild(nowPanel(cal, today));
+
+    // Months that are over wait behind a button, unless all of them are.
+    var months = [], earlier = [];
+    for (var m = monthOf(cal.from); m <= monthOf(end); m++) (m < monthOf(today) ? earlier : months).push(m);
+    if (!months.length) { months = earlier; earlier = []; }
+    if (earlier.length) {
+      var button = el('button', 'button quiet', W.before);
+      button.type = 'button';
+      button.style.marginBottom = '12px';
+      button.onclick = function () {
+        earlier.forEach(function (m) { place.insertBefore(monthPanel(cal, m, today), button); });
+        button.remove();
+      };
+      place.appendChild(button);
+    }
+    months.forEach(function (m, i) {
+      place.appendChild(monthPanel(cal, m, today));
+      if (i === 0) place.appendChild(kindsPanel(cal));
+    });
+    appPanel(/#([A-Za-z0-9_-]+)/.exec(hash)[1]);
+    byId('foot').textContent = W.foot;
+  }
+
+  document.documentElement.lang = ko ? 'ko' : 'en';
+  document.title = W.title;
+  byId('brand').textContent = W.brand;
+  window.addEventListener('hashchange', show);
+  // Opened yesterday, looked at today.
+  var shown = todayDay();
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && todayDay() !== shown) { shown = todayDay(); show(); }
+  });
+  show();
+})();
+</script>
+</body>
+</html>

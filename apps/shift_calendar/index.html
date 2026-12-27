@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>번갈아 - 교대근무 달력, 듀티 근무표 알람 — Rexyrex</title>
+    <meta name="description" content="근무표를 찍으면 한 달 근무가 채워지는 교대근무 달력이에요. 반복 패턴, 자정에 바뀌는 위젯, 근무별 알람, 같이 쉬는 날까지. Android와 iPhone에 곧 나와요.">
+    <meta name="color-scheme" content="dark light">
+    <!-- Language before first paint: ?lang=ko|en wins (shareable), then the visitor's last choice (rex-lang), then the
+         first Korean or English among the browser's languages. Every text is written twice (lang="ko" / lang="en") and
+         page.css hides one; without scripts the page is Korean. Also fetches the hero capture of that language early:
+         the two <img>s are lazy so that only the visible one loads. -->
+    <script>(function(){var d=document.documentElement,l=null,ok=function(v){return v==='ko'||v==='en';};d.classList.add('js');try{var q=(new URLSearchParams(location.search).get('lang')||'').toLowerCase().slice(0,2);if(ok(q))l=q;}catch(e){}if(!l){try{var s=localStorage.getItem('rex-lang');if(ok(s))l=s;}catch(e){}}if(!l){var n=navigator.languages||[navigator.language||''];for(var i=0;i<n.length&&!l;i++){var v=String(n[i]).toLowerCase().slice(0,2);if(ok(v))l=v;}}l=l||'en';d.setAttribute('lang',l);d.setAttribute('data-lang',l);if(l==='en')document.title='Byturn: Shift Work Calendar — Rexyrex';var p=document.createElement('link');p.rel='preload';p.as='image';p.href='/apps/shift_calendar/img/calendar-'+l+'.webp';p.setAttribute('fetchpriority','high');document.head.appendChild(p);})();</script>
+    <link rel="icon" type="image/png" sizes="64x64" href="/apps/shift_calendar/img/icon-64.png">
+    <link rel="canonical" href="https://rexyrex.github.io/apps/shift_calendar/">
+    <link rel="alternate" hreflang="ko" href="https://rexyrex.github.io/apps/shift_calendar/?lang=ko">
+    <link rel="alternate" hreflang="en" href="https://rexyrex.github.io/apps/shift_calendar/?lang=en">
+    <link rel="alternate" hreflang="x-default" href="https://rexyrex.github.io/apps/shift_calendar/">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="apple-touch-icon" href="/apps/shift_calendar/img/icon-180.png">
+    <meta name="theme-color" content="#0e1015" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="rexyrex.github.io">
+    <meta property="og:url" content="https://rexyrex.github.io/apps/shift_calendar/">
+    <meta property="og:title" content="번갈아 - 교대근무 달력, 듀티 근무표 알람">
+    <meta property="og:description" content="근무표를 찍으면 한 달 근무가 채워져요. 패턴, 위젯, 근무별 알람, 같이 쉬는 날까지.">
+    <meta property="og:image" content="https://rexyrex.github.io/assets/og/apps/shift_calendar.jpg">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="500">
+    <meta property="og:image:alt" content="번갈아, 교대근무 달력. 노란 낮과 남색 밤이 물결로 나뉘고, 밤 쪽에 한 달 근무가 색칠되어 있어요.">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="og:locale:alternate" content="en_US">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="번갈아 - 교대근무 달력, 듀티 근무표 알람">
+    <meta name="twitter:description" content="근무표를 찍으면 한 달 근무가 채워져요. 패턴, 위젯, 근무별 알람, 같이 쉬는 날까지.">
+    <meta name="twitter:image" content="https://rexyrex.github.io/assets/og/apps/shift_calendar.jpg">
+    <script>(function(){try{var t=localStorage.getItem('rex-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- IBM Plex stays for the site chrome; Plex Mono also prints the paper roster. Asta Sans sets everything else, in both languages. -->
+    <link href="https://fonts.googleapis.com/css2?family=Asta+Sans:wght@400..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/index.css">
+    <link rel="stylesheet" href="/css/navbar.css">
+    <link rel="stylesheet" href="/css/app-page.css">
+    <link rel="stylesheet" href="/apps/shift_calendar/page.css">
+    <!-- WHEN THE APP IS OUT, this list is the one place to put its store addresses:
+           "sameAs": ["https://play.google.com/store/apps/details?id=com.rexyrex.shift_calendar", "https://apps.apple.com/app/id…"]
+         page.js reads it and turns the "곧 나와요" badges into links, each store as soon as its address is here. -->
+    <script type="application/ld+json" id="app-data">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "번갈아 - 교대근무 달력, 듀티 근무표 알람",
+        "alternateName": ["번갈아", "Byturn: Shift Work Calendar"],
+        "operatingSystem": "Android, iOS",
+        "applicationCategory": "BusinessApplication",
+        "description": "근무표 사진을 읽어 한 달 근무를 채우는 교대근무 달력. 반복 패턴, 자정에 바뀌는 위젯, 근무별 알람, 같이 쉬는 날, 예상 급여와 휴가.",
+        "inLanguage": ["ko", "en"],
+        "url": "https://rexyrex.github.io/apps/shift_calendar/",
+        "image": "https://rexyrex.github.io/apps/shift_calendar/img/icon.webp",
+        "author": { "@type": "Person", "name": "Rexyrex", "url": "https://rexyrex.github.io/" },
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" },
+        "sameAs": []
+    }
+    </script>
+</head>
+
+<body class="app-page app-shift_calendar">
+    <div id="nav-placeholder"></div>
+
+    <svg width="0" height="0" class="by-defs" aria-hidden="true" focusable="false">
+        <symbol id="i-play-store" viewBox="0 0 24 24"><path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></symbol>
+        <symbol id="i-apple" viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol>
+        <!-- The moon of the app's mark: a disc with a bite taken out of its upper right. -->
+        <symbol id="i-moon" viewBox="0 0 52 52"><path d="M26 0a26 26 0 1 0 25.4 31.6A22.5 22.5 0 0 1 26 0z"/></symbol>
+        <symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 4.6a7.7 7.7 0 1 0 0 15.4 7.7 7.7 0 0 0 0-15.4zm0 3.6v4.3l2.9 1.8M3 6.4l3.4-2.9M21 6.4l-3.4-2.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    </svg>
+
+    <main id="main">
+
+        <!-- ============ Hero: one side is day, the other night; the dark theme swaps them ============ -->
+        <section class="by-hero" aria-labelledby="by-title">
+            <svg class="by-seam" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M735 0C660 95 585 235 590 400S655 640 640 780S585 930 545 1000H1000V0z"/></svg>
+            <div class="by-wrap by-hero-grid">
+                <div class="by-hero-copy">
+                    <div class="by-top">
+                        <nav class="by-crumb" data-label-ko="현재 위치" data-label-en="Breadcrumb" aria-label="현재 위치"><a href="/apps/">/apps/</a><span aria-current="page">shift_calendar/</span></nav>
+                        <div class="by-lang" role="group" aria-label="언어 · Language">
+                            <button type="button" data-set-lang="ko" aria-pressed="true" lang="ko" data-keep>한국어</button>
+                            <button type="button" data-set-lang="en" aria-pressed="false" lang="en" data-keep>English</button>
+                        </div>
+                    </div>
+                    <p class="by-name"><img src="/apps/shift_calendar/img/icon.webp" width="256" height="256" alt=""><span><b><span lang="ko">번갈아</span><span lang="en">Byturn</span></b><small><span lang="ko">교대근무 달력</span><span lang="en">Shift work calendar</span></small></span></p>
+                    <h1 id="by-title"><span lang="ko">근무표를 찍으면 <br>한 달이 채워져요</span><span lang="en">Snap the roster. <br>The month fills in.</span></h1>
+                    <p class="by-lede" lang="ko">사진에서 읽은 근무를 확인하고 달력에 넣기만 하세요. 순서가 정해진 근무라면 패턴을 한 번만 정해요. 앞으로의 달까지 모두 채워져요.</p>
+                    <p class="by-lede" lang="en">Byturn reads your shifts from the picture. You check them, and they are in the calendar. If your work follows a cycle, set it once and every month ahead fills in.</p>
+                    <div class="store-badges" data-stores>
+                        <span class="store-badge is-soon" data-store="play"><svg aria-hidden="true"><use href="#i-play-store"/></svg><span><small><span lang="ko">곧 나와요</span><span lang="en">Coming soon</span></small><b>Google Play</b></span></span>
+                        <span class="store-badge is-soon" data-store="ios"><svg aria-hidden="true"><use href="#i-apple"/></svg><span><small><span lang="ko">곧 나와요</span><span lang="en">Coming soon</span></small><b>App Store</b></span></span>
+                    </div>
+                    <p class="by-fine"><span lang="ko">가입 없이 쓰고, 근무는 내 휴대폰에만 있어요. <a href="#try">내 근무로 먼저 채워 보기</a></span><span lang="en">No sign-up. Your shifts stay on your phone. <a href="#try">Fill in your own month first</a></span></p>
+                </div>
+                <div class="by-hero-stage">
+                    <svg class="by-seam-low" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 250C160 330 300 300 450 210S780 20 1000 90V1000H0z"/></svg>
+                    <span class="by-sun" aria-hidden="true"></span>
+                    <svg class="by-moon" aria-hidden="true" focusable="false"><use href="#i-moon"/></svg>
+                    <figure class="app-device is-android by-hero-device"><span class="app-device-screen">
+                        <img lang="ko" src="/apps/shift_calendar/img/calendar-ko.webp" width="660" height="1467" loading="lazy" fetchpriority="high" decoding="async" alt="번갈아의 달력 화면. 위에는 오늘 근무와 남은 시간이 하루 띠와 함께 나오고, 아래 한 달 달력에는 데이는 노랑, 이브닝은 주황, 나이트는 남색으로 채워져 있어요.">
+                        <img lang="en" src="/apps/shift_calendar/img/calendar-en.webp" width="660" height="1467" loading="lazy" fetchpriority="high" decoding="async" alt="Byturn's calendar: today's shift and the time left at the top with a band for the day, and below it a month filled with day shifts in yellow, nights in indigo and days off in grey.">
+                    </span></figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- The app's day strip, 24 hours from edge to edge. page.js puts the line for now on it. -->
+        <div class="by-ribbon" id="byRibbon">
+            <p class="app-visually-hidden"><span lang="ko">하루는 셋이 번갈아 일해요. 데이는 07:00, 이브닝은 15:00, 나이트는 23:00에 시작해요.</span><span lang="en">Three shifts take turns through a day: day from 07:00, evening from 15:00, night from 23:00.</span></p>
+            <div class="by-ribbon-bars" aria-hidden="true">
+                <span class="t-night by-from-left" style="left:0;width:29.1667%"><b>N</b></span>
+                <span class="t-sun" style="left:29.1667%;width:33.3333%"><b>D</b><i>07:00</i></span>
+                <span class="t-coral" style="left:62.5%;width:33.3333%"><b>E</b><i>15:00</i></span>
+                <span class="t-night by-from-right" style="left:95.8333%;width:4.1667%"></span>
+            </div>
+            <p class="by-now" id="byNow" aria-hidden="true" hidden><span></span></p>
+        </div>
+
+        <!-- ============ Try it: a cycle, today's place in it, and the month ============ -->
+        <section class="by-try" id="try" aria-labelledby="try-title">
+            <div class="by-wrap">
+                <header class="by-head">
+                    <h2 id="try-title"><span lang="ko">오늘이 몇 번째인지만 <br class="by-narrow">누르면 돼요</span><span lang="en">Just say where today falls</span></h2>
+                    <p lang="ko">앱에 들어 있는 패턴 그대로예요. 내 근무 순서를 고르고 오늘 자리를 누르면, 끝나는 날 없이 계속 채워져요.</p>
+                    <p lang="en">These cycles come straight from the app. Pick yours, tap today’s place in it, and it goes on with no end date.</p>
+                </header>
+                <div class="by-try-grid" id="byTry">
+                    <fieldset class="by-cycles by-needs-js">
+                        <legend><span lang="ko">어떤 순서로 일하세요?</span><span lang="en">How does your work go round?</span></legend>
+                        <div class="by-cycle-list">
+                            <label class="by-cycle"><input type="radio" name="by-cycle" value="nurse10" checked><span class="by-cycle-name"><span lang="ko">병원 3교대 D D E E OFF N N N</span><span lang="en">Hospital, 10 days</span></span><span class="by-cycle-bar" aria-hidden="true"><i class="t-sun"></i><i class="t-sun"></i><i class="t-coral"></i><i class="t-coral"></i><i class="t-mist"></i><i class="t-night"></i><i class="t-night"></i><i class="t-night"></i><i class="t-mist"></i><i class="t-mist"></i></span></label>
+                            <label class="by-cycle"><input type="radio" name="by-cycle" value="4j2k_4"><span class="by-cycle-name"><span lang="ko">4조2교대 주야비휴</span><span lang="en">4 crews, 2 shifts</span></span><span class="by-cycle-bar" aria-hidden="true"><i class="t-sun"></i><i class="t-night"></i><i class="t-graphite"></i><i class="t-mist"></i></span></label>
+                            <label class="by-cycle"><input type="radio" name="by-cycle" value="4j2k_8"><span class="by-cycle-name"><span lang="ko">4조2교대 2근 2휴</span><span lang="en">4 crews, 2 on 2 off</span></span><span class="by-cycle-bar" aria-hidden="true"><i class="t-sun"></i><i class="t-sun"></i><i class="t-mist"></i><i class="t-mist"></i><i class="t-night"></i><i class="t-night"></i><i class="t-mist"></i><i class="t-mist"></i></span></label>
+                            <label class="by-cycle"><input type="radio" name="by-cycle" value="4j3k_8"><span class="by-cycle-name"><span lang="ko">4조3교대 2일씩</span><span lang="en">4 crews, 3 shifts</span></span><span class="by-cycle-bar" aria-hidden="true"><i class="t-sun"></i><i class="t-sun"></i><i class="t-coral"></i><i class="t-coral"></i><i class="t-night"></i><i class="t-night"></i><i class="t-mist"></i><i class="t-mist"></i></span></label>
+                            <label class="by-cycle"><input type="radio" name="by-cycle" value="dbh"><span class="by-cycle-name"><span lang="ko">당비휴</span><span lang="en">24 h on, 2 days off</span></span><span class="by-cycle-bar" aria-hidden="true"><i class="t-teal"></i><i class="t-graphite"></i><i class="t-mist"></i></span></label>
+                            <label class="by-cycle"><input type="radio" name="by-cycle" value="fire21"><span class="by-cycle-name"><span lang="ko">소방 21주기</span><span lang="en">Fire service, 21 days</span></span><span class="by-cycle-bar" aria-hidden="true"><i class="t-sun"></i><i class="t-sun"></i><i class="t-sun"></i><i class="t-sun"></i><i class="t-sun"></i><i class="t-graphite"></i><i class="t-graphite"></i><i class="t-night"></i><i class="t-graphite"></i><i class="t-night"></i><i class="t-graphite"></i><i class="t-night"></i><i class="t-graphite"></i><i class="t-teal"></i><i class="t-graphite"></i><i class="t-night"></i><i class="t-graphite"></i><i class="t-night"></i><i class="t-graphite"></i><i class="t-teal"></i><i class="t-graphite"></i></span></label>
+                            <label class="by-cycle"><input type="radio" name="by-cycle" value="4on4off"><span class="by-cycle-name"><span lang="ko">4일 근무 4일 휴무</span><span lang="en">4 on, 4 off</span></span><span class="by-cycle-bar" aria-hidden="true"><i class="t-sun"></i><i class="t-sun"></i><i class="t-sun"></i><i class="t-sun"></i><i class="t-mist"></i><i class="t-mist"></i><i class="t-mist"></i><i class="t-mist"></i></span></label>
+                            <label class="by-cycle"><input type="radio" name="by-cycle" value="panama"><span class="by-cycle-name"><span lang="ko">2-2-3 (파나마)</span><span lang="en">2-2-3 (Panama)</span></span><span class="by-cycle-bar" aria-hidden="true"><i class="t-sun"></i><i class="t-sun"></i><i class="t-mist"></i><i class="t-mist"></i><i class="t-sun"></i><i class="t-sun"></i><i class="t-sun"></i><i class="t-mist"></i><i class="t-mist"></i><i class="t-night"></i><i class="t-night"></i><i class="t-mist"></i><i class="t-mist"></i><i class="t-mist"></i></span></label>
+                        </div>
+                    </fieldset>
+                    <fieldset class="by-today by-needs-js">
+                        <legend><span lang="ko">오늘은 이 중 어디예요?</span><span lang="en">Which of these is today?</span></legend>
+                        <div class="by-days" id="byDays" data-n="10"><label><input type="radio" name="by-place" value="0"><span class="by-tile t-sun">D</span><small><span lang="ko">1일째</span><span lang="en">Day 1</span></small></label><label><input type="radio" name="by-place" value="1"><span class="by-tile t-sun">D</span><small><span lang="ko">2일째</span><span lang="en">Day 2</span></small></label><label><input type="radio" name="by-place" value="2"><span class="by-tile t-coral">E</span><small><span lang="ko">3일째</span><span lang="en">Day 3</span></small></label><label><input type="radio" name="by-place" value="3" checked><span class="by-tile t-coral">E</span><small><span lang="ko">오늘</span><span lang="en">Today</span></small></label><label><input type="radio" name="by-place" value="4"><span class="by-tile t-mist">OFF</span><small><span lang="ko">5일째</span><span lang="en">Day 5</span></small></label><label><input type="radio" name="by-place" value="5"><span class="by-tile t-night">N</span><small><span lang="ko">6일째</span><span lang="en">Day 6</span></small></label><label><input type="radio" name="by-place" value="6"><span class="by-tile t-night">N</span><small><span lang="ko">7일째</span><span lang="en">Day 7</span></small></label><label><input type="radio" name="by-place" value="7"><span class="by-tile t-night">N</span><small><span lang="ko">8일째</span><span lang="en">Day 8</span></small></label><label><input type="radio" name="by-place" value="8"><span class="by-tile t-mist">OFF</span><small><span lang="ko">9일째</span><span lang="en">Day 9</span></small></label><label><input type="radio" name="by-place" value="9"><span class="by-tile t-mist">OFF</span><small><span lang="ko">10일째</span><span lang="en">Day 10</span></small></label></div>
+                    </fieldset>
+                    <div class="by-month">
+                        <div class="by-month-top">
+                            <h3 id="byMonthName"><span lang="ko">2027년 1월</span><span lang="en">January 2027</span></h3>
+                            <div class="by-month-nav by-needs-js">
+                                <button type="button" id="byPrev" data-label-ko="이전 달" data-label-en="Previous month" aria-label="이전 달"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+                                <button type="button" id="byNext" data-label-ko="다음 달" data-label-en="Next month" aria-label="다음 달"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
+                            </div>
+                        </div>
+                        <table class="by-cal" id="byCal" aria-labelledby="byMonthName">
+                            <thead><tr><th scope="col"><span lang="ko">일</span><span lang="en">Sun</span></th><th scope="col"><span lang="ko">월</span><span lang="en">Mon</span></th><th scope="col"><span lang="ko">화</span><span lang="en">Tue</span></th><th scope="col"><span lang="ko">수</span><span lang="en">Wed</span></th><th scope="col"><span lang="ko">목</span><span lang="en">Thu</span></th><th scope="col"><span lang="ko">금</span><span lang="en">Fri</span></th><th scope="col"><span lang="ko">토</span><span lang="en">Sat</span></th></tr></thead>
+                            <tbody>
+                                <tr><td class="is-out"><span class="by-date">27</span><span class="by-shift t-night">N</span></td><td class="is-out"><span class="by-date">28</span><span class="by-shift t-night">N</span></td><td class="is-out"><span class="by-date">29</span><span class="by-shift t-night">N</span></td><td class="is-out"><span class="by-date">30</span><span class="by-shift t-mist">OFF</span></td><td class="is-out"><span class="by-date">31</span><span class="by-shift t-mist">OFF</span></td><td><span class="by-date">1</span><span class="by-shift t-sun">D</span></td><td><span class="by-date">2</span><span class="by-shift t-sun">D</span></td></tr>
+                                <tr><td><span class="by-date">3</span><span class="by-shift t-coral">E</span></td><td><span class="by-date">4</span><span class="by-shift t-coral">E</span></td><td><span class="by-date">5</span><span class="by-shift t-mist">OFF</span></td><td><span class="by-date">6</span><span class="by-shift t-night">N</span></td><td><span class="by-date">7</span><span class="by-shift t-night">N</span></td><td><span class="by-date">8</span><span class="by-shift t-night">N</span></td><td><span class="by-date">9</span><span class="by-shift t-mist">OFF</span></td></tr>
+                                <tr><td><span class="by-date">10</span><span class="by-shift t-mist">OFF</span></td><td><span class="by-date">11</span><span class="by-shift t-sun">D</span></td><td><span class="by-date">12</span><span class="by-shift t-sun">D</span></td><td><span class="by-date">13</span><span class="by-shift t-coral">E</span></td><td><span class="by-date">14</span><span class="by-shift t-coral">E</span></td><td><span class="by-date">15</span><span class="by-shift t-mist">OFF</span></td><td><span class="by-date">16</span><span class="by-shift t-night">N</span></td></tr>
+                                <tr><td><span class="by-date">17</span><span class="by-shift t-night">N</span></td><td><span class="by-date">18</span><span class="by-shift t-night">N</span></td><td><span class="by-date">19</span><span class="by-shift t-mist">OFF</span></td><td><span class="by-date">20</span><span class="by-shift t-mist">OFF</span></td><td><span class="by-date">21</span><span class="by-shift t-sun">D</span></td><td><span class="by-date">22</span><span class="by-shift t-sun">D</span></td><td><span class="by-date">23</span><span class="by-shift t-coral">E</span></td></tr>
+                                <tr><td><span class="by-date">24</span><span class="by-shift t-coral">E</span></td><td><span class="by-date">25</span><span class="by-shift t-mist">OFF</span></td><td><span class="by-date">26</span><span class="by-shift t-night">N</span></td><td><span class="by-date">27</span><span class="by-shift t-night">N</span></td><td><span class="by-date">28</span><span class="by-shift t-night">N</span></td><td><span class="by-date">29</span><span class="by-shift t-mist">OFF</span></td><td><span class="by-date">30</span><span class="by-shift t-mist">OFF</span></td></tr>
+                                <tr><td><span class="by-date">31</span><span class="by-shift t-sun">D</span></td><td class="is-out"><span class="by-date">1</span><span class="by-shift t-sun">D</span></td><td class="is-out"><span class="by-date">2</span><span class="by-shift t-coral">E</span></td><td class="is-out"><span class="by-date">3</span><span class="by-shift t-coral">E</span></td><td class="is-out"><span class="by-date">4</span><span class="by-shift t-mist">OFF</span></td><td class="is-out"><span class="by-date">5</span><span class="by-shift t-night">N</span></td><td class="is-out"><span class="by-date">6</span><span class="by-shift t-night">N</span></td></tr>
+                            </tbody>
+                        </table>
+                        <p class="by-counts" id="byCounts"><span><b class="s-sun">D</b> 7</span><span><b class="s-coral">E</b> 6</span><span><b class="s-night">N</b> 9</span><span><b class="s-mist">OFF</b> 9</span></p>
+                        <p class="by-shared by-needs-js" id="byShared" aria-live="polite"><span lang="ko">한 사람을 더하면 같이 쉬는 날이 켜져요.</span><span lang="en">Add someone and the days you share light up.</span></p>
+                        <noscript><p class="by-shared"><span lang="ko">10일마다 되풀이되는 3교대로 채운 예시예요. 직접 골라 보려면 자바스크립트를 켜 주세요.</span></p></noscript>
+                    </div>
+                    <div class="by-other by-needs-js">
+                        <label class="by-switch"><input type="checkbox" role="switch" id="byOther"><span class="by-knob" aria-hidden="true"></span><span><b><span lang="ko">한 사람 더 겹쳐 보기</span><span lang="en">Lay someone else’s shifts over yours</span></b><small><span lang="ko">배우자, 가족, 친구</span><span lang="en">A partner, a relative, a friend</span></small></span></label>
+                        <div class="by-other-body" id="byOtherBody" hidden>
+                            <label class="by-select"><span><span lang="ko">그 사람의 패턴</span><span lang="en">Their cycle</span></span><select id="byOtherCycle"></select></label>
+                            <fieldset>
+                                <legend><span lang="ko">그 사람의 오늘은 어디예요?</span><span lang="en">Where are they today?</span></legend>
+                                <div class="by-days by-days-small" id="byOtherDays"></div>
+                            </fieldset>
+                        </div>
+                    </div>
+                </div>
+                <p class="by-after"><span lang="ko">앱에는 2조2교대, 3조2교대, 경찰, 나이트 전담 같은 패턴이 더 있어요. 순서와 시간은 마음대로 고치고, 하루만 바뀐 날은 그날만 눌러서 바꿔요.</span><span lang="en">The app has more, for two and three crews, police and night-only work. Change any order or time to match yours, and when a single day changes, tap just that day.</span></p>
+            </div>
+        </section>
+
+        <!-- ============ The photo ============ -->
+        <section class="by-photo" id="photo" aria-labelledby="photo-title">
+            <div class="by-wrap">
+                <header class="by-head">
+                    <h2 id="photo-title"><span lang="ko">표에서 내 줄만 고르세요</span><span lang="en">Pick your row from the sheet</span></h2>
+                    <p lang="ko">종이 근무표, 모니터 화면, 표를 캡처한 그림, 쓰던 달력 앱의 한 달 화면까지 읽어요.</p>
+                    <p lang="en">It reads paper rosters, photos of a monitor, screenshots of a table, and the month view of the calendar app you use now.</p>
+                </header>
+                <div class="by-photo-stage">
+                    <figure class="by-sheet" id="bySheet">
+                        <div class="by-sheet-paper" role="img" data-label-ko="인쇄된 근무표. 다섯 사람 가운데 한 줄만 근무 색으로 칠해져 있어요." data-label-en="A printed roster with five people. One row has turned into the colours of its shifts." aria-label="인쇄된 근무표. 다섯 사람 가운데 한 줄만 근무 색으로 칠해져 있어요.">
+                            <p class="by-sheet-title"><span><span lang="ko">5병동 근무표</span><span lang="en">Ward 5 roster</span></span><span><span lang="ko">2027년 1월</span><span lang="en">January 2027</span></span></p>
+                            <div class="by-sheet-grid">
+                                <span class="by-sheet-name"><span lang="ko">이름</span><span lang="en">Name</span></span><span class="by-sheet-day">1<br><span lang="ko">금</span><span lang="en">F</span></span><span class="by-sheet-day">2<br><span lang="ko">토</span><span lang="en">S</span></span><span class="by-sheet-day">3<br><span lang="ko">일</span><span lang="en">S</span></span><span class="by-sheet-day">4<br><span lang="ko">월</span><span lang="en">M</span></span><span class="by-sheet-day">5<br><span lang="ko">화</span><span lang="en">T</span></span><span class="by-sheet-day">6<br><span lang="ko">수</span><span lang="en">W</span></span><span class="by-sheet-day">7<br><span lang="ko">목</span><span lang="en">T</span></span><span class="by-sheet-day">8<br><span lang="ko">금</span><span lang="en">F</span></span><span class="by-sheet-day">9<br><span lang="ko">토</span><span lang="en">S</span></span><span class="by-sheet-day">10<br><span lang="ko">일</span><span lang="en">S</span></span><span class="by-sheet-day">11<br><span lang="ko">월</span><span lang="en">M</span></span><span class="by-sheet-day">12<br><span lang="ko">화</span><span lang="en">T</span></span><span class="by-sheet-day">13<br><span lang="ko">수</span><span lang="en">W</span></span><span class="by-sheet-day">14<br><span lang="ko">목</span><span lang="en">T</span></span>
+                                <span class="by-sheet-name"><span lang="ko">김서연</span><span lang="en">Kim S.</span></span><span>N</span><span>N</span><span>/</span><span>/</span><span>D</span><span>D</span><span>E</span><span>E</span><span>/</span><span>N</span><span>N</span><span>N</span><span>/</span><span>/</span>
+                                <span class="by-sheet-name"><span lang="ko">박지우</span><span lang="en">Park J.</span></span><span>E</span><span>E</span><span>/</span><span>N</span><span>N</span><span>N</span><span>/</span><span>/</span><span>D</span><span>D</span><span>E</span><span>E</span><span>/</span><span>N</span>
+                                <span class="by-sheet-name is-mine"><span lang="ko">이도윤</span><span lang="en">Lee D.</span></span><span class="is-mine t-sun" style="--i:0">D</span><span class="is-mine t-sun" style="--i:1">D</span><span class="is-mine t-coral" style="--i:2">E</span><span class="is-mine t-coral" style="--i:3">E</span><span class="is-mine t-mist" style="--i:4">OFF</span><span class="is-mine t-night" style="--i:5">N</span><span class="is-mine t-night" style="--i:6">N</span><span class="is-mine t-night" style="--i:7">N</span><span class="is-mine t-mist" style="--i:8">OFF</span><span class="is-mine t-mist" style="--i:9">OFF</span><span class="is-mine t-sun" style="--i:10">D</span><span class="is-mine t-sun" style="--i:11">D</span><span class="is-mine t-coral" style="--i:12">E</span><span class="is-mine t-coral" style="--i:13">E</span>
+                                <span class="by-sheet-name"><span lang="ko">최하린</span><span lang="en">Choi H.</span></span><span>/</span><span>/</span><span>D</span><span>D</span><span>E</span><span>E</span><span>/</span><span>N</span><span>N</span><span>N</span><span>/</span><span>/</span><span>D</span><span>D</span>
+                                <span class="by-sheet-name"><span lang="ko">정민재</span><span lang="en">Jung M.</span></span><span>/</span><span>N</span><span>N</span><span>N</span><span>/</span><span>/</span><span>D</span><span>D</span><span>E</span><span>E</span><span>/</span><span>N</span><span>N</span><span>N</span>
+                            </div>
+                        </div>
+                        <figcaption><span lang="ko">예시로 만든 근무표예요.</span><span lang="en">A made-up roster.</span></figcaption>
+                    </figure>
+                    <figure class="app-device is-android by-photo-device"><span class="app-device-screen">
+                        <img lang="ko" src="/apps/shift_calendar/img/photo-ko.webp" width="660" height="1467" loading="lazy" decoding="async" alt="사진에서 읽은 근무를 날짜마다 원본 칸과 나란히 놓고 확인하는 화면.">
+                        <img lang="en" src="/apps/shift_calendar/img/photo-en.webp" width="660" height="1467" loading="lazy" decoding="async" alt="Checking the shifts read from a photo, each day beside the square it was read from.">
+                    </span></figure>
+                </div>
+                <div class="by-three">
+                    <div>
+                        <h3><span lang="ko">확인은 직접 해요</span><span lang="en">You have the last look</span></h3>
+                        <p lang="ko">흐린 사진이나 겹친 글씨는 잘못 읽을 수 있어요. 그래서 날짜마다 읽은 근무를 원본 칸과 나란히 보여주고, 확인한 다음에 달력에 넣어요.</p>
+                        <p lang="en">A blurred photo or crossed-out writing can be misread. So each day is shown beside the square it came from, and nothing goes into the calendar until you have checked it.</p>
+                    </div>
+                    <div>
+                        <h3><span lang="ko">사진은 휴대폰을 떠나지 않아요</span><span lang="en">The picture never leaves the phone</span></h3>
+                        <p lang="ko">글자를 읽는 일도 휴대폰 안에서 해요. 사진도 읽은 글자도 어디에도 올리지 않아요.</p>
+                        <p lang="en">The reading happens on the phone as well. Neither the photo nor the text in it is uploaded anywhere.</p>
+                    </div>
+                    <div>
+                        <h3><span lang="ko">매달 새로 나오는 표도 괜찮아요</span><span lang="en">Fine without a cycle, too</span></h3>
+                        <p lang="ko">순서 없이 달마다 새로 짜는 병동 근무표라면 받을 때마다 한 장 찍으면 돼요. 달력을 보며 차례로 눌러 넣어도 금방이에요.</p>
+                        <p lang="en">If your roster is drawn up fresh every month, photograph each one as it comes. Tapping the shifts in day by day works as well.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Midnight ============ -->
+        <section class="by-midnight" id="widgets" aria-labelledby="widgets-title">
+            <svg class="by-wave" viewBox="0 0 1440 140" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 96C210 140 420 128 640 84S1090 -14 1440 30V141H0z"/></svg>
+            <div class="by-midnight-body">
+                <div class="by-wrap by-midnight-grid">
+                    <figure class="app-device is-android by-midnight-device"><span class="app-device-screen">
+                        <img lang="ko" src="/apps/shift_calendar/img/widgets-ko.webp" width="660" height="1467" loading="lazy" decoding="async" alt="홈 화면에 놓인 번갈아 위젯. 한 달 근무와 이번 주 근무가 색으로 보여요.">
+                        <img lang="en" src="/apps/shift_calendar/img/widgets-en.webp" width="660" height="1467" loading="lazy" decoding="async" alt="Byturn widgets on a home screen, showing the month and the week in the colours of the shifts.">
+                    </span></figure>
+                    <div class="by-midnight-copy">
+                        <h2 id="widgets-title"><span lang="ko">자정이 되면 <br>위젯도 바뀌어요</span><span lang="en">Widgets change at midnight</span></h2>
+                        <p lang="ko">앱을 열지 않아도 홈 화면에는 늘 오늘 근무가 있어요. 오늘, 이번 주, 한 달 위젯을 모두 무료로 쓸 수 있어요.</p>
+                        <p lang="en">Your home screen always has today’s shift on it, even if you never open the app. There is one for today, one for the week and one for the month, all free.</p>
+                        <div class="by-turn" id="byTurn">
+                            <div class="by-turn-side">
+                                <p class="by-clock">23:59</p>
+                                <div class="by-widget" id="byToday"><p class="by-widget-date"><span lang="ko">1월 4일 (월)</span><span lang="en">Mon, Jan 4</span></p><p class="by-widget-face t-coral"><b>E</b><span lang="ko">이브닝</span><span lang="en">Evening</span></p><p class="by-widget-time">15:00–23:00</p><p class="by-strip" aria-hidden="true"><i class="t-coral" style="left:62.5%;width:33.333%"></i></p></div>
+                            </div>
+                            <svg class="by-turn-moon" aria-hidden="true" focusable="false"><use href="#i-moon"/></svg>
+                            <div class="by-turn-side">
+                                <p class="by-clock">00:00</p>
+                                <div class="by-widget" id="byTomorrow"><p class="by-widget-date"><span lang="ko">1월 5일 (화)</span><span lang="en">Tue, Jan 5</span></p><p class="by-widget-face t-mist"><b>OFF</b><span lang="ko">오프</span><span lang="en">Off</span></p><p class="by-widget-time"><span lang="ko">쉬는 날</span><span lang="en">Day off</span></p><p class="by-strip" aria-hidden="true"></p></div>
+                            </div>
+                        </div>
+                        <p class="by-small by-needs-js"><span lang="ko">위에서 고른 패턴의 오늘 밤이에요.</span><span lang="en">Tonight, in the cycle you picked above.</span></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Dawn ============ -->
+        <section class="by-dawn" id="alarms" aria-labelledby="alarms-title">
+            <svg class="by-wave by-wave-dawn" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 40C190 -8 390 -6 600 74S1010 246 1440 150V221H0z"/><path class="by-edge" d="M-9 41C190 -8 390 -6 600 74S1010 246 1449 147"/></svg>
+            <div class="by-dawn-body">
+                <div class="by-wrap by-dawn-grid">
+                    <div class="by-dawn-copy">
+                        <h2 id="alarms-title"><span lang="ko">데이는 새벽에, <br>나이트는 저녁에 울려요</span><span lang="en">Before dawn for days, in the evening for nights</span></h2>
+                        <p lang="ko">근무 종류마다 알람을 한 번만 정해 두세요. 그 근무가 있는 날에만 울리고, 근무를 바꾸면 알람도 따라 바뀌어요.</p>
+                        <p lang="en">Set an alarm once for each kind of shift. It rings only on the days that have that shift, and when a shift changes, its alarm changes with it.</p>
+                        <div class="by-strips">
+                            <div class="by-alarm"><p><b class="by-chip t-sun">D</b><span lang="ko">데이</span><span lang="en">Day</span><strong><svg aria-hidden="true"><use href="#i-bell"/></svg>05:30</strong></p><p class="by-strip" aria-hidden="true"><i class="t-sun" style="left:29.167%;width:33.333%"></i><em style="left:22.917%"></em></p></div>
+                            <div class="by-alarm"><p><b class="by-chip t-coral">E</b><span lang="ko">이브닝</span><span lang="en">Evening</span><strong><svg aria-hidden="true"><use href="#i-bell"/></svg>13:30</strong></p><p class="by-strip" aria-hidden="true"><i class="t-coral" style="left:62.5%;width:33.333%"></i><em style="left:56.25%"></em></p></div>
+                            <div class="by-alarm"><p><b class="by-chip t-night">N</b><span lang="ko">나이트</span><span lang="en">Night</span><strong><svg aria-hidden="true"><use href="#i-bell"/></svg>21:00</strong></p><p class="by-strip" aria-hidden="true"><i class="t-night" style="left:0%;width:29.167%"></i><i class="t-night" style="left:95.833%;width:4.167%"></i><em style="left:87.5%"></em></p></div>
+                        </div>
+                        <p class="by-small"><span lang="ko">시간은 예시예요. 전날, 당일, 다음 날에 여러 개를 둘 수 있고 하루만 끌 수도 있어요. 울릴 준비가 됐는지는 한 화면에서 확인하고, 10초 뒤에 시험 삼아 울려 봐요.</span><span lang="en">Example times. Set several for one shift, on the day before, the same day or the day after, and skip a single day when you need to. One screen shows whether alarms are ready to ring, with a test that goes off in 10 seconds.</span></p>
+                    </div>
+                    <figure class="app-device is-android by-dawn-device"><span class="app-device-screen">
+                        <img lang="ko" src="/apps/shift_calendar/img/alarm-ko.webp" width="660" height="1467" loading="lazy" decoding="async" alt="울리고 있는 근무 알람. 큰 시계 아래에 데이 근무와 07:00 시작이 적혀 있고, 5분 뒤 다시와 끄기 버튼이 있어요.">
+                        <img lang="en" src="/apps/shift_calendar/img/alarm-en.webp" width="660" height="1467" loading="lazy" decoding="async" alt="A shift alarm ringing: a large clock, the shift and when it starts, and two buttons, Snooze 5 min and Stop.">
+                    </span></figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Together and sharing ============ -->
+        <section class="by-pair" id="together">
+            <div class="by-wrap by-pair-grid">
+                <article class="by-panel" aria-labelledby="together-title">
+                    <h2 id="together-title"><span lang="ko">같이 쉬는 날을 찾아요</span><span lang="en">Find the days you share</span></h2>
+                    <p lang="ko">배우자나 가족, 동료의 근무를 내 달력에 겹쳐 봐요. 모두 쉬는 날과, 근무 앞뒤로 잠깐 볼 수 있는 날을 알려줘요.</p>
+                    <p lang="en">Lay a partner’s, relative’s or colleague’s shifts over yours. See the days you are all off, and the working days that still leave time to meet.</p>
+                    <div class="by-peek"><figure class="app-device is-android"><span class="app-device-screen">
+                        <img lang="ko" src="/apps/shift_calendar/img/together-ko.webp" width="660" height="1467" loading="lazy" decoding="async" alt="같이 쉬는 날 화면. 다음으로 모두 쉬는 날이 크게 나오고, 앞으로 2주를 두 줄로 겹쳐 같이 쉬는 날을 표시해요.">
+                        <img lang="en" src="/apps/shift_calendar/img/together-en.webp" width="660" height="1467" loading="lazy" decoding="async" alt="Days off together: the next day everyone is off in large type, and the coming two weeks in two rows with the shared days marked.">
+                    </span></figure></div>
+                </article>
+                <article class="by-panel" aria-labelledby="share-title">
+                    <h2 id="share-title"><span lang="ko">그림이나 링크로 보내요</span><span lang="en">Send it as a picture or a link</span></h2>
+                    <p lang="ko">링크는 앱이 없는 사람도 바로 열어 봐요. 이름과 날짜, 근무만 들어 있고 급여와 메모는 빠져요. QR 코드와 달력 파일로도 보내요.</p>
+                    <p lang="en">The link opens without the app. It holds a name, the dates and the shifts, never your pay or notes. QR codes and calendar files work too.</p>
+                    <div class="by-peek"><figure class="app-device is-android"><span class="app-device-screen">
+                        <img lang="ko" src="/apps/shift_calendar/img/share-ko.webp" width="660" height="1467" loading="lazy" decoding="async" alt="공유 화면. 한 달 근무표가 색칠된 그림 한 장으로 미리 보이고, 아래에서 모양을 골라요.">
+                        <img lang="en" src="/apps/shift_calendar/img/share-en.webp" width="660" height="1467" loading="lazy" decoding="async" alt="The share screen: a preview of the month as one coloured picture, with styles to choose from below.">
+                    </span></figure></div>
+                </article>
+            </div>
+        </section>
+
+        <!-- ============ What the calendar works out ============ -->
+        <section class="by-sums" id="sums" aria-labelledby="sums-title">
+            <div class="by-wrap by-sums-grid">
+                <div class="by-sums-copy">
+                    <h2 id="sums-title"><span lang="ko">달력을 채우면 <br>나머지는 저절로 계산돼요</span><span lang="en">Fill the calendar and it does the counting</span></h2>
+                    <dl>
+                        <div>
+                            <dt><span lang="ko">휴가</span><span lang="en">Leave</span></dt>
+                            <dd><span lang="ko">달력에 휴가를 넣으면 남은 연차와 보상휴가를 바로 세어 줘요. 입사일로 연차를 계산할 수도 있어요.</span><span lang="en">Annual leave and time off in lieu are taken off as you put them in the calendar.</span></dd>
+                        </div>
+                        <div>
+                            <dt><span lang="ko">기록</span><span lang="en">Records</span></dt>
+                            <dd><span lang="ko">이번 달 나이트가 몇 번인지, 몇 시간 일했는지, 토요일과 일요일을 모두 쉰 주말이 몇 번인지 보여줘요.</span><span lang="en">How many nights this month, how many hours, and how many whole weekends you had off.</span></dd>
+                        </div>
+                        <div>
+                            <dt><span lang="ko">예상 급여</span><span lang="en">Pay estimate</span></dt>
+                            <dd><span lang="ko">월급이나 시급에 야간, 연장, 휴일 수당과 공제를 넣어 다음 월급날 받을 돈을 어림해요. 예상이라서 실제 급여와 다를 수 있어요.</span><span lang="en">Salary or hourly pay with night, overtime and holiday rates and deductions, for the next payday. The rules for Korea are built in; anywhere else, set your own rates. It is an estimate and can differ from your payslip.</span></dd>
+                        </div>
+                    </dl>
+                </div>
+                <figure class="app-device is-android by-sums-device"><span class="app-device-screen">
+                    <img lang="ko" src="/apps/shift_calendar/img/pay-ko.webp" width="660" height="1467" loading="lazy" decoding="async" alt="급여 화면. 다음 월급날의 예상 실수령액과 월급, 연장, 야간, 휴일 수당이 항목별로 나와요.">
+                    <img lang="en" src="/apps/shift_calendar/img/pay-en.webp" width="660" height="1467" loading="lazy" decoding="async" alt="The pay screen: the estimated take-home for the next payday, with regular hours, overtime, night pay and what is taken off listed below.">
+                </span></figure>
+            </div>
+        </section>
+
+        <!-- ============ Free and Pro ============ -->
+        <section class="by-quiet" id="pro" aria-labelledby="pro-title">
+            <div class="by-wrap by-quiet-grid">
+                <div>
+                    <h2 id="pro-title"><span lang="ko">조용히 쓰고, <br>사더라도 한 번만</span><span lang="en">Quiet to use. Pro is bought once</span></h2>
+                    <p lang="ko">가입도 로그인도 없어요. 전면 광고와 동영상 광고는 무료에도 없고, 화면 아래 작은 배너 하나가 전부예요.</p>
+                    <p lang="ko">달력, 패턴, 알람, 위젯, 급여 계산, 휴가, 백업은 사지 않아도 계속 무료예요. Pro는 구독이 아니에요.</p>
+                    <p lang="en">There is no account and nothing to sign in to. Even the free app has no full-screen or video ads, only one small banner at the foot of the screen.</p>
+                    <p lang="en">The calendar, patterns, alarms, widgets, pay, leave and backup stay free. Pro is not a subscription.</p>
+                </div>
+                <table class="by-plans">
+                    <thead><tr><td></td><th scope="col"><span lang="ko">무료</span><span lang="en">Free</span></th><th scope="col">Pro</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row"><span lang="ko">광고</span><span lang="en">Ads</span></th><td><span lang="ko">작은 배너 하나</span><span lang="en">One small banner</span></td><td><span lang="ko">없어요</span><span lang="en">None</span></td></tr>
+                        <tr><th scope="row"><span lang="ko">근무표 사진</span><span lang="en">Roster photos</span></th><td><span lang="ko">세 장까지</span><span lang="en">Three</span></td><td><span lang="ko">몇 장이든</span><span lang="en">Any number</span></td></tr>
+                        <tr><th scope="row"><span lang="ko">함께 보는 사람</span><span lang="en">Other people</span></th><td><span lang="ko">한 명</span><span lang="en">One</span></td><td><span lang="ko">몇 명이든</span><span lang="en">Any number</span></td></tr>
+                        <tr><th scope="row"><span lang="ko">공유 그림</span><span lang="en">Shared pictures</span></th><td><span lang="ko">밝은 모양</span><span lang="en">The light style</span></td><td><span lang="ko">모든 모양, 앱 이름 없이</span><span lang="en">Every style, without the app’s name</span></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ============ Questions ============ -->
+        <section class="by-faq" aria-labelledby="faq-title">
+            <div class="by-wrap by-faq-grid">
+                <h2 id="faq-title"><span lang="ko">궁금한 것들</span><span lang="en">Questions</span></h2>
+                <div>
+                    <details name="by-faq" open>
+                        <summary><span lang="ko">언제 나와요?</span><span lang="en">When is it out?</span></summary>
+                        <p data-soon><span lang="ko">Android와 iPhone에 곧 나와요. 나오면 이 페이지의 버튼이 스토어로 이어져요.</span><span lang="en">Soon, for Android and iPhone. The buttons on this page will lead to the stores as soon as it is out.</span></p>
+                    </details>
+                    <details name="by-faq">
+                        <summary><span lang="ko">내 근무 정보는 어디에 있나요?</span><span lang="en">Where are my shifts kept?</span></summary>
+                        <p lang="ko">휴대폰 안에만 있어요. 넣은 근무와 급여를 저희 서버로 보내지 않아요. 배너 광고와 사용 통계, 오류 보고에는 Google 서비스를 쓰지만, 근무표와 급여 내용은 거기에 들어가지 않아요. 자세한 내용은 <a href="/apps/shift_calendar/privacy-policy/">개인정보처리방침</a>에 있어요.</p>
+                        <p lang="en">Only on your phone. The shifts and pay you enter are never sent to us. The banner, usage statistics and crash reports run on Google services, but nothing from your roster or pay goes into them. The <a href="/apps/shift_calendar/privacy-policy/">privacy policy</a> has the details.</p>
+                    </details>
+                    <details name="by-faq">
+                        <summary><span lang="ko">무음 모드에서도 알람이 울리나요?</span><span lang="en">Do alarms ring in silent mode?</span></summary>
+                        <p lang="ko">Android와 iOS 26 이상에서는 휴대폰의 알람으로 울려서, 알람 음량이 켜져 있으면 무음 모드에서도 소리가 나요. 그보다 낮은 iOS에서는 알림으로 오기 때문에 무음 모드에서 소리가 나지 않아요. 꼭 일어나야 하는 날에는 시계 앱 알람도 함께 맞춰 주세요.</p>
+                        <p lang="en">On Android and on iOS 26 or later they ring as the phone’s own alarms, so they sound in silent mode as long as the alarm volume is up. On older iOS they come as notifications and stay silent when the phone is silenced. For days you must not oversleep, set the clock app there as well.</p>
+                    </details>
+                    <details name="by-faq">
+                        <summary><span lang="ko">휴대폰을 바꾸면 어떻게 하나요?</span><span lang="en">What if I change phones?</span></summary>
+                        <p lang="ko">설정에서 백업 파일을 만들어 새 휴대폰에서 불러오세요. 근무, 메모, 급여, 휴가가 파일 하나에 들어가요. Pro는 살 때 쓴 스토어 계정이면 새 휴대폰에서도 다시 켜져요.</p>
+                        <p lang="en">Make a backup file in the settings and open it on the new phone. Shifts, notes, pay and leave travel in one file. Pro comes back with the store account you bought it with.</p>
+                    </details>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ End ============ -->
+        <section class="by-end" aria-labelledby="end-title">
+            <svg class="by-seam" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M680 0C590 110 505 240 512 410S572 650 556 790S500 930 455 1000H1000V0z"/></svg>
+            <div class="by-wrap by-end-grid">
+                <div>
+                    <h2 id="end-title"><span lang="ko">다음 근무표부터는 <br>옮겨 적지 마세요</span><span lang="en">Don’t copy out the next one by hand</span></h2>
+                    <div class="store-badges" data-stores>
+                        <span class="store-badge is-soon" data-store="play"><svg aria-hidden="true"><use href="#i-play-store"/></svg><span><small><span lang="ko">곧 나와요</span><span lang="en">Coming soon</span></small><b>Google Play</b></span></span>
+                        <span class="store-badge is-soon" data-store="ios"><svg aria-hidden="true"><use href="#i-apple"/></svg><span><small><span lang="ko">곧 나와요</span><span lang="en">Coming soon</span></small><b>App Store</b></span></span>
+                    </div>
+                </div>
+                <div class="by-end-stage" aria-hidden="true">
+                    <svg class="by-seam-low" viewBox="0 0 1000 1000" preserveAspectRatio="none" focusable="false"><path d="M0 150C150 215 300 200 450 125S780 -10 1000 50V1000H0z"/></svg>
+                    <div class="by-tiles"><span class="t-sun">D</span><span class="t-sun">D</span><span class="t-coral">E</span><span class="t-coral">E</span><span class="t-mist">OFF</span><span class="t-night">N</span><span class="t-night">N</span><span class="t-night">N</span><span class="t-mist">OFF</span><span class="t-mist">OFF</span><span class="t-sun">D</span><span class="t-sun">D</span><span class="t-coral">E</span><span class="t-coral">E</span><span class="t-mist">OFF</span><span class="t-night">N</span><span class="t-night">N</span><span class="t-night">N</span><span class="t-mist">OFF</span><span class="t-mist">OFF</span><span class="t-sun">D</span><span class="t-sun">D</span><span class="t-coral">E</span><span class="t-coral">E</span><span class="t-mist">OFF</span><span class="t-night">N</span><span class="t-night">N</span><span class="t-night">N</span></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-foot">
+        <nav data-label-ko="앱 정보" data-label-en="About this app" aria-label="앱 정보">
+            <a href="/apps/shift_calendar/privacy-policy/"><span lang="ko">개인정보처리방침</span><span lang="en">Privacy policy</span></a>
+            <a href="/support/"><span lang="ko">문의하기</span><span lang="en">Support</span></a>
+            <a href="/#apps"><span lang="ko">Rexyrex의 다른 앱</span><span lang="en">More apps by Rexyrex</span></a>
+        </nav>
+        <p><span lang="ko">만든 사람</span><span lang="en">Made by</span> <a href="/">Rexyrex</a> · <code>/apps/shift_calendar/</code></p>
+    </footer>
+
+    <script src="/js/common.js"></script>
+    <script src="/apps/shift_calendar/page.js" defer></script>
+</body>
+</html>
