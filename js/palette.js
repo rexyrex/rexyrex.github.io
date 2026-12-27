@@ -56,7 +56,8 @@
             { title: 'Second Thought: Pause Apps', path: '/apps/second_thought/', hint: 'Google Play · App Store', keys: 'second thought pause apps screen time focus blocker digital detox mindful breathe habit doomscroll 멈춤 스크린타임' },
             { title: 'Land the Beat: Rhythm Trainer', path: '/apps/land_the_beat/', hint: 'Google Play · App Store', keys: 'land the beat rhythm trainer timing tempo bpm drummer ear training perfect pitch intervals chords memory reaction music game 리듬 박자 청음 음감' },
             { title: 'Redline Garage: Engine Sounds', path: '/apps/redline_garage/', hint: 'Google Play · App Store', keys: 'redline garage engine sounds simulator rev revving car motorcycle v8 v10 v12 rotary turbo exhaust tuning drag strip racing tachometer' },
-            { title: 'Make Your Choice: Funny Story', path: '/apps/make_your_choice/', hint: 'Google Play · App Store', keys: 'make your choice funny story comedy decisions choices endings interactive animated game exam interview dinner date proposal fail album 선택 게임 엔딩' }
+            { title: 'Make Your Choice: Funny Story', path: '/apps/make_your_choice/', hint: 'Google Play · App Store', keys: 'make your choice funny story comedy decisions choices endings interactive animated game exam interview dinner date proposal fail album 선택 게임 엔딩' },
+            { title: 'DMA: DM Analyzer', path: '/apps/dm_analyzer/', hint: 'Google Play', keys: 'dma dm analyzer instagram direct messages chat stats reply speed love report chemistry reactions words quiz recap 디엠 분석기' }
         ],
         mac: [
             { title: 'Rex Boing', path: 'https://github.com/rexyrex/Rex-Boing', hint: 'menu bar telemetry · open source', keys: 'rex boing macos mac menu bar system monitor cpu gpu memory thermals telemetry dinosaur swift' },
