@@ -250,7 +250,7 @@ python3 -m http.server 8123
 
 ## Visitor statistics
 
-`/js/analytics.js` sends page views to Google Analytics 4: property **rexyrex.github.io (website)**, id `571990433`, measurement id `G-QELMBZN3PK`, in the account that holds the apps' properties. `common.js` loads it on every page with the site chrome. A page without the chrome links it itself, before `</head>`:
+`/js/analytics.js` sends page views to Google Analytics 4: property **rexyrex.github.io (website)**, id `571990433`, measurement id `G-QELMBZN3PK`, in the account that holds the apps' properties. `common.js` loads it on every page with the site chrome. A page without the chrome links it itself, before `</head>` (so does `/Rex-Boing/`, which is published from the `rexyrex/Rex-Boing` repository):
 
 ```html
 <script src="/js/analytics.js" defer></script>

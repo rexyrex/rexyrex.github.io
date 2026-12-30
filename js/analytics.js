@@ -178,7 +178,7 @@
             track('store_click', { store: 'App Store', app: appOf(a, (/id\d+/.exec(url.pathname) || [])[0]) });
         } else if (/\.(dmg|exe|msi|zip|apk)$/i.test(url.pathname)) {
             var file = url.pathname.split('/').pop();
-            track('app_download', { app: appOf(a, file.replace(/[-_.]?\d.*$/, '')), file: file });
+            track('app_download', { app: appOf(a, file.replace(/\.\w+$/, '').replace(/[-_.]?\d.*$/, '')), file: file });
         } else if (url.hostname === HOST && url.pathname === '/deadlyBalloons/play/') {
             track('game_open', { app: 'deadly_balloons_3' });      // the game itself is a build we do not edit
         } else if (url.hostname === 'games.rexy.win') {
