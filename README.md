@@ -264,6 +264,8 @@ python3 -m http.server 8123
 - **Left out on purpose**: `/apps/shift_calendar/s/` (somebody's shared schedule, under a strict CSP), `/apps/toss_up/play/` (a frame inside a counted page), `/smartthings-callback.html` and `/rexdesk/` (redirects), `/deadlyBalloons/play/` (a build copied in as is; clicks that open it are counted as `game_open`).
 - Own devices: open `/?analytics=off` once in each browser. Headless browsers and any host but rexyrex.github.io are never counted.
 
+What people searched for on Google comes from Search Console, property `https://rexyrex.github.io/` (rexyrex.dev), linked to the Analytics property. `/google2da20dab30af9669.html` proves the ownership: Google checks it again from time to time, so it has to stay.
+
 The notice to visitors is on `/support/#website-analytics`; keep it in step with what the script does.
 
 ## Social cards and icons

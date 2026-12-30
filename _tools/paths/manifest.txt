@@ -878,7 +878,9 @@ deadlyBalloons/trailer-poster.jpg
 deadlyBalloons/trailer.mp4
 downloads/DeadlyBalloons2.rar
 favicon.ico
+google2da20dab30af9669.html
 index.html
+js/analytics.js
 js/apps-index.js
 js/common.js
 js/hero-particles.js
