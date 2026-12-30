@@ -12,6 +12,7 @@
      #nav-placeholder — from a sessionStorage copy first, so the bars are
      already in the DOM when a cross-document view transition captures the
      new page, then refreshes the copy from the network
+   - loads /js/analytics.js (visitor statistics)
    - wires the status bar: current path, Ln/Col, scroll %, the theme
      toggle, the last-commit age from the GitHub API and a reachability
      ping for games.rexy.win */
@@ -100,6 +101,9 @@
 
     applyTheme(readTheme());
     syncThemeColor();
+
+    // Visitor statistics (what is and is not sent: see the file's header).
+    addScript('/js/analytics.js');
 
     /* ---------- Helpers ------------------------------------------ */
 

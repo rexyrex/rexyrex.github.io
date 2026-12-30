@@ -270,6 +270,10 @@
         } catch (e) { return null; }
     }
 
+    // Visitor statistics (/js/analytics.js): that a quiz was started, finished or shared. Never which
+    // quiz, whose name or what was answered.
+    function track(name, params) { if (window.rexTrack) window.rexTrack(name, params); }
+
     $('startBtn').addEventListener('click', start);
     $('nameInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') start(); });
     $('viewResultBtn').addEventListener('click', function () {
@@ -287,6 +291,7 @@
         myName = typed || '익명';
         if (typed) store('sq_name', typed);
         idx = 0; score = 0; results = []; picks = []; openStats = {};
+        track('quiz_start');
         renderQuestion();
     }
 
@@ -508,6 +513,7 @@
             requestAnimationFrame(function () { ring.style.strokeDashoffset = 326.73 * (1 - ratio); });
         });
 
+        if (fresh) track('quiz_finish');
         var firstPlay = fresh && !store('sq_done_' + quizId);
         if (fresh) store('sq_result_' + quizId, JSON.stringify({ score: score, results: results, picks: picks, name: myName }));
         boardState = quizExpired() ? 'gone' : 'normal';
@@ -869,9 +875,11 @@
             },
             buttons: [{ title: '퀴즈 풀기', link: link }]
         });
+        track('quiz_share', { method: 'kakaotalk' });
     }
 
     function shareOther(btn) {
+        track('quiz_share', { method: navigator.share && platform !== 'desktop' ? 'share_sheet' : 'copy_link' });
         var url = shareUrl();
         var text = cardTitle() + ', 나는 ' + score + '점! 너는 몇 점? 👇';
         if (navigator.share && platform !== 'desktop') {

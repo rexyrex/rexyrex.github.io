@@ -159,6 +159,15 @@
             </ul>
             <p class="muted small">Want the app itself? Every app has its own page — start from <a href="/#apps">the apps on the home page</a>.</p>
 
+            <section aria-labelledby="website-analytics">
+                <h2 id="website-analytics">Website visitor statistics</h2>
+                <p>rexyrex.github.io uses Google Analytics to count visits: which pages are opened, how people got here (a search, a link, an app), the rough location, device and browser type, clicks on store, download and game links, and whether a shared quiz was played. Google Analytics sets first-party cookies (<code>_ga</code>) to tell a new visit from a returning one, and Google processes this data for me. <a href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites that use its services</a>.</p>
+                <p>The addresses sent to Google are cut down first: search terms, quiz links and anything else after the <code>?</code> are removed, except campaign tags. The statistics are not used for advertising. Visitors in the EEA, the UK and Switzerland get no analytics cookies.</p>
+                <p>To opt out, turn on Do Not Track or Global Privacy Control in your browser, <a href="/support/?analytics=off#website-analytics">turn statistics off in this browser</a>, or install <a href="https://tools.google.com/dlpage/gaoptout">Google's opt-out add-on</a>.</p>
+                <p id="analytics-off" hidden><strong>Statistics are off in this browser.</strong> <a href="/support/?analytics=on#website-analytics">Turn them back on</a></p>
+                <script>try{if(/[?&]analytics=off\b/.test(location.search)||(!/[?&]analytics=on\b/.test(location.search)&&localStorage.getItem('rex-analytics')==='off'))document.getElementById('analytics-off').hidden=false;}catch(e){}</script>
+            </section>
+
             <section aria-labelledby="website-privacy">
                 <h2 id="website-privacy">Website advertising privacy</h2>
                 <p>This notice applies to advertising on rexyrex.github.io. Pages that display ads use Google AdSense to serve ads and measure their performance.</p>

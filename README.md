@@ -248,6 +248,24 @@ Because the chrome is fetched at runtime, pages must be served over HTTP — `fi
 python3 -m http.server 8123
 ```
 
+## Visitor statistics
+
+`/js/analytics.js` sends page views to Google Analytics 4: property **rexyrex.github.io (website)**, id `571990433`, measurement id `G-QELMBZN3PK`, in the account that holds the apps' properties. `common.js` loads it on every page with the site chrome. A page without the chrome links it itself, before `</head>`:
+
+```html
+<script src="/js/analytics.js" defer></script>
+```
+
+- **Settings go before `gtag('js')`**: the tag sends the page view as soon as it starts and ignores a later `config`, so the cleaned address and title have to be `set` first. After any change here, look at what is really sent (the `/g/collect` requests), not at what the code asks for.
+- **Sources**: Google works them out from the referrer and `utm_` tags. In-app browsers send no referrer, so `origin()` names them from the user agent (KakaoTalk, Instagram, NAVER, …).
+- **Events**: `store_click` (`store`, `app`), `app_download` (`app`, `file`), `game_open` (`app`), `section_view` (`section`, the home page's stops), `quiz_start`, `quiz_finish`, `quiz_share` (`method`). A page adds its own with `window.rexTrack(name, params)`. `app`, `store`, `section` and `method` are custom dimensions of the property; a new parameter shows up in reports only after it is registered there too.
+- **Never sent**: query strings and fragments other than campaign tags (a shared quiz's `?id=` opens a chat room's quiz), and a shared quiz's title (it names the room). Keep it that way.
+- **Counting address changes as page views is off** in the property's enhanced measurement: the island and the language toggles rewrite the address without going anywhere.
+- **Left out on purpose**: `/apps/shift_calendar/s/` (somebody's shared schedule, under a strict CSP), `/apps/toss_up/play/` (a frame inside a counted page), `/smartthings-callback.html` and `/rexdesk/` (redirects), `/deadlyBalloons/play/` (a build copied in as is; clicks that open it are counted as `game_open`).
+- Own devices: open `/?analytics=off` once in each browser. Headless browsers and any host but rexyrex.github.io are never counted.
+
+The notice to visitors is on `/support/#website-analytics`; keep it in step with what the script does.
+
 ## Social cards and icons
 
 Every hand-written page carries `og:*` / `twitter:*` meta and a 1200×630 card at `/assets/og/<name>.png`, rendered by `_tools/og/render.mjs` from `_tools/og/card.html` (headless Chrome over the DevTools protocol, Node 22, no npm): the page's path, its title and the rex as a dot matrix sampled from the same PNG the hero uses. The same script renders the manifest icons from `_tools/og/icon.html`. The directory starts with an underscore so Jekyll keeps it out of the published site.
