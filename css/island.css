@@ -852,8 +852,5 @@ html.world-loading .loader,
 .ld-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(to right, #6fb84a, #d6ffb5); transform: scaleX(0.02); transform-origin: left center; transition: transform 1.6s cubic-bezier(0.2, 0.6, 0.2, 1); will-change: transform; }
 .ld-stage { display: flex; justify-content: space-between; gap: 1rem; margin: 0.75rem 0 0; font-family: var(--font-mono); font-size: 0.76rem; color: rgba(238, 242, 238, 0.62); }
 .ld-stage b { font-weight: 500; color: #eef2ee; font-variant-numeric: tabular-nums; }
-.ld-skip { margin-top: 1.4rem; padding: 0.45rem 0.85rem; font-family: var(--font-mono); font-size: 0.74rem; color: rgba(238, 242, 238, 0.7); background: none; border: 1px solid rgba(238, 242, 238, 0.22); border-radius: 6px; cursor: pointer; }
-.ld-skip:hover { color: #fff; border-color: rgba(238, 242, 238, 0.6); }
-.ld-skip[hidden] { display: none; }
 
 @media (max-height: 520px) { .ld-sky { height: 52%; } .ld-ground { top: 52%; } .ld-rex { top: 52%; } .ld-text { top: calc(52% + 1.4rem); } .ld-title { margin-bottom: 0.7rem; } }

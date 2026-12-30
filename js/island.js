@@ -48,7 +48,7 @@
     // Up from first paint on devices that will get the live world (the <head> script decides). Its bar
     // glides on the compositor toward each new target, so it keeps moving while this thread is busy.
     var loader = d.getElementById('loader'), loaderFill = d.getElementById('loaderFill');
-    var loaderStage = d.getElementById('loaderStage'), loaderPct = d.getElementById('loaderPct'), loaderSkip = d.getElementById('loaderSkip');
+    var loaderStage = d.getElementById('loaderStage'), loaderPct = d.getElementById('loaderPct');
     var loading = root.classList.contains('world-loading');
     function loadProgress(label, p) {
         if (!loading) return;
@@ -68,8 +68,6 @@
         onScroll();
     }
     if (loading) {
-        setTimeout(function () { if (loading && loaderSkip) loaderSkip.hidden = false; }, 7000);
-        if (loaderSkip) loaderSkip.addEventListener('click', function () { endLoading(); });
         setTimeout(function () { endLoading(); }, 75000);      // whatever happens, the page is not held hostage
     }
 
