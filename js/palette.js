@@ -41,7 +41,7 @@
             { title: 'How Old Are You? Age Test', path: '/apps/age_calculator/', hint: 'Google Play · App Store', keys: 'age test calculator how old senses hearing reaction memory vision tap trail' },
             { title: 'QR Scanner: Scan & Create', path: '/apps/qr_scanner/', hint: 'Google Play', keys: 'qr code scanner generator create wifi contact' },
             { title: 'Reverse Image Search', path: '/apps/reverse_image_search/', hint: 'Google Play · App Store', keys: 'reverse image search ris google lens bing yandex tineye' },
-            { title: 'Photo Exif Metadata Editor', path: '/apps/exif/', hint: 'Google Play', keys: 'exif metadata photo editor remover gps strip' },
+            { title: 'Photo Exif Metadata Editor', path: '/apps/exif/', hint: 'Google Play', keys: 'exif metadata photo editor remover gps strip location iptc xmp heic' },
             { title: 'Deadly Balloons: Bullet Hell', path: '/apps/deadly_balloons/', hint: 'Google Play · App Store', keys: 'deadly balloons mobile bullet hell game android ios' },
             { title: 'Backtalk: Reverse Voice Game', path: '/apps/backtalk/', hint: 'Google Play · App Store', keys: 'backtalk reverse voice backwards talking party game pass and play record mimic tongue twister friends' },
             { title: 'Visual Metronome', path: '/apps/visual_metronome/', hint: 'Google Play · App Store', keys: 'visual metronome bpm tempo rhythm tap music beat' },

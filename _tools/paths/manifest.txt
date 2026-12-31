@@ -178,6 +178,8 @@ apps/drum_room/snd/snare-rim.m4a
 apps/drum_room/snd/tom1-main.m4a
 apps/drum_room/snd/tom2-main.m4a
 apps/drum_room/stage.js
+apps/exif/img/all-tags.webp
+apps/exif/img/batch.webp
 apps/exif/img/clear-all.webp
 apps/exif/img/done.webp
 apps/exif/img/editor.webp

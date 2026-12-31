@@ -290,7 +290,7 @@ Every app that is public on Google Play or the App Store has its own page at `/a
 | `/apps/age_calculator/` | How Old Are You? Age Test | Play · App Store |
 | `/apps/qr_scanner/` | QR Scanner: Scan & Create | Play |
 | `/apps/reverse_image_search/` | Reverse Image Search | Play · App Store |
-| `/apps/exif/` | Photo Exif Metadata Editor | Play |
+| `/apps/exif/` | Photo Exif Metadata Editor | Play. The iPhone and iPad version (App Store name: Photo Metadata EXIF Editor, id 6854715642, no ads) is in its first review: its button stands in the page as a comment, twice. Once https://apps.apple.com/app/id6854715642 opens, take the comment marks away, add the address to the JSON-LD `sameAs`, reword the two notes that say it is coming (hero, Price) and the description in the `<head>`, and add `A` to its `stores` in `_tools/app-page/apps.py` and `App Store` to its `hint` in `js/palette.js`. Captures are 660 px wide at 1080:2400, rendered from the app's own screens; `page.js` follows the app's wording (`app_en.arb`) and which tag belongs to which kind (`metadata_edit.dart`) |
 | `/apps/deadly_balloons/` | Deadly Balloons: Bullet Hell | Play · App Store |
 | `/apps/visual_metronome/` | Visual Metronome | Play · App Store |
 | `/apps/kakaoparser/` | 카톡 정밀 분석기 | Play · App Store |

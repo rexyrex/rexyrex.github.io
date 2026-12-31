@@ -1,8 +1,9 @@
 /* /apps/exif/ — the metadata inspector.
-   A simulation of the app's editor on a sample photo: edit the text
-   fields, the capture date and the keywords, review the change list
-   before saving (as the app does), or clear every tag. Dependency-free;
-   no timers run unless a visitor acts. */
+   A simulation of the app's editor (1.2.0) on a sample photo. Like the app
+   it stages removals and edits, lists them before saving, and afterwards
+   says what changed and what is still in the file. Wording and rules follow
+   the app's app_en.arb and metadata_edit.dart. Dependency-free; no timers
+   run unless a visitor acts. */
 (function () {
   'use strict';
 
@@ -10,108 +11,257 @@
   if (!root) return;
 
   var $ = function (id) { return document.getElementById(id); };
+  var all = function (sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); };
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+  var KINDS = ['location', 'device', 'dates', 'text'];
+  var NAMES = { location: 'Location', device: 'Camera and device', dates: 'Date and time', text: 'Text and author' };
+  var EXACT = '35.1532°\u00a0N, 129.1187°\u00a0E';
+  var ROUGH = '35.2000°\u00a0N, 129.1000°\u00a0E';
+  var DEVICE = 'Google Pixel 8';
+
   var ui = {
-    save: $('ix-save'),
-    saveCount: $('ix-save-count'),
-    clear: $('ix-clear'),
-    reset: $('ix-reset'),
-    dialog: $('ix-dialog'),
-    dialogTitle: $('ix-dialog-title'),
-    dialogBody: $('ix-dialog-body'),
-    cancel: $('ix-cancel'),
-    confirm: $('ix-confirm'),
-    receipt: $('ix-receipt'),
-    status: $('ix-status'),
-    count: $('ix-count'),
-    countWord: $('ix-count-word'),
-    chips: $('ix-chips'),
-    kwInput: $('f-kw'),
-    kwAdd: $('ix-kw-add'),
-    map: $('ix-map'),
-    mapCoord: root.querySelector('.ix-map-coord'),
-    date: $('f-date'),
-    time: $('f-time')
+    reveals: $('ix-reveals'), clean: $('ix-clean'), save: $('ix-save'), reset: $('ix-reset'),
+    dialog: $('ix-dialog'), dialogTitle: $('ix-dialog-title'), dialogBody: $('ix-dialog-body'),
+    cancel: $('ix-cancel'), confirm: $('ix-confirm'),
+    receipt: $('ix-receipt'), status: $('ix-status'),
+    count: $('ix-count'), countWord: $('ix-count-word'),
+    chips: $('ix-chips'), kwInput: $('f-kw'), kwAdd: $('ix-kw-add'),
+    map: $('ix-map'), mapCoord: $('ix-map-coord'), mapNote: $('ix-map-note'),
+    approx: $('ix-approx'), date: $('f-date'), time: $('f-time')
   };
 
-  // Same order and labels as the app's change list (metadata_edit_plan.dart).
+  // Same order and labels as the app's text fields.
   var textFields = [
-    { key: 'description', label: 'Description' },
-    { key: 'copyright', label: 'Copyright' },
-    { key: 'artist', label: 'Creator' },
     { key: 'title', label: 'Title' },
-    { key: 'subject', label: 'Subject' },
+    { key: 'description', label: 'Description' },
+    { key: 'artist', label: 'Creator' },
+    { key: 'copyright', label: 'Copyright' },
     { key: 'comment', label: 'Comment' }
-  ].map(function (f) { f.el = $('f-' + f.key); f.row = f.el.closest('.ix-row'); return f; });
+  ].map(function (f) { f.el = $('f-' + f.key); return f; });
 
-  var rows = Array.prototype.slice.call(root.querySelectorAll('.ix-row'));
-  textFields.forEach(function (f) { f.el.setAttribute('data-ph', f.el.placeholder); });
-  // a dash for the date row once it has been cleared (date inputs can't show placeholders)
+  var rows = all('.ix-row').map(function (el) {
+    var row = {
+      el: el,
+      val: el.querySelector('.ix-val'),
+      kinds: el.getAttribute('data-kind').split(' ').filter(Boolean),
+      tags: el.getAttribute('data-tags').split(' ').length,
+      field: el.getAttribute('data-field')
+    };
+    if (!row.field) row.html = row.val.innerHTML;
+    return row;
+  });
+  var coordsRow = rows.filter(function (r) { return r.el.id === 'ix-coords'; })[0];
+  var altitudeRow = rows.filter(function (r) { return r.el.id === 'ix-altitude'; })[0];
+  var tiles = {};
+  all('.tile').forEach(function (el) {
+    tiles[el.getAttribute('data-kind')] = { el: el, val: el.querySelector('.tile-val'), btn: el.querySelector('.tile-btn') };
+  });
+
+  // a dash for the date row once it has been removed (date inputs can't show placeholders)
   (function () {
     var gone = document.createElement('span');
     gone.className = 'ix-gone';
-    gone.textContent = '--';
+    gone.textContent = '–';
     ui.date.parentNode.appendChild(gone);
   })();
-  var kwRow = root.querySelector('.ix-kw');
-  var dateRow = ui.date.closest('.ix-row');
-  var mapCoordText = ui.mapCoord.textContent;
 
-  // Snapshot of the sample as shipped in the HTML.
-  rows.forEach(function (row) {
-    if (!row.classList.contains('is-edit')) {
-      var val = row.querySelector('.ix-val');
-      val.setAttribute('data-orig', val.innerHTML);
-    }
-  });
+  /* ---------- state ----------
+     `file` is what the photo holds; the inputs, `keywords`, `rough` and
+     `removing` are what the visitor has staged on top of it. */
 
-  function readKeywords() {
-    return Array.prototype.map.call(ui.chips.querySelectorAll('.chip'), function (c) {
-      return (c.getAttribute('data-kw') || c.textContent).trim();
-    });
-  }
-
-  function snapshot() {
-    var s = { text: {}, keywords: keywords.slice(), date: ui.date.value, time: ui.time.value };
-    textFields.forEach(function (f) { s.text[f.key] = f.el.value; });
-    return s;
-  }
-
-  var keywords = readKeywords();
-  var initial = snapshot();
-  var saved = clone(initial);
-  var wiped = false;
+  var keywords = Array.prototype.map.call(ui.chips.querySelectorAll('.chip'), function (c) { return c.textContent.trim(); });
+  var rough = false;
+  var removing = {};
+  var file = {
+    gone: {}, everything: false, rough: false, keywords: keywords.slice(),
+    date: ui.date.value, time: ui.time.value, text: {}
+  };
+  textFields.forEach(function (f) { file.text[f.key] = f.el.value; });
+  var sample = copy(file);
+  var previous = null;
   var busy = false;
   var timers = [];
   var announceTimer = 0;
   var lastCount = null;
 
-  function clone(s) {
-    return { text: Object.assign({}, s.text), keywords: s.keywords.slice(), date: s.date, time: s.time };
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+
+  function isGone(row) {
+    return file.everything || row.kinds.some(function (k) { return file.gone[k]; }) ||
+      (row === altitudeRow && file.rough);
   }
+  function isStaged(row) {
+    return row.kinds.some(function (k) { return removing[k]; }) || (row === altitudeRow && rough);
+  }
+
+  /** What the file reveals of one kind; empty when nothing. */
+  function reveals(kind, f) {
+    if (f.everything || f.gone[kind]) return '';
+    if (kind === 'location') return f.rough ? ROUGH : EXACT;
+    if (kind === 'device') return DEVICE;
+    if (kind === 'dates') return f.date ? fmtDate(f.date, f.time) : '';
+    return textFields.slice(0, 4).map(function (t) { return f.text[t.key]; })
+      .concat(f.keywords.join(', '), f.text.comment).filter(Boolean).join(' · ');
+  }
+
+  function fmtDate(date, time) {
+    var p = date.split('-');
+    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var t = (time || '00:00').split(':');
+    var h = +t[0];
+    return months[+p[1] - 1] + ' ' + (+p[2]) + ', ' + p[0] + ' ' + (h % 12 || 12) + ':' + t[1] + (h < 12 ? '\u00a0AM' : '\u00a0PM');
+  }
+
+  /** The staged changes; a null value means the detail goes. */
+  function changes() {
+    var list = KINDS.filter(function (k) { return removing[k]; }).map(function (k) {
+      return { label: NAMES[k], value: null, kind: k };
+    });
+    if (file.everything) return [];
+    if (!removing.location && !file.gone.location && rough !== file.rough) {
+      list.push({ label: 'Location', value: ROUGH, row: coordsRow });
+      list.push({ label: 'Altitude', value: null, row: altitudeRow });
+    }
+    if (!removing.dates && !file.gone.dates && (ui.date.value !== file.date || ui.time.value !== file.time)) {
+      list.push({ label: 'Date taken', value: ui.date.value ? fmtDate(ui.date.value, ui.time.value) : null, row: rowOf('date') });
+    }
+    if (!removing.text && !file.gone.text) {
+      textFields.forEach(function (f) {
+        if (f.el.value.trim() !== file.text[f.key]) list.push({ label: f.label, value: f.el.value.trim() || null, row: rowOf(f.key) });
+      });
+      if (keywords.join(';') !== file.keywords.join(';')) {
+        list.push({ label: 'Keywords', value: keywords.join(', ') || null, row: rowOf('keywords') });
+      }
+    }
+    return list;
+  }
+
+  function rowOf(field) { return rows.filter(function (r) { return r.field === field; })[0]; }
+
+  function tagCount() {
+    return rows.reduce(function (n, row) {
+      if (isGone(row)) return n;
+      if (!row.field) return n + row.tags;
+      if (row.field === 'keywords') return n + (file.keywords.length ? 1 : 0);
+      if (row.field === 'date') return n + (file.date ? 1 : 0);
+      return n + (file.text[row.field] ? 1 : 0);
+    }, 0);
+  }
+
+  /** Puts the inputs back to what the file holds. */
+  function loadInputs() {
+    textFields.forEach(function (f) { f.el.value = file.text[f.key]; });
+    ui.date.value = file.date;
+    ui.time.value = file.time;
+    ui.kwInput.value = '';
+    keywords = file.keywords.slice();
+    rough = file.rough;
+    removing = {};
+    renderChips();
+  }
+
+  /* ---------- rendering ---------- */
+
+  function render() {
+    var list = changes();
+    var changed = list.map(function (c) { return c.row; });
+    var found = 0;
+
+    KINDS.forEach(function (k) {
+      var t = tiles[k];
+      var value = reveals(k, file);
+      var staged = !!removing[k];
+      if (value) found++;
+      t.el.classList.toggle('is-staged', staged);
+      t.el.classList.toggle('is-none', !value);
+      t.val.textContent = staged ? 'Will be removed' : value || 'Nothing found';
+      t.btn.hidden = !value;
+      t.btn.disabled = busy;
+      t.btn.textContent = staged ? 'Undo' : 'Remove';
+      t.btn.setAttribute('aria-label', (staged ? 'Keep: ' : 'Remove: ') + NAMES[k]);
+    });
+    ui.reveals.textContent = found ? 'What this photo reveals' : 'This photo reveals nothing personal';
+
+    rows.forEach(function (row) {
+      var gone = isGone(row);
+      var staged = !gone && isStaged(row);
+      row.el.classList.toggle('is-gone', gone);
+      row.el.classList.toggle('is-staged', staged);
+      row.el.classList.toggle('is-changed', !gone && !staged && changed.indexOf(row) >= 0);
+      if (!row.field) {
+        row.val.innerHTML = gone ? '–' : row === coordsRow && rough ? ROUGH : row.html;
+      }
+      row.el.querySelectorAll('input, button').forEach(function (el) { el.disabled = busy || gone || staged; });
+    });
+
+    var placed = !file.everything && !file.gone.location;
+    ui.approx.parentNode.hidden = !placed || file.rough;
+    ui.approx.textContent = rough ? 'Undo' : 'Make approximate';
+    ui.approx.disabled = busy || !!removing.location;
+    ui.map.classList.toggle('is-wiped', !placed);
+    ui.map.classList.toggle('is-rough', placed && rough);
+    ui.mapCoord.textContent = placed ? (rough ? ROUGH : EXACT) : 'No location in this file';
+    ui.mapNote.textContent = !placed ? 'Nobody can tell from the file where it was taken.'
+      : (rough ? 'Names the town, not the house.' : 'Where the GPS tags say it was taken.') + ' Illustrative map.';
+
+    var n = tagCount();
+    ui.save.hidden = !list.length;
+    ui.save.disabled = busy;
+    ui.save.textContent = 'Save ' + list.length + (list.length === 1 ? ' change' : ' changes');
+    ui.clean.classList.toggle('xb-primary', !list.length);
+    ui.clean.classList.toggle('xb-ghost', !!list.length);
+    ui.clean.disabled = busy || n === 0;
+    ui.reset.disabled = busy;
+    ui.count.textContent = String(n);
+    ui.countWord.textContent = n === 1 ? 'tag' : 'tags';
+    if (lastCount !== null && n !== lastCount && !reduceMotion.matches) {
+      ui.count.classList.add('tick');
+      clearTimeout(render.t);
+      render.t = setTimeout(function () { ui.count.classList.remove('tick'); }, 320);
+    }
+    lastCount = n;
+    return list;
+  }
+
+  function say(msg) { ui.status.textContent = msg; }
+
+  function staged() {
+    var list = render();
+    ui.receipt.hidden = true;
+    closeDialog(false);
+    clearTimeout(announceTimer);
+    announceTimer = setTimeout(function () {
+      say(list.length ? list.length + (list.length === 1 ? ' change' : ' changes') + ' ready to save. The file is still as it was.' : 'Nothing to save.');
+    }, 500);
+  }
+
+  textFields.forEach(function (f) { f.el.addEventListener('input', staged); });
+  ui.date.addEventListener('input', staged);
+  ui.time.addEventListener('input', staged);
+  ui.approx.addEventListener('click', function () { rough = !rough; staged(); });
+  KINDS.forEach(function (k) {
+    tiles[k].btn.addEventListener('click', function () {
+      if (removing[k]) delete removing[k]; else removing[k] = true;
+      staged();
+    });
+  });
 
   /* ---------- keywords ---------- */
 
   function renderChips() {
     ui.chips.textContent = '';
     keywords.forEach(function (kw, i) {
-      var chip = document.createElement('span');
-      chip.className = 'chip';
-      chip.setAttribute('data-kw', kw);
-      chip.appendChild(document.createTextNode(kw));
-      var x = document.createElement('button');
+      var chip = make('span', 'chip', kw);
+      var x = make('button', 'chip-x', '×');
       x.type = 'button';
-      x.className = 'chip-x';
-      x.setAttribute('aria-label', 'Remove keyword ' + kw);
-      x.textContent = '×';
-      x.disabled = wiped;
+      x.setAttribute('aria-label', 'Remove ' + kw);
       x.addEventListener('click', function () {
         keywords.splice(i, 1);
         renderChips();
-        var next = ui.chips.querySelectorAll('.chip-x')[i] || ui.chips.querySelectorAll('.chip-x')[i - 1] || ui.kwInput;
-        next.focus();
-        update(true);
+        var left = ui.chips.querySelectorAll('.chip-x');
+        (left[i] || left[i - 1] || ui.kwInput).focus();
+        staged();
       });
       chip.appendChild(x);
       ui.chips.appendChild(chip);
@@ -119,356 +269,230 @@
   }
 
   function addKeyword() {
-    if (wiped) return;
     var v = ui.kwInput.value.replace(/[;,]+/g, ' ').replace(/\s+/g, ' ').trim();
     if (!v) return;
+    ui.kwInput.value = '';
     if (keywords.some(function (k) { return k.toLowerCase() === v.toLowerCase(); })) {
       say('“' + v + '” is already a keyword.');
       return;
     }
     keywords.push(v);
-    ui.kwInput.value = '';
     renderChips();
-    update(true);
+    staged();
   }
 
   ui.kwInput.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' || e.key === ',') {
-      e.preventDefault();
-      addKeyword();
-    }
+    if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addKeyword(); }
   });
   ui.kwAdd.addEventListener('click', addKeyword);
 
-  /* ---------- state ---------- */
-
-  function fmtDate(date, time) {
-    if (!date) return '(cleared)';
-    var p = date.split('-');
-    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return months[+p[1] - 1] + ' ' + (+p[2]) + ', ' + p[0] + '  ' + (time || '00:00').slice(0, 5);
-  }
-
-  function changes() {
-    var list = [];
-    textFields.forEach(function (f) {
-      var changed = f.el.value !== saved.text[f.key];
-      f.row.classList.toggle('is-changed', changed && !wiped);
-      if (changed) list.push({ label: f.label, value: f.el.value || '(cleared)', row: f.row });
-    });
-    var kwChanged = keywords.join(';') !== saved.keywords.join(';');
-    kwRow.classList.toggle('is-changed', kwChanged && !wiped);
-    if (kwChanged) list.push({ label: 'Keywords', value: keywords.join(', ') || '(cleared)', row: kwRow });
-    var dateChanged = ui.date.value !== saved.date || ui.time.value !== saved.time;
-    dateRow.classList.toggle('is-changed', dateChanged && !wiped);
-    if (dateChanged) list.push({ label: 'Capture Date', value: fmtDate(ui.date.value, ui.time.value), row: dateRow });
-    return wiped ? [] : list;
-  }
-
-  function tagCount() {
-    var n = 0;
-    rows.forEach(function (row) {
-      if (row.classList.contains('is-gone')) return;
-      var tags = row.getAttribute('data-tags').split(' ').length;
-      var field = row.getAttribute('data-field');
-      if (!field) n += tags;
-      else if (field === 'keywords') n += keywords.length ? 1 : 0;
-      else if (field === 'date') n += ui.date.value ? 1 : 0;
-      else n += $('f-' + field).value.trim() ? 1 : 0;
-    });
-    return n;
-  }
-
-  function renderCount() {
-    var n = tagCount();
-    ui.count.textContent = String(n);
-    ui.countWord.textContent = n === 1 ? 'tag' : 'tags';
-    if (lastCount !== null && n !== lastCount && !reduceMotion.matches) {
-      ui.count.classList.remove('tick');
-      void ui.count.offsetWidth;
-      ui.count.classList.add('tick');
-      clearTimeout(renderCount.t);
-      renderCount.t = setTimeout(function () { ui.count.classList.remove('tick'); }, 320);
-    }
-    lastCount = n;
-    return n;
-  }
-
-  function say(msg) {
-    ui.status.textContent = msg;
-  }
-
-  function update(fromEdit) {
-    var list = changes();
-    var n = renderCount();
-    ui.save.disabled = busy || wiped || list.length === 0;
-    ui.saveCount.hidden = list.length === 0;
-    ui.saveCount.textContent = String(list.length);
-    ui.save.setAttribute('aria-label', list.length ? 'Save ' + list.length + (list.length === 1 ? ' change' : ' changes') : 'Save');
-    ui.clear.disabled = busy || wiped || n === 0;
-    ui.reset.disabled = busy;
-    if (fromEdit) {
-      hide(ui.receipt);
-      clearTimeout(announceTimer);
-      announceTimer = setTimeout(function () {
-        say(list.length ? list.length + (list.length === 1 ? ' change' : ' changes') + ' ready to save. ' + n + ' tags in the file.' : 'No unsaved changes. ' + n + ' tags in the file.');
-      }, 650);
-    }
-    return list;
-  }
-
-  textFields.forEach(function (f) { f.el.addEventListener('input', function () { update(true); }); });
-  ui.date.addEventListener('input', function () { update(true); });
-  ui.time.addEventListener('input', function () { update(true); });
-
-  /* ---------- dialog ---------- */
+  /* ---------- sheets ---------- */
 
   var pending = null;
 
-  function show(el) { el.hidden = false; }
-  function hide(el) { el.hidden = true; }
+  function make(tag, cls, text) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text != null) el.textContent = text;
+    return el;
+  }
 
-  function openDialog(kind) {
-    hide(ui.receipt);
-    pending = kind;
-    ui.dialog.classList.toggle('is-danger', kind === 'clear');
-    ui.dialogBody.textContent = '';
-    if (kind === 'save') {
-      var list = update(false);
-      if (!list.length) return;
-      ui.dialogTitle.textContent = 'Save changes?';
-      var p = document.createElement('p');
-      p.textContent = 'The following fields will be updated:';
-      var dl = document.createElement('dl');
-      dl.className = 'ix-changes';
-      list.forEach(function (c) {
-        var dt = document.createElement('dt');
-        dt.textContent = c.label;
-        var dd = document.createElement('dd');
-        dd.textContent = c.value;
-        dl.appendChild(dt);
-        dl.appendChild(dd);
+  function kindIcon(kind) { return tiles[kind].el.querySelector('.kind').cloneNode(true); }
+
+  function openSave() {
+    var list = render();
+    if (!list.length) return;
+    openDialog('save', 'Save changes', 'Save');
+    var ul = make('ul', 'ix-changes');
+    list.forEach(function (c) {
+      var li = make('li', c.value === null ? 'is-removal' : '');
+      li.appendChild(make('b', '', c.label));
+      li.appendChild(make('span', '', c.value === null ? 'Will be removed' : c.value));
+      ul.appendChild(li);
+    });
+    ui.dialogBody.appendChild(ul);
+    ui.dialogBody.appendChild(make('small', '', 'In the app you also choose here where the result goes: over the original (Android), into your gallery as a copy, or just to the share sheet.'));
+    ui.confirm.focus();
+  }
+
+  function openClean() {
+    openDialog('clean', 'Clean this photo', 'Remove everything');
+    var set = make('fieldset', 'ix-kinds');
+    set.appendChild(make('legend', 'app-visually-hidden', 'What to remove'));
+    KINDS.forEach(function (k) {
+      var label = make('label');
+      var box = make('input');
+      box.type = 'checkbox';
+      box.checked = true;
+      box.value = k;
+      box.addEventListener('change', function () {
+        var on = chosen().length;
+        ui.confirm.disabled = !on;
+        ui.confirm.textContent = on === KINDS.length ? 'Remove everything' : 'Remove selected';
       });
-      ui.dialogBody.appendChild(p);
-      ui.dialogBody.appendChild(dl);
-      ui.confirm.textContent = 'Save';
-      ui.confirm.className = 'xb xb-primary';
-    } else {
-      ui.dialogTitle.textContent = 'Clear all metadata';
-      var p2 = document.createElement('p');
-      p2.textContent = 'This will remove all metadata from the photo including EXIF, GPS, and camera data. This cannot be undone.';
-      var small = document.createElement('small');
-      small.textContent = 'Here, Reset sample brings it back.';
-      ui.dialogBody.appendChild(p2);
-      ui.dialogBody.appendChild(small);
-      ui.confirm.textContent = 'Clear';
-      ui.confirm.className = 'xb xb-danger-solid';
-    }
-    show(ui.dialog);
-    (kind === 'clear' ? ui.cancel : ui.confirm).focus();
+      var words = make('span');
+      words.appendChild(make('b', '', NAMES[k]));
+      words.appendChild(make('span', '', reveals(k, file) || 'Nothing found'));
+      label.appendChild(kindIcon(k));
+      label.appendChild(words);
+      label.appendChild(box);
+      set.appendChild(label);
+    });
+    ui.dialogBody.appendChild(set);
+    ui.dialogBody.appendChild(make('small', '', 'The picture itself isn’t touched, so it loses no quality.'));
+    ui.confirm.focus();
+  }
+
+  function chosen() {
+    return Array.prototype.filter.call(ui.dialogBody.querySelectorAll('input'), function (b) { return b.checked; })
+      .map(function (b) { return b.value; });
+  }
+
+  function openDialog(kind, title, action) {
+    pending = kind;
+    ui.receipt.hidden = true;
+    ui.dialogTitle.textContent = title;
+    ui.dialogBody.textContent = '';
+    ui.confirm.textContent = action;
+    ui.confirm.disabled = false;
+    ui.dialog.hidden = false;
   }
 
   function closeDialog(returnFocus) {
     if (ui.dialog.hidden) return;
-    hide(ui.dialog);
-    var kind = pending;
+    ui.dialog.hidden = true;
+    if (returnFocus) (pending === 'clean' ? ui.clean : ui.save).focus();
     pending = null;
-    if (returnFocus) (kind === 'clear' ? ui.clear : ui.save).focus();
   }
 
-  ui.cancel.addEventListener('click', function () { closeDialog(true); say('Nothing changed.'); });
-  ui.confirm.addEventListener('click', function () {
-    var kind = pending;
-    closeDialog(false);
-    if (kind === 'save') doSave();
-    else if (kind === 'clear') doClear();
-  });
+  ui.save.addEventListener('click', openSave);
+  ui.clean.addEventListener('click', openClean);
+  ui.cancel.addEventListener('click', function () { closeDialog(true); });
   ui.dialog.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { e.preventDefault(); closeDialog(true); }
   });
+  ui.confirm.addEventListener('click', function () {
+    var kind = pending;
+    var kinds = chosen();
+    closeDialog(false);
+    if (kind === 'save') write(changes(), false, false);
+    else write(kinds.map(function (k) { return { label: NAMES[k], value: null, kind: k }; }), true, kinds.length === KINDS.length);
+  });
 
-  ui.save.addEventListener('click', function () { openDialog('save'); });
-  ui.clear.addEventListener('click', function () { openDialog('clear'); });
-  ui.reset.addEventListener('click', doReset);
+  /* ---------- saving ---------- */
 
-  /* ---------- save ---------- */
-
-  function doSave() {
-    var list = update(false);
-    if (!list.length) return;
-    list.forEach(function (c) { flash(c.row, 'is-written', 1150); });
-    saved = snapshot();
-    update(false);
-    receipt('saved', 'Metadata updated', [
-      ['Your edits were written to the EXIF header', list.map(function (c) { return c.label; }).join(', ')]
-    ], 'In the app, a supported gallery photo is updated in place once you allow it; otherwise you get an edited copy.');
-    say('Metadata updated: ' + list.length + (list.length === 1 ? ' field' : ' fields') + ' written. ' + tagCount() + ' tags in the file.');
-    ui.save.focus();
-  }
-
-  function flash(row, cls, ms) {
-    if (reduceMotion.matches) return;
-    row.classList.remove(cls);
-    void row.offsetWidth;
-    row.classList.add(cls);
-    timers.push(setTimeout(function () { row.classList.remove(cls); }, ms));
-  }
-
-  /* ---------- clear all ---------- */
-
-  function hasValue(row) {
-    var field = row.getAttribute('data-field');
-    if (!field) return true;
-    if (field === 'keywords') return keywords.length > 0;
-    if (field === 'date') return !!ui.date.value;
-    return !!$('f-' + field).value.trim();
-  }
-
-  function blank(row) {
-    var field = row.getAttribute('data-field');
-    if (!field) {
-      row.querySelector('.ix-val').textContent = '--';
-    } else if (field === 'keywords') {
-      keywords = [];
-      renderChips();
-    } else if (field === 'date') {
-      ui.date.value = '';
-      ui.time.value = '';
-    } else {
-      var input = $('f-' + field);
-      input.value = '';
-      input.placeholder = '--';
+  function write(list, cleaning, everything) {
+    if (busy || !list.length) return;
+    var before = copy(file);
+    var next = copy(file);
+    list.forEach(function (c) { if (c.kind) next.gone[c.kind] = true; });
+    if (everything) {
+      next.everything = true;
+    } else if (!cleaning) {
+      if (!next.gone.location) next.rough = rough;
+      if (!next.gone.dates) { next.date = ui.date.value; next.time = ui.time.value; }
+      if (!next.gone.text) {
+        textFields.forEach(function (f) { next.text[f.key] = f.el.value.trim(); });
+        next.keywords = keywords.slice();
+      }
     }
-    row.classList.add('is-gone');
-    if (row.closest('.ix-gps')) wipeMap();
-  }
 
-  function lockInputs(locked) {
-    root.querySelectorAll('.ix-in, .chip-x, .kw-btn').forEach(function (el) { el.disabled = locked; });
-  }
-
-  function wipeMap() {
-    if (ui.map.classList.contains('is-wiped')) return;
-    ui.map.classList.add('is-wiped');
-    ui.mapCoord.textContent = ui.mapCoord.getAttribute('data-gone');
-  }
-
-  function doClear() {
-    if (busy || wiped) return;
+    // The rows that lose their value, struck one after the other.
+    var here = rows.filter(function (r) { return !isGone(r); });
+    file = next;
+    var leaving = here.filter(isGone);
+    file = before;
     busy = true;
-    hide(ui.receipt);
-    clearTimers();
-    update(false);
-    say('Clearing all metadata…');
+    ui.receipt.hidden = true;
+    render();
+    say('Saving…');
     var still = reduceMotion.matches;
-    var targets = rows.filter(hasValue);
-    // empty fields are removed too; they just have nothing to strike
-    rows.filter(function (r) { return !hasValue(r); }).forEach(function (r) { r.classList.add('is-gone'); });
-    lockInputs(true);
-    if (!still) root.classList.add('is-safelight');
-
-    var step = still ? 0 : 72;
-    var strike = still ? 0 : 230;
-    targets.forEach(function (row, i) {
-      timers.push(setTimeout(function () {
-        if (still) { blank(row); renderCount(); return; }
-        row.classList.add('is-striking');
-        timers.push(setTimeout(function () {
-          blank(row);
-          row.classList.remove('is-striking');
-          renderCount();
-        }, strike));
-      }, 120 + i * step));
+    leaving.forEach(function (row, i) {
+      if (!still) later(function () { row.el.classList.add('is-striking'); }, 60 + i * 55);
     });
 
-    timers.push(setTimeout(function () {
-      root.classList.remove('is-safelight');
-      wiped = true;
+    later(function () {
       busy = false;
-      wipeMap();
-      update(false);
-      receipt('clean', 'Metadata cleaned', [
-        ['Location stripped', 'GPS coordinates removed (latitude, longitude, altitude)'],
-        ['Device IDs cleared', 'Serial number and lens signatures purged'],
-        ['All metadata removed', '']
-      ], 'Same picture: a JPEG is rewritten without its metadata, not re-encoded, and keeps its orientation and colour profile.');
-      say('All metadata cleared. 0 tags left in the file.');
-      ui.reset.focus();
-    }, 120 + targets.length * step + strike + (still ? 0 : 260)));
+      previous = before;
+      file = next;
+      rows.forEach(function (r) { r.el.classList.remove('is-striking'); });
+      if (!still) list.forEach(function (c) { if (c.row && c.value !== null) flash(c.row.el, 'is-written', 1150); });
+      if (file.gone.text || everything) { file.keywords = []; textFields.forEach(function (f) { file.text[f.key] = ''; }); }
+      if (file.gone.dates || everything) { file.date = ''; file.time = ''; }
+      loadInputs();
+      render();
+      receipt(list, before, cleaning);
+    }, still ? 0 : leaving.length ? 60 + leaving.length * 55 + 320 : 120);
   }
 
-  function receipt(kind, title, items, note) {
-    ui.receipt.className = 'ix-receipt ' + (kind === 'clean' ? 'is-clean' : 'is-saved');
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+
+  function flash(el, cls, ms) {
+    if (reduceMotion.matches) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    later(function () { el.classList.remove(cls); }, ms);
+  }
+
+  function receipt(list, before, cleaning) {
+    var title = cleaning ? 'Photo cleaned' : 'Photo updated';
     ui.receipt.textContent = '';
-    var t = document.createElement('p');
-    t.className = 'r-title';
-    t.textContent = title;
-    var ul = document.createElement('ul');
-    items.forEach(function (it) {
-      var li = document.createElement('li');
-      var wrap = document.createElement('div');
-      var b = document.createElement('b');
-      b.textContent = it[0];
-      wrap.appendChild(b);
-      if (it[1]) {
-        var s = document.createElement('span');
-        s.textContent = (kind === 'saved' ? ': ' : '. ') + it[1];
-        wrap.appendChild(s);
-      }
-      li.appendChild(wrap);
+    ui.receipt.appendChild(make('p', 'r-title', title));
+    var ul = make('ul', 'ix-changes');
+    list.forEach(function (c) {
+      var old = c.kind ? reveals(c.kind, before) : '';
+      if (c.kind && !old) return; // never claims to have removed what wasn't there
+      var li = make('li', c.value === null ? 'is-removal' : '');
+      li.appendChild(make('b', '', c.label));
+      var words = make('span');
+      if (old) words.appendChild(make('s', '', old));
+      words.appendChild(c.value === null ? make('em', '', 'Removed') : document.createTextNode(c.value));
+      li.appendChild(words);
       ul.appendChild(li);
     });
-    var n = document.createElement('p');
-    n.className = 'r-note';
-    n.textContent = note;
-    ui.receipt.appendChild(t);
     ui.receipt.appendChild(ul);
-    ui.receipt.appendChild(n);
-    show(ui.receipt);
+    var left = KINDS.filter(function (k) { return reveals(k, file); }).map(function (k) { return NAMES[k]; });
+    if (left.length && list.some(function (c) { return c.value === null; })) {
+      ui.receipt.appendChild(make('p', 'r-left', 'Still in the file: ' + left.join(', ')));
+    }
+    var undo = make('button', 'xb xb-ghost', 'Undo');
+    undo.type = 'button';
+    undo.addEventListener('click', function () {
+      file = previous;
+      loadInputs();
+      render();
+      ui.receipt.hidden = true;
+      say('Changes undone. ' + tagCount() + ' tags in the file.');
+      ui.clean.focus();
+    });
+    ui.receipt.appendChild(undo);
+    ui.receipt.appendChild(make('p', 'r-note', 'Undo is for originals updated on Android. On iPhone and iPad the original stays as it is and you get a copy.'));
+    ui.receipt.hidden = false;
+    var n = tagCount();
+    say(title + '. ' + n + (n === 1 ? ' tag' : ' tags') + ' in the file.');
+    undo.focus({ preventScroll: true });
+    ui.receipt.scrollIntoView({ block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
   }
 
   /* ---------- reset ---------- */
 
-  function clearTimers() {
+  ui.reset.addEventListener('click', function () {
     timers.forEach(clearTimeout);
     timers = [];
-  }
-
-  function doReset() {
-    clearTimers();
-    busy = false;
-    wiped = false;
     closeDialog(false);
-    hide(ui.receipt);
-    root.classList.remove('is-safelight');
-    rows.forEach(function (row) {
-      row.classList.remove('is-gone', 'is-striking', 'is-changed', 'is-written');
-      var val = row.querySelector('.ix-val');
-      if (val.hasAttribute('data-orig')) val.innerHTML = val.getAttribute('data-orig');
-      flash(row, 'is-restored', 950);
-    });
-    textFields.forEach(function (f) {
-      f.el.value = initial.text[f.key];
-      f.el.placeholder = f.el.getAttribute('data-ph');
-    });
-    ui.date.value = initial.date;
-    ui.time.value = initial.time;
-    ui.kwInput.value = '';
-    keywords = initial.keywords.slice();
-    renderChips();
-    lockInputs(false);
-    ui.map.classList.remove('is-wiped');
-    ui.mapCoord.textContent = mapCoordText;
-    saved = clone(initial);
-    update(false);
+    ui.receipt.hidden = true;
+    file = copy(sample);
+    loadInputs();
+    render();
     say('Sample restored: ' + tagCount() + ' tags in the file.');
-  }
+  });
 
   /* ---------- start ---------- */
 
-  renderChips();
-  update(false);
-  say(tagCount() + ' tags in this file. Edit a field, or clear them all.');
+  loadInputs();
+  render();
+  say('Remove a kind, edit a field, or clean everything. Nothing is written until you save.');
 
   // One pulse of the map pin when the inspector first comes into view.
   if ('IntersectionObserver' in window) {

@@ -4,34 +4,34 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Photo Exif Metadata Editor — Rexyrex</title>
-    <meta name="description" content="View, edit and wipe the EXIF and GPS data in your photos on Android: camera, lens, date, location, copyright and keywords. Free on Google Play.">
+    <meta name="description" content="See, edit and remove the hidden data in your photos: location, camera, dates and author. EXIF, GPS, XMP and IPTC, without quality loss. Free for Android, coming to iPhone and iPad.">
     <meta name="color-scheme" content="dark light">
     <link rel="icon" type="image/png" sizes="64x64" href="/apps/exif/img/icon-64.png">
     <link rel="canonical" href="https://rexyrex.github.io/apps/exif/">
     <link rel="manifest" href="/site.webmanifest">
     <link rel="apple-touch-icon" href="/apps/exif/img/icon-180.png">
-    <meta name="theme-color" content="#13151c" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0e1018" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f4f5fc" media="(prefers-color-scheme: light)">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="rexyrex.github.io">
     <meta property="og:url" content="https://rexyrex.github.io/apps/exif/">
     <meta property="og:title" content="Photo Exif Metadata Editor">
-    <meta property="og:description" content="View, edit and wipe photo EXIF and GPS metadata. Your photos are processed on your phone, and it works offline.">
+    <meta property="og:description" content="See what a photo gives away, then remove the location, the camera, the dates, the author or everything, or correct them. On your device, without quality loss.">
     <meta property="og:image" content="https://rexyrex.github.io/assets/og/apps/exif.jpg">
     <meta property="og:image:width" content="1024">
     <meta property="og:image:height" content="500">
-    <meta property="og:image:alt" content="Photo Exif Metadata Editor">
+    <meta property="og:image:alt" content="See what your photos reveal: a photo with its place, time and camera beside it">
     <meta property="og:locale" content="en_US">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Photo Exif Metadata Editor">
-    <meta name="twitter:description" content="View, edit and wipe photo EXIF and GPS metadata. Your photos are processed on your phone, and it works offline.">
+    <meta name="twitter:description" content="See what a photo gives away, then remove the location, the camera, the dates, the author or everything, or correct them. On your device, without quality loss.">
     <meta name="twitter:image" content="https://rexyrex.github.io/assets/og/apps/exif.jpg">
     <script>(function(){try{var t=localStorage.getItem('rex-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
     <script>document.documentElement.classList.add('js');</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- IBM Plex stays: the site chrome (top bar, status bar) is set in it. -->
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/index.css">
     <link rel="stylesheet" href="/css/navbar.css">
     <link rel="stylesheet" href="/css/app-page.css">
@@ -41,9 +41,10 @@
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": "Photo Exif Metadata Editor",
-        "operatingSystem": "Android",
+        "alternateName": "Photo Metadata EXIF Editor",
+        "operatingSystem": "Android, iOS",
         "applicationCategory": "UtilitiesApplication",
-        "description": "View, edit and wipe photo EXIF and GPS metadata. Your photos are processed on your phone, and it works offline.",
+        "description": "See what a photo gives away, then remove the location, the camera, the dates, the author or everything, or correct them. On your device, without quality loss.",
         "url": "https://rexyrex.github.io/apps/exif/",
         "image": "https://rexyrex.github.io/apps/exif/img/icon.webp",
         "author": { "@type": "Person", "name": "Rexyrex", "url": "https://rexyrex.github.io/" },
@@ -67,18 +68,26 @@
                         <img class="hero-icon" src="/apps/exif/img/icon.webp" width="256" height="256" alt="">
                         <h1 id="hero-title">Photo Exif Metadata Editor</h1>
                     </div>
-                    <p class="lede">See the camera, date and location hidden in your photos. Correct what’s wrong, sign what’s yours, and clear the rest before you share.</p>
+                    <p class="lede">See what your photos give away: where, when, with which camera and by whom. Remove what you choose, correct the rest, and share a photo that says only what it shows.</p>
                     <div class="store-badges">
                         <a class="store-badge" href="https://play.google.com/store/apps/details?id=com.rexyrex.exif" target="_blank" rel="noopener noreferrer">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></svg>
                             <span><small>GET IT ON</small><b>Google Play</b></span>
                         </a>
+                        <!-- App Store: the listing opens once Apple has approved the first version. Then take
+                             this comment's marks away here and in the other place, add the address to "sameAs" in
+                             the JSON-LD above, and reword the note about the iPhone version (hero, Price).
+                        <a class="store-badge" href="https://apps.apple.com/app/id6854715642" target="_blank" rel="noopener noreferrer">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
+                            <span><small>Download on the</small><b>App Store</b></span>
+                        </a>
+                        -->
                     </div>
-                    <p class="hero-note">Free for Android, with ads. Works offline.</p>
+                    <p class="hero-note">Free for Android, with ads. The version for iPhone and iPad has no ads and is coming to the App Store. Works offline.</p>
                 </div>
 
-                <figure class="app-device hero-phone">
-                    <span class="app-device-screen"><img src="/apps/exif/img/editor.webp" width="660" height="1434" fetchpriority="high" alt="The app's editor showing a photo with its aperture, shutter speed, ISO, focal length and shot details"></span>
+                <figure class="app-device is-android hero-phone">
+                    <span class="app-device-screen"><img src="/apps/exif/img/editor.webp" width="660" height="1467" fetchpriority="high" alt="The app showing a sunset photo and what it reveals: location, camera and device, date and time, text and author, each with a Remove button, and Clean everything below"></span>
                 </figure>
             </div>
 
@@ -106,8 +115,8 @@
             <div class="x-wrap">
                 <header class="sec-head">
                     <h2 id="inspect-title">What one photo gives away</h2>
-                    <p>Frame 14 from the strip above, carrying the kind of data a phone writes into every shot. Change a field, or clear the lot.</p>
-                    <p class="sim-note">A simulation in your browser, with a sample photo. Nothing is uploaded or saved.</p>
+                    <p>Frame 14 from the strip above, carrying the kind of data a phone writes into every shot. Remove one kind, correct a field, or clean everything.</p>
+                    <p class="sim-note">A simulation of the app in your browser, with a sample photo. Nothing is uploaded or saved.</p>
                 </header>
 
                 <div class="ix" id="ix">
@@ -127,13 +136,14 @@
                                 <path class="m-beach" d="M236 46C214 56 206 78 186 86C160 96 132 92 112 104C92 116 84 140 60 150"/>
                                 <path class="m-land" d="M320 120C300 126 290 146 270 154C252 161 240 172 232 180H320Z"/>
                                 <path class="m-bridge" d="M70 168C120 150 190 136 300 124"/>
+                                <circle class="m-area" cx="150" cy="90" r="46"/>
                                 <g class="m-pin" transform="translate(150 94)">
                                     <circle class="m-pulse" r="9"/>
                                     <path d="M0 0C-1 -6 -9 -10 -9 -18A9 9 0 0 1 9 -18C9 -10 1 -6 0 0Z"/>
                                     <circle cx="0" cy="-18" r="3.2" class="m-dot"/>
                                 </g>
                             </svg>
-                            <p id="ix-map-label" class="ix-map-label"><span class="ix-map-coord" data-gone="No location in this file">35.1532°&nbsp;N, 129.1187°&nbsp;E</span><small>Where the GPS tags say it was taken. Illustrative map.</small></p>
+                            <p id="ix-map-label" class="ix-map-label"><span class="ix-map-coord" id="ix-map-coord">35.1532°&nbsp;N, 129.1187°&nbsp;E</span><small id="ix-map-note">Where the GPS tags say it was taken. Illustrative map.</small></p>
                         </div>
                     </div>
 
@@ -144,18 +154,42 @@
                             <p class="ix-spec">4080 × 3072 <span>12.5 MP</span> <span>3.4 MB</span> <span>JPEG</span></p>
                         </div>
 
+                        <h3 class="ix-reveals" id="ix-reveals">What this photo reveals</h3>
+                        <ul class="tiles" id="ix-tiles">
+                            <li class="tile" data-kind="location">
+                                <p class="tile-name"><svg class="kind kind-location" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg><b>Location</b></p>
+                                <p class="tile-val">35.1532°&nbsp;N, 129.1187°&nbsp;E</p>
+                                <button type="button" class="tile-btn" aria-label="Remove: Location">Remove</button>
+                            </li>
+                            <li class="tile" data-kind="device">
+                                <p class="tile-name"><svg class="kind kind-device" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-1.8a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/></svg><b>Camera and device</b></p>
+                                <p class="tile-val">Google Pixel 8</p>
+                                <button type="button" class="tile-btn" aria-label="Remove: Camera and device">Remove</button>
+                            </li>
+                            <li class="tile" data-kind="dates">
+                                <p class="tile-name"><svg class="kind kind-dates" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"/></svg><b>Date and time</b></p>
+                                <p class="tile-val">Jun 21, 2026 7:42&nbsp;PM</p>
+                                <button type="button" class="tile-btn" aria-label="Remove: Date and time">Remove</button>
+                            </li>
+                            <li class="tile" data-kind="text">
+                                <p class="tile-name"><svg class="kind kind-text" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h12v-2H3v2zM3 6v2h18V6H3zm0 7h18v-2H3v2z"/></svg><b>Text and author</b></p>
+                                <p class="tile-val">Gwangalli after sunset · Bridge lights coming on, from the beach. · Mina Park · © 2026 Mina Park</p>
+                                <button type="button" class="tile-btn" aria-label="Remove: Text and author">Remove</button>
+                            </li>
+                        </ul>
+
                         <div class="ix-actions" id="ix-actions">
-                            <button type="button" class="xb xb-primary" id="ix-save" disabled>Save<span class="xb-count" id="ix-save-count" hidden></span></button>
-                            <button type="button" class="xb xb-danger" id="ix-clear">Clear all metadata</button>
+                            <button type="button" class="xb xb-primary" id="ix-clean">Clean everything</button>
+                            <button type="button" class="xb xb-primary" id="ix-save" hidden>Save 1 change</button>
                             <button type="button" class="xb xb-ghost" id="ix-reset">Reset sample</button>
                         </div>
 
-                        <div class="ix-dialog" id="ix-dialog" role="alertdialog" aria-modal="false" aria-labelledby="ix-dialog-title" aria-describedby="ix-dialog-body" hidden>
+                        <div class="ix-dialog" id="ix-dialog" role="dialog" aria-modal="false" aria-labelledby="ix-dialog-title" hidden>
                             <p class="ix-dialog-title" id="ix-dialog-title"></p>
                             <div class="ix-dialog-body" id="ix-dialog-body"></div>
                             <div class="ix-dialog-actions">
                                 <button type="button" class="xb xb-ghost" id="ix-cancel">Cancel</button>
-                                <button type="button" class="xb" id="ix-confirm"></button>
+                                <button type="button" class="xb xb-primary" id="ix-confirm"></button>
                             </div>
                         </div>
 
@@ -164,64 +198,61 @@
                         <p class="ix-status" id="ix-status" role="status" aria-live="polite"></p>
 
                         <div class="ix-groups" id="ix-groups">
-                            <section class="ix-group" aria-labelledby="g-camera">
-                                <h3 class="ix-g" id="g-camera">Camera</h3>
-                                <div class="ix-row" data-tags="Make Model"><span class="ix-label">Camera body</span><code class="ix-tag">Make, Model</code><span class="ix-val">Google Pixel 8</span></div>
-                                <div class="ix-row" data-tags="LensModel"><span class="ix-label">Lens model</span><code class="ix-tag">LensModel</code><span class="ix-val">Pixel 8 back camera</span></div>
-                                <div class="ix-row" data-tags="Software"><span class="ix-label">Software</span><code class="ix-tag">Software</code><span class="ix-val">HDR+ 1.0</span></div>
+                            <section class="ix-group" aria-labelledby="g-where">
+                                <h3 class="ix-g" id="g-where"><svg class="kind kind-location" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>Location</h3>
+                                <div class="ix-row" id="ix-coords" data-kind="location" data-tags="GPSLatitude GPSLongitude"><span class="ix-label">Coordinates</span><code class="ix-tag">GPSLatitude, GPSLongitude</code><span class="ix-val">35.1532°&nbsp;N, 129.1187°&nbsp;E</span></div>
+                                <p class="ix-approx"><button type="button" class="chip-btn" id="ix-approx">Make approximate</button><small>Rounds the place to about 10 km.</small></p>
+                                <div class="ix-row" id="ix-altitude" data-kind="location" data-tags="GPSAltitude"><span class="ix-label">Altitude</span><code class="ix-tag">GPSAltitude</code><span class="ix-val">3.8 m</span></div>
+                                <div class="ix-row" data-kind="location" data-tags="GPSImgDirection"><span class="ix-label">Direction</span><code class="ix-tag">GPSImgDirection</code><span class="ix-val">142° SE</span></div>
+                                <div class="ix-row" data-kind="location dates" data-tags="GPSDateStamp GPSTimeStamp"><span class="ix-label">GPS time</span><code class="ix-tag">GPSDateStamp, GPSTimeStamp</code><span class="ix-val">Jun 21, 2026 10:42:07 UTC</span></div>
                             </section>
 
-                            <section class="ix-group" aria-labelledby="g-exposure">
-                                <h3 class="ix-g" id="g-exposure">Exposure</h3>
-                                <div class="ix-cells">
-                                    <div class="ix-cell ix-row" data-tags="FNumber"><span class="ix-label">Aperture</span><code class="ix-tag">FNumber</code><span class="ix-val">f/1.7</span></div>
-                                    <div class="ix-cell ix-row" data-tags="ExposureTime"><span class="ix-label">Shutter</span><code class="ix-tag">ExposureTime</code><span class="ix-val">1/50s</span></div>
-                                    <div class="ix-cell ix-row" data-tags="ISOSpeedRatings"><span class="ix-label">ISO</span><code class="ix-tag">ISOSpeedRatings</code><span class="ix-val">320</span></div>
-                                    <div class="ix-cell ix-row" data-tags="FocalLength FocalLengthIn35mmFilm"><span class="ix-label">Focal</span><code class="ix-tag">FocalLength</code><span class="ix-val">7mm <small>25mm equiv</small></span></div>
-                                </div>
-                                <div class="ix-cells ix-cells-sm">
-                                    <div class="ix-cell ix-row" data-tags="Flash"><span class="ix-label">Flash</span><code class="ix-tag">Flash</code><span class="ix-val">Off, did not fire</span></div>
-                                    <div class="ix-cell ix-row" data-tags="ExposureBiasValue"><span class="ix-label">EV</span><code class="ix-tag">ExposureBiasValue</code><span class="ix-val">0 EV</span></div>
-                                    <div class="ix-cell ix-row" data-tags="MeteringMode"><span class="ix-label">Meter</span><code class="ix-tag">MeteringMode</code><span class="ix-val">Center-weighted</span></div>
-                                    <div class="ix-cell ix-row" data-tags="WhiteBalance"><span class="ix-label">WB</span><code class="ix-tag">WhiteBalance</code><span class="ix-val">Auto</span></div>
-                                </div>
+                            <section class="ix-group" aria-labelledby="g-camera">
+                                <h3 class="ix-g" id="g-camera"><svg class="kind kind-device" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-1.8a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/></svg>Camera and device</h3>
+                                <div class="ix-row" data-kind="device" data-tags="Make Model"><span class="ix-label">Camera</span><code class="ix-tag">Make, Model</code><span class="ix-val">Google Pixel 8</span></div>
+                                <div class="ix-row" data-kind="device" data-tags="LensModel"><span class="ix-label">Lens</span><code class="ix-tag">LensModel</code><span class="ix-val">Pixel 8 back camera</span></div>
+                                <div class="ix-row" data-kind="device" data-tags="Software"><span class="ix-label">Software</span><code class="ix-tag">Software</code><span class="ix-val">HDR+ 1.0</span></div>
                             </section>
 
                             <section class="ix-group" aria-labelledby="g-taken">
-                                <h3 class="ix-g" id="g-taken">Taken</h3>
-                                <div class="ix-row is-edit" data-tags="DateTimeOriginal" data-field="date">
-                                    <label class="ix-label" for="f-date">Capture date</label><code class="ix-tag">DateTimeOriginal</code>
-                                    <span class="ix-val ix-val-pair"><input class="ix-in" id="f-date" type="date" value="2026-06-21"><label class="app-visually-hidden" for="f-time">Capture time</label><input class="ix-in ix-in-time" id="f-time" type="time" value="19:42"></span>
+                                <h3 class="ix-g" id="g-taken"><svg class="kind kind-dates" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"/></svg>Date and time</h3>
+                                <div class="ix-row is-edit" data-kind="dates" data-tags="DateTimeOriginal" data-field="date">
+                                    <label class="ix-label" for="f-date">Date taken</label><code class="ix-tag">DateTimeOriginal</code>
+                                    <span class="ix-val ix-val-pair"><input class="ix-in" id="f-date" type="date" value="2026-06-21"><label class="app-visually-hidden" for="f-time">Time taken</label><input class="ix-in ix-in-time" id="f-time" type="time" value="19:42"></span>
                                 </div>
-                            </section>
-
-                            <section class="ix-group ix-gps" aria-labelledby="g-where">
-                                <h3 class="ix-g" id="g-where">Location</h3>
-                                <div class="ix-row" data-tags="GPSLatitude GPSLongitude"><span class="ix-label">Coordinates</span><code class="ix-tag">GPSLatitude, GPSLongitude</code><span class="ix-val">35.1532°&nbsp;N, 129.1187°&nbsp;E</span></div>
-                                <div class="ix-row" data-tags="GPSAltitude"><span class="ix-label">Altitude</span><code class="ix-tag">GPSAltitude</code><span class="ix-val">3.8 m</span></div>
-                                <div class="ix-row" data-tags="GPSImgDirection"><span class="ix-label">Heading</span><code class="ix-tag">GPSImgDirection</code><span class="ix-val">142° SE</span></div>
-                                <div class="ix-row" data-tags="GPSDateStamp GPSTimeStamp"><span class="ix-label">GPS time</span><code class="ix-tag">GPSDateStamp, GPSTimeStamp</code><span class="ix-val">Jun 21, 2026 10:42:07 UTC</span></div>
-                            </section>
-
-                            <section class="ix-group" aria-labelledby="g-rights">
-                                <h3 class="ix-g" id="g-rights">Rights</h3>
-                                <div class="ix-row is-edit" data-tags="Artist" data-field="artist"><label class="ix-label" for="f-artist">Creator / artist</label><code class="ix-tag">Artist</code><span class="ix-val"><input class="ix-in" id="f-artist" type="text" value="Mina Park" placeholder="Photographer name" autocomplete="off" spellcheck="false"></span></div>
-                                <div class="ix-row is-edit" data-tags="Copyright" data-field="copyright"><label class="ix-label" for="f-copyright">Copyright holder</label><code class="ix-tag">Copyright</code><span class="ix-val"><input class="ix-in" id="f-copyright" type="text" value="© 2026 Mina Park" placeholder="Copyright holder" autocomplete="off" spellcheck="false"></span></div>
                             </section>
 
                             <section class="ix-group" aria-labelledby="g-words">
-                                <h3 class="ix-g" id="g-words">Words</h3>
-                                <div class="ix-row is-edit" data-tags="XPTitle" data-field="title"><label class="ix-label" for="f-title">Title</label><code class="ix-tag">XPTitle</code><span class="ix-val"><input class="ix-in" id="f-title" type="text" value="Gwangalli after sunset" placeholder="Short title" autocomplete="off"></span></div>
-                                <div class="ix-row is-edit" data-tags="ImageDescription" data-field="description"><label class="ix-label" for="f-description">Description</label><code class="ix-tag">ImageDescription</code><span class="ix-val"><input class="ix-in" id="f-description" type="text" value="Bridge lights coming on, from the beach." placeholder="What’s in the shot" autocomplete="off"></span></div>
-                                <div class="ix-row is-edit" data-tags="XPSubject" data-field="subject"><label class="ix-label" for="f-subject">Subject</label><code class="ix-tag">XPSubject</code><span class="ix-val"><input class="ix-in" id="f-subject" type="text" value="" placeholder="Not set" autocomplete="off"></span></div>
-                                <div class="ix-row is-edit" data-tags="XPComment" data-field="comment"><label class="ix-label" for="f-comment">Comment</label><code class="ix-tag">XPComment</code><span class="ix-val"><input class="ix-in" id="f-comment" type="text" value="" placeholder="Not set" autocomplete="off"></span></div>
-                                <div class="ix-row is-edit ix-kw" data-tags="XPKeywords" data-field="keywords">
+                                <h3 class="ix-g" id="g-words"><svg class="kind kind-text" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h12v-2H3v2zM3 6v2h18V6H3zm0 7h18v-2H3v2z"/></svg>Text and author</h3>
+                                <div class="ix-row is-edit" data-kind="text" data-tags="XPTitle" data-field="title"><label class="ix-label" for="f-title">Title</label><code class="ix-tag">XPTitle</code><span class="ix-val"><input class="ix-in" id="f-title" type="text" value="Gwangalli after sunset" placeholder="Not set" autocomplete="off" spellcheck="false"></span></div>
+                                <div class="ix-row is-edit" data-kind="text" data-tags="ImageDescription" data-field="description"><label class="ix-label" for="f-description">Description</label><code class="ix-tag">ImageDescription</code><span class="ix-val"><input class="ix-in" id="f-description" type="text" value="Bridge lights coming on, from the beach." placeholder="Not set" autocomplete="off" spellcheck="false"></span></div>
+                                <div class="ix-row is-edit ix-kw" data-kind="text" data-tags="XPKeywords" data-field="keywords">
                                     <label class="ix-label" for="f-kw">Keywords</label><code class="ix-tag">XPKeywords</code>
                                     <span class="ix-val">
                                         <span class="chips" id="ix-chips"><span class="chip">Busan</span><span class="chip">bridge</span><span class="chip">blue hour</span></span>
-                                        <span class="kw-add"><input class="ix-in" id="f-kw" type="text" placeholder="Add keyword and press enter" autocomplete="off" enterkeyhint="done"><button type="button" class="kw-btn" id="ix-kw-add" aria-label="Add keyword">+</button></span>
+                                        <span class="kw-add"><input class="ix-in" id="f-kw" type="text" placeholder="Add keyword" autocomplete="off" enterkeyhint="done"><button type="button" class="kw-btn" id="ix-kw-add" aria-label="Add keyword">+</button></span>
                                     </span>
                                 </div>
+                                <div class="ix-row is-edit" data-kind="text" data-tags="Artist" data-field="artist"><label class="ix-label" for="f-artist">Creator</label><code class="ix-tag">Artist</code><span class="ix-val"><input class="ix-in" id="f-artist" type="text" value="Mina Park" placeholder="Not set" autocomplete="off" spellcheck="false"></span></div>
+                                <div class="ix-row is-edit" data-kind="text" data-tags="Copyright" data-field="copyright"><label class="ix-label" for="f-copyright">Copyright</label><code class="ix-tag">Copyright</code><span class="ix-val"><input class="ix-in" id="f-copyright" type="text" value="© 2026 Mina Park" placeholder="Not set" autocomplete="off" spellcheck="false"></span></div>
+                                <div class="ix-row is-edit" data-kind="text" data-tags="XPComment" data-field="comment"><label class="ix-label" for="f-comment">Comment</label><code class="ix-tag">XPComment</code><span class="ix-val"><input class="ix-in" id="f-comment" type="text" value="" placeholder="Not set" autocomplete="off" spellcheck="false"></span></div>
+                            </section>
+
+                            <section class="ix-group" aria-labelledby="g-exposure">
+                                <h3 class="ix-g" id="g-exposure">Camera settings</h3>
+                                <div class="ix-cells">
+                                    <div class="ix-cell ix-row" data-kind="" data-tags="FNumber"><span class="ix-label">Aperture</span><code class="ix-tag">FNumber</code><span class="ix-val">f/1.7</span></div>
+                                    <div class="ix-cell ix-row" data-kind="" data-tags="ExposureTime"><span class="ix-label">Shutter speed</span><code class="ix-tag">ExposureTime</code><span class="ix-val">1/50 s</span></div>
+                                    <div class="ix-cell ix-row" data-kind="" data-tags="ISOSpeedRatings"><span class="ix-label">ISO</span><code class="ix-tag">ISOSpeedRatings</code><span class="ix-val">320</span></div>
+                                    <div class="ix-cell ix-row" data-kind="" data-tags="FocalLength FocalLengthIn35mmFilm"><span class="ix-label">Focal length</span><code class="ix-tag">FocalLength</code><span class="ix-val">7 mm <small>25 mm equiv.</small></span></div>
+                                </div>
+                                <div class="ix-cells ix-cells-sm">
+                                    <div class="ix-cell ix-row" data-kind="" data-tags="Flash"><span class="ix-label">Flash</span><code class="ix-tag">Flash</code><span class="ix-val">Off</span></div>
+                                    <div class="ix-cell ix-row" data-kind="" data-tags="ExposureBiasValue"><span class="ix-label">Exposure compensation</span><code class="ix-tag">ExposureBiasValue</code><span class="ix-val">0 EV</span></div>
+                                    <div class="ix-cell ix-row" data-kind="" data-tags="MeteringMode"><span class="ix-label">Metering</span><code class="ix-tag">MeteringMode</code><span class="ix-val">Center-weighted</span></div>
+                                    <div class="ix-cell ix-row" data-kind="" data-tags="WhiteBalance"><span class="ix-label">White balance</span><code class="ix-tag">WhiteBalance</code><span class="ix-val">Automatic</span></div>
+                                </div>
+                                <p class="ix-aside">These say nothing about you, so only “Clean everything” removes them.</p>
                             </section>
                         </div>
                     </div>
@@ -233,43 +264,51 @@
         <section class="sheet" aria-labelledby="sheet-title">
             <div class="x-wrap">
                 <header class="sec-head">
-                    <h2 id="sheet-title">From picking a photo to a clean copy</h2>
-                    <p>Real screens from the app, in the order you meet them.</p>
+                    <h2 id="sheet-title">A location gone in four steps</h2>
+                    <p>Screens from the Android app. The second strip shows what else it does.</p>
                 </header>
             </div>
 
             <div class="strip strip-sheet">
-                <div class="sheet-scroll" role="region" aria-label="App screens 1 to 3" tabindex="0">
+                <div class="sheet-scroll" role="region" aria-label="App screens 1 to 4" tabindex="0">
                 <ol class="sheet-run">
                     <li class="sheet-frame">
-                        <figure class="app-device"><span class="app-device-screen"><img src="/apps/exif/img/home.webp" width="660" height="1434" loading="lazy" decoding="async" alt="Home screen with two choices: Single Photo and Batch Edit"></span></figure>
-                        <p><i>1</i>Open one photo, or pick several for a batch edit.</p>
+                        <figure class="app-device is-android"><span class="app-device-screen"><img src="/apps/exif/img/home.webp" width="660" height="1467" loading="lazy" decoding="async" alt="Home screen: See what your photos reveal, a Choose photos button, and four quick tasks: Remove location, Clean for sharing, Fix dates, Edit details"></span></figure>
+                        <p><i>1</i>Choose photos, or start with the job: remove the location, clean, fix dates, edit.</p>
                     </li>
                     <li class="sheet-frame">
-                        <figure class="app-device"><span class="app-device-screen"><img src="/apps/exif/img/location.webp" width="660" height="1434" loading="lazy" decoding="async" alt="Editor listing camera body, lens model and software, then the location with altitude, heading, speed and GPS time"></span></figure>
-                        <p><i>2</i>Scroll the readout: camera, lens and software, then where it was taken, down to altitude and heading.</p>
+                        <figure class="app-device is-android"><span class="app-device-screen"><img src="/apps/exif/img/location.webp" width="660" height="1467" loading="lazy" decoding="async" alt="What this photo reveals: the location tile is green and says Will be removed, with an Undo button"></span></figure>
+                        <p><i>2</i>Take out what you don’t want to share. Nothing is written yet.</p>
                     </li>
                     <li class="sheet-frame">
-                        <figure class="app-device"><span class="app-device-screen"><img src="/apps/exif/img/title-tags.webp" width="660" height="1434" loading="lazy" decoding="async" alt="Edit fields for creator, title, subject and comment, keyword chips, and the capture date and time"></span></figure>
-                        <p><i>3</i>Write what should travel with the photo: creator, title, subject, comment, keywords, date.</p>
+                        <figure class="app-device is-android"><span class="app-device-screen"><img src="/apps/exif/img/save-confirm.webp" width="660" height="1467" loading="lazy" decoding="async" alt="Save changes sheet: Location will be removed, then the choice to update the original, save a copy or just share"></span></figure>
+                        <p><i>3</i>Check the list, and choose where the result goes.</p>
+                    </li>
+                    <li class="sheet-frame">
+                        <figure class="app-device is-android"><span class="app-device-screen"><img src="/apps/exif/img/done.webp" width="660" height="1467" loading="lazy" decoding="async" alt="Photo updated: the location is struck through and marked Removed, and a line says what is still in the file. Share, Undo and Done buttons"></span></figure>
+                        <p><i>4</i>See what changed and what is still in the file, read back from the saved photo.</p>
                     </li>
                 </ol>
                 </div>
             </div>
             <div class="strip strip-sheet">
-                <div class="sheet-scroll" role="region" aria-label="App screens 4 to 6" tabindex="0">
-                <ol class="sheet-run" start="4">
+                <div class="sheet-scroll" role="region" aria-label="App screens 5 to 8" tabindex="0">
+                <ol class="sheet-run" start="5">
                     <li class="sheet-frame">
-                        <figure class="app-device"><span class="app-device-screen"><img src="/apps/exif/img/save-confirm.webp" width="660" height="1434" loading="lazy" decoding="async" alt="Save Changes dialog listing the title field that will be updated"></span></figure>
-                        <p><i>4</i>Before anything is written, it lists exactly which fields will change.</p>
+                        <figure class="app-device is-android"><span class="app-device-screen"><img src="/apps/exif/img/title-tags.webp" width="660" height="1467" loading="lazy" decoding="async" alt="Edit tab with the date taken, the location as coordinates with a Make approximate button, title and description, and the buttons Copy from a photo and Templates"></span></figure>
+                        <p><i>5</i>Correct the date and the place, or copy the details of another photo.</p>
                     </li>
                     <li class="sheet-frame">
-                        <figure class="app-device"><span class="app-device-screen"><img src="/apps/exif/img/clear-all.webp" width="660" height="1434" loading="lazy" decoding="async" alt="Clear All Metadata dialog warning that EXIF, GPS and camera data will be removed"></span></figure>
-                        <p><i>5</i>Or clear all EXIF, GPS and camera data at once, after one confirmation.</p>
+                        <figure class="app-device is-android"><span class="app-device-screen"><img src="/apps/exif/img/batch.webp" width="660" height="1467" loading="lazy" decoding="async" alt="Edit tab in the dark theme for six photos, with every date shifted nine hours later"></span></figure>
+                        <p><i>6</i>Camera clock was wrong? Shift the dates of a whole trip by the same amount.</p>
                     </li>
                     <li class="sheet-frame">
-                        <figure class="app-device"><span class="app-device-screen"><img src="/apps/exif/img/done.webp" width="660" height="1434" loading="lazy" decoding="async" alt="Update successful screen showing the edited photo and a Download copy button"></span></figure>
-                        <p><i>6</i>Save the result to your gallery, or send it through the share sheet.</p>
+                        <figure class="app-device is-android"><span class="app-device-screen"><img src="/apps/exif/img/clear-all.webp" width="660" height="1467" loading="lazy" decoding="async" alt="Clean 6 photos: location, camera and device, date and time, text and author are ticked, with a Remove everything button"></span></figure>
+                        <p><i>7</i>Clean many photos at once, completely or only in part.</p>
+                    </li>
+                    <li class="sheet-frame">
+                        <figure class="app-device is-android"><span class="app-device-screen"><img src="/apps/exif/img/all-tags.webp" width="660" height="1467" loading="lazy" decoding="async" alt="All tags: a search box and a list of the tags in the file, from image description to keywords"></span></figure>
+                        <p><i>8</i>Look up any tag in the file, or show only the personal ones.</p>
                     </li>
                 </ol>
                 </div>
@@ -280,40 +319,40 @@
         <section class="data" aria-labelledby="data-title">
             <div class="x-wrap">
                 <header class="sec-head">
-                    <h2 id="data-title">What it reads, writes and clears</h2>
+                    <h2 id="data-title">What it shows, removes and edits</h2>
                 </header>
                 <dl class="datasheet">
                     <div>
-                        <dt>Reads</dt>
-                        <dd>Aperture, shutter speed, ISO and focal length. Flash, exposure bias, metering mode, white balance and exposure program. Camera body, lens make and model, 35mm equivalent focal length and software. Resolution, file size, and when the photo was taken.</dd>
+                        <dt>Shows</dt>
+                        <dd>Location, camera, date and author at a glance. Aperture, shutter speed, ISO, focal length, lens, flash and more. It opens the place in your maps app, and lists every tag in the file, searchable and ready to share as text.</dd>
                     </div>
                     <div>
-                        <dt>Location</dt>
-                        <dd>Latitude and longitude, altitude, heading, speed, and the GPS timestamp in UTC.</dd>
+                        <dt>Removes</dt>
+                        <dd>Everything, or only the location, the camera, the dates or the text. EXIF, GPS, XMP and IPTC data go, and so does the location inside the video of a motion photo. Afterwards the app reads the finished file, so a photo is only called clean when it is.</dd>
                     </div>
                     <div>
-                        <dt>Writes</dt>
-                        <dd>Description, copyright holder, creator, title, subject, comment and keywords, plus the capture date and time. You see the list of changes before anything is saved.</dd>
+                        <dt>Edits</dt>
+                        <dd>Date, time and location: type coordinates, paste a maps link, or make the place approximate, so it names the town and not the house. Title, description, keywords, creator, copyright and comment. Camera, lens and exposure values. Copy the details of another photo, or keep your name, copyright and keywords as a template.</dd>
                     </div>
                     <div>
-                        <dt>Clears</dt>
-                        <dd>Every metadata field in one step: location, camera and lens details, dates and text. On JPEG and PNG the orientation and colour profile are kept, so the photo still displays the right way up and in the right colours.</dd>
-                    </div>
-                    <div>
-                        <dt>Batch</dt>
-                        <dd>Pick many photos and give them all the same copyright, creator and keywords, or clear them all at once. A counter shows how far along it is, and you can cancel partway.</dd>
+                        <dt>Many photos</dt>
+                        <dd>One copyright, creator and set of keywords for a whole shoot, and every date shifted by the same amount. Swipe through the selection to leave out what doesn’t belong, and stop partway if you need to.</dd>
                     </div>
                     <div>
                         <dt>Saving</dt>
-                        <dd>Supported photos in your gallery can be updated in place once you allow it. Otherwise you get a copy, saved to your gallery as <code>name_edited</code> or <code>name_clean</code>, or shared from the share sheet.</dd>
+                        <dd>You see the list of changes first. On Android, update the originals once you allow it, with Undo right after saving, or save copies. On iPhone and iPad the originals are never changed: clean copies go to your library. On both, you can just share the result. Copies are named <code>name_edited</code> or <code>name_clean</code>.</dd>
                     </div>
                     <div>
                         <dt>Formats</dt>
-                        <dd>JPEG and PNG are edited and cleared without re-encoding the picture. Other common formats, such as WebP, are re-encoded when cleared. HEIC isn’t supported.</dd>
+                        <dd>JPEG, PNG, WebP, HEIC, AVIF, TIFF and GIF are changed without re-compressing the picture. Orientation, colors and HDR stay as they were. GIF can lose its details but not hold new ones, camera raw files can be viewed only, and a few rare formats have to be converted, which the app tells you first.</dd>
+                    </div>
+                    <div>
+                        <dt>Languages</dt>
+                        <dd>24, with a light and a dark theme.</dd>
                     </div>
                     <div>
                         <dt>Price</dt>
-                        <dd>Free, with ads.</dd>
+                        <dd>Free. The Android app shows ads. The version for iPhone and iPad has none and is coming to the App Store.</dd>
                     </div>
                 </dl>
             </div>
@@ -322,11 +361,11 @@
         <!-- ============ Privacy note ============ -->
         <section class="trust" aria-labelledby="trust-title">
             <div class="x-wrap trust-inner">
-                <h2 id="trust-title">Your photos stay on your phone</h2>
+                <h2 id="trust-title">Your photos stay on your device</h2>
                 <div class="trust-copy">
-                    <p>Reading, editing and clearing all happen on the device, and none of it needs a connection. Your photos aren’t uploaded anywhere; they leave the phone only when you share them yourself.</p>
-                    <p>The app connects to the internet for its ads, served by Google AdMob, and the consent form that comes with them. Your photos are never part of that.</p>
-                    <p><a class="x-link" href="https://psychedelic-cattle-134.notion.site/Exif-Editor-Privacy-Policy-345369f50e3d803f99d2f9dffc20981e" target="_blank" rel="noopener noreferrer">Read the privacy policy</a></p>
+                    <p>Reading, editing and removing all happen on the device, and none of it needs a connection. The app only sees the photos you choose, and they are never uploaded. There is no account.</p>
+                    <p>The app uses the internet for usage statistics and crash reports, and on Android for its ads, served by Google AdMob. Your photos and their details are never part of that.</p>
+                    <p><a class="x-link" href="/apps/exif/privacy-policy/">Read the privacy policy</a></p>
                 </div>
             </div>
         </section>
@@ -342,6 +381,14 @@
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></svg>
                             <span><small>GET IT ON</small><b>Google Play</b></span>
                         </a>
+                        <!-- App Store: the listing opens once Apple has approved the first version. Then take
+                             this comment's marks away here and in the other place, add the address to "sameAs" in
+                             the JSON-LD above, and reword the note about the iPhone version (hero, Price).
+                        <a class="store-badge" href="https://apps.apple.com/app/id6854715642" target="_blank" rel="noopener noreferrer">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
+                            <span><small>Download on the</small><b>App Store</b></span>
+                        </a>
+                        -->
                     </div>
                 </div>
                 <div class="cta-side">
@@ -349,7 +396,7 @@
                         <span class="film-frame"><img src="/apps/exif/img/frame-14.svg" width="1200" height="800" loading="lazy" decoding="async" alt="The sample photo again after clearing: the picture itself is unchanged"></span>
                         <figcaption class="edge" aria-hidden="true"><span>PXL_20260621_104207123_clean.jpg</span><span>0 tags</span></figcaption>
                     </figure>
-                    <p class="cta-cap">Frame 14 after Clear all: the same picture, nothing attached.</p>
+                    <p class="cta-cap">Frame 14 after Clean everything: the same picture, nothing attached.</p>
                 </div>
             </div>
         </section>
@@ -357,7 +404,7 @@
 
     <footer class="app-foot">
         <nav aria-label="About this app">
-            <a href="https://psychedelic-cattle-134.notion.site/Exif-Editor-Privacy-Policy-345369f50e3d803f99d2f9dffc20981e" target="_blank" rel="noopener noreferrer">Privacy policy</a>
+            <a href="/apps/exif/privacy-policy/">Privacy policy</a>
             <a href="/support/">Support</a>
             <a href="/#apps">More apps by Rexyrex</a>
         </nav>
