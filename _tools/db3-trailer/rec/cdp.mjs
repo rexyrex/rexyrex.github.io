@@ -1,20 +1,27 @@
 // Minimal headless Chrome over the DevTools protocol (Node 22, no packages).
 import { spawn } from 'node:child_process';
+import { rmSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function open({ width = 1920, height = 1080, dpr = 1, profile = 'chrome-tool', init } = {}) {
   const port = 9300 + Math.floor(Math.random() * 400);
+  const dir = resolve(HERE, '..', `.${profile}-${process.pid}`);
   const chrome = spawn(CHROME, [
     '--headless=new', `--remote-debugging-port=${port}`, '--no-first-run', '--no-default-browser-check',
     '--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required',
     '--mute-audio', '--hide-scrollbars', '--allow-file-access-from-files',
-    `--window-size=${width},${height}`, `--user-data-dir=${resolve(HERE, '..', '.' + profile)}`, 'about:blank',
+    `--window-size=${width},${height}`, `--user-data-dir=${dir}`, 'about:blank',
   ], { stdio: 'ignore' });
+  // Also when the script throws: never leave a browser behind.
+  process.on('exit', () => {
+    chrome.kill('SIGKILL');
+    try { rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 60 }); } catch { /* git-ignored */ }
+  });
   let wsUrl;
   for (let i = 0; i < 60 && !wsUrl; i++) {
     try { wsUrl = (await (await fetch(`http://127.0.0.1:${port}/json/version`)).json()).webSocketDebuggerUrl; } catch { await sleep(250); }
@@ -53,8 +60,9 @@ export async function open({ width = 1920, height = 1080, dpr = 1, profile = 'ch
     return r.result.value;
   };
   const goto = async (url, ready) => {
-    await send('Page.navigate', { url });
-    for (let i = 0; i < 240; i++) {
+    // A small dev server can drop a request when several browsers load at once: load again rather than wait.
+    for (let i = 0; i < 160; i++) {
+      if (i % 32 === 0) await send('Page.navigate', { url });
       await sleep(250);
       try { if (await evaluate(ready || 'document.readyState === "complete"', false)) return; } catch { /* loading */ }
     }

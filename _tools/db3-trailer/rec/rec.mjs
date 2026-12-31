@@ -5,7 +5,7 @@
 //
 //   node rec.mjs [--url URL] [--test] shot1 shot2 ...   (no shots = all)
 import { spawn } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -26,9 +26,10 @@ const wanted = args.filter((a) => !a.startsWith('--'));
 const W = 1920;
 const H = 1080;
 
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PORT = 9800 + Math.floor(Math.random() * 150);
-const profile = resolve(HERE, '..', '.chrome-rec');
+// Its own profile, so several recorders can run side by side.
+const profile = resolve(HERE, '..', `.chrome-rec-${process.pid}`);
 const chrome = spawn(CHROME, [
   '--headless=new', `--remote-debugging-port=${PORT}`, '--no-first-run', '--no-default-browser-check',
   '--enable-gpu', '--use-angle=metal', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist',
@@ -37,7 +38,10 @@ const chrome = spawn(CHROME, [
   `--window-size=${W},${H}`, `--user-data-dir=${profile}`, 'about:blank',
 ], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-process.on('exit', () => chrome.kill());
+process.on('exit', () => {
+  chrome.kill('SIGKILL');
+  try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 60 }); } catch { /* git-ignored */ }
+});
 
 let wsUrl;
 for (let i = 0; i < 60 && !wsUrl; i++) {
@@ -82,11 +86,14 @@ await send('Runtime.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
 await send('Emulation.setFocusEmulationEnabled', { enabled: true });
 await send('Page.addScriptToEvaluateOnNewDocument', { source: readFileSync(resolve(HERE, 'shim.js'), 'utf8') });
-await send('Page.navigate', { url: URL_ });
-for (let i = 0; i < 240; i++) {
+// A small dev server can drop a request when several recorders load at once: load again rather than wait.
+let up = false;
+for (let i = 0; i < 160 && !up; i++) {
+  if (i % 32 === 0) await send('Page.navigate', { url: URL_ });
   await sleep(250);
-  try { if (await evaluate('!!(window.db3 && window.db3.world)')) break; } catch { /* page still loading */ }
+  try { up = await evaluate('!!(window.db3 && window.db3.world)'); } catch { /* page still loading */ }
 }
+if (!up) throw new Error('the game did not start: ' + URL_);
 // Let the sound synthesis (prepare()) finish.
 await sleep(2500);
 const shots = await evaluate(readFileSync(resolve(HERE, 'harness.js'), 'utf8'));

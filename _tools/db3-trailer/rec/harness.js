@@ -18,6 +18,8 @@
   W.sfx.music.play = () => {};
   W.hurtPlayer = function () {};
   d3.tuning.render.bloom = true;
+  // Frames take as long as they take here: never trade resolution for speed.
+  d3.tuning.render.dynamicResolution = false;
 
   // ---- Sound log ----------------------------------------------------------
   let clock = -1e9;
@@ -110,7 +112,7 @@
   const cam = { cx: 500, cy: 500, size: 1080 };
   const S = { px: 500, py: 820, bx: 500, by: 300 };
   const applyCam = () => {
-    R.layout.arena = { x: VW / 2 - (cam.cx * cam.size) / 1000, y: VH / 2 - (cam.cy * cam.size) / 1000, size: cam.size };
+    R.layout.arena = { x: VW / 2 - (cam.cx * cam.size) / 1000, y: VH / 2 - (cam.cy * cam.size) / 1000, w: cam.size, h: cam.size };
   };
   const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
   const easeOut = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - (1 - t) ** 3);
@@ -226,7 +228,8 @@
       setup() {
         sandbox(130);
         W.run.power = 2;
-        bot.yHome = 800;
+        // Mid-arena and steady, so every bolt has a crowd to leap through.
+        Object.assign(bot, { yHome: 620, tx: 500, agility: 0.25 });
         warm(6);
       },
       events: [0.2, 0.8, 1.4, 2.0, 2.6, 3.2].map((t) => [t, () => grant('lightning')]),
@@ -237,8 +240,9 @@
       setup() {
         endless(13, MUT.horde);
         W.run.power = 5;
-        W.run.damage = 2;
-        warm(4);
+        // Weak enough shots that a crowd builds up to fire at.
+        W.run.damage = 0.45;
+        warm(6);
         grant('missiles', 3);
         grant('drones', 3);
         grant('rapid', 3);
@@ -431,6 +435,8 @@
       S.px = W.player.x;
       S.py = W.player.y;
       if (W.boss) {
+        // The free capsule of a boss wave would float across its face.
+        W.pickups.clear();
         S.bx = W.boss.x;
         S.by = W.boss.y;
       }

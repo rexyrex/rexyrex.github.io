@@ -3,6 +3,9 @@
 // and performance.now()/Date.now() read that clock. Until the recorder takes
 // over (__vt.setAuto(false)) a real rAF pump advances it 1/60 s per frame.
 (() => {
+  // The game bakes its sprites for the size of the screen. The camera goes much
+  // closer than a player ever sees, so claim a big one and get the full detail.
+  for (const k of ['width', 'height', 'availWidth', 'availHeight']) Object.defineProperty(screen, k, { get: () => 3000 });
   let now = 0;
   const q = new Map();
   let nid = 0;
