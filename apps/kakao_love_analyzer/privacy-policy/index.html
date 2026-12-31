@@ -101,7 +101,7 @@
 <div id="nav-placeholder"></div>
 <main class="privacy-article">
 <h1>연애 대화 분석기 개인정보 처리방침</h1>
-<p><strong>시행일자:</strong> 2026년 12월 30일</p>
+<p><strong>시행일자:</strong> 2026년 12월 31일</p>
 <p>본 개인정보 처리방침은 김민형(이하 "개발자", "당사", "우리")이 제공하는 모바일 애플리케이션 <strong>연애 대화 분석기</strong>(패키지명 <code>com.rexyrex.kakao_love_analyzer</code>, 이하 "본 앱")에서 이용자의 정보가 어떻게 수집·이용·공유·보관되는지를 설명합니다. 본 앱은 카카오톡 대화 내보내기 파일을 분석하여 관계와 호감도에 관한 인사이트를 제공하는 도구입니다.</p>
 <p>본 앱을 설치하거나 사용함으로써 이용자는 본 방침에 따른 정보 처리에 동의하는 것으로 간주됩니다. 본 방침에 동의하지 않는 경우 본 앱을 사용하지 마시기 바랍니다.</p>
 <h2>1. 수집하는 정보</h2>
@@ -136,6 +136,14 @@
 <p>iOS에서 카카오톡 대화 파일을 선택하는 과정에서 시스템 파일 선택기가 사진 라이브러리 권한을 요구할 수 있습니다. 본 앱은 이용자가 직접 선택한 파일만을 사용하며, 사진을 일괄 스캔하거나 별도로 수집하지 않습니다.</p>
 <h3>1.6 알림 권한</h3>
 <p>이용자가 알림 권한에 동의하는 경우, 본 앱은 분석 알림이나 사용 리마인더 등 로컬 알림(서버를 거치지 않고 기기 내에서 발생하는 알림)을 표시할 수 있습니다.</p>
+<h3>1.7 의견 보내기(내 문의)</h3>
+<p>이용자가 앱의 의견 보내기 화면에서 문의를 보내는 경우에만 다음 정보가 전송됩니다.</p>
+<ul>
+<li>이용자가 작성한 문의 내용과 선택한 분류, 이후 같은 문의에서 주고받은 메시지</li>
+<li>앱 버전, 기기 모델, OS 버전, 문의를 구분하기 위해 앱이 만든 임의의 식별자, 문의를 마지막으로 확인한 시각</li>
+<li>이용자가 첨부하기로 동의한 파일(대화 파일, 사진 등). 파일 전체가 전송되며, 대화 파일에는 대화 상대방의 메시지도 포함됩니다.</li>
+</ul>
+<p>문의 내용과 첨부 파일은 문제 확인과 수정, 문의 답변을 위해서만 이용하며 다른 곳에 공유하지 않습니다.</p>
 <h2>2. 정보의 이용 목적</h2>
 <p>수집된 정보는 다음과 같은 목적으로만 이용됩니다.</p>
 <ul>
@@ -159,7 +167,7 @@
 <h2>4. 정보의 공유</h2>
 <p>본 앱은 이용자의 정보를 판매하지 않으며, 다음과 같은 외부 서비스 제공자에게만 필요한 범위에서 위탁·전송합니다. 각 서비스는 자체 개인정보 처리방침에 따라 데이터를 처리합니다.</p>
 <ul>
-<li><strong>Google Firebase</strong> — Analytics, Crashlytics, Remote Config, Storage, Firebase AI(Gemini). 사용 이벤트, 크래시 로그, 원격 설정 조회, 클라우드에 업로드된 대화 파일(10항), AI 기능을 위해 전송되는 분석 지표와 대화 내용 일부가 포함될 수 있습니다. AI 기능의 요청은 개발자가 운영하는 Google Cloud Functions 서버를 거쳐 처리됩니다. <a href="https://firebase.google.com/support/privacy" rel="noopener nofollow">Firebase 개인정보 보호</a>, <a href="https://policies.google.com/privacy" rel="noopener nofollow">Google 개인정보처리방침</a></li>
+<li><strong>Google Firebase</strong> — Analytics, Crashlytics, Remote Config, Storage, Firestore, Firebase AI(Gemini). 사용 이벤트, 크래시 로그, 원격 설정 조회, 클라우드에 업로드된 대화 파일(10항), 의견 보내기로 보낸 문의 내용(1.7항), AI 기능을 위해 전송되는 분석 지표와 대화 내용 일부가 포함될 수 있습니다. AI 기능의 요청은 개발자가 운영하는 Google Cloud Functions 서버를 거쳐 처리됩니다. <a href="https://firebase.google.com/support/privacy" rel="noopener nofollow">Firebase 개인정보 보호</a>, <a href="https://policies.google.com/privacy" rel="noopener nofollow">Google 개인정보처리방침</a></li>
 <li><strong>Anthropic(Claude)</strong> — AI 기능의 응답 생성. AI 리포트, AI에게 물어보기, 답장 추천, 심층 리포트를 사용할 때 분석 지표, 대화 내용 일부, 이용자가 입력한 고민·질문·메시지가 전송됩니다(아래 9항 참고). <a href="https://www.anthropic.com/legal/privacy" rel="noopener nofollow">Anthropic 개인정보처리방침</a></li>
 <li><strong>Google AdMob</strong> — 광고 송출 및 광고 식별자 처리. <a href="https://policies.google.com/technologies/partner-sites" rel="noopener nofollow">Google의 데이터 사용 방식</a></li>
 <li><strong>Apple App Store / Google Play</strong> — 앱 설치, 업데이트, 앱 내 구입(광고 제거, 심층 리포트) 결제 처리. 결제 정보는 각 스토어가 처리하며 본 앱은 카드 번호 등 결제 수단 정보를 받지 않습니다. 각 플랫폼의 개인정보 처리방침을 따릅니다.</li>
@@ -201,6 +209,7 @@
 <li><strong>로컬 데이터(분석 캐시, 환경설정, 가져온 대화)</strong>: 이용자가 본 앱 내에서 삭제하거나 앱을 삭제할 때까지 기기에 저장됩니다.</li>
 <li><strong>분석 및 크래시 로그</strong>: 각 서비스 제공자(Google)의 보관 정책을 따릅니다(통상 14개월~수년).</li>
 <li><strong>클라우드 업로드 파일</strong>: 이용자가 삭제 요청 시 합리적 기간 내에 삭제합니다.</li>
+<li><strong>의견 보내기로 보낸 문의</strong>: 문의 내용은 Google이 제공하는 클라우드 서버(Firebase)에 저장되며 이용자가 삭제를 요청할 때까지 보관합니다. 첨부 파일은 개발자가 운영하는 대한민국 내 서버에 저장되며, 받은 날부터 30일 뒤 자동으로 삭제됩니다.</li>
 </ul>
 <h2>13. 이용자의 권리</h2>
 <p>이용자는 관련 법령(개인정보 보호법, GDPR, CCPA 등)에 따라 다음 권리를 가집니다.</p>
