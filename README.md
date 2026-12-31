@@ -198,7 +198,7 @@ python3 _tools/paths/check.py --update   # after adding pages: appends them to t
 `css/motion.css` + `js/motion.js` (dependency-free) reveal `[data-reveal]` elements and the children of `[data-reveal-group]` as they scroll in. Browsers with CSS scroll-driven animations do it in the stylesheet alone (`animation-timeline: view()`, `animation-range: entry 0% entry 40%`) and `motion.js` steps aside when `CSS.supports` says so; everywhere else the script marks `html.motion-ready` and toggles `.is-in` with an IntersectionObserver. Nothing is hidden unless one of the two can reveal it. Page extras:
 
 - `/typing/` — `typing/js/keyboard-hero.js` draws a QWERTY + 두벌식 keyboard in the game's home view and types sample sentences on it, decomposing Hangul syllables into the real jamo keystrokes so the right keys light up (real key presses light them too). It pauses whenever the home view is hidden.
-- `/deadlyBalloons/` — the balloon rain uses Deadly Balloons 3's own sprites (`res/img/db3/`, exported from the game's texture atlas), varies in size and depth, and balloons pop when clicked (shards, ring, "+100", a counter in the card).
+- `/deadlyBalloons/` — the balloon rain uses Deadly Balloons 3's own sprites (`res/img/db3/`, exported from the game), varies in size and depth, and balloons pop when clicked (shards, ring, "+100", a counter in the card).
 - `/music/` — a CSS equaliser above the player. `/support/` — a pulsing "replies within a day or two" status. `/404.html` — the rex looks left and right.
 
 ## The typing game (`/typing/`)
