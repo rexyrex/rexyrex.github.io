@@ -5,8 +5,8 @@
 // Pages are network-first (so updates arrive); hashed assets are cache-first
 // (their names change with their content); other files (icons, manifest) are
 // served from the cache and refreshed in the background.
-const VERSION = "81b6566528d2";
-const PRECACHE = ["./","./assets/index-BrCktLF0.js","./assets/CanvasPool-DfxUJsi2.js","./assets/RenderTargetSystem-CGi0HoZn.js","./assets/browserAll-3JBWZ77j.js","./assets/canvasUtils-CN_MGOvr.js","./assets/getTexelRangeRects-wDaZGQB_.js","./assets/getTextureBatchBindGroup-Y70SBmU0.js","./assets/init-CNuseZXD.js","./assets/panel-Cm_V3xOk.js","./assets/webworkerAll-oLJneih9.js","./assets/index-CKdQ3FSh.css","./icons/apple-touch-icon.png","./icons/favicon-64.png","./icons/icon-192.png","./icons/icon-512.png","./icons/maskable-512.png","./manifest.webmanifest"];
+const VERSION = "0461d3665083";
+const PRECACHE = ["./","./assets/index-De5avPy-.js","./assets/CanvasPool-DfxUJsi2.js","./assets/RenderTargetSystem-CGi0HoZn.js","./assets/browserAll-AltXPOeE.js","./assets/canvasUtils-CN_MGOvr.js","./assets/getTexelRangeRects-wDaZGQB_.js","./assets/getTextureBatchBindGroup-Y70SBmU0.js","./assets/init-ed7lPFr6.js","./assets/panel-BsSTsMHu.js","./assets/webworkerAll-PVIg2hQw.js","./assets/index-CKdQ3FSh.css","./icons/apple-touch-icon.png","./icons/favicon-64.png","./icons/icon-192.png","./icons/icon-512.png","./icons/maskable-512.png","./manifest.webmanifest"];
 const CACHE = `db3-${VERSION}`;
 const START = new URL('./', self.location).href;
 
